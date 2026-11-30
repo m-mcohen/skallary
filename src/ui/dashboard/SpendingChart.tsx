@@ -139,8 +139,8 @@ export default function SpendingChart({
     const rows = daily ? dailyRows(chartRows(curves)) : chartRows(curves);
     const points = (key: "thisMonth" | "lastMonth" | "lastYear" | "averageThree" | "averageMonth") =>
       rows.map((r) => ({ x: String(r.day), cents: r[key] ?? null }));
-    const list: ChartSeries[] = [{ id: "thisMonth", label: mine, role: "actual", mark: "line", points: points("thisMonth") }];
-    if (curves.lastMonth) list.push({ id: "lastMonth", label: curves.lastMonthLabel, role: "neutral", mark: "line", points: points("lastMonth") });
+    const list: ChartSeries[] = [{ id: "thisMonth", label: mine, role: "actual", mark: "line", drawOnTop: true, points: points("thisMonth") }];
+    if (curves.lastMonth) list.push({ id: "lastMonth", label: curves.lastMonthLabel, role: "neutral", dash: "dotted", mark: "line", points: points("lastMonth") });
     if (curves.lastYear)
       list.push({ id: "lastYear", label: curves.lastYearLabel ?? "Last year", role: "category", colorIndex: 1, mark: "line", points: points("lastYear") });
     if (curves.averageThree)
@@ -188,7 +188,7 @@ export default function SpendingChart({
         </span>
         {curves.lastMonth && (
           <span className="flex items-center gap-1.5">
-            <span aria-hidden className="h-0.5 w-4 rounded-full" style={{ background: "var(--chart-ink-2)" }} />
+            <span aria-hidden className="w-4 border-t-2 border-dotted" style={{ borderColor: "var(--chart-ink-2)" }} />
             {curves.lastMonthLabel}
           </span>
         )}

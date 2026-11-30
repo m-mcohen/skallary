@@ -5,7 +5,7 @@
 // year, the 3-month and the 12-month average) decides the lines under Spent this month
 // and the chart's lines. Invented figures throughout.
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("../../src/ui/charts/ChartBase", async () => (await import("./charts/mock-chart-base")).default);
 const charts = mockChartBase();
@@ -70,6 +70,14 @@ const text = (id: string) => screen.getByTestId(id).textContent ?? "";
 const chartIds = () => charts.calls[charts.calls.length - 1].series.map((s) => s.id);
 
 describe("Compare with", () => {
+  test("choosing a comparison in the menu keeps the chart open", async () => {
+    render(<Dash />);
+    fireEvent.click(screen.getByTestId("compare-menu"));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Last month" }));
+    expect(readTicks()).not.toContain("lastMonth");
+    expect(screen.getByRole("button", { name: "Fold Spending by day" }).getAttribute("aria-expanded")).toBe("true");
+  });
+
   test("ticking the 3-month average and unticking last month changes the card and the chart together", () => {
     render(<Dash />);
     act(() => {

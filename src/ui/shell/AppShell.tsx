@@ -211,15 +211,23 @@ function MainShell() {
   }, [item.id, tab?.id, item.id === "help" ? route.tab : null]);
 
   const [barCollapsed, setBarCollapsed] = useEquationBarCollapsed();
+  const equationRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = equationRef.current;
+    if (!strip || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      strip.parentElement?.style.setProperty("--header-height", `calc(3.5rem + ${strip.offsetHeight}px)`);
+    });
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, []);
   const section = item.id;
   const tabId = tab?.id ?? null;
   // A page under a screen with no tab of its own.
   const subPage = findSubPage(section, route.tab);
 
   return (
-    // --header-height is the combined height of SiteHeader (h-14) and
-    // EquationBar (h-16 on a desktop, h-12 folded): 56 + 64 = 120px, or 56 + 48 = 104px. AppSidebar
-    // offsets itself by it so the fixed sidebar starts below both bars instead of covering them.
+    // The sidebar starts below both bars. Use the desktop height until the strip is measured.
     <SidebarProvider
       defaultOpen={readSidebarCookie()}
       className="flex flex-col"
@@ -233,14 +241,16 @@ function MainShell() {
         scenarioId={plan.scenarioId}
         onPickScenario={plan.setScenarioId}
       />
-      <EquationBar
-        equation={plan.summary?.equation ?? null}
-        scenarioLabel={plan.summary?.scenarioLabel ?? null}
-        unavailable={sync.status === "unavailable"}
-        unreadable={plan.summary?.equationUnreadable ?? false}
-        collapsed={barCollapsed}
-        onCollapsedChange={setBarCollapsed}
-      />
+      <div ref={equationRef}>
+        <EquationBar
+          equation={plan.summary?.equation ?? null}
+          scenarioLabel={plan.summary?.scenarioLabel ?? null}
+          unavailable={sync.status === "unavailable"}
+          unreadable={plan.summary?.equationUnreadable ?? false}
+          collapsed={barCollapsed}
+          onCollapsedChange={setBarCollapsed}
+        />
+      </div>
 
       <div className="flex flex-1">
         <AppSidebar activeSection={section} />

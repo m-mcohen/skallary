@@ -63,8 +63,9 @@ function Card({
 
 /** A click on the header folds the card, unless it lands on one of the header's own controls. */
 function isControl(target: EventTarget | null, header: HTMLElement): boolean {
-  const el = target instanceof Element ? target.closest("button, a, input, select, textarea, [role=combobox], [role=button]") : null
-  return el !== null && header.contains(el)
+  // Menu items rendered in a portal still bubble through their React header.
+  if (!(target instanceof Element) || !header.contains(target)) return true
+  return target.closest("button, a, input, select, textarea, [role=combobox], [role=button]") !== null
 }
 
 function CardHeader({ className, ...props }: React.ComponentProps<"div">) {
