@@ -167,7 +167,7 @@ export default function EquationBar({
   collapsed = false,
   onCollapsedChange,
 }: EquationBarProps) {
-  const compact = useIsMobile(1280);
+  const compact = useIsMobile(1000);
   const [view, setView] = useState<View>(() => (readStored(VIEW_KEY) === "year" ? "year" : "month"));
   const [open, setOpen] = useState<boolean>(() => readStored(OPEN_KEY) === "true");
 

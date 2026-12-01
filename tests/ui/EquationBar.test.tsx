@@ -236,8 +236,14 @@ describe("desktop", () => {
     expect(bar().className).toMatch(/\bh-16\b/);
   });
 
-  test("a narrow desktop can open details independently of its desktop fold preference", () => {
+  test("at 1,000 pixels wide the full desktop strip still shows", () => {
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
+    render(<EquationBar equation={EQ} collapsed />);
+    expect(screen.getByRole("button", { name: "Show the equation" })).toBeTruthy();
+  });
+
+  test("a narrow desktop can open details independently of its desktop fold preference", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 999 });
     const change = vi.fn();
     render(<EquationBar equation={EQ} collapsed onCollapsedChange={change} />);
     const details = screen.getByRole("button", { name: /left over, Current month/ });

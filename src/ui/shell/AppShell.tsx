@@ -212,12 +212,12 @@ function MainShell() {
 
   const [barCollapsed, setBarCollapsed] = useEquationBarCollapsed();
   const equationRef = useRef<HTMLDivElement>(null);
+  // The strip wraps, so its height varies; measure it. React stays the only writer of --header-height.
+  const [stripHeight, setStripHeight] = useState<number | null>(null);
   useEffect(() => {
     const strip = equationRef.current;
     if (!strip || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      strip.parentElement?.style.setProperty("--header-height", `calc(3.5rem + ${strip.offsetHeight}px)`);
-    });
+    const observer = new ResizeObserver(() => setStripHeight(strip.offsetHeight));
     observer.observe(strip);
     return () => observer.disconnect();
   }, []);
@@ -231,7 +231,7 @@ function MainShell() {
     <SidebarProvider
       defaultOpen={readSidebarCookie()}
       className="flex flex-col"
-      style={{ "--header-height": barCollapsed ? "6.5rem" : "7.5rem" } as CSSProperties}
+      style={{ "--header-height": stripHeight !== null ? `calc(3.5rem + ${stripHeight}px)` : barCollapsed ? "6.5rem" : "7.5rem" } as CSSProperties}
     >
       <SiteHeader
         item={item}

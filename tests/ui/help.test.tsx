@@ -174,8 +174,6 @@ describe("info points on the screens", () => {
       paySteps: { monthly: null, yearly: null, estimated: { monthly: false, yearly: false } },
     } as NonNullable<MastheadSummary["equation"]>;
     const { container, rerender } = render(<EquationBar equation={EQ} />);
-    const details = within(container).getByRole("button", { name: /left over, Current month/ });
-    fireEvent.click(details);
     expect(infoNames(container)).toEqual(["About Into the bank"]);
     rerender(<EquationBar equation={EQ} scenarioLabel="Goal from Oct 2026" />);
     expect(infoNames(container)).toContain("About What-if");
