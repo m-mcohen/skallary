@@ -69,13 +69,12 @@ export default function SpendingChartCard({ curves, endedLabel, source = null, a
       }.`;
 
   return (
-    <Card aria-label="Spending by day" foldId="dash-spending-chart">
-      <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
+    <Card className="@container/spending" aria-label="Spending by day" foldId="dash-spending-chart">
+      <CardHeader className="@max-3xl/spending:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle className="text-base">{long ? "Spending by week" : "Spending by day"}</CardTitle>
         <CardDescription>{description}</CardDescription>
         <CardAction
-          // On a phone the controls take their own line under the words, so the title is not squeezed.
-          className="flex flex-wrap items-center justify-end gap-2 max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-start max-sm:justify-self-start"
+          className="flex flex-wrap items-center justify-end gap-2 @max-3xl/spending:col-start-1 @max-3xl/spending:row-span-1 @max-3xl/spending:row-start-3 @max-3xl/spending:justify-start @max-3xl/spending:justify-self-start"
         >
           {source && asOf && (
             <select

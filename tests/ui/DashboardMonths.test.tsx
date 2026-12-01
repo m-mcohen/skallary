@@ -104,7 +104,7 @@ afterEach(() => {
 describe("the month bar", () => {
   test("on this month: the month's name, next is off, previous names last month, no This month button", () => {
     render(<DashboardSection {...props} summary={withSource()} />);
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026 overview");
     expect(next().disabled).toBe(true);
     expect(prev().disabled).toBe(false);
     expect(prev().getAttribute("aria-label")).toBe("Previous month: Sep 2026");
@@ -114,7 +114,7 @@ describe("the month bar", () => {
   test("at the first month with transactions, previous is off", () => {
     window.history.replaceState(null, "", "#/dashboard?month=2026-07");
     render(<DashboardSection {...props} summary={withSource()} />);
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("July 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("July 2026 overview");
     expect(prev().disabled).toBe(true);
     expect(next().disabled).toBe(false);
     expect(next().getAttribute("aria-label")).toBe("Next month: Aug 2026");
@@ -249,13 +249,13 @@ describe("the month lives in the link", () => {
     render(<DashboardSection {...props} summary={withSource()} />);
     fireEvent.click(prev());
     expect(window.location.hash).toBe("#/dashboard?month=2026-09");
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("September 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("September 2026 overview");
     fireEvent.click(prev());
     expect(window.location.hash).toBe("#/dashboard?month=2026-08");
     expect(screen.getByTestId("dash-figure-spent-this-month").textContent).toBe("$315.00");
     fireEvent.click(screen.getByRole("button", { name: "This month" }));
     expect(window.location.hash).toBe("#/dashboard");
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026 overview");
     expect(screen.getByText("This month so far")).toBeTruthy();
   });
 
@@ -271,13 +271,13 @@ describe("the month lives in the link", () => {
     render(<DashboardSection {...props} summary={withSource()} />);
     window.history.replaceState(null, "", "#/dashboard?month=2026-08");
     fireEvent(window, new HashChangeEvent("hashchange"));
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("August 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("August 2026 overview");
   });
 
   test("a future month in the link is this month", () => {
     window.history.replaceState(null, "", "#/dashboard?month=2026-12");
     render(<DashboardSection {...props} summary={withSource()} />);
-    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026");
+    expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026 overview");
     expect(screen.getByText("This month so far")).toBeTruthy();
   });
 });

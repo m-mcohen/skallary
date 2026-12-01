@@ -131,6 +131,8 @@ describe("A: both same-days comparisons under Spent this month", () => {
     render(<Dash spent={spent} curves={curves} />);
     const chart = charts.last("Spending by day, this month against September and the average month");
     expect(chart.series.map((s) => s.id)).toEqual(["thisMonth", "lastMonth", "averageMonth"]);
+    expect(chart.series[0].drawOnTop).toBe(true);
+    expect(chart.series[1].dash).toBe("dotted");
     const legend = screen.getByTestId("spend-chart-legend");
     expect([...legend.children].map((c) => c.textContent)).toEqual(["This month", "September", "Average month (last 12 months)"]);
     expect(text("spend-chart-summary")).toBe(

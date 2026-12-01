@@ -167,15 +167,15 @@ export default function EquationBar({
   collapsed = false,
   onCollapsedChange,
 }: EquationBarProps) {
-  const isMobile = useIsMobile();
+  const compact = useIsMobile(1000);
   const [view, setView] = useState<View>(() => (readStored(VIEW_KEY) === "year" ? "year" : "month"));
   const [open, setOpen] = useState<boolean>(() => readStored(OPEN_KEY) === "true");
 
-  const emptyHeight = collapsed && !isMobile ? "h-12" : "h-16";
+  const emptyHeight = collapsed && !compact ? "h-12" : "h-16";
   if (!equation && unreadable) {
     // A failed read is not loading, and not zero: say what is missing and what to do.
     return (
-      <div data-testid="equation-bar" className={`flex ${collapsed && !isMobile ? "min-h-12" : "min-h-16"} items-center border-b bg-muted/30 px-4 py-2`}>
+      <div data-testid="equation-bar" className={`flex ${collapsed && !compact ? "min-h-12" : "min-h-16"} items-center border-b bg-muted/30 px-4 py-2`}>
         <p className="text-sm text-muted-foreground">Couldn&apos;t read your transactions, so the figures across the top are missing. Reload, or press Sync.</p>
       </div>
     );
@@ -244,7 +244,7 @@ export default function EquationBar({
           {children}
         </Fig>
       );
-    const periodName = v === "year" ? year!.year : formatPeriodLabel(m.month);
+    const periodName = v === "year" ? `Budget year \u00b7 ${year!.year}` : `${m.day === null ? "" : "Current month \u00b7 "}${formatPeriodLabel(m.month)}`;
     const periodNote = v === "year" ? (year!.mixedNote ?? "whole year") : m.day !== null ? `day ${m.day} of ${m.daysInMonth}` : "";
     const steps = v === "year" ? equation!.paySteps.yearly : equation!.paySteps.monthly;
     const estimated = v === "year" ? equation!.paySteps.estimated.yearly : equation!.paySteps.estimated.monthly;
@@ -295,7 +295,7 @@ export default function EquationBar({
           {fig(3, FIGURE, formatCents(t.budgetCents))}
           <span className={LABEL}>{budgetLabel(t)}</span>
           {/* Spent so far on its own line beside its bar, so the budget cell stays narrow. */}
-          <span className="mt-0.5 flex items-center gap-2">
+          <span className="mt-0.5 flex flex-wrap items-center gap-2 whitespace-normal">
             <SpentBar t={t} className="mt-0 w-20" />
             <span className="text-xs leading-tight text-muted-foreground">{spentText(t)}</span>
           </span>
@@ -339,12 +339,12 @@ export default function EquationBar({
     </span>
   );
 
-  if (isMobile) {
+  if (compact) {
     return (
       root(
         "border-b bg-muted/30 px-4 py-3",
         <>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <button type="button" aria-expanded={open} onClick={toggleOpen} className="flex min-w-0 items-center gap-2 text-left">
             <span className="min-w-0">
               {now.leftFigure}
@@ -354,17 +354,18 @@ export default function EquationBar({
           </button>
           {switcher}
         </div>
+        {!open && notes}
         {panel(
           "outline-none",
           !open ? (
           <div className="mt-2">
             <SpentBar t={now.t} className="w-full" />
             <span className={`${LABEL} mt-1`}>
-              Spent so far {formatCents(now.t.spentSoFarCents)} of {formatCents(now.t.spentAgainstCents)} · tap for the full equation
+              Spent so far {formatCents(now.t.spentSoFarCents)} of {formatCents(now.t.spentAgainstCents)} · open for the full equation
             </span>
           </div>
         ) : (
-          <div className="mt-3 flex flex-col gap-3">
+          <div className="mt-3 flex flex-wrap items-start gap-3 max-sm:flex-col">
             {now.period}
             {now.bank}
             {now.maaser}
@@ -425,15 +426,15 @@ export default function EquationBar({
 
   return (
     root(
-      "flex h-16 items-center justify-between gap-4 border-b bg-muted/30 px-4 2xl:gap-6",
+      "flex min-h-16 items-center justify-between gap-4 border-b bg-muted/30 px-4 2xl:gap-6",
       <>
       <div className="flex min-w-0 items-center gap-4 2xl:gap-6">
         {switcher}
         {panel(
-          "flex min-w-0 items-center gap-4 overflow-x-auto outline-none 2xl:gap-6",
+          "flex min-w-0 flex-wrap items-center gap-4 outline-none 2xl:gap-6",
           <>
         <span className="min-w-32">{cell("period")}</span>
-        <div className="flex items-start gap-3 2xl:gap-4">
+        <div className="flex min-w-0 flex-wrap items-start gap-3 2xl:gap-4">
           {cell("bank")}
           {potShown && op("−")}
           {potShown && cell("maaser")}

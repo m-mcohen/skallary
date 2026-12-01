@@ -144,7 +144,7 @@ describe("desktop", () => {
   // The period is named out loud and the figures need to be easy to tell apart, with no motion.
   test("the period is named out loud, and the switch says which one is on", () => {
     render(<EquationBar equation={EQ} />);
-    expect(term("period").textContent).toContain("January 2027");
+    expect(term("period").textContent).toContain("Current month \u00b7 January 2027");
     expect(term("period").textContent).toContain("day 13 of 31");
     const tabs = within(bar()).getByRole("tablist", { name: "Month or year" });
     expect(within(tabs).getByRole("tab", { name: "Month" }).getAttribute("aria-selected")).toBe("true");
@@ -194,9 +194,9 @@ describe("desktop", () => {
     rerender(<EquationBar equation={EQ} collapsed onCollapsedChange={onCollapsedChange} />);
     expect(screen.queryByTestId("eq-bank")).toBeNull();
     expect(term("left").textContent).toContain("$2,500.00");
-    expect(term("left").textContent).toContain("left over, January 2027");
+    expect(term("left").textContent).toContain("left over, Current month \u00b7 January 2027");
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
-    expect(term("left").textContent).toContain("left over, 2027");
+    expect(term("left").textContent).toContain("left over, Budget year \u00b7 2027");
     const show = screen.getByRole("button", { name: "Show the equation" });
     expect(show.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(show);
@@ -236,13 +236,21 @@ describe("desktop", () => {
     expect(bar().className).toMatch(/\bh-16\b/);
   });
 
-  test("the figures scroll inside themselves, open or folded, so the fold button stays put", () => {
-    const { rerender } = render(<EquationBar equation={EQ} scenarioLabel="A very long what-if name" />);
-    expect(screen.getByTestId("eq-main").className).toContain("overflow-x-auto");
-    expect(bar().className).not.toContain("overflow-x-auto");
-    rerender(<EquationBar equation={EQ} collapsed scenarioLabel="A very long what-if name" />);
-    expect(screen.getByTestId("eq-main").className).toContain("overflow-x-auto");
-    expect(screen.getByTestId("eq-main").contains(screen.getByRole("button", { name: "Show the equation" }))).toBe(false);
+  test("at 1,000 pixels wide the full desktop strip still shows", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1000 });
+    render(<EquationBar equation={EQ} collapsed />);
+    expect(screen.getByRole("button", { name: "Show the equation" })).toBeTruthy();
+  });
+
+  test("a narrow desktop can open details independently of its desktop fold preference", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 999 });
+    const change = vi.fn();
+    render(<EquationBar equation={EQ} collapsed onCollapsedChange={change} />);
+    const details = screen.getByRole("button", { name: /left over, Current month/ });
+    expect(details.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(details);
+    expect(term("budget")).toBeTruthy();
+    expect(change).not.toHaveBeenCalled();
   });
 
   test("the old figures are gone from the top", () => {
@@ -289,10 +297,10 @@ describe("phone", () => {
 
   test("folded: only the result, the bar and spent so far; a tap opens the statement, remembered", () => {
     render(<EquationBar equation={EQ} />);
-    const fold = screen.getByRole("button", { name: /left over, January 2027/ });
+    const fold = screen.getByRole("button", { name: /left over, Current month \u00b7 January 2027/ });
     expect(fold.getAttribute("aria-expanded")).toBe("false");
     expect(fold.textContent).toContain("$2,500.00");
-    expect(fold.textContent).toContain("left over, January 2027");
+    expect(fold.textContent).toContain("left over, Current month \u00b7 January 2027");
     expect(bar().textContent).toContain("Spent so far $2,400.00 of $5,500.00");
     expect(screen.queryByTestId("eq-maaser")).toBeNull();
     fireEvent.click(fold);
@@ -302,11 +310,11 @@ describe("phone", () => {
   });
   test("folded, the switch is still there, outside the fold button", () => {
     render(<EquationBar equation={EQ} />);
-    const fold = screen.getByRole("button", { name: /left over, January 2027/ });
+    const fold = screen.getByRole("button", { name: /left over, Current month \u00b7 January 2027/ });
     const year = screen.getByRole("tab", { name: "Year" });
     expect(fold.contains(year)).toBe(false);
     fireEvent.click(year);
-    expect(screen.getByRole("button", { name: /left over, 2027/ }).textContent).toContain("$28,200.00");
+    expect(screen.getByRole("button", { name: /left over, Budget year \u00b7 2027/ }).textContent).toContain("$28,200.00");
     expect(fold.getAttribute("aria-expanded")).toBe("false");
   });
 });

@@ -190,17 +190,18 @@ function seriesOption(s: ChartSeries, L: (typeof LOOKS)[ChartLook], pal: Palette
     };
   }
 
-  const dashed = s.role === "plan" || s.dash === true;
+  const dashed = s.role === "plan" || Boolean(s.dash);
   const drawn = s.points.filter((pt) => pt.cents !== null).length;
   return {
     id: s.id, name: s.label, type: "line",
     ...(s.mark === "step" ? { step: "middle" } : {}),
+    ...(s.drawOnTop ? { z: 4 } : {}),
     smooth: false,
     connectNulls: false,
     // A single point is invisible as a line, so it shows its dot.
     showSymbol: s.showPoints ?? drawn <= 1,
     symbol: "circle", symbolSize: 8,
-    lineStyle: { color, width: dashed ? Math.max(1.5, L.lineWidth - 0.5) : L.lineWidth, type: dashed ? "dashed" : "solid" },
+    lineStyle: { color, width: dashed ? Math.max(1.5, L.lineWidth - 0.5) : L.lineWidth, type: s.dash === "dotted" ? "dotted" : dashed ? "dashed" : "solid" },
     itemStyle: { color, borderColor: pal.card, borderWidth: 2 },
     data: s.points.map((pt) => {
       const tc = toneColor(pt.tone);

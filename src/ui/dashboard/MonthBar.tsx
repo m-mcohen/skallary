@@ -28,7 +28,7 @@ export default function MonthBar({ nav, onChoose }: { nav: MonthNav; onChoose: (
         <ChevronLeftIcon aria-hidden />
       </Button>
       <h2 data-testid="dash-month-name" aria-live="polite" className="min-w-36 text-center text-base font-medium">
-        {formatPeriodLabel(nav.month)}
+        {formatPeriodLabel(nav.month)} overview
       </h2>
       <Button
         variant="outline"

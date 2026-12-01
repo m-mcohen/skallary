@@ -12,7 +12,8 @@ export interface ChartSeries {
   mark: "bar" | "line" | "step";
   points: ChartPoint[];
   stack?: string;          // bars with the same stack name sit on top of each other
-  dash?: boolean;          // a dashed line (the plan role is always dashed)
+  dash?: boolean | "dotted"; // a dashed line (the plan role is always dashed)
+  drawOnTop?: boolean;    // draw this line above overlapping comparisons
   colorIndex?: number;     // 0..7, for role "category"
   showPoints?: boolean;    // a dot at every point (a one-point series always shows its dot)
   barMaxWidth?: number;    // bars narrower than the look's width when there are many
