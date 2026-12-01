@@ -1,7 +1,7 @@
 // tests/cli/app-verbs.test.ts -- the CLI verbs that talk to the running app.
 // A real server on a temp database (as tests/server/*.test.ts), the real CLI in a child process
 // pointed at it with --port. Every effect is read back through the app's own GET calls.
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import { execFile, execFileSync } from "node:child_process";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -32,6 +32,9 @@ const txn = (id: string, accountId: string, date: string, amountCents: number, m
   ({ sourceTransactionId: id, accountId, date, amountCents, sourceCategory, merchant, payee: merchant, isTransfer: false, sourceUpdatedAt: null }) as const;
 
 beforeAll(async () => {
+  // The server locks months before this month, so pin the server's clock to the invented
+  // data's month. Only Date is faked: the server's timers and sockets keep real time.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-20T12:00:00") });
   process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "fin-cli-app-"));
   const { buildApp } = await import("../../server/app.js");
   const { openRepo } = await import("../../server/db/openDb.js");
@@ -58,7 +61,10 @@ beforeAll(async () => {
   });
   port = (server.address() as AddressInfo).port;
 });
-afterAll(() => new Promise<void>((resolve) => server.close(() => resolve())));
+afterAll(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  vi.useRealTimers();
+});
 
 describe("recurring marks", () => {
   test("mark with an amount: the merchant's key, its account found from its charges, the amount in cents", async () => {
