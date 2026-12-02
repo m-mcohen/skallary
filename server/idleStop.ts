@@ -5,7 +5,8 @@
 // /api/heartbeat every half minute, even when hidden (src/ui/lib/heartbeat.ts), and every
 // request counts as activity, including the command-line verbs that talk to the running app.
 // When nothing has asked for IDLE_STOP_MINUTES, the server stops, but never while a request
-// is still being answered or a bank sync is running: it checks again a few seconds later.
+// is still being answered, a bank sync is running or the daily backup is being made: it checks
+// again a few seconds later.
 // A server that no window ever reaches (the browser failed to open) stops on the same timer.
 
 /** How long the server waits with no app window open before it stops. The one place to change it. */
@@ -36,7 +37,7 @@ export interface IdleWatch {
 }
 
 export interface IdleWatchOptions {
-  /** True while a bank sync (or a Reconnect) is running. */
+  /** True while a bank sync (or a Reconnect) or the daily backup is running. */
   isBusy: () => boolean;
   /** Called once, when the wait has run out and nothing is in progress. */
   onIdle: () => void;
