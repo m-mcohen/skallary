@@ -17,6 +17,8 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
+import { formatPeriodLabel } from "../src/domain/period.js";
+import type { SpendingReport } from "../src/domain/spending-report.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -28,6 +30,8 @@ skl account list|include|exclude [<accountId>]                  (file)
 skl file "<merchant>" "<category>" [--all]
 
 Budget
+skl spending ["<line>"] [--year YYYY]
+How each spending line did this year so far: spent, budget, difference, last year.
 skl budget change "<line>" <dollars> [--from YYYY-MM]
 skl budget set <planId> <category> <dollars> [--period YYYY-MM]  (file)
 skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
@@ -267,6 +271,51 @@ async function whatIfVerb(argv: string[], ctx: AppContext, today: string): Promi
   done(ctx, `Added "${name.trim()}": ${changeWords(change)}. Open What if to see it.`);
 }
 
+const monthName = (m: string) => formatPeriodLabel(m).split(" ")[0];
+const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
+const money = (c: number | null, none: string) => (c === null ? none : formatCents(c));
+
+/** skl spending ["<line>"] [--year YYYY]: the app's own figures from GET /api/spending, as text. */
+async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): Promise<void> {
+  const year = flag(argv, "--year");
+  if (argv.includes("--year") && (!year || !/^\d{4}$/.test(year))) throw new Refused("Give the year as four digits, such as 2026.");
+  const line = words.slice(1).join(" ").trim();
+  const q = new URLSearchParams();
+  if (year) q.set("year", year);
+  if (line) q.set("line", line);
+  const r = await call<SpendingReport>(ctx, "GET", `/spending${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) {
+    ctx.out(JSON.stringify(r, null, 2));
+    return;
+  }
+  const full = r.months.filter((m) => m !== r.partMonth?.month);
+  const span = [
+    full.length ? (full.length === 1 ? monthName(full[0]) : `${monthName(full[0])} through ${monthName(full[full.length - 1])}`) : "",
+    r.partMonth ? `${monthName(r.partMonth.month)} 1 to ${r.partMonth.throughDay}` : "",
+  ].filter(Boolean).join(", and ");
+  const lastYear = String(Number(r.year) - 1);
+  const partWords = r.partMonth ? `, with ${monthName(r.partMonth.month)} through the ${ordinal(r.partMonth.throughDay)}` : "";
+  ctx.out(`${r.detail ? r.detail.line : "Spending"} in ${r.year}${r.partMonth ? " so far" : ""}: ${span}.`);
+  ctx.out(r.budgetYear
+    ? `Budget is for the same months${r.partMonth ? ` (${monthName(r.partMonth.month)}'s is the whole month's)` : ""}. Difference is budget minus spent; below zero is over budget.`
+    : `No budget year for ${r.year}, so there is no budget to compare. To make one, open Budget and choose Set up budget.`);
+  ctx.out(`Last year is the same ${r.detail ? "month" : "months"} of ${lastYear}${partWords}.`);
+  ctx.out("");
+  const none = r.budgetYear ? "no budget" : "no budget year";
+  const row = (name: string, f: { spentCents: number; budgetCents: number | null; differenceCents: number | null; lastYearCents: number }) =>
+    `${name.padEnd(24)}${formatCents(f.spentCents).padStart(14)}${money(f.budgetCents, none).padStart(15)}${money(f.differenceCents, "").padStart(15)}${formatCents(f.lastYearCents).padStart(15)}`;
+  const heading = (first: string) => `${first.padEnd(24)}${"Spent".padStart(14)}${"Budget".padStart(15)}${"Difference".padStart(15)}${"Last year".padStart(15)}`;
+  if (r.detail) {
+    ctx.out(heading("Month"));
+    for (const m of r.detail.months) ctx.out(row(`${monthName(m.month)}${m.partial ? " (so far)" : ""}`, m));
+    ctx.out(row(r.partMonth ? "Year to date" : "Total", r.detail.totals));
+    return;
+  }
+  ctx.out(heading("Line"));
+  for (const l of r.lines) ctx.out(row(l.line, l));
+  ctx.out(row("Total", r.totals));
+}
+
 /**
  * Runs one app verb. Returns false when the words are not an app verb (finance.ts then tries
  * its own). Throws Refused with plain words for anything the app or the input refuses.
@@ -275,11 +324,15 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  const appVerb = cmd === "spending" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);
+    return true;
+  }
+  if (cmd === "spending") {
+    await spendingVerb(argv, ctx, words);
     return true;
   }
   if (friendlyWish) {
