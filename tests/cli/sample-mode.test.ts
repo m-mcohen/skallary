@@ -57,3 +57,10 @@ test("without SKALLARY_SAMPLE nothing changes", async () => {
   await runAppVerb(["accounts"], { base: "http://127.0.0.1:4357", dryRun: false, out: () => {} });
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["http://127.0.0.1:4357/api/accounts/manage", "http://127.0.0.1:4357/api/account-balances"]);
 });
+test("sample mode without LOCALAPPDATA gives a plain message, not a stack trace", () => {
+  const env: NodeJS.ProcessEnv = { ...process.env, SKALLARY_SAMPLE: "1" };
+  delete env.LOCALAPPDATA;
+  const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", "accounts"], { encoding: "utf8", env });
+  expect(result.status).toBe(1);
+  expect(result.stderr.trim()).toBe("LOCALAPPDATA is not set, so the sample folder cannot be found.");
+});

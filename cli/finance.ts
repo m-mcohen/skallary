@@ -78,7 +78,16 @@ function renderForecastTable(result: ForecastResult): string {
 const USAGE = APP_USAGE;
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
-const sample = sampleMode(process.env);
+function sampleModeOrExit(): ReturnType<typeof sampleMode> {
+  try {
+    return sampleMode(process.env);
+  } catch (error) {
+    if (!isRefusal(error)) throw error;
+    console.error(error.message);
+    process.exit(1);
+  }
+}
+const sample = sampleModeOrExit();
 if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
   console.error("In the sample commands window, commands only reach the sample.");
   process.exit(1);
