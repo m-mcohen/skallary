@@ -16,6 +16,7 @@ import type { Account, NormalizedTxn } from "../src/domain/types.js";
 import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js";
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
+import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -176,9 +177,11 @@ async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
   const plans = await call<Plan[]>(ctx, "GET", "/plans");
   const plan = planForMonth(plans, today.slice(0, 7));
   if (!plan) {
-    // Before the setup interview is finished, its last step is where the budget year is made.
-    const progress = await call<{ finishedAt?: string }>(ctx, "GET", "/settings/setup-progress").catch(() => null);
-    if (progress && !progress.finishedAt) {
+    // While the setup interview is under way (a step answered or skipped, not finished), its last
+    // step is where the budget year is made.
+    const progress = await call<Record<string, unknown>>(ctx, "GET", "/settings/setup-progress").catch(() => null);
+    const started = !!progress && SETUP_STEPS.some((step) => progress[step] !== undefined);
+    if (started && !progress?.finishedAt) {
       throw new Refused("No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
     }
     throw new Refused("No budget year in the app yet. Open Budget and choose Set up budget first.");

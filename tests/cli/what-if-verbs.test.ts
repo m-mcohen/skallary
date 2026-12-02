@@ -107,3 +107,9 @@ test("--new with the name of an existing line, in any case, points to --raise an
     '"Rent" is already a budget line. To add to it, use --raise "Rent" 80.');
   expect(writes).toEqual([]);
 });
+test("an interview never started keeps the Set up budget wording", async () => {
+  plans = [];
+  progress = {};
+  await expect(run("what-if", "add", "Rent up", "--raise", "Rent", "200")).rejects.toThrow(
+    "No budget year in the app yet. Open Budget and choose Set up budget first.");
+});
