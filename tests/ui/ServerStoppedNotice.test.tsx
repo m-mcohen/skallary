@@ -119,3 +119,18 @@ test("answers without a build mark never show the restarted notice", async () =>
   expect(screen.queryByText(REPLACED)).toBeNull();
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
+
+test("a sample rebuilt in the page's first half minute still shows the restarted notice", async () => {
+  vi.useFakeTimers();
+  let build = "first";
+  const fetchFn = vi.fn(async () => new Response(JSON.stringify({ ok: true, build }), { status: 200 }));
+  stopHeartbeat = startHeartbeat(fetchFn as unknown as typeof fetch);
+  render(<ServerStoppedNotice sample={true} />);
+  // The page asks once as it opens, so it knows which build it belongs to.
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(0);
+  });
+  build = "second";
+  await beat();
+  expect(screen.getByText(REPLACED)).toBeTruthy();
+});

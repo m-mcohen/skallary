@@ -87,6 +87,8 @@ export function startHeartbeat(fetchFn: typeof fetch = fetch): () => void {
     );
   };
   const timer = setInterval(beat, HEARTBEAT_MS);
+  // Once at once, so a sample page learns which build it belongs to before anything can replace it.
+  beat();
   // Coming back to the window counts at once, so a long-hidden page is never the last to know.
   const onVisible = () => {
     if (document.visibilityState === "visible") beat();

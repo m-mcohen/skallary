@@ -18,19 +18,21 @@ test("asks the server every half minute, hidden or shown, until stopped", () => 
   vi.useFakeTimers();
   const fetchFn = vi.fn(async () => new Response(null, { status: 200 }));
   const stop = startHeartbeat(fetchFn as unknown as typeof fetch);
+  // Once as it starts, then every half minute.
+  expect(fetchFn).toHaveBeenCalledTimes(1);
   vi.advanceTimersByTime(2 * HEARTBEAT_MS);
-  expect(fetchFn).toHaveBeenCalledTimes(2);
+  expect(fetchFn).toHaveBeenCalledTimes(3);
   expect(fetchFn).toHaveBeenLastCalledWith("/api/health", { cache: "no-store" });
   setVisibility("hidden");
   vi.advanceTimersByTime(2 * HEARTBEAT_MS);
-  expect(fetchFn).toHaveBeenCalledTimes(4);
+  expect(fetchFn).toHaveBeenCalledTimes(5);
   // Coming back to the window asks at once.
   setVisibility("visible");
-  expect(fetchFn).toHaveBeenCalledTimes(5);
+  expect(fetchFn).toHaveBeenCalledTimes(6);
   stop();
   vi.advanceTimersByTime(4 * HEARTBEAT_MS);
   setVisibility("visible");
-  expect(fetchFn).toHaveBeenCalledTimes(5);
+  expect(fetchFn).toHaveBeenCalledTimes(6);
 });
 
 test("a failed ask is ignored, and the next one still goes", async () => {
@@ -41,6 +43,6 @@ test("a failed ask is ignored, and the next one still goes", async () => {
   const stop = startHeartbeat(fetchFn as unknown as typeof fetch);
   vi.advanceTimersByTime(2 * HEARTBEAT_MS);
   await Promise.resolve();
-  expect(fetchFn).toHaveBeenCalledTimes(2);
+  expect(fetchFn).toHaveBeenCalledTimes(3);
   stop();
 });
