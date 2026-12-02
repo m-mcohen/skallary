@@ -11,6 +11,7 @@ import * as readService from "../services/readService.js";
 import * as connectorService from "../services/connectorService.js";
 import * as categorizationService from "../services/categorizationService.js";
 import { budgetChangeService } from "../services/budgetChangeService.js";
+import { spendingReport, SpendingRefused } from "../services/spendingService.js";
 import { setupService } from "../services/setupService.js";
 import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
@@ -308,6 +309,15 @@ export function routes(): Router {
   const fail = (res: import("express").Response, e: unknown) =>
     void res.status(400).json({ ok: false, error: String(e instanceof Error ? e.message : e) });
   r.get("/plans/:planId/budget-extras", (req, res) => res.json(budgetChangeService().extras(req.params.planId)));
+  // Spending against budget for a year so far (skl spending): totals only, figured as the Year view does.
+  r.get("/spending", (req, res) => {
+    try {
+      res.json(spendingReport({ year: req.query.year, line: req.query.line }));
+    } catch (e) {
+      if (!(e instanceof SpendingRefused)) throw e;
+      res.status(e.status).json({ ok: false, error: e.message });
+    }
+  });
   r.post("/plans/:planId/lines/:line/change", (req, res) => {
     try { res.json(budgetChangeService().changeLine(req.params.planId, req.params.line, req.body ?? {})); } catch (e) { fail(res, e); }
   });
