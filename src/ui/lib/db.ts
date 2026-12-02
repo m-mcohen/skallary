@@ -498,9 +498,31 @@ export async function getMortgageRatesUI(db: Db): Promise<MortgageRates | null> 
   return api<MortgageRates>("/mortgage-rates").catch(() => null);
 }
 
-/** Which app answered: the sample (made-up data in its own folder) or a real one. A server without the route is a real one. */
-export async function getInstanceUI(): Promise<{ sample: boolean }> {
-  return apiOr404<{ sample: boolean }>("/instance", { sample: false });
+/** Which app answered: the sample (made-up data in its own folder) or a real one, and whether the sample is the
+ *  setup walk-through. A server without the route is a real one. */
+export async function getInstanceUI(): Promise<{ sample: boolean; walkthrough?: boolean }> {
+  return apiOr404<{ sample: boolean; walkthrough?: boolean }>("/instance", { sample: false, walkthrough: false });
+}
+
+/** What the walk-through's sample bank load answers: loaded now, or already loaded before. */
+export type SampleBankResult = { loaded: true; accounts: number; transactions: number } | { loaded: false; alreadyLoaded: true };
+
+/** Loads the walk-through sample's pretend bank. Already loaded counts as done; any other refusal throws the server's words. */
+export async function loadSampleBankUI(): Promise<SampleBankResult> {
+  const res = await fetch("/api/sample/bank", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+  if (res.ok) {
+    const { accounts, transactions } = (await res.json()) as { accounts: number; transactions: number };
+    return { loaded: true, accounts, transactions };
+  }
+  if (res.status === 409) return { loaded: false, alreadyLoaded: true };
+  let message = "The sample bank could not be loaded. Nothing was changed.";
+  try {
+    const json = (await res.json()) as { error?: string };
+    if (json?.error) message = json.error;
+  } catch {
+    // Not JSON; keep the plain message.
+  }
+  throw new Error(message);
 }
 
 export async function getConnectorStatusUI(db: Db): Promise<ConnectorStatus> {
