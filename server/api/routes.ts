@@ -18,12 +18,15 @@ import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
 import { isSampleInstance, SAMPLE_NO_BANK } from "../instance.js";
 import { settingsRoutes } from "./settingsRoutes.js";
+import { backupRoutes } from "./backupRoutes.js";
 
 export function routes(): Router {
   const r = Router();
   r.use(yearlyCostsRoutes());
   // The household settings: the names, and whether the partner's own accounts count.
   r.use(settingsRoutes());
+  // Settings, Backups, and the daily backup when it is due.
+  r.use(backupRoutes());
   r.get("/health", (_req, res) => res.json({ ok: true }));
   // Which app answered: the start files open a window only when this says what they expect.
   r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance() }));

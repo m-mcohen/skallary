@@ -10,6 +10,7 @@ import { autoSyncIfStale, syncInProgress } from "./services/connectorService.js"
 import { openRepo } from "./db/openDb.js";
 import { isSampleInstance } from "./instance.js";
 import { getLaunchBrowser } from "./services/settingsService.js";
+import { backupWhenDue } from "./services/backupService.js";
 import { idleStopMessage, idleStopOffReason, watchForIdle } from "./idleStop.js";
 
 export interface StartOptions {
@@ -44,6 +45,8 @@ export function startServer({ port, env, fetchFn = fetch, idleMs, exit = (code) 
       // Only after the port is actually up -- open the UI in a browser
       // app-window. Best-effort: never crashes the server if no browser found.
       openAppWindow(bound, browser);
+      // The daily backup, in the background (server/services/backupService.ts).
+      backupWhenDue(env);
       stopWhenIdle(server, sample, env, idleMs, exit);
       resolve({ server, sample, startupSync: startupSync(sample, env, fetchFn) });
     });
