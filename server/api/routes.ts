@@ -16,7 +16,7 @@ import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
 import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
-import { isSampleInstance, isWalkthroughInstance, SAMPLE_NO_BANK } from "../instance.js";
+import { isSampleInstance, isWalkthroughInstance, SAMPLE_NO_BANK, sampleBuild } from "../instance.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
 
@@ -27,7 +27,11 @@ export function routes(): Router {
   r.use(settingsRoutes());
   // Settings, Backups, and the daily backup when it is due.
   r.use(backupRoutes());
-  r.get("/health", (_req, res) => res.json({ ok: true }));
+  // A sample also names its build, so a page left open on an earlier build can tell it was replaced.
+  r.get("/health", (_req, res) => {
+    const build = sampleBuild();
+    res.json(build ? { ok: true, build } : { ok: true });
+  });
   // Which app answered: the start files open a window only when this says what they expect.
   r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));
 

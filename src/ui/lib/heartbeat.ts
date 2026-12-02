@@ -9,6 +9,10 @@
 // server has stopped. One failed ask could be a blip, so the page treats the server as stopped
 // only after STOPPED_AFTER_FAILURES failed asks in a row, and as running again as soon as one
 // gets through. ServerStoppedNotice (src/ui/ServerStoppedNotice.tsx) shows it.
+//
+// A sample's answer also names its build. When Start-Sample.cmd rebuilds the sample under an
+// open page, a different server answers on the same port; the page then belongs to a sample
+// that is gone, so it is marked as replaced for good, and the notice says to use the new tab.
 
 /** How often an open page tells the server it is still open. */
 export const HEARTBEAT_MS = 30_000;
@@ -18,12 +22,33 @@ export const STOPPED_AFTER_FAILURES = 2;
 
 let failures = 0;
 let stopped = false;
+let replaced = false;
+let firstBuild: string | null = null;
 const listeners = new Set<() => void>();
+
+function notify(): void {
+  for (const listener of listeners) listener();
+}
 
 function setStopped(next: boolean): void {
   if (stopped === next) return;
   stopped = next;
-  for (const listener of listeners) listener();
+  notify();
+}
+
+/** Compares a health answer's build mark with the first one this page saw. */
+function noteBuild(build: unknown): void {
+  if (typeof build !== "string" || !build) return;
+  if (firstBuild === null) firstBuild = build;
+  else if (build !== firstBuild && !replaced) {
+    replaced = true;
+    notify();
+  }
+}
+
+/** True once a different sample build has answered than the one this page started with. */
+export function serverReplaced(): boolean {
+  return replaced;
 }
 
 /** True once the heartbeat has failed STOPPED_AFTER_FAILURES times in a row. */
@@ -43,12 +68,17 @@ export function onServerStoppedChange(listener: () => void): () => void {
 export function startHeartbeat(fetchFn: typeof fetch = fetch): () => void {
   failures = 0;
   setStopped(false);
+  replaced = false;
+  firstBuild = null;
   const beat = () => {
     void fetchFn("/api/health", { cache: "no-store" }).then(
-      () => {
+      (res) => {
         // Any answer means the server is running.
         failures = 0;
         setStopped(false);
+        void Promise.resolve()
+          .then(() => res.json())
+          .then((body: { build?: unknown } | null) => noteBuild(body?.build), () => {});
       },
       () => {
         failures++;

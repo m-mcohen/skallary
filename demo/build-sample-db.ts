@@ -24,7 +24,8 @@ import { existsSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ACCOUNT_IDS, buildDemo, householdOf } from "./household.js";
-import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
+import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
+import { randomUUID } from "node:crypto";
 import { localDateIso } from "../src/domain/period.js";
 import { writeYearly } from "./write-yearly.js";
 import { loadSampleBank } from "./sample-bank.js";
@@ -136,6 +137,8 @@ async function main(): Promise<void> {
   const repo = openRepo();
   // First, so a build that stops part-way can still be rebuilt over.
   repo.setSetting(SAMPLE_STAMP_KEY, "true");
+  // A fresh mark per build, so a page still open on an earlier build can tell (src/ui/lib/heartbeat.ts).
+  repo.setSetting(SAMPLE_BUILD_KEY, randomUUID());
 
   // The interview's answers: the household, the salary, the tax profile and the charity pot.
   const writeAnswers = () => {

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { buildDemo, householdOf } from "../../demo/household.js";
-import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
+import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
 import { localDateIso } from "../../src/domain/period.js";
 
 // The builder runs as its own process, as it does from the command line, into a made-up
@@ -81,6 +81,33 @@ describe("the walk-through build", () => {
     const { repo } = await open(dest);
     expect(repo.getSetting(SAMPLE_STAMP_KEY)).toBe("true");
     expect(repo.getSetting(SAMPLE_WALKTHROUGH_KEY)).toBe("true");
+  });
+
+  it("each build carries its own build mark, so an open page can tell it was rebuilt", () => {
+    const dest = join(root, "sample");
+    const mark = () => {
+      const db = new Database(join(dest, "skallary", "finance.db"), { readonly: true });
+      try {
+        return db.prepare("SELECT value FROM app_settings WHERE key = ?").pluck().get(SAMPLE_BUILD_KEY) as string | undefined;
+      } finally {
+        db.close();
+      }
+    };
+    expect(build("--walkthrough", "--test-dir", dest).status).toBe(0);
+    const first = mark();
+    expect(build("--walkthrough", "--test-dir", dest).status).toBe(0);
+    const second = mark();
+    expect(first).toBeTruthy();
+    expect(second).toBeTruthy();
+    expect(second).not.toBe(first);
+    const filled = join(root, "filled-mark");
+    expect(build("--test-dir", filled).status).toBe(0);
+    const db = new Database(join(filled, "skallary", "finance.db"), { readonly: true });
+    try {
+      expect(db.prepare("SELECT value FROM app_settings WHERE key = ?").pluck().get(SAMPLE_BUILD_KEY)).toBeTruthy();
+    } finally {
+      db.close();
+    }
   });
 
   it("the filled build is not marked as a walk-through", async () => {

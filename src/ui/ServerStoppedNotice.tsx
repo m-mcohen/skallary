@@ -13,22 +13,26 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { onServerStoppedChange, serverStopped } from "./lib/heartbeat";
+import { onServerStoppedChange, serverReplaced, serverStopped } from "./lib/heartbeat";
 
 export function serverStoppedMessage(sample: boolean): string {
   const reopen = sample ? "Open it again with Start-Sample.cmd." : "Open it again from the Start menu.";
   return `Skallary has stopped because no window was open for a while. ${reopen}`;
 }
 
+/** What a page says when Start-Sample.cmd has rebuilt the sample under it. */
+export const SAMPLE_REPLACED_MESSAGE = "The sample was started again in a new tab. Close this tab and use the new one.";
+
 export function ServerStoppedNotice({ sample }: { sample: boolean }) {
   const stopped = useSyncExternalStore(onServerStoppedChange, serverStopped);
+  const replaced = useSyncExternalStore(onServerStoppedChange, serverReplaced);
   // No onOpenChange: Escape and clicks outside leave it open.
   return (
-    <AlertDialog open={stopped}>
+    <AlertDialog open={stopped || replaced}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Skallary is not running</AlertDialogTitle>
-          <AlertDialogDescription>{serverStoppedMessage(sample)}</AlertDialogDescription>
+          <AlertDialogTitle>{replaced ? "This tab is out of date" : "Skallary is not running"}</AlertDialogTitle>
+          <AlertDialogDescription>{replaced ? SAMPLE_REPLACED_MESSAGE : serverStoppedMessage(sample)}</AlertDialogDescription>
         </AlertDialogHeader>
       </AlertDialogContent>
     </AlertDialog>

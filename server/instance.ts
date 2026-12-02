@@ -5,7 +5,7 @@
 // stamp is read once, when the server starts (startServer calls isSampleInstance right after
 // the database is opened), and kept for the life of the process. A sample server never syncs
 // at start and refuses every bank route, whatever the environment says.
-import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
+import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
 import { sqliteFinanceRepository } from "./repositories/sqliteFinanceRepository.js";
 
 /** What a bank route answers on sample data, and what the screens say. */
@@ -25,4 +25,12 @@ let walkthrough: boolean | null = null;
  *  --walkthrough). Read once, then remembered, like the stamp. Only such a sample loads the sample bank. */
 export function isWalkthroughInstance(): boolean {
   return (walkthrough ??= sqliteFinanceRepository().getSetting(SAMPLE_WALKTHROUGH_KEY) === "true");
+}
+
+let build: string | null | undefined;
+
+/** The sample build's mark (demo/build-sample-db.ts), or null on a real install. Read once. */
+export function sampleBuild(): string | null {
+  if (build === undefined) build = isSampleInstance() ? sqliteFinanceRepository().getSetting(SAMPLE_BUILD_KEY) : null;
+  return build;
 }

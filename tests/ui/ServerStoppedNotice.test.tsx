@@ -87,3 +87,35 @@ test("the notice cannot be dismissed, and the sample names its own launcher", as
   expect(screen.getByText(SAMPLE)).toBeTruthy();
   expect(screen.queryByRole("button")).toBeNull();
 });
+
+const REPLACED = "The sample was started again in a new tab. Close this tab and use the new one.";
+
+test("a sample rebuilt under an open page shows the restarted notice, and it stays", async () => {
+  vi.useFakeTimers();
+  let build = "first";
+  const fetchFn = vi.fn(async () => new Response(JSON.stringify({ ok: true, build }), { status: 200 }));
+  stopHeartbeat = startHeartbeat(fetchFn as unknown as typeof fetch);
+  render(<ServerStoppedNotice sample={true} />);
+
+  await beat();
+  await beat();
+  expect(screen.queryByText(REPLACED)).toBeNull();
+
+  build = "second";
+  await beat();
+  expect(screen.getByText(REPLACED)).toBeTruthy();
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+  // The new sample keeps answering, but this page still belongs to the old one.
+  await beat();
+  expect(screen.getByText(REPLACED)).toBeTruthy();
+});
+
+test("answers without a build mark never show the restarted notice", async () => {
+  vi.useFakeTimers();
+  server();
+  render(<ServerStoppedNotice sample={false} />);
+  await beat();
+  await beat();
+  expect(screen.queryByText(REPLACED)).toBeNull();
+  expect(screen.queryByRole("alertdialog")).toBeNull();
+});

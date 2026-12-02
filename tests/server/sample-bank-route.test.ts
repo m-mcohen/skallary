@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
-import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
+import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { addMonths } from "../../src/domain/scenario.js";
 
@@ -20,6 +20,7 @@ async function serve(kind: Kind): Promise<{ server: Server; url: string; repo: A
   const repo = openRepo();
   if (kind !== "real") repo.setSetting(SAMPLE_STAMP_KEY, "true");
   if (kind === "walkthrough") repo.setSetting(SAMPLE_WALKTHROUGH_KEY, "true");
+  if (kind !== "real") repo.setSetting(SAMPLE_BUILD_KEY, `build-${kind}`);
   const { buildApp } = await import("../../server/app.js");
   return new Promise((resolve) => {
     const server = buildApp().listen(0, "127.0.0.1", () =>
@@ -42,6 +43,20 @@ describe("the sample bank route", () => {
       const { server, url } = await serve(kind);
       try {
         expect(await (await fetch(`${url}/api/instance`)).json(), kind).toEqual(expected);
+      } finally {
+        server.close();
+      }
+    }
+  });
+
+  it("the sample's health answer names its build; a real install's is unchanged", async () => {
+    for (const [kind, expected] of [
+      ["real", { ok: true }],
+      ["walkthrough", { ok: true, build: "build-walkthrough" }],
+    ] as const) {
+      const { server, url } = await serve(kind);
+      try {
+        expect(await (await fetch(`${url}/api/health`)).json(), kind).toEqual(expected);
       } finally {
         server.close();
       }
