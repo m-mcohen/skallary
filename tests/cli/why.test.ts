@@ -21,8 +21,8 @@ test("why prints the plain card when not a terminal: the name in big letters, no
 
 test("why is not listed in the help", () => {
   const out = runCli([]);
-  expect(out).toContain("finance accounts");
-  expect(out).not.toMatch(/finance why|skallary why/);
+  expect(out).toContain("skl accounts");
+  expect(out).not.toMatch(/finance why|skallary why|skl why/);
 });
 
 test("the show fits a maximized terminal on a 1280 x 800 laptop (about 24 lines)", async () => {

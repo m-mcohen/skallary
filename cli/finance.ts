@@ -1,5 +1,6 @@
 // cli/finance.ts
 import { mkdirSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { NodeRepository } from "../src/data/repo.node.js";
 import { dbFile } from "../src/data/data-folder.node.js";
@@ -15,6 +16,7 @@ import { drawableLiquidCents, computeRunway } from "../src/domain/runway.js";
 import type { ForecastResult, Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
 import { APP_USAGE, isRefusal, runAppVerb } from "./app-verbs.js";
 import { runWhy } from "./why.js";
+import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
 
 import { OlderDatabaseError } from "../src/data/migrate.node.js";
 
@@ -23,7 +25,15 @@ function arg(flag: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 function openRepo(): NodeRepository {
-  const db = arg("--db") ?? dbFile();
+  const db = sample ? dbFile(sample.base) : (arg("--db") ?? dbFile());
+  if (sample) {
+    try { assertSampleDb(db); }
+    catch (error) {
+      if (!isRefusal(error)) throw error;
+      console.error(error.message);
+      process.exit(1);
+    }
+  }
   mkdirSync(dirname(db), { recursive: true });
   try {
     const repo = new NodeRepository(db);
@@ -65,27 +75,30 @@ function renderForecastTable(result: ForecastResult): string {
   return lines.join("\n");
 }
 
-const USAGE = `${APP_USAGE}
-
-Against the database file itself (the app need not run; --db <path> for another file):
-  finance actuals rollup [--db <path>] [--json]
-  finance plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD> [--db <path>]
-  finance plan list [--db <path>] [--json]
-  finance budget set <planId> <category> <dollars> [--period YYYY-MM] [--db <path>]
-  finance forecast <planId> [--db <path>] [--json]
-  finance account list [--db <path>] [--json]
-  finance account exclude <accountId> [--db <path>]
-  finance account include <accountId> [--db <path>]
-  finance goal add <id> <name> <targetDollars> [targetDate YYYY-MM-DD] [--type <template>] [--planned <dollars>] [--priority N] [--current <dollars>] [--notes <text>] [--db <path>]
-  finance goal list [--db <path>] [--json]
-  finance goal link <goalId> <accountId> entire|fixed [<dollars>] [--db <path>]
-  finance goal unlink <goalId> <accountId> [--db <path>]
-  finance wishlist add <id> <name> <costDollars> [--priority N] [--db <path>]
-  finance wishlist list [--db <path>] [--json]
-  finance runway <planId> [--db <path>] [--json]`;
+const USAGE = APP_USAGE;
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
+const sample = sampleMode(process.env);
+if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
+  console.error("In the sample commands window, commands only reach the sample.");
+  process.exit(1);
+}
 
+if (cmd === "help" || cmd === "--help" || cmd === "-h") {
+  console.log(USAGE);
+  process.exit(0);
+}
+if (cmd === "--open-sample") {
+  try {
+    if (!sample) throw new Error("Open the sample with Start-Sample.cmd.");
+    await assertSampleServer(`http://127.0.0.1:${sample.port}`);
+    const opener = spawn(process.env.ComSpec ?? "cmd.exe", ["/c", "start", "", "http://127.0.0.1:4330"], { stdio: "ignore", windowsHide: true });
+    opener.on("error", () => { console.error("Open http://127.0.0.1:4330 in your browser."); process.exitCode = 1; });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  }
+} else {
 // Not in the usage text on purpose.
 if (cmd === "why") {
   await runWhy();
@@ -96,7 +109,8 @@ if (cmd === "why") {
 let handledByApp = false;
 try {
   handledByApp = await runAppVerb(process.argv.slice(2), {
-    base: `http://127.0.0.1:${arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`,
+    base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`,
+    sample: sample !== null,
     dryRun: process.argv.includes("--dry-run"),
     out: (line) => console.log(line),
   });
@@ -314,6 +328,8 @@ if (handledByApp) {
 } else {
   console.error(USAGE);
   process.exit(1);
+}
+
 }
 
 /** " cost=$200.00/mo started 2026-10" -- a goal's ongoing cost, when it has one. */
