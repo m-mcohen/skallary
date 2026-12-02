@@ -1,0 +1,137 @@
+import { afterEach, expect, test } from "vitest";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { createServer } from "node:net";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+
+const launcher = readFileSync(resolve("scripts/start-sample.cmd"), "utf8");
+const outer = readFileSync(resolve("Start-Sample.cmd"), "utf8");
+const stopScript = resolve("scripts/sample-stop-walkthrough.ps1");
+const commandsScript = resolve("scripts/sample-commands.ps1");
+const ps = (args: string[]) => spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", ...args], { encoding: "utf8" });
+
+const cleanup: Array<() => void> = [];
+afterEach(() => { while (cleanup.length) cleanup.pop()!(); });
+
+function freePort(): Promise<number> {
+  return new Promise((ok, fail) => {
+    const s = createServer();
+    s.listen(0, "127.0.0.1", () => { const p = (s.address() as { port: number }).port; s.close(() => ok(p)); });
+    s.on("error", fail);
+  });
+}
+
+// A stand-in for the sample server: a node process answering /api/instance.
+async function fakeServer(body: object): Promise<{ port: number; child: ChildProcess }> {
+  const port = await freePort();
+  const code = `require("http").createServer((q,r)=>{r.setHeader("content-type","application/json");r.end(${JSON.stringify(JSON.stringify(body))})}).listen(${port},"127.0.0.1")`;
+  const child = spawn(process.execPath, ["-e", code], { stdio: "ignore" });
+  cleanup.push(() => { try { child.kill(); } catch { /* already gone */ } });
+  for (let i = 0; i < 50; i++) {
+    try { await fetch(`http://127.0.0.1:${port}/api/instance`); return { port, child }; } catch { await new Promise((r) => setTimeout(r, 100)); }
+  }
+  throw new Error("fake server did not start");
+}
+
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+test("walk-through start rebuilds with --walkthrough", () => {
+  expect(launcher).toMatch(/node --import tsx demo\\build-sample-db\.ts --walkthrough/);
+  expect(launcher).toMatch(/set "MODE=walkthrough"/);
+  // The walk-through is the default; only --filled changes it.
+  expect(launcher).toMatch(/if \/i "%~1"=="--filled"[\s\S]{0,40}set "MODE=filled"/);
+  // After the walk-through build the browser and the commands window open.
+  expect(launcher).toMatch(/start "" "%SAMPLE_URL%"/);
+  expect(launcher).toMatch(/start "Skallary Sample commands" powershell[^\r\n]*sample-commands\.ps1/);
+  // It waits for the server to say it is a walk-through before opening anything.
+  expect(launcher).toMatch(/if "%MODE%"=="walkthrough" if "%INSTANCE%"=="walkthrough" goto :open/);
+  expect(outer).toMatch(/start-sample\.cmd" %\*/);
+});
+
+test("--filled keeps build-once", () => {
+  const filled = launcher.slice(launcher.indexOf("\n:build_filled"), launcher.indexOf("\n:build_walkthrough"));
+  expect(filled).toMatch(/if not defined SAMPLE_DB/);
+  expect(filled).toMatch(/node --import tsx demo\\build-sample-db\.ts \|\|/);
+  expect(filled).not.toMatch(/--walkthrough/);
+  // Only the walk-through build passes the flag.
+  const outsideWalk = launcher.replace(/\n:build_walkthrough[\s\S]*?\n:start_server/, "");
+  expect(outsideWalk.match(/build-sample-db\.ts --walkthrough/g)).toBeNull();
+  // A filled start does not stop anything that is running.
+  expect(launcher).toMatch(/if "%MODE%"=="filled" \(\r?\n[^\n]*\r?\n\s*if not "%INSTANCE%"=="none" goto :open/);
+});
+
+test("something that is not the sample is still refused", () => {
+  expect(launcher).toMatch(/if "%INSTANCE%"=="other" goto :not_sample/);
+  expect(launcher).toMatch(/Something other than the sample app answers on port/);
+});
+
+test("stops only the remembered PID", () => {
+  expect(launcher).toContain('set "PID_FILE=%SAMPLE_BASE%\\walkthrough.pid"');
+  expect(launcher).toMatch(/>"%PID_FILE%" echo %SERVER_PID%/);
+  // The old server is stopped through the helper, never by port or by image name.
+  expect(launcher).toMatch(/sample-stop-walkthrough\.ps1" -Port %SAMPLE_PORT% -PidFile "%PID_FILE%"/);
+  expect(launcher).not.toMatch(/taskkill[^\r\n]*\/IM/i);
+  expect(launcher.match(/taskkill/gi)!.length).toBe(1);
+  const stopLine = launcher.split(/\r?\n/).find((l) => /taskkill/i.test(l))!;
+  expect(stopLine).toContain("/PID %SERVER_PID%");
+});
+
+test("the stop helper stops the remembered walk-through server and waits for the port", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const { port, child } = await fakeServer({ sample: true, walkthrough: true });
+  const pidFile = join(dir, "walkthrough.pid");
+  writeFileSync(pidFile, String(child.pid));
+  const r = ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]);
+  expect(r.stdout.trim()).toBe("stopped");
+  expect(alive(child.pid!)).toBe(false);
+  expect(existsSync(pidFile)).toBe(false);
+});
+
+test("the stop helper leaves a walk-through it did not start alone", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const { port, child } = await fakeServer({ sample: true, walkthrough: true });
+  // No remembered PID.
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", join(dir, "none.pid")]).stdout.trim()).toBe("foreign");
+  // A remembered PID that is some other program (this test runner is node, so use cmd).
+  const other = spawn("cmd.exe", ["/c", "ping -n 30 127.0.0.1 >nul"], { stdio: "ignore" });
+  cleanup.push(() => { try { other.kill(); } catch { /* gone */ } });
+  const pidFile = join(dir, "other.pid");
+  writeFileSync(pidFile, String(other.pid));
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
+  expect(alive(child.pid!)).toBe(true);
+  expect(alive(other.pid!)).toBe(true);
+});
+
+test("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const { port, child } = await fakeServer({ sample: true, walkthrough: false });
+  const pidFile = join(dir, "walkthrough.pid");
+  writeFileSync(pidFile, String(child.pid));
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
+  expect(alive(child.pid!)).toBe(true);
+});
+
+test("the stop helper says none when nothing answers", async () => {
+  const port = await freePort();
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", join(tmpdir(), "toy-no-such.pid")]).stdout.trim()).toBe("none");
+});
+
+test("commands window sets SKALLARY_SAMPLE and PATH", () => {
+  const text = readFileSync(commandsScript, "utf8");
+  expect(text).toContain("'Skallary Sample commands'");
+  expect(text).toMatch(/\$env:SKALLARY_SAMPLE = '1'/);
+  expect(text).toMatch(/\$env:PATH = "\$Repo;\$env:PATH"/);
+  expect(text).toMatch(/& skl help/);
+  // Run it for real against a toy repo folder holding a stand-in skl.cmd.
+  const repo = mkdtempSync(join(tmpdir(), "toy-repo-"));
+  cleanup.push(() => rmSync(repo, { recursive: true, force: true }));
+  writeFileSync(join(repo, "skl.cmd"), "@echo off\r\necho SAMPLE=%SKALLARY_SAMPLE% ARGS=%* CWD=%CD%\r\n");
+  const r = ps(["-File", commandsScript, "-Repo", repo]);
+  expect(r.status).toBe(0);
+  expect(r.stdout).toContain("SAMPLE=1 ARGS=help CWD=" + repo);
+  expect(r.stdout.match(/ARGS=help/g)!.length).toBe(1);
+});
