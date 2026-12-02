@@ -26,8 +26,8 @@ test("wishlist list stays the file verb", async () => {
   expect(await run("wishlist", "list")).toBe(false);
   expect(fetch).not.toHaveBeenCalled();
 });
-test("wishlist without a budget year names Set up budget", async () => {
+test("wishlist add works before a budget year exists", async () => {
   plans = [];
-  await expect(run("wishlist", "add", "Trip", "2000")).rejects.toThrow("Set up budget");
-  expect(writes).toEqual([]);
+  expect(await run("wishlist", "add", "Trip", "2000")).toBe(true);
+  expect(writes).toEqual([{ path: "/api/wishlist", body: { id: "trip-2", name: "Trip", costCents: 200000, kind: "wish", priority: 0, targetDate: null, planningCategory: null } }]);
 });

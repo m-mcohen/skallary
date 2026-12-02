@@ -272,7 +272,6 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const costCents = dollars(amount);
     const priority = Number(flag(argv, "--priority") ?? "0");
     if (!Number.isSafeInteger(priority) || priority < 0) throw new Refused("Priority must be a whole number, zero or above.");
-    await currentPlan(ctx, today);
     const items = await call<WishlistItem[]>(ctx, "GET", "/wishlist");
     const id = freeId(name, items.map((item) => item.id));
     await call(ctx, "POST", "/wishlist", { id, name: name.trim(), costCents, kind: "wish", priority, targetDate: null, planningCategory: null });
