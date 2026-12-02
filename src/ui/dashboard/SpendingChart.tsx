@@ -251,7 +251,6 @@ export function RangeChart({ data, view }: { data: RangeCurves; view: SpendingVi
         description={summary}
         axis="time"
         series={series}
-        zoom
         onMarkClick={(m) => {
           // A week of this span opens its transactions; the earlier span's points have no dates of their own to open.
           const w = m.seriesId === "current" ? data.weeks.find((k) => k.from === m.x) : undefined;
