@@ -11,6 +11,7 @@ import { SETUP_REGISTRY } from "../../src/ui/setup/steps";
 import { SETUP_STEPS } from "../../src/domain/setup-progress";
 import { demoHousehold } from "../demo";
 import { version } from "../../package.json";
+import { startHeartbeat } from "../../src/ui/lib/heartbeat";
 
 // The steps' own screens read their settings through many routes; stand-ins keep this test on the flow.
 vi.mock("../../src/ui/CurrentSalaryCard", () => ({ default: () => null }));
@@ -134,4 +135,22 @@ test("the About tab shows the app name, version, and source link", async () => {
   const source = screen.getByRole("link", { name: "See the source code" });
   expect(source.getAttribute("href")).toBe("https://github.com/m-mcohen/skallary");
   expect(source.getAttribute("target")).toBe("_blank");
+});
+
+test("a tab left on the interview is blocked once the sample is started again", async () => {
+  let build = "first";
+  const stop = startHeartbeat((async () => json({ ok: true, build })) as unknown as typeof fetch);
+  try {
+    render(<AppShell />);
+    await screen.findByLabelText(/your name/i);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    build = "second";
+    // Coming back to the window asks the server at once.
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
+    expect(screen.getByText("The sample was started again in a new tab. Close this tab and use the new one.")).toBeTruthy();
+  } finally {
+    stop();
+  }
 });

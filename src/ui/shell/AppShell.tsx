@@ -159,6 +159,18 @@ function hashQuery(): URLSearchParams {
  * before, so its "not connected" messages show. `#/setup/<step>` opens one step any time.
  */
 export default function AppShell() {
+  const sample = useSampleInstance();
+  return (
+    <>
+      <AppGate />
+      {/* Over everything, the interview included, once the server has stopped or the sample was
+          started again while this page was open: nothing on the page can work after that. */}
+      <ServerStoppedNotice sample={sample} />
+    </>
+  );
+}
+
+function AppGate() {
   const route = useRoute();
   const [gate, setGate] = useState<"checking" | "interview" | "app">("checking");
 
@@ -428,8 +440,6 @@ function MainShell() {
       </div>
       {/* The "Filed. Undo" message after each filing, once for every screen. */}
       <Toaster position="bottom-center" />
-      {/* Over everything once the server has stopped itself while this page was open. */}
-      <ServerStoppedNotice sample={sample} />
     </SidebarProvider>
   );
 }
