@@ -28,7 +28,7 @@ export function spendingReport(query: { year?: unknown; line?: unknown; plan?: u
   const inYear = readService.listPlans().filter((p) => p.startDate.slice(0, 4) === year);
   const named = (names: typeof inYear) => names.map((p) => `"${p.name}"`).join(", ");
   const wanted = typeof query.plan === "string" && query.plan.trim() ? query.plan.trim().toLowerCase() : null;
-  let plan = inYear[0] ?? null;
+  let plan: (typeof inYear)[number] | null = inYear[0] ?? null;
   if (wanted) {
     plan = inYear.find((p) => p.name.toLowerCase() === wanted || p.id.toLowerCase() === wanted) ?? null;
     if (!plan) throw new SpendingRefused(`No budget year named "${String(query.plan).trim()}" starts in ${year}.${inYear.length ? ` The ones that do: ${named(inYear)}.` : ""}`);
