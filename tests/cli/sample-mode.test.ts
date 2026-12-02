@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import Database from "better-sqlite3";
 import { sampleMode, assertSampleServer, assertSampleDb } from "../../cli/sample-mode.js";
 import { runAppVerb } from "../../cli/app-verbs.js";
@@ -64,3 +64,30 @@ test("sample mode without LOCALAPPDATA gives a plain message, not a stack trace"
   expect(result.status).toBe(1);
   expect(result.stderr.trim()).toBe("LOCALAPPDATA is not set, so the sample folder cannot be found.");
 });
+test("in sample mode, FINANCE_PORT and --port never reach another app", async () => {
+  // A stand-in for the real app on its own port; it must never be asked anything.
+  const { createServer } = await import("node:http");
+  let asked = 0;
+  const other = createServer((_q, r) => { asked++; r.setHeader("content-type", "application/json"); r.end("[]"); });
+  await new Promise<void>((ok) => other.listen(0, "127.0.0.1", () => ok()));
+  const port = String((other.address() as { port: number }).port);
+  const env = { ...process.env, LOCALAPPDATA: mkdtempSync(join(tmpdir(), "skl-port-")), SKALLARY_SAMPLE: "1", FINANCE_PORT: port };
+  const run = (...args: string[]) => new Promise<{ status: number | null; stderr: string }>((ok) => {
+    const child = spawn(process.execPath, ["--import", "tsx", "cli/finance.ts", ...args], { env });
+    let stderr = "";
+    child.stderr.on("data", (d) => { stderr += d; });
+    child.on("close", (status) => ok({ status, stderr }));
+  });
+  try {
+    const plain = await run("accounts");
+    expect(plain.status).toBe(1);
+    // The sample port is not answering in the test, so the start message; never the other app.
+    expect(plain.stderr).toContain("The sample app is not running. Start it with Start-Sample.cmd, then try again.");
+    const flagged = await run("accounts", "--port", port);
+    expect(flagged.status).toBe(1);
+    expect(flagged.stderr).toContain("In the sample commands window, commands only reach the sample.");
+    expect(asked).toBe(0);
+  } finally {
+    other.close();
+  }
+}, 30_000);
