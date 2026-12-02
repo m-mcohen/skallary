@@ -240,6 +240,12 @@ async function whatIfVerb(argv: string[], ctx: AppContext, today: string): Promi
     category = line.planningCategory;
     if (choice === "--raise") amountCents += line.amountCents;
   }
+  if (choice === "--new") {
+    // A new cost named like an existing line would become a second copy of it.
+    const lines = await call<BudgetLine[]>(ctx, "GET", root + "/budget-lines");
+    const same = lines.find((l) => l.planningCategory.toLowerCase() === category.toLowerCase());
+    if (same) throw new Refused(`"${same.planningCategory}" is already a budget line. To add to it, use --raise "${same.planningCategory}" ${amountWord}.`);
+  }
   // Scenario ids are shared by every budget year, including older ones.
   const plans = await call<Plan[]>(ctx, "GET", "/plans");
   const otherScenarios = await Promise.all(plans.filter((p) => p.id !== plan.id).map((p) => call<{ id: string }[]>(ctx, "GET", `/plans/${encodeURIComponent(p.id)}/scenarios`)));

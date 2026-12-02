@@ -102,3 +102,8 @@ test("dry run previews creation and changes without writing", async () => {
   expect(writes).toEqual([]);
   expect(output.join("\n")).toContain("Would send PUT /scenarios/trip/what-if");
 });
+test("--new with the name of an existing line, in any case, points to --raise and adds nothing", async () => {
+  await expect(run("what-if", "add", "More rent", "--new", "rent", "80")).rejects.toThrow(
+    '"Rent" is already a budget line. To add to it, use --raise "Rent" 80.');
+  expect(writes).toEqual([]);
+});
