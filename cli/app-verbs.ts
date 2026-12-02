@@ -277,9 +277,12 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const [name, amount] = rest;
     if (!name.trim()) throw new Refused("Give the wish-list item a name.");
     const costCents = dollars(amount);
-    const priority = Number(flag(argv, "--priority") ?? "0");
-    if (!Number.isSafeInteger(priority) || priority < 0) throw new Refused("Priority must be a whole number, zero or above.");
+    const priorityWord = flag(argv, "--priority");
+    const asked = priorityWord === undefined ? null : Number(priorityWord);
+    if (asked !== null && (!Number.isSafeInteger(asked) || asked < 0)) throw new Refused("Priority must be a whole number, zero or above.");
     const items = await call<WishlistItem[]>(ctx, "GET", "/wishlist");
+    // Without --priority, after every existing item, as the Wish List screen adds one.
+    const priority = asked ?? items.reduce((max, w) => Math.max(max, Number.isFinite(w.priority) ? w.priority : 0), 0) + 1;
     const id = freeId(name, items.map((item) => item.id));
     await call(ctx, "POST", "/wishlist", { id, name: name.trim(), costCents, kind: "wish", priority, targetDate: null, planningCategory: null });
     done(ctx, `Added "${name.trim()}" to the wish list for ${formatCents(costCents)}. Open Goals, Wish List to see it.`);
