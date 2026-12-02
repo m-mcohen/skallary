@@ -41,3 +41,18 @@ expected reason, and restore the fix.
   Keep existing migrations and their numbers intact.
 - Test that a new migration applies to a fresh database and that applying the
   migrations again makes no further changes.
+
+## Using the app's commands
+
+When someone asks you to change or look at their budget, use the `skl` command
+rather than editing the database or the code.
+
+- Run `skl help` first. It lists every command, grouped by screen.
+- Prefer the commands that talk to the running app (those without "(file)" in
+  `skl help`). The app's screens then show the change.
+- Before changing anything, say in plain words what you will change and wait
+  for a yes. `--dry-run` previews a change without making it.
+- In the **Skallary Sample commands** window, never pass `--db` or `--port`.
+  Commands there reach only the sample, and those options are refused.
+- If a command refuses, pass its words on. It names the step to take, such as
+  opening Budget and choosing Set up budget.

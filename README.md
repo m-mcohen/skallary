@@ -72,13 +72,23 @@ In File Explorer, open the **skallary** folder and double-click **Start.cmd**. O
 
 ## Try it with sample data first
 
-You can look around before you set anything up. The sample is a made-up household. Nothing in it is real, and it cannot be linked to a bank.
+You can look around before you set anything up. The sample is a made-up household. Nothing in it is real, and it never connects to a bank.
 
 1. Follow the install steps above through `npm run setup`.
 2. In the **skallary** folder, double-click **Start-Sample.cmd**. In PowerShell, run `.\Start-Sample.cmd`.
-3. The first time, it builds the sample data in a few seconds. A black window shows its progress.
-4. Your browser opens with the sample household. The startup window closes on its own. A separate, minimized Command Prompt window keeps the sample running.
-5. To stop the sample, open its minimized Command Prompt window from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
+3. A black window shows its progress while it builds a blank sample. This takes a few seconds.
+4. Your browser opens on the first-run interview, with the made-up household's answers already filled in. Click **Next** through each step.
+5. On **Link your banks**, click **Use the sample bank**. It loads a year of made-up accounts and purchases, ending today. In your own copy, this is where SimpleFIN connects instead.
+6. Finish the interview, then choose **Set up budget** and **Apply changes** to see the budget, the dashboard, and the charts with a year of data.
+
+Each time you run **Start-Sample.cmd**, it stops the sample it started before and builds a fresh, blank one. To start over, run it again.
+
+To skip the interview and open a sample that already has a year of data, run `.\Start-Sample.cmd --filled` in PowerShell. That sample is built once and reopened as it is on later starts.
+
+Either way, two more windows open:
+
+- A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
+- A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with Claude** below.
 
 The sample keeps its own data in a separate folder, `%LOCALAPPDATA%\skallary-sample`, so it never mixes with your own.
 
@@ -175,6 +185,21 @@ The same steps work for any calendar that can be exported as an `.ics` file, suc
 ![Where your pay went](docs/images/sankey.png)
 
 ![Settings, Salary](docs/images/settings-salary.png)
+
+## Using Skallary with Claude
+
+Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an assistant such as Claude Code can use it for you. The repository includes a short guide that Claude Code reads when you start it in the **skallary** folder.
+
+1. Open PowerShell in the **skallary** folder. To try it on the sample, use the **Skallary Sample commands** window instead.
+2. Run `skl help` to see every command, grouped by screen.
+3. Start Claude Code in the same window and ask in plain words. For example:
+   - "What if our rent went up $200 a month?"
+   - "Add a $2,000 trip to the wish list."
+   - "How did we do on groceries this year?"
+
+Claude checks the command list first, tells you what it will change, and waits for your yes before changing anything. Commands such as `skl what-if add` and `skl wishlist add "<name>" <dollars>` talk to the open app, so the change shows up when you switch back to the browser. A what-if needs a budget year: if you have not set one up, the command says to open **Budget** and choose **Set up budget** first.
+
+In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH.
 
 ## Where your data lives, and how to back it up
 
