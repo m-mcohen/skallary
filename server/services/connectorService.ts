@@ -207,6 +207,11 @@ export function sync(fetchFn: typeof fetch = fetch, now: () => number = Date.now
   return inFlight;
 }
 
+/** True while a sync or a Reconnect is running; the idle stop waits for it (server/idleStop.ts). */
+export function syncInProgress(): boolean {
+  return inFlight !== null || reconnecting !== null;
+}
+
 /**
  * The launch-time sync: runs only when connected AND the last sync is older
  * than AUTO_SYNC_STALE_HOURS (see src/domain/simplefin.ts for why not every

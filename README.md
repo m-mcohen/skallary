@@ -68,7 +68,7 @@ Setup downloads the app's packages and builds its screens. It may take a few min
 
 ### 3. Start Skallary
 
-In File Explorer, open the **skallary** folder and double-click **Start.cmd**. Or run `.\Start.cmd` from PowerShell in that folder. The app opens in your browser. Keep the Command Prompt window open while you use the app. Close it to stop the app.
+In File Explorer, open the **skallary** folder and double-click **Start.cmd**. Or run `.\Start.cmd` from PowerShell in that folder. The app opens in your browser. Keep the Command Prompt window open while you use the app. Close it to stop the app. The app also stops on its own about 10 minutes after you close its last browser window.
 
 ## Try it with sample data first
 
@@ -78,7 +78,7 @@ You can look around before you set anything up. The sample is a made-up househol
 2. In the **skallary** folder, double-click **Start-Sample.cmd**. In PowerShell, run `.\Start-Sample.cmd`.
 3. The first time, it builds the sample data in a few seconds. A black window shows its progress.
 4. Your browser opens with the sample household. The startup window closes on its own. A separate, minimized Command Prompt window keeps the sample running.
-5. To stop the sample, open its minimized Command Prompt window from the taskbar and close it. Closing the browser tab leaves the sample running.
+5. To stop the sample, open its minimized Command Prompt window from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
 
 The sample keeps its own data in a separate folder, so it never mixes with your own.
 
