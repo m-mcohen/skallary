@@ -113,3 +113,43 @@ test("Wish list shows an item added while away", async () => {
   await screen.findByText("Trip");
   expect(screen.queryByText("No wishlist items yet")).toBeNull();
 });
+
+test("a failed refresh on focus keeps the What if screen and an open dialog's typing", async () => {
+  let fail = false;
+  const rows: Scenario[] = [{ id: "rent-up", planId: "demo-year", name: "Rent up", isDefault: false, income: { kind: "plan" }, expenseDeltas: [], createdAt: "2026-12-02" }];
+  const whatIfs: WhatIf[] = [{ scenarioId: "rent-up", salaryGrossAnnualCents: null, salaryFromPeriod: null, changes: [], rows: [] }];
+  const dataLayer: Partial<WhatIfDataLayer> = {
+    loadDb: async () => ({}) as Db,
+    listScenarios: async () => rows,
+    listWhatIfs: async () => { if (fail) throw new Error("server gone"); return whatIfs; },
+    getBudgetLines: async () => [],
+    getSalarySettings: async () => DEFAULT_SALARY_ASSUMPTIONS,
+    listGoals: async () => [],
+    getAccounts: async () => [],
+    getAccountBalances: async () => [],
+    listGoalAccountLinks: async () => [],
+    getTransactions: async () => [],
+    getLifestyleGroups: async () => null,
+  };
+  render(<WhatIfSection planId="demo-year" dataLayer={dataLayer} />);
+  fireEvent.click(await screen.findByRole("button", { name: "Add a cost" }));
+  const field = (await screen.findByLabelText("Name of the change")) as HTMLInputElement;
+  fireEvent.change(field, { target: { value: "Music lessons" } });
+  fail = true;
+  fireEvent.focus(window);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText(/could not be read/)).toBeNull();
+  expect((screen.getByLabelText("Name of the change") as HTMLInputElement).value).toBe("Music lessons");
+});
+
+test("a failed refresh on focus keeps the wish list as it was", async () => {
+  let fail = false;
+  const items: WishlistItem[] = [{ id: "trip", name: "Trip", costCents: 200_000, kind: "wish", targetDate: null, priority: 1, planningCategory: null }];
+  render(<WishlistSection dataLayer={{ loadDb: async () => ({}) as Db, listWishlistItems: async () => { if (fail) throw new Error("server gone"); return items; } }} />);
+  await screen.findByText("Trip");
+  fail = true;
+  fireEvent.focus(window);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText("Couldn't load the wishlist")).toBeNull();
+  expect(screen.getByText("Trip")).toBeTruthy();
+});

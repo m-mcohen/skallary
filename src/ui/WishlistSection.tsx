@@ -149,9 +149,8 @@ export default function WishlistSection({ dataLayer, defaultDialogOpen }: Wishli
       const rows = await refresh(db);
       setErrorMessage(null);
       setItemsPhase(rows.length === 0 ? "empty" : "ready");
-    } catch (e) {
-      setErrorMessage(e instanceof Error ? e.message : String(e));
-      setItemsPhase("error");
+    } catch {
+      // Coming back to the window: a failed refresh keeps the list as it was.
     }
   });
 

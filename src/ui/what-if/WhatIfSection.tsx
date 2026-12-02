@@ -182,7 +182,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
   const nextMonth = addMonths(today.slice(0, 7), 1);
 
   const reload = useCallback(
-    async (select?: string | null) => {
+    async (select?: string | null, quiet = false) => {
       if (!planId) return;
       try {
         const db = await deps.loadDb();
@@ -207,7 +207,8 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
         setFailed(false);
         if (select !== undefined) setSelectedId(select);
       } catch {
-        setFailed(true);
+        // A quiet refresh (coming back to the window) keeps what is on screen, and any open dialog.
+        if (!quiet) setFailed(true);
       }
     },
     [deps, planId]
@@ -217,7 +218,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
     void reload();
   }, [reload]);
 
-  useRefetchOnFocus(reload);
+  useRefetchOnFocus(() => reload(undefined, true));
 
   // Only rows that carry a what-if are offered; older scenarios stay out.
   const options = useMemo(() => {
