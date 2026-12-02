@@ -17,7 +17,6 @@ import { isLockedCategory } from "../../src/domain/starter-set.js";
 import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
 import { isSampleInstance, isWalkthroughInstance, SAMPLE_NO_BANK } from "../instance.js";
-import { loadWalkthroughBank, SampleBankAlreadyLoaded, SampleBankRefused } from "../services/sampleBankService.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
 
@@ -33,13 +32,19 @@ export function routes(): Router {
   r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));
 
   // The walk-through sample's pretend bank: loads the invented household's year once. Refused
-  // anywhere but a walk-through sample; a second press answers 409 and adds nothing.
-  r.post("/sample/bank", (_req, res) => {
+  // anywhere but a walk-through sample; a second press answers 409 and adds nothing. The service
+  // is loaded only when the button is pressed, so a real server never builds the demo household.
+  r.post("/sample/bank", async (_req, res) => {
     try {
-      res.json(loadWalkthroughBank());
+      const bank = await import("../services/sampleBankService.js");
+      try {
+        res.json(bank.loadWalkthroughBank());
+      } catch (e) {
+        if (e instanceof bank.SampleBankRefused) return void res.status(403).json({ ok: false, error: e.message });
+        if (e instanceof bank.SampleBankAlreadyLoaded) return void res.status(409).json({ ok: false, error: e.message });
+        throw e;
+      }
     } catch (e) {
-      if (e instanceof SampleBankRefused) return void res.status(403).json({ ok: false, error: e.message });
-      if (e instanceof SampleBankAlreadyLoaded) return void res.status(409).json({ ok: false, error: e.message });
       console.error(`Sample bank load failed: ${e instanceof Error ? e.message : String(e)}`);
       res.status(500).json({ ok: false, error: "The sample bank could not be loaded. Nothing was changed." });
     }

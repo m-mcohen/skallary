@@ -48,6 +48,21 @@ describe("the sample bank route", () => {
     }
   });
 
+  it("a real server does not build the demo household when it starts", async () => {
+    let built = false;
+    vi.doMock("../../demo/household.js", async (importOriginal) => {
+      built = true;
+      return importOriginal();
+    });
+    try {
+      const { server } = await serve("real");
+      server.close();
+      expect(built).toBe(false);
+    } finally {
+      vi.doUnmock("../../demo/household.js");
+    }
+  });
+
   it("loads on a walk-through sample", async () => {
     const { server, url, repo } = await serve("walkthrough");
     try {
