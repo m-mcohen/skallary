@@ -8,7 +8,7 @@
 // the box reaches the screen, so a salary typed in that beat was overwritten with the starting
 // value. This test types in exactly that beat (React Testing Library's act would flush the effect
 // first and hide it), so it fails every time on the old code, not one run in ten.
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { createRoot, type Root } from "react-dom/client";
 
 import CheckSalaryBox from "../../src/ui/what-if/CheckSalaryBox";
@@ -60,9 +60,10 @@ test("a salary typed the instant the box appears is kept, not reset by the mount
 
   const input = await whenInputAppears();
   typeInto(input, "200,000");
-  // Let React finish whatever it has queued, including the mount effect.
-  await new Promise((r) => setTimeout(r, 100));
-  expect(host.querySelector<HTMLInputElement>("#wi-check")!.value).toBe("200,000");
+  // Wait until React has finished whatever it has queued, including the mount effect.
+  const box = () => host!.querySelector<HTMLInputElement>("#wi-check")!;
+  await vi.waitFor(() => expect(host!.textContent).toContain("a month to spend"));
+  expect(box().value).toBe("200,000");
   expect(host.textContent).toContain("a month to spend");
 });
 
@@ -74,9 +75,7 @@ test("the box still follows the what-if when its salary changes", async () => {
   const ladder = whatIfLadder(whatIf, LINES as never, [], "2026-11", DEFAULT_SALARY_ASSUMPTIONS);
   const draw = (cents: number | null) => root!.render(<CheckSalaryBox ladder={ladder} assumptions={DEFAULT_SALARY_ASSUMPTIONS} initialSalaryCents={cents} />);
   draw(12_000_000);
-  await new Promise((r) => setTimeout(r, 50));
-  expect(host.querySelector<HTMLInputElement>("#wi-check")!.value).toBe("120,000");
+  await vi.waitFor(() => expect(host!.querySelector<HTMLInputElement>("#wi-check")!.value).toBe("120,000"));
   draw(14_000_000); // another what-if is picked, or its salary is edited
-  await new Promise((r) => setTimeout(r, 50));
-  expect(host.querySelector<HTMLInputElement>("#wi-check")!.value).toBe("140,000");
+  await vi.waitFor(() => expect(host!.querySelector<HTMLInputElement>("#wi-check")!.value).toBe("140,000"));
 });
