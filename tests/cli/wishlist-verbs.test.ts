@@ -31,3 +31,8 @@ test("wishlist add works before a budget year exists", async () => {
   expect(await run("wishlist", "add", "Trip", "2000")).toBe(true);
   expect(writes).toEqual([{ path: "/api/wishlist", body: { id: "trip-2", name: "Trip", costCents: 200000, kind: "wish", priority: 0, targetDate: null, planningCategory: null } }]);
 });
+test("the reply names the screen by its label in the app", async () => {
+  const lines: string[] = [];
+  await runAppVerb(["wishlist", "add", "Trip", "2000"], { base: "http://127.0.0.1:4357", dryRun: false, out: (l: string) => lines.push(l) }, "2026-11-20");
+  expect(lines.join("\n")).toContain("Open Goals, Wish List to see it.");
+});

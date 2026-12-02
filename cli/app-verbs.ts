@@ -275,7 +275,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const items = await call<WishlistItem[]>(ctx, "GET", "/wishlist");
     const id = freeId(name, items.map((item) => item.id));
     await call(ctx, "POST", "/wishlist", { id, name: name.trim(), costCents, kind: "wish", priority, targetDate: null, planningCategory: null });
-    done(ctx, `Added "${name.trim()}" to the wish list for ${formatCents(costCents)}. Open Wish list to see it.`);
+    done(ctx, `Added "${name.trim()}" to the wish list for ${formatCents(costCents)}. Open Goals, Wish List to see it.`);
     return true;
   }
 
