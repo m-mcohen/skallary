@@ -9,9 +9,12 @@ if [ "$#" -eq 0 ]; then
     cd "$here" || exit 1
     exec node --import tsx cli/finance.ts --open-sample
   fi
-  start=$(cygpath -w "$here/Start.cmd" 2>/dev/null) || start="$here/Start.cmd"
-  # Keep Git Bash from rewriting /c as a folder name.
-  MSYS2_ARG_CONV_EXCL='*' exec cmd.exe /c "$start"
+  # Start.cmd from its own folder, named as .\Start.cmd: cmd splits a full path that has a space
+  # and a character such as &, so no such path is handed to it, and the .\ finds it even where
+  # Windows is set not to search the current folder (NoDefaultCurrentDirectoryInExePath).
+  # MSYS2_ARG_CONV_EXCL keeps Git Bash from rewriting /c as a folder name.
+  cd "$here" || exit 1
+  MSYS2_ARG_CONV_EXCL='*' exec cmd.exe /c '.\Start.cmd'
 fi
 cd "$here" || exit 1
 exec node --import tsx cli/finance.ts "$@"

@@ -4,7 +4,7 @@
 // Git's own bash is looked up next to git.exe.
 import { describe, expect, test } from "vitest";
 import { execFile } from "node:child_process";
-import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, resolve } from "node:path";
 
@@ -49,13 +49,28 @@ describe.skipIf(!bash)("skl in Git Bash", () => {
     expect(refused.stderr).toContain("Running-app commands use the open app.");
   });
 
+  test.skipIf(process.platform !== "win32")("with no words, the real cmd.exe runs Start.cmd from a folder whose path has a space and an &", async () => {
+    // A copy of the script beside a stand-in Start.cmd that only echoes, so the real app never
+    // starts. cmd keeps a quoted path whole only when it has none of & ( ) and the like, so a
+    // path handed to it from this folder would be split at the space.
+    const folder = join(mkdtempSync(join(tmpdir(), "skl-sh-")), "Bills & Budget");
+    mkdirSync(folder);
+    copyFileSync(join(REPO, "skl"), join(folder, "skl"));
+    writeFileSync(join(folder, "Start.cmd"), "@echo off\r\necho stand-in Start.cmd ran\r\n");
+    // Run from another folder, by the script's full path, as PATH would.
+    const r = await runBash('"$1"', [folder.replace(/\\/g, "/") + "/skl"], REPO);
+    expect(r.stderr).toBe("");
+    expect(r.code).toBe(0);
+    expect(r.stdout.trim()).toBe("stand-in Start.cmd ran");
+  });
+
   test("with no words it opens the app with Start.cmd, or the sample in sample mode", async () => {
     // Stand-ins for node and cmd.exe that only say how they were called, so nothing opens.
     const fakes = mkdtempSync(join(tmpdir(), "skl-sh-fakes-"));
     for (const name of ["node", "cmd.exe"]) writeFileSync(join(fakes, name), `#!/bin/sh\necho "${name} $*"\necho "in $(pwd)"\n`, { mode: 0o755 });
     const app = await runBash(`${ADD_TO_PATH} ./skl`, [fakes], REPO);
     expect(app.code).toBe(0);
-    expect(app.stdout.split("\n")[0]).toMatch(/^cmd\.exe \/c .*Start\.cmd$/);
+    expect(app.stdout.split("\n")[0]).toBe("cmd.exe /c .\\Start.cmd");
     const sample = await runBash(`${ADD_TO_PATH} ./skl`, [fakes], REPO, { SKALLARY_SAMPLE: "1" });
     expect(sample.code).toBe(0);
     expect(sample.stdout.split("\n")[0]).toBe("node --import tsx cli/finance.ts --open-sample");
