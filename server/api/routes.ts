@@ -312,7 +312,7 @@ export function routes(): Router {
   // Spending against budget for a year so far (skl spending): totals only, figured as the Year view does.
   r.get("/spending", (req, res) => {
     try {
-      res.json(spendingReport({ year: req.query.year, line: req.query.line }));
+      res.json(spendingReport({ year: req.query.year, line: req.query.line, plan: req.query.plan }));
     } catch (e) {
       if (!(e instanceof SpendingRefused)) throw e;
       res.status(e.status).json({ ok: false, error: e.message });

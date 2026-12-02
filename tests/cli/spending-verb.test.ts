@@ -137,6 +137,12 @@ test("--json prints the app's figures as they came", async () => {
   expect(JSON.parse(output.join("\n"))).toEqual(report());
 });
 
+test("--plan names the budget year to use when two start in the same year", async () => {
+  await run("spending", "Groceries", "--year", "2026", "--plan", "Plan B");
+  expect(asked).toEqual(["GET /api/spending?year=2026&line=Groceries&plan=Plan+B"]);
+  await expect(run("spending", "--plan")).rejects.toThrow('Give the budget year\'s name after --plan, such as --plan "2026".');
+});
+
 test("a year that is not four digits is refused before asking the app", async () => {
   await expect(run("spending", "--year", "26")).rejects.toThrow("Give the year as four digits, such as 2026.");
   expect(asked).toEqual([]);

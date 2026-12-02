@@ -36,7 +36,7 @@ describe.skipIf(!bash)("skl in Git Bash", () => {
     const r = await runBash("./skl help", [], REPO);
     expect(r.stderr).toBe("");
     expect(r.code).toBe(0);
-    expect(r.stdout).toContain('skl spending ["<line>"] [--year YYYY]');
+    expect(r.stdout).toContain('skl spending ["<line>"] [--year YYYY] [--plan "<name>"]');
   });
 
   test("by its bare name from PATH, from another folder, with the exit code passed on", async () => {

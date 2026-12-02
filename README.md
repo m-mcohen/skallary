@@ -212,7 +212,7 @@ Skallary has a command named `skl` that does many of the things the screens do. 
 | "What if our rent went up $200 a month?" | `skl what-if add "Rent up" --raise "Rent" 200` |
 | "Add a $2,000 trip to the wish list." | `skl wishlist add "Trip" 2000` |
 
-`skl spending` shows each spending line for this year so far: what was spent, the budget for the same months, the difference, and last year's spending for the same months. Add a line's name to see that line month by month, or `--year 2025` for another year. The figures are the same ones the Budget screen's Year view shows.
+`skl spending` shows each spending line for this year so far: what was spent, the budget for the same months, the difference, and last year's spending for the same months. Add a line's name to see that line month by month, or `--year 2025` for another year. If two budget years start in the same year, the command names them; add `--plan "<name>"` to choose one. The figures are the same ones the Budget screen's Year view shows.
 
 A what-if needs a budget year. If there is none yet, the command says where to make it: **Make this year's budget** on the interview's last step, or **Budget**, **Set up budget** once the interview is done.
 

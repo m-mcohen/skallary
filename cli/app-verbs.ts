@@ -30,8 +30,9 @@ skl account list|include|exclude [<accountId>]                  (file)
 skl file "<merchant>" "<category>" [--all]
 
 Budget
-skl spending ["<line>"] [--year YYYY]
+skl spending ["<line>"] [--year YYYY] [--plan "<name>"]
 How each spending line did this year so far: spent, budget, difference, last year.
+--plan picks the budget year when two start in the same year.
 skl budget change "<line>" <dollars> [--from YYYY-MM]
 skl budget set <planId> <category> <dollars> [--period YYYY-MM]  (file)
 skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
@@ -275,7 +276,7 @@ const monthName = (m: string) => formatPeriodLabel(m).split(" ")[0];
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 const money = (c: number | null, none: string) => (c === null ? none : formatCents(c));
 
-/** skl spending ["<line>"] [--year YYYY]: the app's own figures from GET /api/spending, as text. */
+/** skl spending ["<line>"] [--year YYYY] [--plan "<name>"]: the app's own figures from GET /api/spending, as text. */
 async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): Promise<void> {
   const year = flag(argv, "--year");
   if (argv.includes("--year") && (!year || !/^\d{4}$/.test(year))) throw new Refused("Give the year as four digits, such as 2026.");
@@ -283,6 +284,11 @@ async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): P
   const q = new URLSearchParams();
   if (year) q.set("year", year);
   if (line) q.set("line", line);
+  if (argv.includes("--plan")) {
+    const plan = flag(argv, "--plan");
+    if (!plan?.trim() || plan.startsWith("--")) throw new Refused(`Give the budget year's name after --plan, such as --plan "2026".`);
+    q.set("plan", plan.trim());
+  }
   const r = await call<SpendingReport>(ctx, "GET", `/spending${q.size ? `?${q}` : ""}`);
   if (argv.includes("--json")) {
     ctx.out(JSON.stringify(r, null, 2));

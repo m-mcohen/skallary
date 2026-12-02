@@ -11,7 +11,7 @@ import { buildSpendingReport, SpendingRefused, type SpendingReport } from "../..
 
 export { SpendingRefused };
 
-export function spendingReport(query: { year?: unknown; line?: unknown }, now: () => Date = () => new Date()): SpendingReport {
+export function spendingReport(query: { year?: unknown; line?: unknown; plan?: unknown }, now: () => Date = () => new Date()): SpendingReport {
   const today = localDateIso(now());
   const year = query.year === undefined || query.year === "" ? today.slice(0, 4) : String(query.year);
   if (!/^\d{4}$/.test(year)) throw new SpendingRefused("Give the year as four digits, such as 2026.");
@@ -23,8 +23,18 @@ export function spendingReport(query: { year?: unknown; line?: unknown }, now: (
   const accounts = readService.getAccounts();
   const mapping = readService.getCategoryMappings();
   const prepared = prepareForRollup(readService.getTransactions(), readService.getTransactionAdjustments(), accounts, mapping);
-  // The Year tab's year picker names each budget year by the year it starts in.
-  const plan = readService.listPlans().find((p) => p.startDate.slice(0, 4) === year) ?? null;
+  // The Year tab's year picker names each budget year by the year it starts in. When two start
+  // in the same year, the screen shows whichever is picked, so the command never guesses.
+  const inYear = readService.listPlans().filter((p) => p.startDate.slice(0, 4) === year);
+  const named = (names: typeof inYear) => names.map((p) => `"${p.name}"`).join(", ");
+  const wanted = typeof query.plan === "string" && query.plan.trim() ? query.plan.trim().toLowerCase() : null;
+  let plan = inYear[0] ?? null;
+  if (wanted) {
+    plan = inYear.find((p) => p.name.toLowerCase() === wanted || p.id.toLowerCase() === wanted) ?? null;
+    if (!plan) throw new SpendingRefused(`No budget year named "${String(query.plan).trim()}" starts in ${year}.${inYear.length ? ` The ones that do: ${named(inYear)}.` : ""}`);
+  } else if (inYear.length > 1) {
+    throw new SpendingRefused(`Two or more budget years start in ${year}: ${named(inYear)}. Choose one with --plan "<name>".`);
+  }
   let salary: SalaryAssumptions;
   try {
     salary = readService.getSalarySettings();
