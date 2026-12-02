@@ -509,7 +509,13 @@ export type SampleBankResult = { loaded: true; accounts: number; transactions: n
 
 /** Loads the walk-through sample's pretend bank. Already loaded counts as done; any other refusal throws the server's words. */
 export async function loadSampleBankUI(): Promise<SampleBankResult> {
-  const res = await fetch("/api/sample/bank", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+  let res: Response;
+  try {
+    res = await fetch("/api/sample/bank", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" });
+  } catch {
+    // The browser's own words ("Failed to fetch") mean nothing to the presenter.
+    throw new Error("The app is not answering. Start the sample again with Start-Sample.cmd.");
+  }
   if (res.ok) {
     const { accounts, transactions } = (await res.json()) as { accounts: number; transactions: number };
     return { loaded: true, accounts, transactions };

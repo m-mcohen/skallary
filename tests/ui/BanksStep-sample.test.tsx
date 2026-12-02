@@ -85,6 +85,18 @@ test("a failed load shows the server's words and does not advance", async () => 
   expect((button as HTMLButtonElement).disabled).toBe(false);
 });
 
+test("an unreachable app gives a plain sentence, not the browser's words", async () => {
+  bank = async () => { throw new TypeError("Failed to fetch"); };
+  const { onDone } = await renderStep();
+  const user = userEvent.setup();
+  const button = await screen.findByRole("button", { name: "Use the sample bank" });
+  await user.click(button);
+  expect(await screen.findByText("The app is not answering. Start the sample again with Start-Sample.cmd.")).toBeTruthy();
+  expect(screen.queryByText(/Failed to fetch/)).toBeNull();
+  expect(onDone).not.toHaveBeenCalled();
+  expect((button as HTMLButtonElement).disabled).toBe(false);
+});
+
 test("a 409 still advances", async () => {
   bank = async () => json({ ok: false, error: "The sample bank is already loaded." }, 409);
   const { onDone } = await renderStep();
