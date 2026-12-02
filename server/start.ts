@@ -6,16 +6,20 @@
 import type { Server } from "node:http";
 import { buildApp } from "./app.js";
 import { openAppWindow } from "./launch.js";
-import { autoSyncIfStale } from "./services/connectorService.js";
+import { autoSyncIfStale, syncInProgress } from "./services/connectorService.js";
 import { openRepo } from "./db/openDb.js";
 import { isSampleInstance } from "./instance.js";
 import { getLaunchBrowser } from "./services/settingsService.js";
+import { idleStopMessage, idleStopOffReason, watchForIdle } from "./idleStop.js";
 
 export interface StartOptions {
   port: number;
   env: Record<string, string | undefined>;
   /** The network call the start-up sync uses; tests pass a stub. */
   fetchFn?: typeof fetch;
+  /** The idle stop's wait and its way out of the process; tests pass a short one and a stand-in. */
+  idleMs?: number;
+  exit?: (code: number) => void;
 }
 
 export interface Started {
@@ -25,7 +29,7 @@ export interface Started {
   startupSync: Promise<void>;
 }
 
-export function startServer({ port, env, fetchFn = fetch }: StartOptions): Promise<Started> {
+export function startServer({ port, env, fetchFn = fetch, idleMs, exit = (code) => process.exit(code) }: StartOptions): Promise<Started> {
   openRepo();
   // Read once, right after the database is opened (amendment B2).
   const sample = isSampleInstance();
@@ -40,9 +44,41 @@ export function startServer({ port, env, fetchFn = fetch }: StartOptions): Promi
       // Only after the port is actually up -- open the UI in a browser
       // app-window. Best-effort: never crashes the server if no browser found.
       openAppWindow(bound, browser);
+      stopWhenIdle(server, sample, env, idleMs, exit);
       resolve({ server, sample, startupSync: startupSync(sample, env, fetchFn) });
     });
   });
+}
+
+// Stops the server once no app window has asked for anything for a while (server/idleStop.ts).
+// Every request counts, the page's heartbeat and the command line's calls alike. The stop
+// closes the port and the database, then ends the process, so the console window closes.
+function stopWhenIdle(server: Server, sample: boolean, env: Record<string, string | undefined>, idleMs: number | undefined, exit: (code: number) => void): void {
+  const off = idleStopOffReason(env);
+  if (off) {
+    console.log(`Idle stop: ${off}`);
+    return;
+  }
+  const watch = watchForIdle({
+    idleMs,
+    isBusy: syncInProgress,
+    onIdle: () => {
+      console.log(idleStopMessage(sample));
+      server.close();
+      server.closeAllConnections();
+      try {
+        openRepo().connection().close();
+      } catch (e: unknown) {
+        console.error(`Closing the database failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      exit(0);
+    },
+  });
+  server.on("request", (_req, res) => {
+    const ended = watch.requestStarted();
+    res.once("close", ended);
+  });
+  server.once("close", () => watch.cancel());
 }
 
 // Fire-and-forget sync when the last one is stale. Nothing here blocks the
