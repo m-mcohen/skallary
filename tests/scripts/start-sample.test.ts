@@ -58,14 +58,23 @@ test("walk-through start rebuilds with --walkthrough", () => {
 
 test("--filled keeps build-once", () => {
   const filled = launcher.slice(launcher.indexOf("\n:build_filled"), launcher.indexOf("\n:build_walkthrough"));
-  expect(filled).toMatch(/if not defined SAMPLE_DB/);
-  expect(filled).toMatch(/node --import tsx demo\\build-sample-db\.ts \|\|/);
+  // The builder keeps a filled sample and replaces only a walk-through left in its folder.
+  expect(filled).toMatch(/node --import tsx demo\\build-sample-db\.ts --if-needed \|\|/);
   expect(filled).not.toMatch(/--walkthrough/);
   // Only the walk-through build passes the flag.
   const outsideWalk = launcher.replace(/\n:build_walkthrough[\s\S]*?\n:start_server/, "");
   expect(outsideWalk.match(/build-sample-db\.ts --walkthrough/g)).toBeNull();
-  // A filled start does not stop anything that is running.
-  expect(launcher).toMatch(/if "%MODE%"=="filled" \(\r?\n[^\n]*\r?\n\s*if not "%INSTANCE%"=="none" goto :open/);
+  // A filled start reopens a running filled sample, and replaces a running walk-through it started.
+  expect(launcher).toMatch(/if "%MODE%"=="filled" \(\r?\n[^\n]*\r?\n\s*if "%INSTANCE%"=="sample" goto :open\r?\n\s*if "%INSTANCE%"=="walkthrough" goto :stop_walkthrough/);
+});
+
+test("the walk-through and the filled sample live in separate folders", () => {
+  expect(launcher).toContain('set "FILLED_BASE=%LOCALAPPDATA%\\skallary-sample"');
+  expect(launcher).toContain('set "WALK_BASE=%LOCALAPPDATA%\\skallary-walkthrough"');
+  // The commands window is told which folder the running sample uses.
+  expect(launcher).toMatch(/sample-commands\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
+  const text = readFileSync(commandsScript, "utf8");
+  expect(text).toMatch(/\$env:SKALLARY_SAMPLE_BASE = \$Base/);
 });
 
 test("something that is not the sample is still refused", () => {
@@ -74,7 +83,7 @@ test("something that is not the sample is still refused", () => {
 });
 
 test("stops only the remembered PID", () => {
-  expect(launcher).toContain('set "PID_FILE=%SAMPLE_BASE%\\walkthrough.pid"');
+  expect(launcher).toContain('set "PID_FILE=%WALK_BASE%\\walkthrough.pid"');
   // The PID with its start time, so a PID Windows has reused for another program is never stopped.
   expect(launcher).toMatch(/>"%PID_FILE%" echo %SERVER_PID% %SERVER_START%/);
   // The old server is stopped through the helper, never by port or by image name.

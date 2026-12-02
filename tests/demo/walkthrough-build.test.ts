@@ -110,6 +110,46 @@ describe("the walk-through build", () => {
     }
   });
 
+  it("the walk-through and the filled sample default to separate folders", () => {
+    expect(build("--walkthrough").status).toBe(0);
+    expect(build().status).toBe(0);
+    const flag = (folder: string) => {
+      const db = new Database(join(root, "local", folder, "skallary", "finance.db"), { readonly: true });
+      try {
+        return db.prepare("SELECT value FROM app_settings WHERE key = ?").pluck().get(SAMPLE_WALKTHROUGH_KEY) ?? null;
+      } finally {
+        db.close();
+      }
+    };
+    expect(flag("skallary-walkthrough")).toBe("true");
+    expect(flag("skallary-sample")).toBeNull();
+  });
+
+  it("--if-needed keeps a filled sample, and replaces a walk-through left in its folder", () => {
+    const dest = join(root, "filled");
+    const db = () => new Database(join(dest, "skallary", "finance.db"), { readonly: true });
+    const read = () => {
+      const d = db();
+      try {
+        const get = (k: string) => d.prepare("SELECT value FROM app_settings WHERE key = ?").pluck().get(k) ?? null;
+        return { mark: get(SAMPLE_BUILD_KEY), walkthrough: get(SAMPLE_WALKTHROUGH_KEY), accounts: d.prepare("SELECT count(*) FROM accounts").pluck().get() as number };
+      } finally {
+        d.close();
+      }
+    };
+    // A walk-through left where the filled sample lives (a sample from before the folders split).
+    expect(build("--walkthrough", "--test-dir", dest).status).toBe(0);
+    expect(read().walkthrough).toBe("true");
+    expect(build("--if-needed", "--test-dir", dest).status).toBe(0);
+    const filled = read();
+    expect(filled.walkthrough).toBeNull();
+    expect(filled.accounts).toBeGreaterThan(0);
+    // A filled sample is kept as it is.
+    const r = build("--if-needed", "--test-dir", dest);
+    expect(r.status).toBe(0);
+    expect(read().mark).toBe(filled.mark);
+  });
+
   it("the filled build is not marked as a walk-through", async () => {
     const dest = join(root, "filled");
     expect(build("--test-dir", dest).status).toBe(0);

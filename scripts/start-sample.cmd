@@ -2,15 +2,17 @@
 rem Start the app with made-up data, or reopen the sample if it is already running.
 rem   Start-Sample.cmd            a blank sample that walks the setup interview, with answers ready
 rem   Start-Sample.cmd --filled   the sample with a year of data already loaded
-rem The sample lives in its own folder, %LOCALAPPDATA%\skallary-sample, and runs on its own
-rem port, 4330, so it never shares a database or a window with a real copy of the app.
+rem Each sample lives in its own folder (the filled sample in %LOCALAPPDATA%\skallary-sample, the
+rem walk-through in %LOCALAPPDATA%\skallary-walkthrough) and runs on its own port, 4330, so it
+rem never shares a database or a window with a real copy of the app.
 rem The browser opens only after the server on that port says it is the sample.
 setlocal
 title Skallary Sample
 set "SAMPLE_PORT=4330"
 set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"
-set "SAMPLE_BASE=%LOCALAPPDATA%\skallary-sample"
-set "PID_FILE=%SAMPLE_BASE%\walkthrough.pid"
+set "FILLED_BASE=%LOCALAPPDATA%\skallary-sample"
+set "WALK_BASE=%LOCALAPPDATA%\skallary-walkthrough"
+set "PID_FILE=%WALK_BASE%\walkthrough.pid"
 
 set "MODE=walkthrough"
 :parse
@@ -24,6 +26,8 @@ echo Unknown option: %~1
 echo Use Start-Sample.cmd for the walk-through, or Start-Sample.cmd --filled for the filled sample.
 exit /b 1
 :parsed
+set "SAMPLE_BASE=%WALK_BASE%"
+if "%MODE%"=="filled" set "SAMPLE_BASE=%FILLED_BASE%"
 
 rem This file sits in scripts\; the app is the folder above it.
 pushd "%~dp0.." || (echo Could not open the app's folder. & exit /b 1)
@@ -44,8 +48,9 @@ rem Already running?
 call :ask_instance 1
 if "%INSTANCE%"=="other" goto :not_sample
 if "%MODE%"=="filled" (
-  rem The filled sample is opened as it is, whatever kind of sample is running.
-  if not "%INSTANCE%"=="none" goto :open
+  rem A running filled sample is opened as it is; a running walk-through this file started is replaced.
+  if "%INSTANCE%"=="sample" goto :open
+  if "%INSTANCE%"=="walkthrough" goto :stop_walkthrough
   goto :build_filled
 )
 
@@ -55,22 +60,18 @@ if "%INSTANCE%"=="walkthrough" goto :stop_walkthrough
 goto :build_walkthrough
 
 :stop_walkthrough
-echo Stopping the earlier walk-through, so this one starts blank.
+echo Stopping the earlier walk-through.
 set "STOP_RESULT=none"
 for /f %%s in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sample-stop-walkthrough.ps1" -Port %SAMPLE_PORT% -PidFile "%PID_FILE%"') do set "STOP_RESULT=%%s"
 if not "%STOP_RESULT%"=="stopped" goto :could_not_stop
+if "%MODE%"=="filled" goto :build_filled
 goto :build_walkthrough
 
 :build_filled
-rem The same folder rule as the app: the database sits under skallary\, or under finance\ in a
-rem sample built before the rename.
-set "SAMPLE_DB="
-if exist "%SAMPLE_BASE%\skallary\finance.db" set "SAMPLE_DB=1"
-if exist "%SAMPLE_BASE%\finance\finance.db" set "SAMPLE_DB=1"
-if not defined SAMPLE_DB (
-  echo Building the sample data. This takes a few seconds, once.
-  node --import tsx demo\build-sample-db.ts || (echo The sample data could not be built. & goto :fail)
-)
+rem Built once: the builder keeps a filled sample, and replaces only a walk-through left in this
+rem folder by a sample from before the two folders were split.
+echo Getting the filled sample ready. The first time, this takes a few seconds.
+node --import tsx demo\build-sample-db.ts --if-needed || (echo The sample data could not be built. & goto :fail)
 goto :start_server
 
 :build_walkthrough
@@ -116,7 +117,7 @@ goto :fail
 :open
 start "" "%SAMPLE_URL%"
 rem A PowerShell window where skl reaches only the sample.
-start "Skallary Sample commands" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File "%~dp0sample-commands.ps1" -Repo "%CD%"
+start "Skallary Sample commands" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File "%~dp0sample-commands.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"
 popd
 exit /b 0
 

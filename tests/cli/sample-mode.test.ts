@@ -9,6 +9,16 @@ import { runAppVerb } from "../../cli/app-verbs.js";
 import { NodeRepository } from "../../src/data/repo.node.js";
 
 afterEach(() => vi.unstubAllGlobals());
+test("sample mode follows the folder the launcher names, and only the two sample folders", () => {
+  const local = "C:/invented";
+  const walk = join(local, "skallary-walkthrough");
+  expect(sampleMode({ SKALLARY_SAMPLE: "1", LOCALAPPDATA: local, SKALLARY_SAMPLE_BASE: walk })).toEqual({ port: "4330", base: walk });
+  expect(sampleMode({ SKALLARY_SAMPLE: "1", LOCALAPPDATA: local, SKALLARY_SAMPLE_BASE: join(local, "skallary-sample") })).toEqual({ port: "4330", base: join(local, "skallary-sample") });
+  // Anything else falls back to the filled sample's folder, never the real app's.
+  for (const other of [join(local, "skallary"), join(local, "finance"), "C:/elsewhere"]) {
+    expect(sampleMode({ SKALLARY_SAMPLE: "1", LOCALAPPDATA: local, SKALLARY_SAMPLE_BASE: other })).toEqual({ port: "4330", base: join(local, "skallary-sample") });
+  }
+});
 test("sample mode pins port and folder", () => {
   expect(sampleMode({ SKALLARY_SAMPLE: "1", LOCALAPPDATA: "C:/invented" })).toEqual({ port: "4330", base: join("C:/invented", "skallary-sample") });
   const root = mkdtempSync(join(tmpdir(), "skl-folder-"));

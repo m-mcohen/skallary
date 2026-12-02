@@ -1,12 +1,25 @@
 import Database from "better-sqlite3";
-import { join } from "node:path";
+import { join, normalize } from "node:path";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 export class Refused extends Error {}
 
+/** The two sample folders inside LOCALAPPDATA: the filled sample's, and the walk-through's. */
+const FILLED_FOLDER = "skallary-sample";
+const WALKTHROUGH_FOLDER = "skallary-walkthrough";
+
+/**
+ * Sample mode: the port is pinned, and the folder is the one the launcher named for the running
+ * sample (SKALLARY_SAMPLE_BASE, set by the commands window). Only the two sample folders are
+ * accepted; anything else falls back to the filled sample's folder, never the real app's.
+ */
 export function sampleMode(env: NodeJS.ProcessEnv): { port: "4330"; base: string } | null {
   if (env.SKALLARY_SAMPLE !== "1") return null;
   if (!env.LOCALAPPDATA) throw new Refused("LOCALAPPDATA is not set, so the sample folder cannot be found.");
-  return { port: "4330", base: join(env.LOCALAPPDATA, "skallary-sample") };
+  const filled = join(env.LOCALAPPDATA, FILLED_FOLDER);
+  const walkthrough = join(env.LOCALAPPDATA, WALKTHROUGH_FOLDER);
+  const named = env.SKALLARY_SAMPLE_BASE ? normalize(env.SKALLARY_SAMPLE_BASE).replace(/[\\/]+$/, "").toLowerCase() : null;
+  const base = named === walkthrough.toLowerCase() ? walkthrough : filled;
+  return { port: "4330", base };
 }
 
 export async function assertSampleServer(base: string): Promise<void> {

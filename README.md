@@ -90,7 +90,7 @@ Either way, two more windows open:
 - A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
 - A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with Claude** below.
 
-The sample keeps its own data in a separate folder, `%LOCALAPPDATA%\skallary-sample`, so it never mixes with your own.
+The sample keeps its own data in separate folders, so it never mixes with your own: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
 
 ## The first-run interview
 

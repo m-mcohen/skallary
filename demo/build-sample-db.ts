@@ -7,11 +7,13 @@
 //   npx tsx demo/build-sample-db.ts --test-dir <path>  -> <path>\skallary\finance.db, <path> inside the temp folder
 //   (an earlier sample is found by the app's own folder rule, src/data/data-folder.node.ts,
 //   so one built under <path>\finance\ is removed and the new one is built under skallary\)
-//   either one with --walkthrough                      -> the setup walk-through: the stamp, the walk-through
+//   either one with --walkthrough                      -> (default folder %LOCALAPPDATA%\skallary-walkthrough) the setup walk-through: the stamp, the walk-through
 //                                                         flag and the interview's answers only (household, pay,
 //                                                         tax, charity pot, holidays); no accounts, transactions,
 //                                                         budget, yearly bills, goals, wish list or what-ifs, and
 //                                                         no interview step marked done
+//   either one with --if-needed                        -> the filled sample, built only if the folder has none
+//                                                         (a walk-through left there is replaced)
 //   either one with --end-month YYYY-MM                -> the twelve months ending there (default: this
 //                                                         month, up to today, so a sample built today looks current)
 //
@@ -31,10 +33,12 @@ import { writeYearly } from "./write-yearly.js";
 import { loadSampleBank } from "./sample-bank.js";
 import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile } from "../src/data/data-folder.node.js";
 
-/** The sample's own base folder inside %LOCALAPPDATA%, beside (never inside) the app's data folder. */
+/** The samples' own base folders inside %LOCALAPPDATA%, beside (never inside) the app's data folder:
+ *  the filled sample, and the setup walk-through, kept apart so neither start finds the other's data. */
 const SAMPLE_FOLDER = "skallary-sample";
+const WALKTHROUGH_FOLDER = "skallary-walkthrough";
 
-const USAGE = "Usage: npx tsx demo/build-sample-db.ts [--walkthrough] [--test-dir <a folder inside the temp folder>] [--end-month YYYY-MM]";
+const USAGE = "Usage: npx tsx demo/build-sample-db.ts [--walkthrough | --if-needed] [--test-dir <a folder inside the temp folder>] [--end-month YYYY-MM]";
 
 function refuse(message: string): never {
   console.error(message);
@@ -60,11 +64,16 @@ function within(child: string, parent: string): boolean {
 }
 
 /** --walkthrough, and the two options with a value, each at most once; anything else is refused. */
-function parseArgs(argv: string[]): { testDir?: string; endMonth?: string; walkthrough?: boolean } {
-  const out: { testDir?: string; endMonth?: string; walkthrough?: boolean } = {};
+function parseArgs(argv: string[]): { testDir?: string; endMonth?: string; walkthrough?: boolean; ifNeeded?: boolean } {
+  const out: { testDir?: string; endMonth?: string; walkthrough?: boolean; ifNeeded?: boolean } = {};
   for (let i = 0; i < argv.length; i += 2) {
-    if (argv[i] === "--walkthrough" && !out.walkthrough) {
+    if (argv[i] === "--walkthrough" && !out.walkthrough && !out.ifNeeded) {
       out.walkthrough = true;
+      i -= 1;
+      continue;
+    }
+    if (argv[i] === "--if-needed" && !out.ifNeeded && !out.walkthrough) {
+      out.ifNeeded = true;
       i -= 1;
       continue;
     }
@@ -77,12 +86,12 @@ function parseArgs(argv: string[]): { testDir?: string; endMonth?: string; walkt
   return out;
 }
 
-function destination(testDir: string | undefined, live: string | undefined): string {
+function destination(testDir: string | undefined, live: string | undefined, walkthrough: boolean): string {
   if (!live) return refuse("LOCALAPPDATA is not set, so the sample folder cannot be found.");
   const liveBase = canonical(live);
   let base: string;
   if (testDir === undefined) {
-    base = join(live, SAMPLE_FOLDER);
+    base = join(live, walkthrough ? WALKTHROUGH_FOLDER : SAMPLE_FOLDER);
   } else {
     base = testDir;
     const temp = canonical(tmpdir());
@@ -116,13 +125,29 @@ function assertStampedOrAbsent(file: string): void {
   if (!stamped) refuse("There is already a database there that this script did not build. Nothing was changed.");
 }
 
+/** True when `file` is a filled sample (stamped, and not a walk-through). */
+function isFilledSample(file: string): boolean {
+  if (!existsSync(file)) return false;
+  const db = new Database(file, { readonly: true, fileMustExist: true });
+  try {
+    const get = (key: string) => (db.prepare("SELECT value FROM app_settings WHERE key = ?").get(key) as { value: string } | undefined)?.value;
+    return get(SAMPLE_STAMP_KEY) === "true" && get(SAMPLE_WALKTHROUGH_KEY) !== "true";
+  } finally {
+    db.close();
+  }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  const base = destination(args.testDir, process.env.LOCALAPPDATA);
+  const base = destination(args.testDir, process.env.LOCALAPPDATA, !!args.walkthrough);
   const today = localDateIso();
   const DEMO = buildDemo({ endMonth: args.endMonth ?? today.slice(0, 7), through: today });
   const file = dbFile(base);
   assertStampedOrAbsent(file);
+  if (args.ifNeeded && isFilledSample(file)) {
+    console.log(`The filled sample is already built in ${file}.`);
+    return;
+  }
   for (const f of [file, `${file}-wal`, `${file}-shm`, `${file}-journal`]) rmSync(f, { force: true });
 
   // The app finds its database under LOCALAPPDATA; point it at the sample folder before any
