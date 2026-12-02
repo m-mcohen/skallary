@@ -20,7 +20,7 @@ const baseStatus: ConnectorStatus = {
   earliestBackfilled: null,
   lastErrors: [],
   accountsNeedingType: [],
-  setupTokenPath: "C:\\Users\\test\\AppData\\Local\\finance\\simplefin-token.txt",
+  setupTokenPath: "C:\\Users\\test\\AppData\\Local\\skallary\\simplefin-token.txt",
 };
 
 function makeStub(over: Partial<ConnectorStatus> = {}, queue: NormalizedTxn[] = [], rules: CategorizationRule[] = []) {

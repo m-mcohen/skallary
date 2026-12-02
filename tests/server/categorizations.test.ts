@@ -16,7 +16,7 @@ const json = { "Content-Type": "application/json" };
 
 beforeAll(async () => {
   process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "fin-categorizations-test-"));
-  dbFile = join(process.env.LOCALAPPDATA, "finance", "finance.db");
+  dbFile = join(process.env.LOCALAPPDATA, "skallary", "finance.db");
   const { buildApp } = await import("../../server/app.js");
   await new Promise<void>((resolve) => {
     server = buildApp().listen(0, "127.0.0.1", () => resolve());

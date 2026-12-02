@@ -1,15 +1,16 @@
 // server/db/openDb.ts
 // Opens the same app database the CLI uses:
-// %LOCALAPPDATA%\finance\finance.db (falls back to $HOME outside Windows).
-import { join } from "node:path";
+// finance.db in the app's data folder, which src/data/data-folder.node.ts picks:
+// %LOCALAPPDATA%\skallary, or %LOCALAPPDATA%\finance for copies set up before the rename.
+import { dirname } from "node:path";
 import { mkdirSync } from "node:fs";
 import { NodeRepository } from "../../src/data/repo.node.js";
+import { dbFile } from "../../src/data/data-folder.node.js";
 
 export function dbPath(): string {
-  const base = process.env.LOCALAPPDATA || process.env.HOME || ".";
-  const dir = join(base, "finance");
-  mkdirSync(dir, { recursive: true });
-  return join(dir, "finance.db");
+  const file = dbFile();
+  mkdirSync(dirname(file), { recursive: true });
+  return file;
 }
 
 let repo: NodeRepository | null = null;

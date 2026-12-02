@@ -1,13 +1,13 @@
 @echo off
 rem Start the app with made-up data, or reopen the sample if it is already running.
-rem The sample lives in its own folder, %LOCALAPPDATA%\finance-sample, and runs on its own
+rem The sample lives in its own folder, %LOCALAPPDATA%\skallary-sample, and runs on its own
 rem port, 4330, so it never shares a database or a window with a real copy of the app.
 rem The browser opens only after the server on that port says it is the sample.
 setlocal
 title Skallary Sample
 set "SAMPLE_PORT=4330"
 set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"
-set "SAMPLE_BASE=%LOCALAPPDATA%\finance-sample"
+set "SAMPLE_BASE=%LOCALAPPDATA%\skallary-sample"
 
 rem This file sits in scripts\; the app is the folder above it.
 pushd "%~dp0.." || (echo Could not open the app's folder. & exit /b 1)
@@ -29,7 +29,12 @@ call :ask_instance 1
 if "%INSTANCE%"=="sample" goto :open
 if "%INSTANCE%"=="other" goto :not_sample
 
-if not exist "%SAMPLE_BASE%\finance\finance.db" (
+rem The same folder rule as the app: the database sits under skallary\, or under finance\ in a
+rem sample built before the rename.
+set "SAMPLE_DB="
+if exist "%SAMPLE_BASE%\skallary\finance.db" set "SAMPLE_DB=1"
+if exist "%SAMPLE_BASE%\finance\finance.db" set "SAMPLE_DB=1"
+if not defined SAMPLE_DB (
   echo Building the sample data. This takes a few seconds, once.
   node --import tsx demo\build-sample-db.ts || (echo The sample data could not be built. & goto :fail)
 )

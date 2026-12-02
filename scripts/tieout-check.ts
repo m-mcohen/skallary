@@ -7,7 +7,8 @@
 //   npx tsx scripts/tieout-check.ts <folder>
 //
 // <folder> stands in for %LOCALAPPDATA% and must hold a COPY of the database at
-// <folder>\finance\finance.db. The script refuses to run against the live
+// <folder>\skallary\finance.db or <folder>\finance\finance.db (the app's folder
+// rule, src/data/data-folder.node.ts). The script refuses to run against the live
 // folder. It prints COUNTS ONLY: no category name, payee, or amount ever
 // reaches the terminal, a log, or a commit. A mismatch is reported by its
 // month and the ordinal of its category, which is enough to find it locally.

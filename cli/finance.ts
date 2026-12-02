@@ -1,7 +1,8 @@
 // cli/finance.ts
 import { mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { NodeRepository } from "../src/data/repo.node.js";
+import { dbFile } from "../src/data/data-folder.node.js";
 import { rollupMonthly } from "../src/domain/rollups.js";
 import { prepareTransactions } from "../src/domain/pipeline.js";
 import { buildForecast } from "../src/domain/forecast.js";
@@ -21,12 +22,8 @@ function arg(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
-function defaultDb(): string {
-  const base = process.env.LOCALAPPDATA || process.env.HOME || ".";
-  return join(base, "finance", "finance.db");
-}
 function openRepo(): NodeRepository {
-  const db = arg("--db") ?? defaultDb();
+  const db = arg("--db") ?? dbFile();
   mkdirSync(dirname(db), { recursive: true });
   try {
     const repo = new NodeRepository(db);

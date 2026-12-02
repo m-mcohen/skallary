@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -27,21 +27,22 @@ beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "sample-instance-"));
   local = join(root, "local");
   mkdirSync(join(local, "finance"), { recursive: true });
+  mkdirSync(join(local, "skallary"), { recursive: true });
 });
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 describe("building the sample database", () => {
   it("refuses any destination but the sample folder or a folder inside the temp folder", () => {
     const outside = join(process.cwd(), ".sample-refused-" + Date.now());
-    const liveFolder = join(local, "finance");
     try {
-      for (const dest of [outside, local, liveFolder.toUpperCase(), liveFolder + "/", liveFolder + "\\"]) {
-        const r = build("--test-dir", dest);
-        expect(r.status, dest).toBe(2);
+      for (const liveFolder of [join(local, "finance"), join(local, "skallary")]) {
+        for (const dest of [outside, local, liveFolder.toUpperCase(), liveFolder + "/", liveFolder + "\\", join(liveFolder, "inner")]) {
+          const r = build("--test-dir", dest);
+          expect(r.status, dest).toBe(2);
+        }
       }
       expect(existsSync(outside)).toBe(false);
-      expect(existsSync(join(local, "finance", "finance.db"))).toBe(false);
-      expect(existsSync(join(local, "finance", "finance"))).toBe(false);
+      for (const folder of ["finance", "skallary"]) expect(readdirSync(join(local, folder)), folder).toEqual([]);
     } finally {
       rmSync(outside, { recursive: true, force: true });
     }
@@ -60,11 +61,18 @@ describe("building the sample database", () => {
     expect(hash()).toBe(before);
   });
 
+  it("builds the sample in its own folder, beside the app's data folders and never in them", () => {
+    const r = build();
+    expect(r.status, r.stderr).toBe(0);
+    expect(existsSync(join(local, "skallary-sample", "skallary", "finance.db"))).toBe(true);
+    for (const folder of ["finance", "skallary"]) expect(readdirSync(join(local, folder)), folder).toEqual([]);
+  });
+
   it("builds a stamped database with accounts, transactions and budget lines", () => {
     const dest = join(root, "sample");
     const r = build("--test-dir", dest);
     expect(r.status, r.stderr).toBe(0);
-    const db = new Database(join(dest, "finance", "finance.db"), { readonly: true });
+    const db = new Database(join(dest, "skallary", "finance.db"), { readonly: true });
     try {
       expect(db.prepare("SELECT value FROM app_settings WHERE key = 'sample_data'").pluck().get()).toBe("true");
       for (const table of ["accounts", "transactions", "budget_lines"]) {

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import Database from "better-sqlite3";
 import { assertCopyFolder } from "./lib/copy-guard.js";
+import { DATA_FOLDER, DB_FILE, dbFile } from "../src/data/data-folder.node.js";
 import type { Snapshot } from "./figures-compare.js";
 import { buildMonthView, type MonthTotals } from "../src/domain/budget-month.js";
 import { prepareTransactions, prepareForRollup } from "../src/domain/pipeline.js";
@@ -234,7 +235,7 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
       });
     }
   }
-  const db = new Database(join(base, "finance", "finance.db"), { readonly: true, fileMustExist: true });
+  const db = new Database(dbFile(base), { readonly: true, fileMustExist: true });
   try {
     const counts = group("row-counts");
     const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type='table'  AND name <> '_migrations' ORDER BY name").pluck().all() as string[];
@@ -261,10 +262,13 @@ if (isChild) {
     const base = assertCopyFolder(folder, "Supply a database copy folder.");
     work = mkdtempSync(join(tmpdir(), "figures-snapshot-"));
     process.send?.({ work });
-    mkdirSync(join(work, "finance"));
+    // The database the folder rule picks in the copy, duplicated into the new folder's
+    // usual place, which the same rule then picks in the duplicate.
+    const source = dbFile(base);
+    mkdirSync(join(work, DATA_FOLDER));
     for (const suffix of ["", "-wal", "-shm"]) {
-      const file = join(base, "finance", "finance.db" + suffix);
-      if (existsSync(file)) copyFileSync(file, join(work, "finance", "finance.db" + suffix));
+      const file = source + suffix;
+      if (existsSync(file)) copyFileSync(file, join(work, DATA_FOLDER, DB_FILE + suffix));
     }
     const result = await snapshot(work, date);
     const groups = Object.values(result.cases);
