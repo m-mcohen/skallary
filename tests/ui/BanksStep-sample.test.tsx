@@ -53,8 +53,18 @@ test("walk-through sample shows the button and the SimpleFIN line", async () => 
   expect(await screen.findByRole("button", { name: "Use the sample bank" })).toBeTruthy();
   expect(screen.getByText(LINE)).toBeTruthy();
   expect(screen.getByText(/reads your banks through SimpleFIN Bridge/)).toBeTruthy();
-  // Let the bank connection card finish loading before checking its note is gone.
-  await screen.findByText("Bank connection");
+  expect(screen.queryByText(CANNOT_LINK)).toBeNull();
+});
+
+test("walk-through sample hides the real bank controls", async () => {
+  await renderStep();
+  await screen.findByRole("button", { name: "Use the sample bank" });
+  // Give any bank connection card time to load, so its absence is real.
+  await new Promise((r) => setTimeout(r, 50));
+  for (const name of ["Connect", "Sync now", "Reconnect", "Open the folder", "Create rules from past categories", "Rebuild learned rules"]) {
+    expect(screen.queryByRole("button", { name }), name).toBeNull();
+  }
+  expect(screen.queryByText("Bank connection")).toBeNull();
   expect(screen.queryByText(CANNOT_LINK)).toBeNull();
 });
 
@@ -115,6 +125,10 @@ test("real install and filled sample show no button", async () => {
     else expect(screen.queryByText(CANNOT_LINK)).toBeNull();
     expect(screen.queryByRole("button", { name: "Use the sample bank" })).toBeNull();
     expect(screen.queryByText(LINE)).toBeNull();
+    // The real bank controls stay.
+    expect(screen.getByRole("button", { name: "Connect" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Sync now" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Open the folder" })).toBeTruthy();
     cleanup();
   }
 });

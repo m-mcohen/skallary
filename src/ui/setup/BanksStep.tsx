@@ -1,7 +1,8 @@
 // src/ui/setup/BanksStep.tsx -- step 6: link your banks through SimpleFIN. The setup token stays in a text file on this computer, never typed into a page, so
 // the step opens the folder and says what to save there; the bank connection screen does the rest.
 // On the setup walk-through sample only, the step also offers "Use the sample bank", which loads the
-// invented household's year of accounts and transactions and moves on.
+// invented household's year of accounts and transactions and moves on. There the real bank controls
+// (the token folder, the bank connection card and its rules) are left out: the sample never links a bank.
 import { useRef, useState, type JSX } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -62,11 +63,13 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
             </li>
             <li>Press Connect below.</li>
           </ol>
-          <div>
-            <Button size="sm" variant="outline" onClick={() => void open()}>
-              Open the folder
-            </Button>
-          </div>
+          {!walkthrough && (
+            <div>
+              <Button size="sm" variant="outline" onClick={() => void open()}>
+                Open the folder
+              </Button>
+            </div>
+          )}
           {message && <p role="status" className="text-muted-foreground">{message}</p>}
           {error && <p role="alert" className="text-destructive">{error}</p>}
         </CardContent>
@@ -85,7 +88,7 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
           </CardContent>
         </Card>
       )}
-      <ConnectorSection hideSampleNote={walkthrough} />
+      {!walkthrough && <ConnectorSection />}
       <StepActions onNext={onDone} onSkip={onSkip} />
     </div>
   );
