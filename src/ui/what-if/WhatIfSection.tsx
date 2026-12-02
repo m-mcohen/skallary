@@ -43,6 +43,7 @@ import {
   type Db,
 } from "../lib/db";
 import { useConfirm } from "../ConfirmDialog";
+import { useRefetchOnFocus } from "../lib/useRefetchOnFocus";
 import ChangeForm, { type FormKind } from "./ChangeForm";
 import ListRowItem from "./ChangeRow";
 import IncomeCard from "./IncomeCard";
@@ -215,6 +216,8 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useRefetchOnFocus(reload);
 
   // Only rows that carry a what-if are offered; older scenarios stay out.
   const options = useMemo(() => {

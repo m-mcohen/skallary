@@ -42,6 +42,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useConfirm } from "./ConfirmDialog";
+import { useRefetchOnFocus } from "./lib/useRefetchOnFocus";
 import SortableWishRow from "./wishlist/SortableWishRow";
 
 // ---------------------------------------------------------------------------
@@ -141,6 +142,18 @@ export default function WishlistSection({ dataLayer, defaultDialogOpen }: Wishli
     // Data layer only meaningfully changes identity across remounts in this app.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useRefetchOnFocus(async () => {
+    if (!db) return;
+    try {
+      const rows = await refresh(db);
+      setErrorMessage(null);
+      setItemsPhase(rows.length === 0 ? "empty" : "ready");
+    } catch (e) {
+      setErrorMessage(e instanceof Error ? e.message : String(e));
+      setItemsPhase("error");
+    }
+  });
 
   const openAddDialog = useCallback(() => {
     setEditingId(null);
