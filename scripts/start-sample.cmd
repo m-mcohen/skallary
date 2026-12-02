@@ -13,6 +13,9 @@ set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"
 set "FILLED_BASE=%LOCALAPPDATA%\skallary-sample"
 set "WALK_BASE=%LOCALAPPDATA%\skallary-walkthrough"
 set "PID_FILE=%WALK_BASE%\walkthrough.pid"
+rem This file's own folder, kept before the options are read: shift moves %0 too, so %~dp0
+rem would point elsewhere after an option such as --filled.
+set "HERE=%~dp0"
 
 set "MODE=walkthrough"
 :parse
@@ -30,7 +33,7 @@ set "SAMPLE_BASE=%WALK_BASE%"
 if "%MODE%"=="filled" set "SAMPLE_BASE=%FILLED_BASE%"
 
 rem This file sits in scripts\; the app is the folder above it.
-pushd "%~dp0.." || (echo Could not open the app's folder. & exit /b 1)
+pushd "%HERE%.." || (echo Could not open the app's folder. & exit /b 1)
 
 where node >nul 2>nul || (echo Node.js was not found. Install it, then start this file again. & goto :fail)
 rem In the release ZIP, confirm this Node.js is the version its packages were prepared for.
@@ -62,7 +65,7 @@ goto :build_walkthrough
 :stop_walkthrough
 echo Stopping the earlier walk-through.
 set "STOP_RESULT=none"
-for /f %%s in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0sample-stop-walkthrough.ps1" -Port %SAMPLE_PORT% -PidFile "%PID_FILE%"') do set "STOP_RESULT=%%s"
+for /f %%s in ('powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%sample-stop-walkthrough.ps1" -Port %SAMPLE_PORT% -PidFile "%PID_FILE%"') do set "STOP_RESULT=%%s"
 if not "%STOP_RESULT%"=="stopped" goto :could_not_stop
 if "%MODE%"=="filled" goto :build_filled
 goto :build_walkthrough
@@ -117,7 +120,7 @@ goto :fail
 :open
 start "" "%SAMPLE_URL%"
 rem A PowerShell window where skl reaches only the sample.
-start "Skallary Sample commands" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File "%~dp0sample-commands.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"
+start "Skallary Sample commands" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File "%HERE%sample-commands.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"
 popd
 exit /b 0
 

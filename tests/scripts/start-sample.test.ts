@@ -1,7 +1,7 @@
 import { afterEach, expect, test } from "vitest";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createServer } from "node:net";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -186,4 +186,19 @@ test("start files always check out with Windows line endings", () => {
   expect(rules).toContain("*.cmd text eol=crlf");
   // The hooks keep their own rule.
   expect(rules).toContain(".githooks/* text eol=lf");
+});
+
+test("--filled still finds the app's folder (shift does not move the launcher's own folder)", () => {
+  // A copy of the launcher in a toy app folder whose version check says where it ran, then stops.
+  const app = mkdtempSync(join(tmpdir(), "toy-app-"));
+  cleanup.push(() => rmSync(app, { recursive: true, force: true }));
+  mkdirSync(join(app, "scripts"));
+  writeFileSync(join(app, "scripts", "start-sample.cmd"), launcher);
+  writeFileSync(join(app, "scripts", "check-node.cjs"), "console.log('CHECKED IN ' + process.cwd()); process.exit(1);\n");
+  const elsewhere = mkdtempSync(join(tmpdir(), "toy-cwd-"));
+  cleanup.push(() => rmSync(elsewhere, { recursive: true, force: true }));
+  for (const args of [[], ["--filled"]]) {
+    const r = spawnSync(process.env.ComSpec ?? "cmd.exe", ["/d", "/c", join(app, "scripts", "start-sample.cmd"), ...args], { cwd: elsewhere, encoding: "utf8", input: "" });
+    expect(r.stdout, args.join(" ") || "(no option)").toContain("CHECKED IN " + app);
+  }
 });
