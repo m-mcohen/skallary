@@ -7,6 +7,11 @@
 //   npx tsx demo/build-sample-db.ts --test-dir <path>  -> <path>\skallary\finance.db, <path> inside the temp folder
 //   (an earlier sample is found by the app's own folder rule, src/data/data-folder.node.ts,
 //   so one built under <path>\finance\ is removed and the new one is built under skallary\)
+//   either one with --walkthrough                      -> the setup walk-through: the stamp, the walk-through
+//                                                         flag and the interview's answers only (household, pay,
+//                                                         tax, charity pot, holidays); no accounts, transactions,
+//                                                         budget, yearly bills, goals, wish list or what-ifs, and
+//                                                         no interview step marked done
 //   either one with --end-month YYYY-MM                -> the twelve months ending there (default: this
 //                                                         month, up to today, so a sample built today looks current)
 //
@@ -19,7 +24,7 @@ import { existsSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { ACCOUNT_IDS, buildDemo, householdOf } from "./household.js";
-import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
+import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
 import { localDateIso } from "../src/domain/period.js";
 import { writeYearly } from "./write-yearly.js";
 import { loadSampleBank } from "./sample-bank.js";
@@ -28,7 +33,7 @@ import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile } from "../src/data/data-folder.no
 /** The sample's own base folder inside %LOCALAPPDATA%, beside (never inside) the app's data folder. */
 const SAMPLE_FOLDER = "skallary-sample";
 
-const USAGE = "Usage: npx tsx demo/build-sample-db.ts [--test-dir <a folder inside the temp folder>] [--end-month YYYY-MM]";
+const USAGE = "Usage: npx tsx demo/build-sample-db.ts [--walkthrough] [--test-dir <a folder inside the temp folder>] [--end-month YYYY-MM]";
 
 function refuse(message: string): never {
   console.error(message);
@@ -53,10 +58,15 @@ function within(child: string, parent: string): boolean {
   return r === "" || (!r.startsWith("..") && !isAbsolute(r));
 }
 
-/** The two options, each at most once, each with a value; anything else is refused. */
-function parseArgs(argv: string[]): { testDir?: string; endMonth?: string } {
-  const out: { testDir?: string; endMonth?: string } = {};
+/** --walkthrough, and the two options with a value, each at most once; anything else is refused. */
+function parseArgs(argv: string[]): { testDir?: string; endMonth?: string; walkthrough?: boolean } {
+  const out: { testDir?: string; endMonth?: string; walkthrough?: boolean } = {};
   for (let i = 0; i < argv.length; i += 2) {
+    if (argv[i] === "--walkthrough" && !out.walkthrough) {
+      out.walkthrough = true;
+      i -= 1;
+      continue;
+    }
     const [flag, value] = [argv[i], argv[i + 1]];
     if (!value) return refuse(USAGE);
     if (flag === "--test-dir" && out.testDir === undefined) out.testDir = value;
@@ -127,10 +137,44 @@ async function main(): Promise<void> {
   // First, so a build that stops part-way can still be rebuilt over.
   repo.setSetting(SAMPLE_STAMP_KEY, "true");
 
+  // The interview's answers: the household, the salary, the tax profile and the charity pot.
+  const writeAnswers = () => {
+    setHousehold(householdOf(DEMO.people));
+    setIncludePartnerAccounts(true);
+    // Settings, Salary: the salary, pay schedule and benefits.
+    setIncomeSettings({
+      currentSalary: DEMO.salary.current,
+      additionalSalary: null,
+      paySchedule: DEMO.salary.paySchedule,
+      benefits: DEMO.salary.benefits,
+    });
+    // The tax profile: filing status and children, as the interview's tax step saves them.
+    setTaxProfile({ filingStatus: DEMO.salary.filingStatus, children: DEMO.salary.children });
+    // The charity pot: its name, kind, whose pay counts, and a percent pot's rate.
+    const pot = DEMO.pot;
+    setCharityPotStored({
+      on: pot.on, name: pot.name, kind: pot.kind,
+      fixedCents: pot.kind === "percent" ? null : pot.amount, fixedFrom: pot.kind === "percent" ? null : DEMO.plan.startDate.slice(0, 7),
+      counts: { me: true, partner: true, joint: true },
+      rateBps: pot.kind === "percent" ? Math.round(pot.amount * 100) : null,
+    });
+  };
+
+  if (args.walkthrough) {
+    // The setup walk-through: the answers are in place and every step is still to do, so the app
+    // opens on the interview. The bank data arrives later, from the bank step's sample bank button.
+    repo.setSetting(SAMPLE_WALKTHROUGH_KEY, "true");
+    writeAnswers();
+    // The holidays step's one setting: the US national holidays switched on.
+    const { holidayService } = await import("../server/services/holidayService.js");
+    holidayService().setUsNational(true);
+    console.log(`Sample walk-through built in ${file}: the setup interview's answers, no accounts or transactions yet.`);
+    return;
+  }
+
   // Accounts with their flags, transactions, category mappings and month-end balances.
   loadSampleBank(repo, DEMO);
-  setHousehold(householdOf(DEMO.people));
-  setIncludePartnerAccounts(true);
+  writeAnswers();
   // Every interview step done, so the sample opens on its figures, never on the first-run interview.
   for (const step of SETUP_STEPS) setSetupStep(step, "done");
   markSetupFinished("2026-01-01T00:00:00.000Z");
@@ -141,24 +185,6 @@ async function main(): Promise<void> {
     DEMO.budgetLines.map((l) => ({ line: l.planningCategory, amountCents: l.amountCents, source: l.source ?? "you" })),
     `${DEMO.plan.startDate}T12:00:00.000Z`,
   );
-
-  // Settings, Salary: the salary, pay schedule and benefits.
-  setIncomeSettings({
-    currentSalary: DEMO.salary.current,
-    additionalSalary: null,
-    paySchedule: DEMO.salary.paySchedule,
-    benefits: DEMO.salary.benefits,
-  });
-  // The tax profile: filing status and children, as the interview's tax step saves them.
-  setTaxProfile({ filingStatus: DEMO.salary.filingStatus, children: DEMO.salary.children });
-  // The charity pot: its name, kind, whose pay counts, and a percent pot's rate.
-  const pot = DEMO.pot;
-  setCharityPotStored({
-    on: pot.on, name: pot.name, kind: pot.kind,
-    fixedCents: pot.kind === "percent" ? null : pot.amount, fixedFrom: pot.kind === "percent" ? null : DEMO.plan.startDate.slice(0, 7),
-    counts: { me: true, partner: true, joint: true },
-    rateBps: pot.kind === "percent" ? Math.round(pot.amount * 100) : null,
-  });
 
   // Yearly bills, a holiday raise and the US holiday calendar.
   await writeYearly(repo, ACCOUNT_IDS.checking, today);
