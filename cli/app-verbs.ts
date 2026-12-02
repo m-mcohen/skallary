@@ -302,9 +302,11 @@ async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): P
   ctx.out(`Last year is the same ${r.detail ? "month" : "months"} of ${lastYear}${partWords}.`);
   ctx.out("");
   const none = r.budgetYear ? "no budget" : "no budget year";
+  // The name column fits the longest line name, so the figures stay lined up.
+  const width = Math.max(24, ...(r.detail ? [] : r.lines.map((l) => l.line.length + 2)));
   const row = (name: string, f: { spentCents: number; budgetCents: number | null; differenceCents: number | null; lastYearCents: number }) =>
-    `${name.padEnd(24)}${formatCents(f.spentCents).padStart(14)}${money(f.budgetCents, none).padStart(15)}${money(f.differenceCents, "").padStart(15)}${formatCents(f.lastYearCents).padStart(15)}`;
-  const heading = (first: string) => `${first.padEnd(24)}${"Spent".padStart(14)}${"Budget".padStart(15)}${"Difference".padStart(15)}${"Last year".padStart(15)}`;
+    `${name.padEnd(width)}${formatCents(f.spentCents).padStart(14)}${money(f.budgetCents, none).padStart(15)}${money(f.differenceCents, "").padStart(15)}${formatCents(f.lastYearCents).padStart(15)}`;
+  const heading = (first: string) => `${first.padEnd(width)}${"Spent".padStart(14)}${"Budget".padStart(15)}${"Difference".padStart(15)}${"Last year".padStart(15)}`;
   if (r.detail) {
     ctx.out(heading("Month"));
     for (const m of r.detail.months) ctx.out(row(`${monthName(m.month)}${m.partial ? " (so far)" : ""}`, m));

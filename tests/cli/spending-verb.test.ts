@@ -120,6 +120,18 @@ test("a finished year says so and has no month in progress", async () => {
   ]);
 });
 
+test("a long line name widens its column, so the figures stay lined up", async () => {
+  answer = () => {
+    const r = report();
+    r.lines[2] = { ...r.lines[2], line: "Entertainment & Recreation" };
+    return new Response(JSON.stringify(r));
+  };
+  await run("spending");
+  const table = output.slice(4);
+  expect(table[3]).toBe("Entertainment & Recreation          $60.00      $2,400.00      $2,340.00         $90.00");
+  expect(new Set(table.map((l) => l.length)).size).toBe(1);
+});
+
 test("--json prints the app's figures as they came", async () => {
   await run("spending", "--json");
   expect(JSON.parse(output.join("\n"))).toEqual(report());
