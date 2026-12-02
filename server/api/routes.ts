@@ -16,7 +16,8 @@ import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
 import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
-import { isSampleInstance, SAMPLE_NO_BANK } from "../instance.js";
+import { isSampleInstance, isWalkthroughInstance, SAMPLE_NO_BANK } from "../instance.js";
+import { loadWalkthroughBank, SampleBankAlreadyLoaded, SampleBankRefused } from "../services/sampleBankService.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
 
@@ -29,7 +30,20 @@ export function routes(): Router {
   r.use(backupRoutes());
   r.get("/health", (_req, res) => res.json({ ok: true }));
   // Which app answered: the start files open a window only when this says what they expect.
-  r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance() }));
+  r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));
+
+  // The walk-through sample's pretend bank: loads the invented household's year once. Refused
+  // anywhere but a walk-through sample; a second press answers 409 and adds nothing.
+  r.post("/sample/bank", (_req, res) => {
+    try {
+      res.json(loadWalkthroughBank());
+    } catch (e) {
+      if (e instanceof SampleBankRefused) return void res.status(403).json({ ok: false, error: e.message });
+      if (e instanceof SampleBankAlreadyLoaded) return void res.status(409).json({ ok: false, error: e.message });
+      console.error(`Sample bank load failed: ${e instanceof Error ? e.message : String(e)}`);
+      res.status(500).json({ ok: false, error: "The sample bank could not be loaded. Nothing was changed." });
+    }
+  });
 
   r.get("/accounts", (_req, res) => res.json(readService.getAccounts()));
 

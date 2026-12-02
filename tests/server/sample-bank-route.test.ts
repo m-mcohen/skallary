@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
+import { localDateIso } from "../../src/domain/period.js";
+import { addMonths } from "../../src/domain/scenario.js";
+
+// A server on its own made-up database in the temp folder (the pattern in
+// tests/server/sample-instance.test.ts). The modules are loaded afresh each time, so each
+// server reads its own stamp and walk-through flag.
+type Kind = "real" | "filled" | "walkthrough";
+
+async function serve(kind: Kind): Promise<{ server: Server; url: string; repo: Awaited<ReturnType<typeof import("../../server/db/openDb.js")["openRepo"]>> }> {
+  vi.resetModules();
+  process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "sample-bank-route-"));
+  const { openRepo } = await import("../../server/db/openDb.js");
+  const repo = openRepo();
+  if (kind !== "real") repo.setSetting(SAMPLE_STAMP_KEY, "true");
+  if (kind === "walkthrough") repo.setSetting(SAMPLE_WALKTHROUGH_KEY, "true");
+  const { buildApp } = await import("../../server/app.js");
+  return new Promise((resolve) => {
+    const server = buildApp().listen(0, "127.0.0.1", () =>
+      resolve({ server, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, repo }));
+  });
+}
+
+const load = (url: string) => fetch(`${url}/api/sample/bank`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+
+describe("the sample bank route", () => {
+  const savedLocal = process.env.LOCALAPPDATA;
+  afterEach(() => { process.env.LOCALAPPDATA = savedLocal; });
+
+  it("says whether it is the sample and the walk-through", async () => {
+    for (const [kind, expected] of [
+      ["real", { sample: false, walkthrough: false }],
+      ["filled", { sample: true, walkthrough: false }],
+      ["walkthrough", { sample: true, walkthrough: true }],
+    ] as const) {
+      const { server, url } = await serve(kind);
+      try {
+        expect(await (await fetch(`${url}/api/instance`)).json(), kind).toEqual(expected);
+      } finally {
+        server.close();
+      }
+    }
+  });
+
+  it("loads on a walk-through sample", async () => {
+    const { server, url, repo } = await serve("walkthrough");
+    try {
+      const res = await load(url);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.accounts).toBeGreaterThan(0);
+      expect(body.transactions).toBeGreaterThan(0);
+      expect(repo.getAccounts()).toHaveLength(body.accounts);
+      expect(repo.getTransactions()).toHaveLength(body.transactions);
+      // A year that runs up to today, never past it.
+      const today = localDateIso();
+      const last = repo.getTransactions().map((t) => t.date).sort().at(-1)!;
+      expect(last <= today).toBe(true);
+      expect(last.slice(0, 7) >= addMonths(today.slice(0, 7), -1)).toBe(true);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("refuses on a real install", async () => {
+    const { server, url, repo } = await serve("real");
+    try {
+      const res = await load(url);
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ ok: false, error: "Only the sample can load the sample bank." });
+      expect(repo.getAccounts()).toHaveLength(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("refuses on the filled sample", async () => {
+    const { server, url, repo } = await serve("filled");
+    try {
+      const res = await load(url);
+      expect(res.status).toBe(403);
+      expect((await res.json()).error).toBe("Only the sample can load the sample bank.");
+      expect(repo.getAccounts()).toHaveLength(0);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("second call answers 409 and adds nothing", async () => {
+    const { server, url, repo } = await serve("walkthrough");
+    try {
+      expect((await load(url)).status).toBe(200);
+      const before = [repo.getAccounts().length, repo.getTransactions().length];
+      const res = await load(url);
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({ ok: false, error: "The sample bank is already loaded." });
+      expect([repo.getAccounts().length, repo.getTransactions().length]).toEqual(before);
+    } finally {
+      server.close();
+    }
+  });
+});
