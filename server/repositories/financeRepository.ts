@@ -22,11 +22,14 @@ import type { CategorizationLogEntry, TransactionNote } from "../../src/domain/c
 import type { MaaserMark, MaaserMarkInput } from "../../src/domain/maaser-marks.js";
 import type { MerchantRename, SuggestionDismissal } from "../../src/domain/merchants.js";
 import type { CategorizationRule } from "../../src/domain/rules.js";
-import type { HoldingRow, SimpleFinState } from "../../src/data/repo.js";
+import type { HoldingRow, SimpleFinState, UpsertResult } from "../../src/data/repo.js";
 
 export interface FinanceRepository {
   getTransactions(): NormalizedTxn[];
   getAccounts(): Account[];
+  upsertAccounts(accounts: Account[]): void;
+  /** `source` names the import kind ("csv", "simplefin", ...). */
+  upsertTransactions(txns: NormalizedTxn[], source?: string): UpsertResult;
   setAccountIncludeInSpend(id: string, include: boolean): void;
   setAccountOwner(id: string, owner: Account["owner"]): void;
   getSetting(key: string): string | null;
@@ -71,7 +74,8 @@ export interface FinanceRepository {
   deleteWishlistItem(id: string): void;
 
   getAccountBalances(): AccountBalance[];
-  upsertAccountBalances(rows: AccountBalance[]): void;
+  /** `recordedOn` dates the balance reading (default: today). */
+  upsertAccountBalances(rows: AccountBalance[], recordedOn?: string): void;
   listBalanceReadings(): BalanceReading[];
 
   getTransactionAdjustments(): TransactionAdjustment[];

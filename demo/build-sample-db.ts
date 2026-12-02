@@ -22,6 +22,7 @@ import { ACCOUNT_IDS, buildDemo, householdOf } from "./household.js";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 import { localDateIso } from "../src/domain/period.js";
 import { writeYearly } from "./write-yearly.js";
+import { loadSampleBank } from "./sample-bank.js";
 import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile } from "../src/data/data-folder.node.js";
 
 /** The sample's own base folder inside %LOCALAPPDATA%, beside (never inside) the app's data folder. */
@@ -104,11 +105,6 @@ function assertStampedOrAbsent(file: string): void {
   if (!stamped) refuse("There is already a database there that this script did not build. Nothing was changed.");
 }
 
-const lastDayOf = (ym: string) => {
-  const [y, m] = ym.split("-").map(Number);
-  return `${ym}-${String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, "0")}`;
-};
-
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const base = destination(args.testDir, process.env.LOCALAPPDATA);
@@ -131,34 +127,13 @@ async function main(): Promise<void> {
   // First, so a build that stops part-way can still be rebuilt over.
   repo.setSetting(SAMPLE_STAMP_KEY, "true");
 
-  // Accounts, then the flags upsertAccounts leaves alone.
-  repo.upsertAccounts(DEMO.accounts.map((a) => a.account));
-  for (const { account: a } of DEMO.accounts) {
-    repo.setAccountOwner(a.id, a.owner);
-    if (a.savingsDestination) repo.setAccountSavingsDestination(a.id, a.savingsDestination);
-    if (a.maaserPot) repo.setAccountMaaserPot(a.id, true);
-  }
+  // Accounts with their flags, transactions, category mappings and month-end balances.
+  loadSampleBank(repo, DEMO);
   setHousehold(householdOf(DEMO.people));
   setIncludePartnerAccounts(true);
   // Every interview step done, so the sample opens on its figures, never on the first-run interview.
   for (const step of SETUP_STEPS) setSetupStep(step, "done");
   markSetupFinished("2026-01-01T00:00:00.000Z");
-
-  // Transactions, recorded as an import, and a mapping of each category to itself.
-  repo.upsertTransactions(DEMO.transactions, "csv");
-  const mapped = repo.getCategoryMappings();
-  for (const c of new Set(DEMO.transactions.map((t) => t.sourceCategory ?? "Uncategorized"))) {
-    if (mapped[c] === undefined) repo.setCategoryMapping(c, c);
-  }
-
-  // A balance reading at each month's end, built from the opening balances and the rows.
-  const running = new Map(DEMO.accounts.map((a) => [a.account.id, a.openingBalanceCents]));
-  const months = [...new Set(DEMO.transactions.map((t) => t.date.slice(0, 7)))].sort();
-  for (const ym of months) {
-    for (const t of DEMO.transactions) if (t.date.slice(0, 7) === ym) running.set(t.accountId, (running.get(t.accountId) ?? 0) + t.amountCents);
-    const asOf = lastDayOf(ym);
-    repo.upsertAccountBalances([...running].map(([accountId, balanceCents]) => ({ accountId, balanceCents, asOf })), asOf);
-  }
 
   // The budget year and its every-month lines.
   repo.startPlanWithLines(
