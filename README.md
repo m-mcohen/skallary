@@ -197,7 +197,7 @@ Skallary has a command named `skl` that does many of the things the screens do. 
    - "Add a $2,000 trip to the wish list."
    - "How did we do on groceries this year?"
 
-Claude checks the command list first, tells you what it will change, and waits for your yes before changing anything. Commands such as `skl what-if add` and `skl wishlist add "<name>" <dollars>` talk to the open app, so the change shows up when you switch back to the browser. A what-if needs a budget year: if you have not set one up, the command says to open **Budget** and choose **Set up budget** first.
+Claude checks the command list first, tells you what it will change, and waits for your yes before changing anything. Commands such as `skl what-if add` and `skl wishlist add "<name>" <dollars>` talk to the open app, so the change shows up when you switch back to the browser. A what-if needs a budget year. If there is none yet, the command says where to make it: **Make this year's budget** on the interview's last step, or **Budget**, **Set up budget** once the interview is done.
 
 In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH.
 

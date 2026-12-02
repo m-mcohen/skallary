@@ -175,7 +175,14 @@ function cadenceOf(word: string | undefined): Cadence {
 async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
   const plans = await call<Plan[]>(ctx, "GET", "/plans");
   const plan = planForMonth(plans, today.slice(0, 7));
-  if (!plan) throw new Refused("No budget year in the app yet. Open Budget and choose Set up budget first.");
+  if (!plan) {
+    // Before the setup interview is finished, its last step is where the budget year is made.
+    const progress = await call<{ finishedAt?: string }>(ctx, "GET", "/settings/setup-progress").catch(() => null);
+    if (progress && !progress.finishedAt) {
+      throw new Refused("No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
+    }
+    throw new Refused("No budget year in the app yet. Open Budget and choose Set up budget first.");
+  }
   return plan;
 }
 

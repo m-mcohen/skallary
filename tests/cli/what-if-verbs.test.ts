@@ -7,7 +7,9 @@ let lines: any[];
 let scenarios: any[];
 let whatIfs: any[];
 let output: string[];
+let progress: Record<string, unknown>;
 beforeEach(() => {
+  progress = { household: "done", finishedAt: "2026-01-05T12:00:00.000Z" };
   writes = []; output = [];
   plans = [{ id: "p", name: "2026", startDate: "2026-01-01", endDate: "2026-12-31" }];
   lines = [
@@ -20,7 +22,7 @@ beforeEach(() => {
     const path = new URL(url).pathname.replace(/^\/api/, "");
     const method = init.method;
     if (method === "GET") {
-      const result = ({ "/plans": plans, "/plans/p/budget-lines": lines, "/plans/p/scenarios": scenarios, "/plans/old/scenarios": [{ id: "trip-2" }], "/plans/p/what-ifs": whatIfs } as Record<string, unknown>)[path];
+      const result = ({ "/plans": plans, "/plans/p/budget-lines": lines, "/plans/p/scenarios": scenarios, "/plans/old/scenarios": [{ id: "trip-2" }], "/plans/p/what-ifs": whatIfs, "/settings/setup-progress": progress } as Record<string, unknown>)[path];
       if (result === undefined) throw new Error(`Unexpected GET ${path}`);
       return new Response(JSON.stringify(result));
     }
@@ -66,7 +68,15 @@ test("two change flags refused", async () => {
 });
 test("no budget year refused with the Set up budget message", async () => {
   plans = [];
-  await expect(run("what-if", "add", "Trip", "--once", "Fare", "20")).rejects.toThrow("Set up budget");
+  await expect(run("what-if", "add", "Trip", "--once", "Fare", "20")).rejects.toThrow(
+    "No budget year in the app yet. Open Budget and choose Set up budget first.");
+  expect(writes).toEqual([]);
+});
+test("before the interview is finished, the refusal points to its Make this year's budget step", async () => {
+  plans = [];
+  progress = { household: "done" };
+  await expect(run("what-if", "add", "Rent up", "--raise", "Rent", "200")).rejects.toThrow(
+    "No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
   expect(writes).toEqual([]);
 });
 test("taken names receive the next free suffix", async () => {
