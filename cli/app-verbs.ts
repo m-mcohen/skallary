@@ -9,25 +9,65 @@ import { ruleKeyFor } from "../src/domain/rules.js";
 import { CADENCE_LABELS } from "../src/domain/recurring-choices.js";
 import { planForMonth } from "../src/domain/plan-choice.js";
 import { HAND_PRIORITY } from "../src/domain/categorizations.js";
+import { usualMonthLines } from "../src/domain/budget.js";
+import { addMonths } from "../src/domain/scenario.js";
+import { ONE_TIME_LINE, whatIfProblem, type WhatIf, type WhatIfChange } from "../src/domain/what-if.js";
 import type { Account, NormalizedTxn } from "../src/domain/types.js";
-import type { Plan } from "../src/domain/plan-types.js";
+import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js";
 import type { Cadence } from "../src/domain/recurring.js";
+import { assertSampleServer, Refused } from "./sample-mode.js";
 
-export const APP_USAGE = `Against the running app (no build, no restart; --port <n> for another port, --dry-run to see the call):
-  finance accounts
-  finance recurring list
-  finance recurring mark "<merchant>" <dollars|all> <monthly|weekly|biweekly|quarterly|annual> [--account "<name part>"] [--label "<text>"]
-  finance recurring unmark "<merchant>" [<dollars>] [--account "<name part>"]
-  finance recurring hide "<merchant>" [<dollars>] [--account "<name part>"]
-  finance budget change "<line>" <dollars> [--from YYYY-MM]
-  finance pot floor <dollars>
-  finance pot account "<account name part>"
-  finance file "<merchant>" "<category>" [--all]      (newest charge from that merchant; --all makes a rule)
-  finance sync`;
+export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
+File commands work with the app closed. Add --json for structured results.
+Outside the sample window: --port <n> selects an app; --db <path> selects a file.
+
+Accounts
+skl accounts
+skl account list|include|exclude [<accountId>]                  (file)
+skl file "<merchant>" "<category>" [--all]
+
+Budget
+skl budget change "<line>" <dollars> [--from YYYY-MM]
+skl budget set <planId> <category> <dollars> [--period YYYY-MM]  (file)
+skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
+skl plan list                                               (file)
+skl pot floor <dollars>
+skl pot account "<account name part>"
+
+Recurring charges
+skl recurring list
+skl recurring mark "<merchant>" <dollars|all> <cadence> [--account "<name part>"]
+skl recurring unmark|hide "<merchant>" [<dollars>] [--account "<name part>"]
+Cadence: monthly, weekly, biweekly, quarterly, annual. Optional: --label "<text>".
+
+Goals
+skl goal add <id> <name> <dollars> [YYYY-MM-DD]                 (file)
+Optional: --type <template>, --planned <dollars>, --priority N, --current <dollars>, --notes <text>.
+skl goal list                                               (file)
+skl goal link <goalId> <accountId> entire|fixed [<dollars>]    (file)
+skl goal unlink <goalId> <accountId>                          (file)
+
+Wish list
+skl wishlist add "<name>" <dollars> [--priority N]
+skl wishlist add <id> <name> <dollars> [--priority N]          (file)
+skl wishlist list                                           (file)
+
+What-ifs
+skl what-if add "<name>" --raise|--set|--new "<line>" <dollars>
+skl what-if add "<name>" --once "<label>" <dollars> [--month YYYY-MM]
+skl what-if list
+Raise adds to the usual monthly amount. Set replaces it; zero cuts it. New adds a cost.
+
+Forecast and runway
+skl actuals rollup                                          (file)
+skl forecast <planId>                                       (file)
+skl runway <planId>                                         (file)
+
+Bank
+skl sync`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
 
-class Refused extends Error {}
 
 function flag(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(name);
@@ -49,6 +89,7 @@ function positional(argv: string[]): string[] {
 
 export interface AppContext {
   base: string;
+  sample?: boolean;
   dryRun: boolean;
   out: (line: string) => void;
 }
@@ -134,8 +175,80 @@ function cadenceOf(word: string | undefined): Cadence {
 async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
   const plans = await call<Plan[]>(ctx, "GET", "/plans");
   const plan = planForMonth(plans, today.slice(0, 7));
-  if (!plan) throw new Refused("No budget year in the app yet. Set one up on the Budget screen first.");
+  if (!plan) throw new Refused("No budget year in the app yet. Open Budget and choose Set up budget first.");
   return plan;
+}
+
+function freeId(name: string, taken: string[]): string {
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "item";
+  let id = slug;
+  for (let suffix = 2; taken.includes(id); suffix++) id = `${slug}-${suffix}`;
+  return id;
+}
+
+function changeWords(c: WhatIfChange): string {
+  return `${c.label}: ${formatCents(c.amountCents)}${c.kind === "one-time" ? ` once in ${c.fromPeriod}` : " a month"}`;
+}
+
+async function whatIfVerb(argv: string[], ctx: AppContext, today: string): Promise<void> {
+  const [, sub, name] = argv;
+  if (sub !== "add" && sub !== "list") throw new Refused("Use skl what-if add or skl what-if list.");
+  const plan = await currentPlan(ctx, today);
+  const root = `/plans/${encodeURIComponent(plan.id)}`;
+  const scenarios = await call<{ id: string; name: string }[]>(ctx, "GET", root + "/scenarios");
+  if (sub === "list") {
+    const all = await call<WhatIf[]>(ctx, "GET", root + "/what-ifs");
+    if (!all.length) ctx.out("No what-ifs yet. Add one with skl what-if add.");
+    for (const w of all) ctx.out(`${scenarios.find((s) => s.id === w.scenarioId)?.name ?? w.scenarioId}: ${w.changes.map(changeWords).join("; ") || "no changes"}`);
+    return;
+  }
+  if (!name?.trim() || name.startsWith("--")) throw new Refused("Give the what-if a name.");
+  const choices = argv.filter((a) => ["--raise", "--set", "--new", "--once"].includes(a));
+  if (choices.length !== 1) throw new Refused("Choose exactly one of --raise, --set, --new or --once.");
+  const choice = choices[0];
+  const index = argv.indexOf(choice);
+  const [label, amountWord] = argv.slice(index + 1, index + 3);
+  if (!label?.trim() || label.startsWith("--") || amountWord === undefined) throw new Refused("Give the change a name and an amount in dollars.");
+  // Only the name, one change and the supported options are accepted; dates never silently alter a recurring cost.
+  const consumed = new Set([0, 1, 2, index, index + 1, index + 2]);
+  for (let i = 3; i < argv.length; i++) {
+    if (consumed.has(i)) continue;
+    if (argv[i] === "--dry-run" || argv[i] === "--json") continue;
+    if (argv[i] === "--month" || argv[i] === "--port") { i++; continue; }
+    throw new Refused(`Unknown option or extra word: ${argv[i]}. Run skl help for the command list.`);
+  }
+  const month = flag(argv, "--month");
+  if (argv.includes("--month") && (choice !== "--once" || !month || !/^\d{4}-(0[1-9]|1[0-2])$/.test(month))) throw new Refused("Use --month YYYY-MM only with --once, with a month from 01 to 12.");
+  let amountCents: number;
+  try {
+    amountCents = parseDollarsToCents(amountWord);
+    if (!Number.isSafeInteger(amountCents) || amountCents < 0) throw new Error();
+  } catch { throw new Refused(`"${amountWord}" is not an amount in dollars, such as 30.`); }
+  const nextMonth = addMonths(today.slice(0, 7), 1);
+  let category = label.trim();
+  if (choice === "--raise" || choice === "--set") {
+    const lines = usualMonthLines(await call<BudgetLine[]>(ctx, "GET", root + "/budget-lines"), nextMonth);
+    const line = lines.find((l) => l.planningCategory.toLowerCase() === category.toLowerCase());
+    if (!line) throw new Refused(`No budget line named "${category}". Use the name shown on Budget.`);
+    category = line.planningCategory;
+    if (choice === "--raise") amountCents += line.amountCents;
+  }
+  // Scenario ids are shared by every budget year, including older ones.
+  const plans = await call<Plan[]>(ctx, "GET", "/plans");
+  const otherScenarios = await Promise.all(plans.filter((p) => p.id !== plan.id).map((p) => call<{ id: string }[]>(ctx, "GET", `/plans/${encodeURIComponent(p.id)}/scenarios`)));
+  const id = freeId(name, [...scenarios, ...otherScenarios.flat()].map((s) => s.id));
+  // Changes have database-wide ids, so include the unique what-if id.
+  const change: WhatIfChange = { id: `${id}-change`, position: 0, kind: choice === "--once" ? "one-time" : choice === "--new" ? "add" : "change", label: label.trim(), planningCategory: choice === "--once" ? ONE_TIME_LINE : category, amountCents, fromPeriod: month ?? nextMonth, untilPeriod: null, loan: null };
+  const w: WhatIf = { scenarioId: id, salaryGrossAnnualCents: null, salaryFromPeriod: null, changes: [change], rows: [{ kind: "change", refId: change.id, position: 0, on: true }] };
+  const problem = whatIfProblem(w);
+  if (problem) throw new Refused(problem);
+  await call(ctx, "POST", root + "/what-ifs", { id, name: name.trim() });
+  try {
+    await call(ctx, "PUT", `/scenarios/${encodeURIComponent(id)}/what-if`, w);
+  } catch (error) {
+    throw new Refused(`The what-if "${name}" was created, but its change was not saved. Open What if to finish it. ${error instanceof Error ? error.message : String(error)}`);
+  }
+  done(ctx, `Added "${name.trim()}": ${changeWords(change)}. Open What if to see it.`);
 }
 
 /**
@@ -145,6 +258,27 @@ async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
 export async function runAppVerb(argv: string[], ctx: AppContext, today = new Date().toISOString().slice(0, 10)): Promise<boolean> {
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
+  const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
+  const appVerb = cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
+
+  if (cmd === "what-if") {
+    await whatIfVerb(argv, ctx, today);
+    return true;
+  }
+  if (friendlyWish) {
+    const [name, amount] = rest;
+    if (!name.trim()) throw new Refused("Give the wish-list item a name.");
+    const costCents = dollars(amount);
+    const priority = Number(flag(argv, "--priority") ?? "0");
+    if (!Number.isSafeInteger(priority) || priority < 0) throw new Refused("Priority must be a whole number, zero or above.");
+    await currentPlan(ctx, today);
+    const items = await call<WishlistItem[]>(ctx, "GET", "/wishlist");
+    const id = freeId(name, items.map((item) => item.id));
+    await call(ctx, "POST", "/wishlist", { id, name: name.trim(), costCents, kind: "wish", priority, targetDate: null, planningCategory: null });
+    done(ctx, `Added "${name.trim()}" to the wish list for ${formatCents(costCents)}. Open Wish list to see it.`);
+    return true;
+  }
 
   if (cmd === "accounts" && !sub) {
     const [accounts, balances] = await Promise.all([call<Account[]>(ctx, "GET", "/accounts/manage"), call<{ accountId: string; balanceCents: number }[]>(ctx, "GET", "/account-balances")]);
@@ -185,7 +319,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     }
     if (sub === "hide") {
       await call(ctx, "PUT", "/recurring-choices", { payeeKey: key, accountId: account.id, choice: "not_recurring", cadence: null, label, ...(amountCents ? { amountCents } : {}) });
-      done(ctx, `Marked ${where} as not recurring. Show again: finance recurring unmark.`);
+      done(ctx, `Marked ${where} as not recurring. Show again: skl recurring unmark.`);
       return true;
     }
     if (!amountWord) throw new Refused("Say the amount in dollars, or all for every charge, then how often.");
