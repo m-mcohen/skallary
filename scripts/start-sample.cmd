@@ -82,12 +82,17 @@ echo Starting the sample app on port %SAMPLE_PORT%.
 rem The sample folder, port and switches are set for the server process only: the browser
 rem opened below keeps the usual LOCALAPPDATA, so it uses its usual profile.
 set "SERVER_PID="
-for /f %%p in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:LOCALAPPDATA = '%SAMPLE_BASE%'; $env:FINANCE_PORT = '%SAMPLE_PORT%'; $env:FINANCE_NO_AUTOSYNC = '1'; $env:FINANCE_NO_OPEN = '1'; (Start-Process -FilePath node -ArgumentList '--import', 'tsx', 'server\index.ts' -WindowStyle Minimized -PassThru).Id"') do set "SERVER_PID=%%p"
+set "SERVER_START="
+for /f "tokens=1,2" %%p in ('powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:LOCALAPPDATA = '%SAMPLE_BASE%'; $env:FINANCE_PORT = '%SAMPLE_PORT%'; $env:FINANCE_NO_AUTOSYNC = '1'; $env:FINANCE_NO_OPEN = '1'; $p = Start-Process -FilePath node -ArgumentList '--import', 'tsx', 'server\index.ts' -WindowStyle Minimized -PassThru; '{0} {1}' -f $p.Id, $p.StartTime.ToUniversalTime().Ticks"') do (
+  set "SERVER_PID=%%p"
+  set "SERVER_START=%%q"
+)
 if not defined SERVER_PID (echo The sample app could not be started. & goto :fail)
 
-rem Remember the walk-through server so the next start stops that one and nothing else.
+rem Remember the walk-through server, with its start time, so the next start stops that one and
+rem nothing else, even if Windows has given its PID to another program since.
 if "%MODE%"=="walkthrough" (
-  >"%PID_FILE%" echo %SERVER_PID%
+  >"%PID_FILE%" echo %SERVER_PID% %SERVER_START%
 ) else (
   if exist "%PID_FILE%" del "%PID_FILE%" >nul 2>nul
 )

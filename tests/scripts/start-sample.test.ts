@@ -34,6 +34,13 @@ async function fakeServer(body: object): Promise<{ port: number; child: ChildPro
   throw new Error("fake server did not start");
 }
 
+/** What the launcher remembers: the PID and the process's start time (UTC ticks). */
+const remembered = (pid: number) => {
+  const ticks = ps(["-Command", `(Get-Process -Id ${pid}).StartTime.ToUniversalTime().Ticks`]).stdout.trim();
+  expect(ticks).toMatch(/^\d+$/);
+  return `${pid} ${ticks}`;
+};
+
 const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 
 test("walk-through start rebuilds with --walkthrough", () => {
@@ -68,7 +75,8 @@ test("something that is not the sample is still refused", () => {
 
 test("stops only the remembered PID", () => {
   expect(launcher).toContain('set "PID_FILE=%SAMPLE_BASE%\\walkthrough.pid"');
-  expect(launcher).toMatch(/>"%PID_FILE%" echo %SERVER_PID%/);
+  // The PID with its start time, so a PID Windows has reused for another program is never stopped.
+  expect(launcher).toMatch(/>"%PID_FILE%" echo %SERVER_PID% %SERVER_START%/);
   // The old server is stopped through the helper, never by port or by image name.
   expect(launcher).toMatch(/sample-stop-walkthrough\.ps1" -Port %SAMPLE_PORT% -PidFile "%PID_FILE%"/);
   expect(launcher).not.toMatch(/taskkill[^\r\n]*\/IM/i);
@@ -82,7 +90,7 @@ test("the stop helper stops the remembered walk-through server and waits for the
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
   const pidFile = join(dir, "walkthrough.pid");
-  writeFileSync(pidFile, String(child.pid));
+  writeFileSync(pidFile, remembered(child.pid!));
   const r = ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]);
   expect(r.stdout.trim()).toBe("stopped");
   expect(alive(child.pid!)).toBe(false);
@@ -103,6 +111,34 @@ test("the stop helper leaves a walk-through it did not start alone", async () =>
   expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
   expect(alive(child.pid!)).toBe(true);
   expect(alive(other.pid!)).toBe(true);
+});
+
+test("the stop helper refuses a remembered PID whose start time differs (a reused PID)", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const { port, child } = await fakeServer({ sample: true, walkthrough: true });
+  const pidFile = join(dir, "walkthrough.pid");
+  const [pid, ticks] = remembered(child.pid!).split(" ");
+  writeFileSync(pidFile, `${pid} ${BigInt(ticks) - 10_000_000n}`);
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
+  // The older form, a PID alone, is refused too.
+  writeFileSync(pidFile, pid);
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
+  expect(alive(child.pid!)).toBe(true);
+});
+
+test("the stop helper refuses a remembered node process that does not own the port", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
+  cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
+  const { port, child } = await fakeServer({ sample: true, walkthrough: true });
+  const idle = spawn(process.execPath, ["-e", "setTimeout(() => {}, 30000)"], { stdio: "ignore" });
+  cleanup.push(() => { try { idle.kill(); } catch { /* gone */ } });
+  await new Promise((r) => setTimeout(r, 300));
+  const pidFile = join(dir, "walkthrough.pid");
+  writeFileSync(pidFile, remembered(idle.pid!));
+  expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", pidFile]).stdout.trim()).toBe("foreign");
+  expect(alive(child.pid!)).toBe(true);
+  expect(alive(idle.pid!)).toBe(true);
 });
 
 test("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
