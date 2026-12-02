@@ -135,3 +135,10 @@ test("commands window sets SKALLARY_SAMPLE and PATH", () => {
   expect(r.stdout).toContain("SAMPLE=1 ARGS=help CWD=" + repo);
   expect(r.stdout.match(/ARGS=help/g)!.length).toBe(1);
 });
+
+test("start files always check out with Windows line endings", () => {
+  const rules = readFileSync(resolve(".gitattributes"), "utf8").split(/\r?\n/).map((l) => l.trim());
+  expect(rules).toContain("*.cmd text eol=crlf");
+  // The hooks keep their own rule.
+  expect(rules).toContain(".githooks/* text eol=lf");
+});
