@@ -192,7 +192,9 @@ function BankWaitDays({ banks, grace, disabled, onSave }: {
   );
 }
 
-export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dataLayer?: ConnectorDataLayer }) {
+/** `hideSampleNote`: the walk-through's bank step says its own line about the sample bank instead of the
+ *  sample's "cannot be linked" note. */
+export default function ConnectorSection({ dataLayer = defaultDataLayer, hideSampleNote = false }: { dataLayer?: ConnectorDataLayer; hideSampleNote?: boolean }) {
   const [db, setDb] = useState<Db | null>(null);
   const [status, setStatus] = useState<ConnectorStatus | null>(null);
   const [uncategorized, setUncategorized] = useState<NormalizedTxn[]>([]);
@@ -310,7 +312,7 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
           </CardTitle>
           <CardDescription>
             {sample ? (
-              <>{SAMPLE_NO_BANK_SHORT} Your own copy of the app, started the usual way, is where banks are linked.</>
+              hideSampleNote ? null : <>{SAMPLE_NO_BANK_SHORT} Your own copy of the app, started the usual way, is where banks are linked.</>
             ) : status.accessLost ? (
               <>
                 SimpleFIN access was revoked or expired, so nothing new can come in. Generate a new setup

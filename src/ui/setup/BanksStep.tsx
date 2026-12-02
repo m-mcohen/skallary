@@ -1,16 +1,40 @@
 // src/ui/setup/BanksStep.tsx -- step 6: link your banks through SimpleFIN. The setup token stays in a text file on this computer, never typed into a page, so
 // the step opens the folder and says what to save there; the bank connection screen does the rest.
-import { useState, type JSX } from "react";
+// On the setup walk-through sample only, the step also offers "Use the sample bank", which loads the
+// invented household's year of accounts and transactions and moves on.
+import { useRef, useState, type JSX } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import ConnectorSection from "../ConnectorSection";
+import { loadSampleBankUI } from "../lib/db";
 import { openTokenFolderUI } from "../lib/db-setup";
+import { useInstance } from "../lib/useSampleInstance";
 import { StepActions } from "./StepActions";
 import type { SetupStepProps } from "./steps";
 
 export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Element {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const { walkthrough } = useInstance();
+  const [loading, setLoading] = useState(false);
+  const [bankError, setBankError] = useState<string | null>(null);
+  // Held outside state so a second press before the re-render never sends a second load.
+  const pressed = useRef(false);
+
+  const pressSampleBank = async () => {
+    if (pressed.current) return;
+    pressed.current = true;
+    setLoading(true);
+    setBankError(null);
+    try {
+      await loadSampleBankUI();
+      onDone();
+    } catch (e) {
+      pressed.current = false;
+      setLoading(false);
+      setBankError(e instanceof Error ? e.message : "The sample bank could not be loaded. Nothing was changed.");
+    }
+  };
 
   const open = async () => {
     setMessage(null);
@@ -47,7 +71,21 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
           {error && <p role="alert" className="text-destructive">{error}</p>}
         </CardContent>
       </Card>
-      <ConnectorSection />
+      {walkthrough && (
+        <Card size="sm">
+          <CardContent className="flex flex-col gap-3 text-sm">
+            <p>In your own copy, this is where SimpleFIN connects. Skallary never sees your bank password.</p>
+            <div>
+              <Button size="sm" disabled={loading} onClick={() => void pressSampleBank()}>
+                Use the sample bank
+              </Button>
+            </div>
+            {loading && <p role="status" className="text-muted-foreground">Loading a year of sample accounts and transactions.</p>}
+            {bankError && <p role="alert" className="text-destructive">{bankError}</p>}
+          </CardContent>
+        </Card>
+      )}
+      <ConnectorSection hideSampleNote={walkthrough} />
       <StepActions onNext={onDone} onSkip={onSkip} />
     </div>
   );
