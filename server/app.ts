@@ -5,12 +5,15 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes } from "./api/routes.js";
 import { originGuard } from "./security.js";
+import { readFile } from "node:fs/promises";
+import { getTheme } from "./services/settingsService.js";
+import { withTheme } from "./themedHtml.js";
 
 // server/app.ts -> repo root is one level up.
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const DIST = join(__dirname, "..", "dist");
 
-export function buildApp(): express.Express {
+export function buildApp(distDir: string = DIST): express.Express {
   const app = express();
   app.use(originGuard);
   app.use(express.json());
@@ -21,18 +24,24 @@ export function buildApp(): express.Express {
   // with no Vite involved. Mounted AFTER /api so API routes always win.
   // If dist/ doesn't exist yet (e.g. dev, before a build), express.static
   // simply never matches and the server still boots and serves /api fine.
-  app.use(express.static(DIST));
+  //
+  // The page itself goes out with the saved theme written in (see themedHtml.ts), so the
+  // first paint is already light or dark.
+  const sendPage = async (res: express.Response): Promise<void> => {
+    try {
+      const html = await readFile(join(distDir, "index.html"), "utf8");
+      res.type("html").send(withTheme(html, getTheme()));
+    } catch {
+      res.status(404).end();
+    }
+  };
+  app.get(["/", "/index.html"], (_req, res) => void sendPage(res));
+  app.use(express.static(distDir, { index: false }));
 
   // SPA fallback for client-side routing/deep links: any non-/api GET that
   // didn't match a static file returns index.html. The regex excludes /api
   // so API 404s never get swallowed into the SPA shell.
-  app.get(/^\/(?!api\/).*/, (_req, res) => {
-    res.sendFile(join(DIST, "index.html"), (err) => {
-      if (err) {
-        res.status(err instanceof Error && "status" in err ? (err as { status?: number }).status ?? 404 : 404).end();
-      }
-    });
-  });
+  app.get(/^\/(?!api\/).*/, (_req, res) => void sendPage(res));
 
   return app;
 }
