@@ -13,19 +13,22 @@ import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository
 
 export { SampleBankAlreadyLoaded } from "../../demo/sample-bank.js";
 
-/** What the route answers anywhere but the walk-through sample. */
+/** What the route answers on a real install. */
 export const SAMPLE_BANK_REFUSED = "Only the sample can load the sample bank.";
+/** What the route answers on the filled sample, which already has its year of data. */
+export const SAMPLE_BANK_FILLED = "The sample bank loads only at the start of a walk-through. Start one with Start-Sample.cmd.";
 
 export class SampleBankRefused extends Error {
-  constructor() {
-    super(SAMPLE_BANK_REFUSED);
+  constructor(message: string = SAMPLE_BANK_REFUSED) {
+    super(message);
     this.name = "SampleBankRefused";
   }
 }
 
 /** Loads the sample bank on the walk-through sample; throws SampleBankRefused anywhere else. */
 export function loadWalkthroughBank(today: string = localDateIso()): { accounts: number; transactions: number } {
-  if (!isSampleInstance() || !isWalkthroughInstance()) throw new SampleBankRefused();
+  if (!isSampleInstance()) throw new SampleBankRefused();
+  if (!isWalkthroughInstance()) throw new SampleBankRefused(SAMPLE_BANK_FILLED);
   const demo = buildDemo({ endMonth: today.slice(0, 7), through: today });
   return loadSampleBank(sqliteFinanceRepository(), demo);
 }

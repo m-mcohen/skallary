@@ -85,7 +85,7 @@ describe("the sample bank route", () => {
     try {
       const res = await load(url);
       expect(res.status).toBe(403);
-      expect((await res.json()).error).toBe("Only the sample can load the sample bank.");
+      expect((await res.json()).error).toBe("The sample bank loads only at the start of a walk-through. Start one with Start-Sample.cmd.");
       expect(repo.getAccounts()).toHaveLength(0);
     } finally {
       server.close();
