@@ -1,0 +1,89 @@
+// @vitest-environment jsdom
+// tests/ui/ServerStoppedNotice.test.tsx
+// When the server has stopped itself (server/idleStop.ts) and a page is still open, for
+// instance a browser tab waking from sleep, the page says so instead of failing silently.
+// Two failed heartbeats in a row show the notice; a later heartbeat that gets through hides it.
+import { afterEach, expect, test, vi } from "vitest";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { HEARTBEAT_MS, startHeartbeat } from "../../src/ui/lib/heartbeat";
+import { ServerStoppedNotice } from "../../src/ui/ServerStoppedNotice";
+
+const GENERAL = "Skallary has stopped because no window was open for a while. Open it again from the Start menu.";
+const SAMPLE = "Skallary has stopped because no window was open for a while. Open it again with Start-Sample.cmd.";
+
+let stopHeartbeat: (() => void) | null = null;
+
+afterEach(() => {
+  stopHeartbeat?.();
+  stopHeartbeat = null;
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** A stand-in for the network: the server answers while `up` is true, and is gone otherwise. */
+function server() {
+  const state = { up: true };
+  const fetchFn = vi.fn(async () => {
+    if (!state.up) throw new TypeError("Failed to fetch");
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  });
+  stopHeartbeat = startHeartbeat(fetchFn as unknown as typeof fetch);
+  return state;
+}
+
+async function beat() {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(HEARTBEAT_MS);
+  });
+}
+
+test("two failed heartbeats in a row show the notice; one that gets through hides it", async () => {
+  vi.useFakeTimers();
+  const s = server();
+  render(<ServerStoppedNotice sample={false} />);
+
+  await beat();
+  expect(screen.queryByText(GENERAL)).toBeNull();
+
+  s.up = false;
+  await beat();
+  // One failure could be a blip; the notice waits for a second.
+  expect(screen.queryByText(GENERAL)).toBeNull();
+  await beat();
+  expect(screen.getByText(GENERAL)).toBeTruthy();
+  expect(screen.getByRole("alertdialog")).toBeTruthy();
+
+  s.up = true;
+  await beat();
+  expect(screen.queryByText(GENERAL)).toBeNull();
+});
+
+test("a failure, then a success, then a failure does not show it", async () => {
+  vi.useFakeTimers();
+  const s = server();
+  render(<ServerStoppedNotice sample={false} />);
+  s.up = false;
+  await beat();
+  s.up = true;
+  await beat();
+  s.up = false;
+  await beat();
+  expect(screen.queryByText(GENERAL)).toBeNull();
+});
+
+test("the notice cannot be dismissed, and the sample names its own launcher", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const s = server();
+  render(<ServerStoppedNotice sample />);
+  s.up = false;
+  await beat();
+  await beat();
+  expect(screen.getByText(SAMPLE)).toBeTruthy();
+
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  await user.keyboard("{Escape}");
+  expect(screen.getByText(SAMPLE)).toBeTruthy();
+  expect(screen.queryByRole("button")).toBeNull();
+});

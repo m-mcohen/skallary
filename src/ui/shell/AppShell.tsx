@@ -22,6 +22,7 @@ import OverlayBanner from "./OverlayBanner";
 import BankProblemsBanner from "./BankProblemsBanner";
 import SampleDataStrip from "./SampleDataStrip";
 import { useSampleInstance } from "../lib/useSampleInstance";
+import { ServerStoppedNotice } from "../ServerStoppedNotice";
 import { useBankProblems } from "../lib/useBankProblems";
 import PageAnswers from "../help/PageAnswers";
 import { findSubPage, resolveRoute } from "./nav";
@@ -427,6 +428,8 @@ function MainShell() {
       </div>
       {/* The "Filed. Undo" message after each filing, once for every screen. */}
       <Toaster position="bottom-center" />
+      {/* Over everything once the server has stopped itself while this page was open. */}
+      <ServerStoppedNotice sample={sample} />
     </SidebarProvider>
   );
 }
