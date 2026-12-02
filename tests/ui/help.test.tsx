@@ -87,7 +87,8 @@ describe("HelpSection (the manual in the sidebar)", () => {
     // Accounts' two tabs became one page, so 20 screens.
     // C6: Settings: Appearance makes 21.
     // A6: Settings: Household makes 22, and Budget: Yearly costs 23, which moved to Recurring: Yearly bills (Recurring now has two tabs, so still 24).
-    expect(links.length).toBe(24 + 1 + 2);
+    // Settings: Backups makes 25.
+    expect(links.length).toBe(25 + 1 + 2);
     expect(links.map((l) => l.textContent)).toEqual(expect.arrayContaining(["Settings: Merchants", "Reports: Merchant"]));
     expect(links.map((l) => l.textContent)).toContain("What if");
     expect(links.map((l) => l.textContent)).toContain("Forecast");

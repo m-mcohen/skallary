@@ -56,6 +56,7 @@ const CharityPotSettings = lazy(() => import("../CharityPotSettings"));
 const CurrentSalaryCard = lazy(() => import("../CurrentSalaryCard"));
 const GuideSettings = lazy(() => import("../GuideSettings"));
 const AppearanceSettings = lazy(() => import("../AppearanceSettings"));
+const BackupSettings = lazy(() => import("../BackupSettings"));
 const AboutSettings = lazy(() => import("../AboutSettings"));
 const LifestyleGroupsCard = lazy(() => import("../LifestyleGroupsCard"));
 const MerchantSettings = lazy(() => import("../MerchantSettings"));
@@ -410,6 +411,7 @@ function MainShell() {
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}
               {section === "settings" && tabId === "appearance" && <AppearanceSettings />}
+              {section === "settings" && tabId === "backups" && <BackupSettings />}
               {section === "settings" && tabId === "about" && <AboutSettings />}
               {section === "help" && <HelpSection selectedKey={route.tab} />}
             </Suspense>

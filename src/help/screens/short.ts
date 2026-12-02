@@ -538,6 +538,31 @@ export const SHORT_HELP: HelpScreen[] = [
     ],
     limits: ["Match my computer is the default until you pick one."],
   },
+  // The app's own daily backups, and the optional second folder.
+  {
+    key: "settings.backups",
+    title: "Settings: Backups",
+    depth: "short",
+    purpose: "Is my data backed up? The app saves a copy of your data once a day in a backups folder next to it. Here you see where that is, when the last backup was made, and how many are kept, and you can choose a second folder to copy each backup to.",
+    answers: "Is my data backed up, and where?",
+    termIds: ["page-answers", "help-panel", "help-section"],
+    howTo: [
+      {
+        title: "How to use this page",
+        steps: [
+          "Read when the last backup was made. The app makes one the first time you use it each day.",
+          "Press Open the folder to see the backups in File Explorer.",
+          "To keep a second copy, type or paste a folder's full path under Also copy backups to, such as a USB drive, and press Save.",
+          "To restore a backup, close the app. In the app's data folder, move finance.db somewhere safe, along with finance.db-wal and finance.db-shm if they are there. Copy the backup into the data folder, rename it finance.db, and start the app.",
+        ],
+      },
+    ],
+    limits: [
+      "The app keeps the newest backup from each of the 10 most recent days it was used and one from each of the last 12 months, and deletes older ones it made itself.",
+      "Copies are not encrypted. Pick a folder only you can reach.",
+      "If the second folder cannot be reached that day, the copy is skipped and a note shows here. The backup on this computer is still made.",
+    ],
+  },
   {
     key: "settings.about",
     title: "Settings: About",

@@ -192,6 +192,19 @@ To back up:
 
 To restore, close the app and copy the folder back to the same place.
 
+### Backups
+
+The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.
+
+Under **Settings**, **Backups** you can see when the last backup was made and open the folder. You can also choose a second folder under **Also copy backups to**, such as a USB drive or a cloud-synced folder. The app then copies each daily backup there too and keeps the same number of copies. If that folder cannot be reached on a given day, the app skips the copy and shows a note in Settings. The copy is not encrypted, so pick a folder only you can reach.
+
+To restore a backup:
+
+1. Close the app (close the black window).
+2. In the data folder, move `finance.db` somewhere safe, along with `finance.db-wal` and `finance.db-shm` if they are there.
+3. Copy the backup you want from the `backups` folder into the data folder and rename it `finance.db`.
+4. Start the app.
+
 ## Updating
 
 Your budget and bank records live in your Windows app data folder (see "Where your data lives"). Updating the app leaves that folder in place.

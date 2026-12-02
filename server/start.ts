@@ -10,6 +10,7 @@ import { autoSyncIfStale } from "./services/connectorService.js";
 import { openRepo } from "./db/openDb.js";
 import { isSampleInstance } from "./instance.js";
 import { getLaunchBrowser } from "./services/settingsService.js";
+import { backupWhenDue } from "./services/backupService.js";
 
 export interface StartOptions {
   port: number;
@@ -40,6 +41,8 @@ export function startServer({ port, env, fetchFn = fetch }: StartOptions): Promi
       // Only after the port is actually up -- open the UI in a browser
       // app-window. Best-effort: never crashes the server if no browser found.
       openAppWindow(bound, browser);
+      // The daily backup, in the background (server/services/backupService.ts).
+      backupWhenDue(env);
       resolve({ server, sample, startupSync: startupSync(sample, env, fetchFn) });
     });
   });
