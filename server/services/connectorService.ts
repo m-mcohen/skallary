@@ -6,6 +6,7 @@
 // decision logic is pure code in src/domain.
 import { readFileSync, existsSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
+import { dataFolder } from "../../src/data/data-folder.node.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { claimSetupToken, runSimpleFinSync, type SyncSummary } from "./simplefinService.js";
 import { writeSnapshot } from "./snapshotService.js";
@@ -23,12 +24,11 @@ import { localDateIso } from "../../src/domain/period.js";
  *
  * A file rather than a request body or an environment variable: the token
  * decodes to credentials for every linked bank, so it stays on disk beside the
- * database in %LOCALAPPDATA% and never travels through a chat, a commit, or a
- * shell history.
+ * database in the app's data folder and never travels through a chat, a commit,
+ * or a shell history.
  */
 export function setupTokenPath(): string {
-  const base = process.env.LOCALAPPDATA ?? process.env.HOME ?? ".";
-  return join(base, "finance", "simplefin-token.txt");
+  return join(dataFolder(), "simplefin-token.txt");
 }
 
 /** Types the app understands. Anything else is rejected rather than stored. */

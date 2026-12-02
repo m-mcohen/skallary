@@ -123,7 +123,7 @@ describe("categorization rules", () => {
 
 describe("POST /api/simplefin/connect", () => {
   test("refuses without a token file rather than failing obscurely", async () => {
-    // The setup token is read from %LOCALAPPDATA%\\finance\\simplefin-token.txt
+    // The setup token is read from simplefin-token.txt in the app's data folder
     // so it never has to be pasted into a chat or committed.
     const res = await post("/api/simplefin/connect");
     expect(res.status).toBe(400);
@@ -146,7 +146,7 @@ test("disconnect requires confirmation and removes only bank access and its toke
   const repo = openRepo();
   const state = { accessUrl: "https://bridge.example.test/access", lastSyncedAt: null, earliestBackfilled: null, lastErrors: [] };
   repo.setSimpleFinState(state);
-  const folder = join(process.env.LOCALAPPDATA!, "finance");
+  const folder = join(process.env.LOCALAPPDATA!, "skallary");
   const tokenName = "simplefin-token.txt";
   const tokenPath = join(folder, tokenName);
   const otherPath = join(folder, "keep.txt");

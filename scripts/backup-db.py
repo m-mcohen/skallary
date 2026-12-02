@@ -11,8 +11,18 @@ import os
 import sqlite3
 import sys
 
+
+def data_folder(base):
+    """The app's data folder, by the same rule as src/data/data-folder.node.ts: skallary when it
+    holds the database, otherwise finance when it does, otherwise skallary."""
+    for name in ("skallary", "finance"):
+        if os.path.exists(os.path.join(base, name, "finance.db")):
+            return os.path.join(base, name)
+    return os.path.join(base, "skallary")
+
+
 label = sys.argv[1] if len(sys.argv) > 1 else "manual"
-folder = os.path.join(os.environ["LOCALAPPDATA"], "finance")
+folder = data_folder(os.environ["LOCALAPPDATA"])
 src = os.path.join(folder, "finance.db")
 stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
 dst = os.path.join(folder, f"finance.db.bak-{label}-{stamp}")

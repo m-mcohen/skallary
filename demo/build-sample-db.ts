@@ -3,13 +3,15 @@
 // Builds the sample database from the migrations and the demo household, through the app's
 // own repository and settings methods.
 //
-//   npx tsx demo/build-sample-db.ts                    -> %LOCALAPPDATA%\finance-sample\finance\finance.db
-//   npx tsx demo/build-sample-db.ts --test-dir <path>  -> <path>\finance\finance.db, <path> inside the temp folder
+//   npx tsx demo/build-sample-db.ts                    -> %LOCALAPPDATA%\skallary-sample\skallary\finance.db
+//   npx tsx demo/build-sample-db.ts --test-dir <path>  -> <path>\skallary\finance.db, <path> inside the temp folder
+//   (an earlier sample is found by the app's own folder rule, src/data/data-folder.node.ts,
+//   so one built under <path>\finance\ is removed and the new one is built under skallary\)
 //   either one with --end-month YYYY-MM                -> the twelve months ending there (default: this
 //                                                         month, up to today, so a sample built today looks current)
 //
 // Any other destination is refused, and so is anything that is, or sits inside, the real
-// app's folder (%LOCALAPPDATA%\finance) in any spelling. The first thing written is the
+// app's folders (%LOCALAPPDATA%\skallary and %LOCALAPPDATA%\finance) in any spelling. The first thing written is the
 // setting sample_data = "true"; a database already at the destination is replaced only when
 // it carries that stamp. Refusals exit with code 2 and change nothing.
 import Database from "better-sqlite3";
@@ -20,6 +22,10 @@ import { ACCOUNT_IDS, buildDemo, householdOf } from "./household.js";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 import { localDateIso } from "../src/domain/period.js";
 import { writeYearly } from "./write-yearly.js";
+import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile } from "../src/data/data-folder.node.js";
+
+/** The sample's own base folder inside %LOCALAPPDATA%, beside (never inside) the app's data folder. */
+const SAMPLE_FOLDER = "skallary-sample";
 
 const USAGE = "Usage: npx tsx demo/build-sample-db.ts [--test-dir <a folder inside the temp folder>] [--end-month YYYY-MM]";
 
@@ -64,16 +70,17 @@ function destination(testDir: string | undefined, live: string | undefined): str
   const liveBase = canonical(live);
   let base: string;
   if (testDir === undefined) {
-    base = join(live, "finance-sample");
+    base = join(live, SAMPLE_FOLDER);
   } else {
     base = testDir;
     const temp = canonical(tmpdir());
     const c = canonical(base);
     if (c === temp || !within(c, temp)) return refuse("A test folder must be inside the system temp folder.");
   }
-  // Never the real app's folder: its base (where finance\finance.db lives) or anything inside finance.
+  // Never the real app's folder: its base (where the data folder lives) or anything inside
+  // either data folder, whichever one the rule picks today.
   const c = canonical(base);
-  if (c === liveBase || within(c, join(liveBase, "finance"))) {
+  if (c === liveBase || within(c, join(liveBase, DATA_FOLDER)) || within(c, join(liveBase, OLD_DATA_FOLDER))) {
     return refuse("That is the real app's folder. The sample is never built there.");
   }
   return resolve(base);
@@ -107,7 +114,7 @@ async function main(): Promise<void> {
   const base = destination(args.testDir, process.env.LOCALAPPDATA);
   const today = localDateIso();
   const DEMO = buildDemo({ endMonth: args.endMonth ?? today.slice(0, 7), through: today });
-  const file = join(base, "finance", "finance.db");
+  const file = dbFile(base);
   assertStampedOrAbsent(file);
   for (const f of [file, `${file}-wal`, `${file}-shm`, `${file}-journal`]) rmSync(f, { force: true });
 

@@ -4,7 +4,7 @@
 //
 //   npx tsx scripts/starter-coverage.ts <copy folder>
 //
-// <copy folder> holds finance/finance.db, as %LOCALAPPDATA% does. The copy is read; nothing is
+// <copy folder> holds skallary/finance.db or finance/finance.db, as %LOCALAPPDATA% does. The copy is read; nothing is
 // applied to it.
 import { assertCopyFolder } from "./lib/copy-guard.js";
 import { applyRules, type CategorizationRule } from "../src/domain/rules.js";

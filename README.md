@@ -106,7 +106,7 @@ SimpleFIN Bridge is a separate service that reads your bank accounts for you and
 
 1. Sign up at SimpleFIN Bridge (https://beta-bridge.simplefin.org) and link your banks there.
 2. Make a **setup token** there and copy it. A setup token is a long line of letters and numbers that lets one app read your linked accounts.
-3. In the app's **Link your banks** step, press **Open the folder**. This opens the app's data folder, where it keeps your budget and bank records. To open it yourself, paste `%LOCALAPPDATA%\finance` into the File Explorer address bar and press Enter. Windows fills in the path to your account's app data folder.
+3. In the app's **Link your banks** step, press **Open the folder**. This opens the app's data folder, where it keeps your budget and bank records. To open it yourself, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar and press Enter. Windows fills in the path to your account's app data folder. If your copy was set up before the folder was renamed, use `%LOCALAPPDATA%\finance` instead (see "Where your data lives").
 4. Open Notepad and paste the token. Choose **File**, then **Save As**, and go to the app's data folder. Set **Save as type** to **All files** and save as `simplefin-token.txt`. This prevents Notepad from adding a second `.txt`.
 5. Back in the app, press **Connect**.
 
@@ -180,14 +180,14 @@ The same steps work for any calendar that can be exported as an `.ics` file, suc
 
 Everything you enter and everything your banks send is saved in one folder on your computer:
 
-`%LOCALAPPDATA%\finance`
+`%LOCALAPPDATA%\skallary`
 
-Paste that into the address bar of a File Explorer window to open it. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
+Paste that into the address bar of a File Explorer window to open it. Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
 
 To back up:
 
 1. Close the app (close the black window).
-2. Copy the whole `finance` folder to a USB drive or another safe place.
+2. Copy the whole data folder (`skallary`, or `finance` on an older copy) to a USB drive or another safe place.
 3. Treat the copy as private. It holds your finances and your bank token.
 
 To restore, close the app and copy the folder back to the same place.

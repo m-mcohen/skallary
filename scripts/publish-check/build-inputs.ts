@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { assertCopyFolder } from "../lib/copy-guard.js";
+import { dbFile } from "../../src/data/data-folder.node.js";
 
 function build(db: Database.Database, extra: string) {
   const amounts = new Set<number>();
@@ -61,7 +62,7 @@ try {
   let extra = "";
   try { extra = readFileSync(join(folder, "extra.txt"), "utf8"); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
-  const db = new Database(join(copy, "finance", "finance.db"), { readonly: true, fileMustExist: true });
+  const db = new Database(dbFile(copy), { readonly: true, fileMustExist: true });
   let inputs;
   try { inputs = db.transaction(() => build(db, extra))(); }
   finally { db.close(); }

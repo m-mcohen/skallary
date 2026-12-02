@@ -66,3 +66,37 @@ it("refuses a hard link to the live database, but accepts an independent copy", 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("follows the app's folder rule in the copy and refuses a live database in either folder", () => {
+  const root = mkdtempSync(join(tmpdir(), "guard-"));
+  const live = join(root, "live");
+  for (const folder of ["skallary", "finance"]) {
+    mkdirSync(join(live, folder), { recursive: true });
+    writeFileSync(join(live, folder, "finance.db"), "made-up");
+  }
+  // A link to the live skallary database, where the copy's rule picks it.
+  const linkedNew = join(root, "linked-new");
+  mkdirSync(join(linkedNew, "skallary"), { recursive: true });
+  linkSync(join(live, "skallary", "finance.db"), join(linkedNew, "skallary", "finance.db"));
+  // A link to the live finance database, under the new folder name.
+  const linkedOld = join(root, "linked-old");
+  mkdirSync(join(linkedOld, "skallary"), { recursive: true });
+  linkSync(join(live, "finance", "finance.db"), join(linkedOld, "skallary", "finance.db"));
+  const copy = join(root, "copy");
+  mkdirSync(join(copy, "skallary"), { recursive: true });
+  writeFileSync(join(copy, "skallary", "finance.db"), "made-up");
+  const empty = join(root, "empty");
+  mkdirSync(join(empty, "skallary"), { recursive: true });
+  vi.stubEnv("LOCALAPPDATA", live);
+  vi.spyOn(process, "exit").mockImplementation(() => { throw Error("refused"); });
+  try {
+    expect(() => assertCopyFolder(linkedNew, "usage")).toThrow("refused");
+    expect(() => assertCopyFolder(linkedOld, "usage")).toThrow("refused");
+    expect(() => assertCopyFolder(empty, "usage")).toThrow("refused");
+    expect(assertCopyFolder(copy, "usage")).toBe(copy);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    rmSync(root, { recursive: true, force: true });
+  }
+});
