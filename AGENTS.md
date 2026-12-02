@@ -48,6 +48,15 @@ When someone asks you to change or look at their budget, use the `skl` command
 rather than editing the database or the code.
 
 - Run `skl help` first. It lists every command, grouped by screen.
+- For questions about spending against budget, such as "How did we do on
+  groceries this year?", run `skl spending` or `skl spending "<line>"`. Add
+  `--year YYYY` for another year.
+- Answer from what `skl` prints. Do not download the app's data into files,
+  query its local address directly, or read the database or the code to
+  work out figures. If no command answers the question, say so and name the
+  closest command.
+- In Git Bash, run `./skl` from the repository folder; `skl.cmd` is not found
+  there by its bare name.
 - Prefer the commands that talk to the running app (those without "(file)" in
   `skl help`). The app's screens then show the change.
 - Before changing anything, say in plain words what you will change and wait

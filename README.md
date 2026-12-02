@@ -88,7 +88,7 @@ To skip the interview and open a sample that already has a year of data, run `.\
 Either way, two more windows open:
 
 - A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
-- A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with Claude** below.
+- A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with AI tools** below.
 
 The sample keeps its own data in separate folders, so it never mixes with your own: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
 
@@ -186,20 +186,37 @@ The same steps work for any calendar that can be exported as an `.ics` file, suc
 
 ![Settings, Salary](docs/images/settings-salary.png)
 
-## Using Skallary with Claude
+## Using Skallary with AI tools
 
-Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an assistant such as Claude Code can use it for you. The repository includes a short guide that Claude Code reads when you start it in the **skallary** folder.
+Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an AI command-line tool such as Claude Code or Codex can use it for you.
+
+### How it works
+
+1. **The app has no AI inside it.** The AI tool runs on its own, in a terminal, and types `skl` commands the way a person would. Then it reads what the commands print.
+2. **Where the commands go.** Most commands talk to the open app at its local address on this computer, so a change shows up when you switch back to the browser. Commands marked "(file)" in `skl help` read or write the database file instead, and work with the app closed.
+3. **The guide each tool reads.** The **skallary** folder includes a short guide for AI tools, `AGENTS.md`. Codex reads `AGENTS.md`. Claude Code reads `CLAUDE.md`, which loads `AGENTS.md`. Start the tool in the **skallary** folder so it finds the guide.
+4. **It asks first.** The guide tells the tool to say what it will change and wait for your yes. Whether the tool also asks before running each command depends on the tool's own settings.
+5. **What the AI sees.** The AI sees the text the commands print, and the tool sends that text to its AI provider over the internet. Skallary itself sends nothing anywhere except the bank and rate requests described in "Where your data lives". So a question about groceries shares your grocery totals with that provider, and a question about an account shares what the command prints about it. Ask only what you are willing to share.
+6. **The sample stays the sample.** In the **Skallary Sample commands** window, commands reach only the sample, never your own data.
+
+### Getting started
 
 1. Open PowerShell in the **skallary** folder. To try it on the sample, use the **Skallary Sample commands** window instead.
 2. Run `skl help` to see every command, grouped by screen.
-3. Start Claude Code in the same window and ask in plain words. For example:
-   - "What if our rent went up $200 a month?"
-   - "Add a $2,000 trip to the wish list."
-   - "How did we do on groceries this year?"
+3. Start your AI tool in the same window and ask in plain words. For example:
 
-Claude checks the command list first, tells you what it will change, and waits for your yes before changing anything. Commands such as `skl what-if add` and `skl wishlist add "<name>" <dollars>` talk to the open app, so the change shows up when you switch back to the browser. A what-if needs a budget year. If there is none yet, the command says where to make it: **Make this year's budget** on the interview's last step, or **Budget**, **Set up budget** once the interview is done.
+| You ask | The command it runs |
+| --- | --- |
+| "How did we do on groceries this year?" | `skl spending "Groceries"` |
+| "Where are we over budget this year?" | `skl spending` |
+| "What if our rent went up $200 a month?" | `skl what-if add "Rent up" --raise "Rent" 200` |
+| "Add a $2,000 trip to the wish list." | `skl wishlist add "Trip" 2000` |
 
-In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH.
+`skl spending` shows each spending line for this year so far: what was spent, the budget for the same months, the difference, and last year's spending for the same months. Add a line's name to see that line month by month, or `--year 2025` for another year. The figures are the same ones the Budget screen's Year view shows.
+
+A what-if needs a budget year. If there is none yet, the command says where to make it: **Make this year's budget** on the interview's last step, or **Budget**, **Set up budget** once the interview is done.
+
+In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH. In Git Bash, which some AI tools use as their terminal, type `./skl` in the **skallary** folder, or add the folder to your PATH and type `skl`.
 
 ## Where your data lives, and how to back it up
 
