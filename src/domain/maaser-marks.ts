@@ -21,7 +21,7 @@ export function cleanMaaserMark(id: unknown, raw: unknown): MaaserMarkInput | st
   if (typeof id !== "string" || !id.trim()) return "Unknown transaction.";
   if (raw === null || typeof raw !== "object") return "Unknown mark.";
   const { kind, countedCents } = raw as { kind?: unknown; countedCents?: unknown };
-  if (kind !== "not_maaser" && kind !== "income") return "A mark is either not maaser or income for maaser.";
+  if (kind !== "not_maaser" && kind !== "income") return "A mark either leaves a row out or names the income that counts.";
   const given = countedCents !== undefined && countedCents !== null;
   if (kind === "not_maaser") {
     if (given) return "Only an income mark can count part of the amount.";

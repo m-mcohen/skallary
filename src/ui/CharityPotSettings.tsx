@@ -1,7 +1,9 @@
 // src/ui/CharityPotSettings.tsx -- Settings, Salary: the optional charity pot. Its switch, its
 // name, what it is (a share of pay into the bank, or a set amount a month or a year), whose
 // accounts count toward it, the floor kept in its account, and a link to pick that account.
-// Off, every pot line, panel, column and help entry is absent across the app.
+// Off, every pot line, panel, column and help entry is absent across the app. The starting
+// points and name suggestions (src/domain/pot-presets.ts) only fill in the boxes; Save saves.
+// Installed Button only, no new component.
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { formatCentsNoSymbol, parseDollarsToCents, percentInputValue } from "../domain/money";
 import { localDateIso } from "../domain/period";
 import type { CharityPotSetting, PotKind, StoredCharityPot } from "../domain/charity-pot";
+import { GIVING_PRESETS, POT_NAME_SUGGESTIONS } from "../domain/pot-presets";
 import type { Household, OwnerSlot } from "../domain/household";
 import { getMaaserFloorUI, loadDb, setMaaserFloorUI, type Db } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, setCharityPotUI } from "./lib/db-setup";
@@ -161,6 +164,34 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
               The pot's name, as the app shows it
               <Input aria-label="The pot's name" className="w-64" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} />
             </label>
+            <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+              <span>Or pick a name:</span>
+              {POT_NAME_SUGGESTIONS.map((n) => (
+                <Button key={n} type="button" variant="ghost" size="sm" onClick={() => setName(n)}>
+                  {n}
+                </Button>
+              ))}
+            </div>
+            <div className="flex flex-col gap-2">
+              <span className="text-sm font-medium">Start from</span>
+              <div className="flex flex-wrap gap-2">
+                {GIVING_PRESETS.map((p) => (
+                  <Button
+                    key={p.id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setKind(p.kind);
+                      if (p.percentText !== null) setPercent(p.percentText);
+                    }}
+                  >
+                    {p.label}
+                  </Button>
+                ))}
+              </div>
+              <span className="text-xs text-muted-foreground">A starting point fills in the choices below. Nothing is saved until you choose Save.</span>
+            </div>
             <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium">What the pot is</legend>
               <RadioGroup value={kind} onValueChange={(v) => setKind(v as PotKind)}>
