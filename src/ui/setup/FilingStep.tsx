@@ -1,11 +1,16 @@
-// src/ui/setup/FilingStep.tsx -- step 8: how to start filing: (a) the
-// standard categories with the starter rules, (b) the categories only, (c) the categories with
-// the starter rules as a checklist. Skipping is (b), so the categories are always added.
-import { useState, type JSX } from "react";
+// src/ui/setup/FilingStep.tsx -- step 8: how to start filing. First a starting set (a starter pack;
+// the standard US household one comes first), then how much of it to use: (a) its categories with its
+// store rules, (b) the categories only, (c) the categories with its rules as a checklist. Skipping is
+// (b), so the categories are always added.
+// Registry search (ui-registries, 2026-12-02): a labeled drop-down is the app's own Select in
+// src/components/ui/select.tsx; nothing in the registries is more specific, so none is added.
+import { useEffect, useMemo, useState, type JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { StarterFiling } from "../../domain/setup-progress";
-import { applyStarterFilingUI } from "../lib/db-setup";
+import { STANDARD_PACK_ID, packRulesAsStarter, standardPack, type StarterPack } from "../../domain/starter-pack";
+import { applyPackUI, getPackUI, listPacksUI, type PackSummaryUI } from "../lib/db-layout";
 import { StarterRulesChecklist } from "./StarterRulesChecklist";
 import { saveThen, StepActions } from "./StepActions";
 import type { SetupStepProps } from "./steps";
@@ -13,30 +18,99 @@ import type { SetupStepProps } from "./steps";
 const CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
   {
     value: "standard-rules",
-    label: "Standard categories, with purchases at well-known stores filed for you",
+    label: "Categories, with purchases at well-known stores filed for you",
     detail: "For example, a purchase at a national grocery chain goes under Groceries.",
   },
-  { value: "categories-only", label: "Standard categories only", detail: "You file each purchase yourself." },
-  { value: "checklist", label: "Standard categories, and I pick the stores", detail: "Tick the stores you use from a list." },
+  { value: "categories-only", label: "Categories only", detail: "You file each purchase yourself." },
+  { value: "checklist", label: "Categories, and I pick the stores", detail: "Tick the stores you use from a list." },
 ];
 
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The standard pack as the list shows it, for when the server's list cannot be read. */
+function standardSummary(): PackSummaryUI {
+  const p = standardPack();
+  return { id: p.id, name: p.name, description: p.description, builtIn: true, categoryCount: p.categories.length, ruleCount: p.rules.length, problem: null };
+}
+
 export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Element {
+  const [packs, setPacks] = useState<PackSummaryUI[]>(() => [standardSummary()]);
+  const [packId, setPackId] = useState(STANDARD_PACK_ID);
+  // The standard pack is in the app's own code, so it needs no read; any other is read when picked.
+  const [loaded, setLoaded] = useState<StarterPack | null>(() => standardPack());
   const [choice, setChoice] = useState<StarterFiling>("standard-rules");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    listPacksUI()
+      .then((list) => {
+        if (!live) return;
+        const usable = list.filter((p) => p.problem === null);
+        // The standard set always comes first, whatever order the server lists them in.
+        const standard = usable.find((p) => p.id === STANDARD_PACK_ID) ?? standardSummary();
+        setPacks([standard, ...usable.filter((p) => p.id !== STANDARD_PACK_ID)]);
+      })
+      .catch(() => { /* keep the standard pack alone */ });
+    return () => { live = false; };
+  }, []);
+
+  useEffect(() => {
+    if (packId === STANDARD_PACK_ID) { setLoaded(standardPack()); return; }
+    let live = true;
+    setLoaded(null);
+    setError(null);
+    getPackUI(packId)
+      .then((p) => { if (live) setLoaded(p); })
+      .catch((e) => { if (live) setError(e instanceof Error ? e.message : "Could not read that starting set."); });
+    return () => { live = false; };
+  }, [packId]);
+
+  const summary = packs.find((p) => p.id === packId) ?? standardSummary();
+  const hasRules = (loaded?.rules.length ?? summary.ruleCount) > 0;
+  const choices = hasRules ? CHOICES : CHOICES.filter((c) => c.value === "categories-only");
+  const effective: StarterFiling = choices.some((c) => c.value === choice) ? choice : "categories-only";
+  const rules = useMemo(() => (loaded ? packRulesAsStarter(loaded) : []), [loaded]);
+
   // A skip is choice b: the categories only.
-  const skip = () => void saveThen(() => applyStarterFilingUI("categories-only"), onSkip, setBusy, setError);
+  const skip = () => void saveThen(() => applyPackUI(packId, "categories-only"), onSkip, setBusy, setError);
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        How should the app start sorting your spending? Every choice adds the standard categories. You can rename, add or
+        How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can rename, add or
         remove categories and rules later in Settings, Mappings.
       </p>
       <Card size="sm">
+        <CardContent className="flex flex-col gap-3">
+          <label className="flex flex-col gap-1.5 text-sm font-medium">
+            Starting set
+            <Select
+              value={packId}
+              onValueChange={(v) => setPackId(v as string)}
+              items={packs.map((p) => ({ value: p.id, label: p.name }))}
+            >
+              <SelectTrigger aria-label="Starting set">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {packs.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </label>
+          <p className="text-sm text-muted-foreground">{summary.description}</p>
+          <p className="text-sm text-muted-foreground">
+            {count(summary.categoryCount, "category", "categories")}, {count(summary.ruleCount, "store rule", "store rules")}
+          </p>
+        </CardContent>
+      </Card>
+      <Card size="sm">
         <CardContent>
-          <RadioGroup value={choice} onValueChange={(v) => setChoice(v as StarterFiling)}>
-            {CHOICES.map((c) => (
+          <RadioGroup value={effective} onValueChange={(v) => setChoice(v as StarterFiling)}>
+            {choices.map((c) => (
               <label key={c.value} className="flex items-start gap-2 text-sm">
                 <RadioGroupItem value={c.value} aria-label={c.label} className="mt-0.5" />
                 <span aria-hidden="true" className="flex flex-col">
@@ -48,13 +122,19 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
           </RadioGroup>
         </CardContent>
       </Card>
-      {choice === "checklist" && <StarterRulesChecklist onApplied={onDone} />}
+      {effective === "checklist" && loaded && (
+        <StarterRulesChecklist
+          rules={rules}
+          onApply={async (ids) => { await applyPackUI(packId, ids.length === 0 ? "categories-only" : "checklist", ids.length === 0 ? undefined : ids); }}
+          onApplied={onDone}
+        />
+      )}
       <StepActions
-        nextLabel={choice === "checklist" ? "Next" : "Start filing this way"}
+        nextLabel={effective === "checklist" ? "Next" : "Start filing this way"}
         // With the checklist, its own button saves; Next without it is a skip.
-        onNext={choice === "checklist" ? skip : () => void saveThen(() => applyStarterFilingUI(choice), onDone, setBusy, setError)}
-        onSkip={choice === "checklist" ? undefined : skip}
-        busy={busy}
+        onNext={effective === "checklist" ? skip : () => void saveThen(() => applyPackUI(packId, effective), onDone, setBusy, setError)}
+        onSkip={effective === "checklist" ? undefined : skip}
+        busy={busy || loaded === null}
         error={error}
       />
     </div>

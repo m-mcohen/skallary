@@ -400,7 +400,7 @@ export const SHORT_HELP: HelpScreen[] = [
     depth: "short",
     purpose: "Which budget line each incoming category rolls up into. Type to narrow the list of planning categories, or type a new name and choose Create; saving the mapping is what makes a new planning category exist.",
     answers: "Which budget line does each incoming category land on?",
-    termIds: ["source-category", "planning-category", "mapping"],
+    termIds: ["source-category", "planning-category", "mapping", "starter-pack"],
     howTo: [
       {
         title: "How to use this page",
@@ -413,6 +413,7 @@ export const SHORT_HELP: HelpScreen[] = [
     limits: [
       "A mapping cannot be deleted. To undo one, map the category back to its own name.",
       "Mapping several source categories to one name merges them, and a name containing the word income is treated as income.",
+      "A starter pack only adds categories and rules. skl pack list shows the packs.",
     ],
   },
   // The rename list and the suggested merges.

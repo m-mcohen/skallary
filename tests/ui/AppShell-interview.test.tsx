@@ -50,7 +50,8 @@ beforeEach(() => {
     if (url === "/api/holiday-calendars") return json([{ id: "us-national", name: "US national holidays", source: "us-national", on: false, importedAt: null, coversThrough: null }]);
     if (url === "/api/settings/tax") return json({ filingStatus: null, children: null });
     if (url === "/api/first-steps/begin") return new Response(null, { status: 204 });
-    if (url === "/api/setup/starter") return json({ categoriesAdded: 3, rulesAdded: 0 });
+    if (url === "/api/packs") return json({ error: "not in this test" }, 500);
+    if (url === "/api/packs/standard-us-household/apply") return json({ categoriesAdded: 3, rulesAdded: 0, groups: "standard", note: null });
     if (url === "/api/setup/finish") {
       progress = { ...progress, finishedAt: "2026-03-10T12:00:00.000Z" };
       return json({ planId: "plan-2026", created: true });
@@ -92,7 +93,7 @@ test("with no household the interview is all there is; after the last step the a
   expect(household).toEqual({ youName: demoHousehold().youName, partnerName: null });
   expect(progress).toMatchObject({ household: "done", pay: "skipped", tax: "skipped", charity: "skipped", holidays: "skipped", banks: "skipped", accounts: "skipped", filing: "skipped" });
   // Skipping the filing step is choice b: the standard categories are still added.
-  expect(calls.find((c) => c.url === "/api/setup/starter")?.body).toEqual({ choice: "categories-only" });
+  expect(calls.find((c) => c.url === "/api/packs/standard-us-household/apply")?.body).toEqual({ choice: "categories-only" });
   expect(calls.filter((c) => c.url === "/api/setup/finish")).toHaveLength(1);
 });
 

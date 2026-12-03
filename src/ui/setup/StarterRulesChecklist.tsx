@@ -1,22 +1,19 @@
-// src/ui/setup/StarterRulesChecklist.tsx -- choice c of the filing step: the
-// standard categories plus only the starter rules the person ticks. Each row is a national
-// merchant and the category its purchases go under. Nothing is written until the button is pressed.
+// src/ui/setup/StarterRulesChecklist.tsx -- choice c of the filing step: the chosen starting set's
+// categories plus only the store rules the person ticks. Each row is a national merchant and the
+// category its purchases go under. Nothing is written until the button is pressed.
 // The app's own card, checkbox and button components only.
 import { useMemo, useState, type JSX } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { STARTER_RULES } from "../../domain/starter-set";
-import { applyStarterFilingUI } from "../lib/db-setup";
-
-type Result = { categoriesAdded: number; rulesAdded: number };
+import type { StarterRule } from "../../domain/starter-set";
 
 /** One row per merchant: a merchant with two spellings on statements has two rules under one name. */
 interface Row { name: string; category: string; ids: string[] }
 
-function merchantRows(): Row[] {
+function merchantRows(rules: StarterRule[]): Row[] {
   const rows = new Map<string, Row>();
-  for (const r of STARTER_RULES) {
+  for (const r of rules) {
     const row = rows.get(r.name) ?? { name: r.name, category: r.planningCategory, ids: [] };
     row.ids.push(r.id);
     rows.set(r.name, row);
@@ -26,8 +23,13 @@ function merchantRows(): Row[] {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function StarterRulesChecklist({ onApplied }: { onApplied?: (r: Result) => void }): JSX.Element {
-  const rows = useMemo(merchantRows, []);
+export function StarterRulesChecklist({ rules, onApply, onApplied }: {
+  rules: StarterRule[];
+  /** Saves the ticked rules' ids (an empty list is the categories only). A failure shows here. */
+  onApply(ruleIds: string[]): Promise<void>;
+  onApplied(): void;
+}): JSX.Element {
+  const rows = useMemo(() => merchantRows(rules), [rules]);
   const byCategory = useMemo(() => {
     const groups = new Map<string, Row[]>();
     for (const row of rows) groups.set(row.category, [...(groups.get(row.category) ?? []), row]);
@@ -35,7 +37,6 @@ export function StarterRulesChecklist({ onApplied }: { onApplied?: (r: Result) =
   }, [rows]);
   const [ticked, setTicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const toggle = (name: string, on: boolean) =>
@@ -44,13 +45,9 @@ export function StarterRulesChecklist({ onApplied }: { onApplied?: (r: Result) =
   const apply = async () => {
     setBusy(true);
     setError(null);
-    setMessage(null);
     try {
-      const ids = rows.filter((r) => ticked.has(r.name)).flatMap((r) => r.ids);
-      // Nothing ticked is choice b: the categories only.
-      const result = ids.length === 0 ? await applyStarterFilingUI("categories-only") : await applyStarterFilingUI("checklist", ids);
-      setMessage(`Added ${count(result.categoriesAdded, "category", "categories")} and ${count(result.rulesAdded, "rule", "rules")}.`);
-      onApplied?.(result);
+      await onApply(rows.filter((r) => ticked.has(r.name)).flatMap((r) => r.ids));
+      onApplied();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start filing.");
     } finally {
@@ -63,7 +60,7 @@ export function StarterRulesChecklist({ onApplied }: { onApplied?: (r: Result) =
       <CardHeader>
         <CardTitle className="text-base">Pick the stores you use</CardTitle>
         <CardDescription>
-          Tick a store and its purchases are filed for you under the category shown. The standard
+          Tick a store and its purchases are filed for you under the category shown. The starting set's
           categories are added either way. You can change any of this later.
         </CardDescription>
       </CardHeader>
@@ -86,7 +83,6 @@ export function StarterRulesChecklist({ onApplied }: { onApplied?: (r: Result) =
           ))}
         </div>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {message && <p role="status" className="text-sm text-muted-foreground">{message}</p>}
         <div>
           <Button disabled={busy} onClick={() => void apply()}>
             {ticked.size === 0 ? "Add the categories only" : `File ${count(ticked.size, "store", "stores")} this way`}
