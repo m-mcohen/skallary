@@ -2,7 +2,7 @@
 // GET /api/what-if-check (skl what-if check) agrees with the What if screen: the real screen
 // renders against a running server with its own data layer, and its verdict, ladder, list and
 // runway line must say what the route says. Reading changes nothing.
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { startAnswersFixture, type AnswersFixture } from "./answers-fixture";
@@ -29,6 +29,7 @@ beforeAll(async () => {
   fx = await startAnswersFixture("skl-what-if-screen-");
   vi.stubGlobal("fetch", (url: string, init?: RequestInit) => realFetch(url.startsWith("/") ? fx.origin + url : url, init));
 });
+afterEach(() => cleanup());
 afterAll(async () => {
   cleanup();
   vi.unstubAllGlobals();
@@ -79,10 +80,20 @@ test("the verdict, the ladder, the list and the runway line match the screen, in
   expect(await (await realFetch(`${fx.origin}/api/plans/${fx.planId}/what-ifs`)).text()).toBe(before);
 });
 
+test("a runway that ends inside 24 months matches the screen's runway line", async () => {
+  const { body: r } = await check("Penthouse");
+  expect(r.runway.crossZeroPeriod).not.toBeNull();
+  render(<WhatIfSection planId={fx.planId} />);
+  const picker = (await screen.findByLabelText("What-if")) as HTMLSelectElement;
+  await userEvent.setup().selectOptions(picker, "Penthouse");
+  const runway = await screen.findByTestId("whatif-runway");
+  expect(runway.textContent).toBe(`Runway with this what-if: ${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}, until ${formatMonthShort(r.runway.crossZeroPeriod!)}.`);
+});
+
 test("an unknown name is refused with the closest names", async () => {
   const { status, body } = await check("Rent up");
   expect(status).toBe(404);
-  expect(body.error).toBe('No what-if named "Rent up". The closest: Rent up $200, Big raise.');
+  expect(body.error).toBe('No what-if named "Rent up". The closest: Rent up $200, Penthouse, Big raise.');
 });
 
 test("a name is required", async () => {

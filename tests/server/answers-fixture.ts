@@ -35,9 +35,16 @@ export async function startAnswersFixture(prefix: string): Promise<AnswersFixtur
   repo.upsertAccounts([account("chk", "Everyday Checking", "checking"), account("card", "Rewards Card", "credit")]);
   repo.setAccountType("chk", "checking");
   repo.setAccountType("card", "credit");
+  // The partner's own savings: left out of Drawable while their accounts are not included, as
+  // the screens read accounts (GET /api/accounts), not as stored.
+  repo.upsertAccounts([{ ...account("psav", "Partner Savings", "depository"), owner: "partner" as never }]);
+  repo.setAccountType("psav", "depository");
+  repo.setAccountOwner("psav", "partner");
+  repo.setSetting("include_partner_accounts", "false");
   repo.upsertAccountBalances([
     { accountId: "chk", balanceCents: 2_000_000, asOf: `${today}T09:00:00.000Z` },
     { accountId: "card", balanceCents: -120_000, asOf: `${today}T09:00:00.000Z` },
+    { accountId: "psav", balanceCents: 2_500_000, asOf: `${today}T09:00:00.000Z` },
   ]);
   repo.createPlan({ id: P, name: String(year), startDate: `${year}-01-01`, endDate: `${year}-12-31` });
   repo.createPlan({ id: P1, name: String(year + 1), startDate: `${year + 1}-01-01`, endDate: `${year + 1}-12-31` });
@@ -75,6 +82,14 @@ export async function startAnswersFixture(prefix: string): Promise<AnswersFixtur
   await send("PUT", "/scenarios/rent-up/what-if", rentUp);
   await send("POST", `/plans/${P}/what-ifs`, { id: "big-raise", name: "Big raise" });
   await send("PUT", "/scenarios/big-raise/what-if", { scenarioId: "big-raise", salaryGrossAnnualCents: 15_000_000, salaryFromPeriod: addMonths(thisMonth, 2), changes: [], rows: [] });
+
+  // A what-if whose runway ends inside the 24 months, so Drawable's reads show in the runway line.
+  await send("POST", `/plans/${P}/what-ifs`, { id: "penthouse", name: "Penthouse" });
+  await send("PUT", "/scenarios/penthouse/what-if", {
+    scenarioId: "penthouse", salaryGrossAnnualCents: null, salaryFromPeriod: null,
+    changes: [{ id: "penthouse-rent", position: 1, kind: "change", label: "Rent", planningCategory: "Rent", amountCents: 1_500_000, fromPeriod: addMonths(thisMonth, 1), untilPeriod: null, loan: null }],
+    rows: [{ kind: "change", refId: "penthouse-rent", position: 1, on: true }],
+  });
 
   return { server, origin, planId: P, today, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
 }

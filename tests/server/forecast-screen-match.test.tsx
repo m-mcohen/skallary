@@ -77,6 +77,6 @@ describe("the route matches the Forecast screen", () => {
   test("an unknown what-if is refused with the closest names", async () => {
     const res = await realFetch(`${fx.origin}/api/forecast?whatIf=Rent%20up`);
     expect(res.status).toBe(404);
-    expect(((await res.json()) as { error: string }).error).toBe('No what-if named "Rent up". The closest: Rent up $200, Big raise.');
+    expect(((await res.json()) as { error: string }).error).toBe('No what-if named "Rent up". The closest: Rent up $200, Penthouse, Big raise.');
   });
 });

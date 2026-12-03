@@ -53,7 +53,7 @@ describe("skl what-if check", () => {
   test("an unknown name is refused with the closest names, and no name is refused", async () => {
     const unknown = await run("what-if", "check", "Rent up");
     expect(unknown.code).toBe(1);
-    expect(unknown.stderr.trim()).toBe('No what-if named "Rent up". The closest: Rent up $200, Big raise.');
+    expect(unknown.stderr.trim()).toBe('No what-if named "Rent up". The closest: Rent up $200, Penthouse, Big raise.');
     const none = await run("what-if", "check");
     expect(none.code).toBe(1);
     expect(none.stderr).toContain("Name the what-if to check");
@@ -97,6 +97,6 @@ describe("skl forecast and skl runway", () => {
     expect(old.code).toBe(1);
     expect(old.stderr).toContain("takes no budget id");
     const unknown = await run("runway", "--what-if", "Rent up");
-    expect(unknown.stderr.trim()).toBe('No what-if named "Rent up". The closest: Rent up $200, Big raise.');
+    expect(unknown.stderr.trim()).toBe('No what-if named "Rent up". The closest: Rent up $200, Penthouse, Big raise.');
   });
 });
