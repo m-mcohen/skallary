@@ -5,6 +5,7 @@
 // invariants the shell relies on, and pin resolveRoute's repair behaviour --
 // a bad hash must land somewhere real, never on a blank screen.
 import { describe, expect, test } from "vitest";
+import { PAGES } from "../../src/domain/pages";
 import { DEFAULT_SECTION } from "../../src/ui/shell/router";
 import { findNav, GROUP_LABELS, NAV, resolveRoute } from "../../src/ui/shell/nav";
 
@@ -174,4 +175,8 @@ describe("resolveRoute", () => {
     expect(item.id).toBe("forecast");
     expect(tab).toBeNull();
   });
+});
+
+test("the domain page list matches the sidebar list", () => {
+  expect(PAGES).toEqual(NAV.map(({ id, label, group }) => ({ id, label, group })));
 });
