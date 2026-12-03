@@ -19,7 +19,7 @@
 // actual. Goals, Waiting on you and the tiles are balances, plans or today's
 // list, so they keep today's figure and say "As of today". The month lives in
 // the link (#/dashboard?month=2026-08). This month reads exactly as before.
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,6 +41,9 @@ import { formatCents } from "../domain/money";
 import InfoPoint from "./help/InfoPoint";
 import type { HeadState } from "./lib/useMastheadSummary";
 import type { ReactNode } from "react";
+import { resolveDashboard } from "../domain/dashboard-layout";
+import { useDashboardLayout } from "./lib/dashboard-layout-store";
+import { usePageLayout } from "./lib/page-layout-store";
 
 export interface DashboardSectionProps {
   /** null until the first read lands. */
@@ -140,6 +143,22 @@ function Figure({
   );
 }
 
+/**
+ * What each section's wrapper carries. `data-dash-section` stays as it always was (the yearly heads-up
+ * never had one), and `data-dash-slot` names every section, the yearly one included. The classes are
+ * the grids the sections always used, so a section with fewer shown cards leaves empty columns.
+ */
+const SECTION_FRAMES: Record<string, { section: string | undefined; className?: string }> = {
+  chart: { section: "chart" },
+  "spending-income": { section: "spending-income", className: "grid items-start gap-section lg:grid-cols-2" },
+  waiting: { section: "waiting", className: "flex flex-col gap-2" },
+  yearly: { section: undefined, className: "empty:hidden" },
+  tiles: { section: "tiles", className: "grid gap-section md:grid-cols-2 lg:grid-cols-4" },
+  recurring: { section: "recurring" },
+  goals: { section: "goals" },
+  budget: { section: "budget", className: "grid gap-section md:grid-cols-2" },
+};
+
 function LoadingDashboard() {
   // Skeletons, never zeros: "$0.00" is a claim about the money, and there
   // isn't one yet.
@@ -164,6 +183,8 @@ export default function DashboardSection(props: DashboardSectionProps) {
 
 function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSectionProps & { summary: HeadState }) {
   const { reading } = summary;
+  const layout = useDashboardLayout();
+  const pageLayout = usePageLayout();
   const source = summary.monthSource ?? null;
   const today = source?.today ?? localDateIso();
   const [linked, choose] = useMonthInLink(today);
@@ -176,10 +197,80 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const past = ended != null;
   const note = (id: string) => (past ? asOfToday(id) : undefined);
 
-  // Month bar; the chart alone; spending and
-  // income side by side (stacked on a phone); Waiting on you with its link; the tiles;
-  // Recurring; Goals; the Fixed and Variable budget cards. A past month keeps the order.
+  // Month bar; then the sections in the household's saved order (standard: the chart alone; spending
+  // and income side by side, stacked on a phone; Waiting on you with its link; the yearly heads-up;
+  // the tiles; Recurring; Goals; the Fixed and Variable budget cards). A past month keeps the order.
+  // The month bar is always first and the footer line always last; neither can be hidden or moved.
   const curves = ended ? ended.curves : summary.spendingCurves ?? null;
+
+  // Every card, by its id (src/domain/dashboard-layout.ts). null: nothing to draw for it right now.
+  const cardElements: Record<string, ReactNode> = {
+    chart: curves ? (
+      <SpendingChartCard
+        curves={curves}
+        endedLabel={ended ? formatPeriodLabel(month) : null}
+        source={source}
+        asOf={ended ? monthBounds(month).to : today}
+      />
+    ) : null,
+    "this-month": ended ? (
+      <ThisMonthCard spent={ended.spent} curves={ended.curves} ended={{ month, budget: ended.budget, back }} />
+    ) : (
+      <ThisMonthCard spent={summary.spentThisMonth ?? null} curves={summary.spendingCurves ?? null} />
+    ),
+    income: ended ? (
+      <IncomeCard income={ended.income} ended={{ month, back }} />
+    ) : (
+      <IncomeCard income={summary.incomeThisMonth ?? null} />
+    ),
+    // The review queue, and the link into the full Transactions screen filtered to the same rows,
+    // directly under it (4B).
+    waiting: (
+      <>
+        <NowSection planId={planId} onChanged={onChanged} asOfToday={past} />
+        <a href="#/transactions/needs-category" className="self-start px-1 text-xs text-primary hover:underline">
+          Review all uncategorized transactions &rarr;
+        </a>
+      </>
+    ),
+    // Only for the current month, whatever the layout says.
+    yearly: past ? null : <YearlyHeadsUp />,
+    // The small tiles. Today's figures whatever the month.
+    drawable: <Figure id="drawable" label="Drawable" value={money(reading.drawableCents)} termId="drawable" note={note("drawable")} />,
+    burn: <Figure id="burn" label="Monthly budget" value={money(reading.burnCents)} termId="burn" note={note("burn")} />,
+    "held-back": <Figure id="held-back" label="Held back" value={money(summary.heldBackCents)} termId="held-back" note={note("held-back")} />,
+    trailing: (
+      <Figure
+        id="trailing"
+        label="Average spent, last 12 months"
+        value={money(summary.trailingCents)}
+        termId="trailing-spending"
+        href={trailingHref(summary, back)}
+        note={note("trailing")}
+      />
+    ),
+    recurring: ended ? <RecurringPanel asOfDate={today} pastMonth={month} back={back} /> : <RecurringPanel />,
+    goals: <GoalsCard asOfToday={past} />,
+    "fixed-costs": (
+      <Figure
+        id="recurring"
+        label={whatIfOn ? "Fixed costs (budget, before the what-if)" : "Fixed costs (budget)"}
+        termId="recurring-mark"
+        value={money(summary.recurringCents)}
+        note={note("recurring")}
+      />
+    ),
+    "variable-costs": (
+      <Figure
+        id="variable"
+        label={whatIfOn ? "Variable costs (budget, before the what-if)" : "Variable costs (budget)"}
+        value={money(summary.variableCents)}
+        note={note("variable")}
+      />
+    ),
+  };
+
+  const sections = resolveDashboard(layout, pageLayout.hidden);
   return (
     <div className="flex flex-col gap-section">
       {source && (
@@ -193,79 +284,30 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
           )}
         </div>
       )}
-      {curves && (
-        <div data-dash-section="chart">
-          <SpendingChartCard
-            curves={curves}
-            endedLabel={ended ? formatPeriodLabel(month) : null}
-            source={source}
-            asOf={ended ? monthBounds(month).to : today}
-          />
-        </div>
+      {!sections.some((sec) => sec.shown) && (
+        <p data-testid="dash-all-hidden" className="px-1 text-sm text-muted-foreground">
+          Every card is hidden. Press Customize to bring them back.
+        </p>
       )}
-      <div data-dash-section="spending-income" className="grid items-start gap-section lg:grid-cols-2">
-        {ended ? (
-          <>
-            <ThisMonthCard spent={ended.spent} curves={ended.curves} ended={{ month, budget: ended.budget, back }} />
-            <IncomeCard income={ended.income} ended={{ month, back }} />
-          </>
-        ) : (
-          <>
-            <ThisMonthCard spent={summary.spentThisMonth ?? null} curves={summary.spendingCurves ?? null} />
-            <IncomeCard income={summary.incomeThisMonth ?? null} />
-          </>
-        )}
-      </div>
-
-      {/* The review queue, and the link into the full Transactions screen filtered to
-          the same rows, directly under it (4B). */}
-      <div data-dash-section="waiting" className="flex flex-col gap-2">
-        <NowSection planId={planId} onChanged={onChanged} asOfToday={past} />
-        <a href="#/transactions/needs-category" className="self-start px-1 text-xs text-primary hover:underline">
-          Review all uncategorized transactions &rarr;
-        </a>
-      </div>
-
-      {!past && <YearlyHeadsUp />}
-
-      {/* The small tiles. Today's figures whatever the month. */}
-      <div data-dash-section="tiles" className="grid gap-section md:grid-cols-2 lg:grid-cols-4">
-        <Figure id="drawable" label="Drawable" value={money(reading.drawableCents)} termId="drawable" note={note("drawable")} />
-        <Figure id="burn" label="Monthly budget" value={money(reading.burnCents)} termId="burn" note={note("burn")} />
-        <Figure id="held-back" label="Held back" value={money(summary.heldBackCents)} termId="held-back" note={note("held-back")} />
-        <Figure
-          id="trailing"
-          label="Average spent, last 12 months"
-          value={money(summary.trailingCents)}
-          termId="trailing-spending"
-          href={trailingHref(summary, back)}
-          note={note("trailing")}
-        />
-      </div>
-
-      <div data-dash-section="recurring">
-        {ended ? <RecurringPanel asOfDate={today} pastMonth={month} back={back} /> : <RecurringPanel />}
-      </div>
-
-      <div data-dash-section="goals">
-        <GoalsCard asOfToday={past} />
-      </div>
-
-      <div data-dash-section="budget" className="grid gap-section md:grid-cols-2">
-        <Figure
-          id="recurring"
-          label={whatIfOn ? "Fixed costs (budget, before the what-if)" : "Fixed costs (budget)"}
-          termId="recurring-mark"
-          value={money(summary.recurringCents)}
-          note={note("recurring")}
-        />
-        <Figure
-          id="variable"
-          label={whatIfOn ? "Variable costs (budget, before the what-if)" : "Variable costs (budget)"}
-          value={money(summary.variableCents)}
-          note={note("variable")}
-        />
-      </div>
+      {sections.map((sec) => {
+        const frame = SECTION_FRAMES[sec.id];
+        const cards = sec.cards.filter((c) => !c.hidden && cardElements[c.id] != null);
+        if (!sec.shown || cards.length === 0) return null;
+        return (
+          <div key={sec.id} data-dash-slot={sec.id} data-dash-section={frame.section} className={frame.className}>
+            {cards.map((c) =>
+              sec.cards.length > 1 ? (
+                // "contents": the wrapper only carries the card's name; the card stays the grid item.
+                <div key={c.id} data-dash-card={c.id} className="contents">
+                  {cardElements[c.id]}
+                </div>
+              ) : (
+                <Fragment key={c.id}>{cardElements[c.id]}</Fragment>
+              ),
+            )}
+          </div>
+        );
+      })}
 
       {/* What "Setup" mode's readouts carried: where the numbers came from. */}
       <div className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-xs text-muted-foreground">
