@@ -3,40 +3,44 @@
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { setStarterFiling } from "./settingsService.js";
 import {
-  STANDARD_CATEGORIES, STARTER_RULES, STARTER_RULE_PRIORITY, starterRuleNote,
+  STANDARD_CATEGORIES, STARTER_RULES, STARTER_RULE_PRIORITY, starterRuleNote, type StarterRule,
 } from "../../src/domain/starter-set.js";
+import { packRulesAsStarter, type StarterPack } from "../../src/domain/starter-pack.js";
 import { isStarterFiling, type StarterFiling } from "../../src/domain/setup-progress.js";
 
 const key = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 
-/** A name another rule skips (Uber Eats inside Uber) runs one step earlier, whenever it was added. */
-const priorityOf = (match: string) =>
-  STARTER_RULES.some((r) => r.skips && key(r.skips) === key(match)) ? STARTER_RULE_PRIORITY - 1 : STARTER_RULE_PRIORITY;
+/** The starter set a pack stands for: its categories by name and its rules. The standard set when no pack is given. */
+function setOf(pack?: StarterPack): { categories: string[]; rules: readonly StarterRule[] } {
+  return pack
+    ? { categories: pack.categories.map((c) => c.name), rules: packRulesAsStarter(pack) }
+    : { categories: STANDARD_CATEGORIES.map((c) => c.name), rules: STARTER_RULES };
+}
 
-/**
- * Adds the standard categories (each a category mapped to itself) and the chosen starter rules.
- * Safe to run again: a category whose name already has a mapping, in any case, keeps it; a rule
- * whose merchant already has a rule is not added twice. Saves the choice as `starter_filing`.
- */
-export function applyStarterFiling(choice: StarterFiling, ruleIds?: string[]): { categoriesAdded: number; rulesAdded: number } {
+/** A name another rule skips (Uber Eats inside Uber) runs one step earlier, whenever it was added. */
+const priorityOf = (rules: readonly StarterRule[], match: string) =>
+  rules.some((r) => r.skips && key(r.skips) === key(match)) ? STARTER_RULE_PRIORITY - 1 : STARTER_RULE_PRIORITY;
+
+/** What applying a starter set would write. Reads the database and changes nothing. */
+function planStarterFiling(choice: StarterFiling, ruleIds: string[] | undefined, pack: StarterPack | undefined) {
   if (!isStarterFiling(choice)) throw new Error("Choose the standard rules, the categories only, or a checklist.");
-  let rules = choice === "standard-rules" ? [...STARTER_RULES] : [];
+  const set = setOf(pack);
+  let rules: StarterRule[] = choice === "standard-rules" ? [...set.rules] : [];
   if (choice === "checklist") {
     const ids = ruleIds ?? [];
-    if (!Array.isArray(ids) || ids.some((id) => !STARTER_RULES.some((r) => r.id === id))) {
+    if (!Array.isArray(ids) || ids.some((id) => !set.rules.some((r) => r.id === id))) {
       throw new Error("One of the ticked rules is not a starter rule.");
     }
-    rules = STARTER_RULES.filter((r) => ids.includes(r.id));
+    rules = set.rules.filter((r) => ids.includes(r.id));
   }
 
   const repo = sqliteFinanceRepository();
   const mapped = new Set(Object.keys(repo.getCategoryMappings()).map(key));
-  let categoriesAdded = 0;
-  for (const c of STANDARD_CATEGORIES) {
-    if (mapped.has(key(c.name))) continue;
-    repo.setCategoryMapping(c.name, c.name);
-    mapped.add(key(c.name));
-    categoriesAdded++;
+  const categories: string[] = [];
+  for (const name of set.categories) {
+    if (mapped.has(key(name))) continue;
+    mapped.add(key(name));
+    categories.push(name);
   }
 
   // A hold-back rule (files nothing) does not count as covering its merchant.
@@ -45,20 +49,44 @@ export function applyStarterFiling(choice: StarterFiling, ruleIds?: string[]): {
   const covered = new Set(existing.filter((r) => !holds.includes(r)).flatMap((r) => [key(r.memoContains), key(r.payeeContains)]).filter(Boolean));
   const fresh = rules.filter((r) => !covered.has(key(r.match)));
   // A hold-back for a merchant now chosen goes, so the chosen rule files its rows.
-  for (const h of holds) if (fresh.some((r) => key(r.match) === key(h.memoContains))) repo.deleteCategorizationRule(h.id);
+  const staleHolds = holds.filter((h) => fresh.some((r) => key(r.match) === key(h.memoContains)));
   const held = new Set(holds.map((h) => key(h.memoContains)));
   const holdBacks = fresh
     .filter((r) => r.skips && !rules.some((o) => key(o.match) === key(r.skips)) && !covered.has(key(r.skips)) && !held.has(key(r.skips)))
     .map((r) => ({
-      priority: priorityOf(r.skips!),
+      priority: priorityOf(set.rules, r.skips!),
       memoContains: r.skips!,
       action: "categorize" as const,
       toCategory: null,
       note: `${starterRuleNote(r)} (leaves ${r.skips} unfiled)`,
     }));
+  return { set, categories, fresh, staleHolds, holdBacks };
+}
+
+/** How many categories and rules applying this way would add. Writes nothing. */
+export function previewStarterFiling(
+  choice: StarterFiling, ruleIds?: string[], pack?: StarterPack,
+): { categoriesAdded: number; rulesAdded: number } {
+  const plan = planStarterFiling(choice, ruleIds, pack);
+  return { categoriesAdded: plan.categories.length, rulesAdded: plan.fresh.length };
+}
+
+/**
+ * Adds the standard categories (each a category mapped to itself) and the chosen starter rules;
+ * a pack's own categories and rules stand in for the standard ones. Safe to run again: a category
+ * whose name already has a mapping, in any case, keeps it; a rule whose merchant already has a
+ * rule is not added twice. Saves the choice as `starter_filing`.
+ */
+export function applyStarterFiling(
+  choice: StarterFiling, ruleIds?: string[], pack?: StarterPack,
+): { categoriesAdded: number; rulesAdded: number } {
+  const { set, categories, fresh, staleHolds, holdBacks } = planStarterFiling(choice, ruleIds, pack);
+  const repo = sqliteFinanceRepository();
+  for (const name of categories) repo.setCategoryMapping(name, name);
+  for (const h of staleHolds) repo.deleteCategorizationRule(h.id);
   if (holdBacks.length) repo.addCategorizationRules(holdBacks);
   const rulesAdded = fresh.length === 0 ? 0 : repo.addCategorizationRules(fresh.map((r) => ({
-    priority: priorityOf(r.match),
+    priority: priorityOf(set.rules, r.match),
     memoContains: r.match,
     action: "categorize" as const,
     toCategory: r.planningCategory,
@@ -66,5 +94,5 @@ export function applyStarterFiling(choice: StarterFiling, ruleIds?: string[]): {
   })));
 
   setStarterFiling(choice);
-  return { categoriesAdded, rulesAdded };
+  return { categoriesAdded: categories.length, rulesAdded };
 }

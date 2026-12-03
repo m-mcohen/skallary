@@ -3,6 +3,7 @@
 // with one line, under /api, beside routes().
 import { Router, type Response } from "express";
 import { beginFirstSteps, getFirstSteps, markLayoutOpened, setFirstSteps } from "../services/firstStepsService.js";
+import { applyPack, getPack, listPacks, previewPack } from "../services/packService.js";
 import { getDashboardLayout, getPageLayout, setDashboardLayout, setPageLayout } from "../services/layoutService.js";
 
 /** A refused value: 400 with the plain message; nothing has been written. */
@@ -39,6 +40,31 @@ export function householdChoiceRoutes(): Router {
   r.post("/first-steps/layout-opened", (_req, res) => {
     markLayoutOpened();
     res.status(204).end();
+  });
+
+  // Starter packs: list, read, preview (writes nothing) and apply.
+  r.get("/packs", (_req, res) => res.json(listPacks()));
+  r.get("/packs/:id", (req, res) => {
+    try {
+      res.json(getPack(req.params.id));
+    } catch (e) {
+      refuse(res, e);
+    }
+  });
+  r.get("/packs/:id/preview", (req, res) => {
+    try {
+      const ids = typeof req.query.ruleIds === "string" && req.query.ruleIds !== "" ? req.query.ruleIds.split(",") : undefined;
+      res.json(previewPack(req.params.id, req.query.choice as never, ids));
+    } catch (e) {
+      refuse(res, e);
+    }
+  });
+  r.post("/packs/:id/apply", (req, res) => {
+    try {
+      res.json(applyPack(req.params.id, req.body?.choice, req.body?.ruleIds));
+    } catch (e) {
+      refuse(res, e);
+    }
   });
 
   return r;

@@ -3,6 +3,8 @@
 import { api } from "./db";
 import type { PageLayout } from "../../domain/page-layout";
 import type { FirstStepsView } from "../../domain/first-steps";
+import type { StarterFiling } from "../../domain/setup-progress";
+import type { StarterPack } from "../../domain/starter-pack";
 import type { DashboardLayout } from "../../domain/dashboard-layout";
 
 export async function getPageLayoutUI(): Promise<PageLayout> {
@@ -38,4 +40,35 @@ export async function beginFirstStepsUI(): Promise<void> {
 /** The person opened Settings, Pages and layout. */
 export async function markLayoutOpenedUI(): Promise<void> {
   await api<void>("/first-steps/layout-opened", { method: "POST" });
+}
+
+/** What the server says about one starter pack (the server's PackSummary). */
+export interface PackSummaryUI {
+  id: string;
+  name: string;
+  description: string;
+  builtIn: boolean;
+  categoryCount: number;
+  ruleCount: number;
+  problem: string | null;
+}
+
+export interface PackOutcomeUI {
+  categoriesAdded: number;
+  rulesAdded: number;
+  groups: "saved" | "kept" | "standard";
+  note: string | null;
+}
+
+export async function listPacksUI(): Promise<PackSummaryUI[]> {
+  return api<PackSummaryUI[]>("/packs");
+}
+
+export async function getPackUI(id: string): Promise<StarterPack> {
+  return api<StarterPack>(`/packs/${encodeURIComponent(id)}`);
+}
+
+/** Adds the pack's categories, and its rules as the choice says. Safe to repeat. */
+export async function applyPackUI(id: string, choice: StarterFiling, ruleIds?: string[]): Promise<PackOutcomeUI> {
+  return api<PackOutcomeUI>(`/packs/${encodeURIComponent(id)}/apply`, { method: "POST", body: JSON.stringify({ choice, ruleIds }) });
 }
