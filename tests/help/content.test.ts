@@ -445,3 +445,9 @@ test("the Budget month article says Set up budget and Go back to suggested also 
   const month = JSON.stringify(helpByKey("budget.month"));
   expect(month).toMatch(/Months before this month are locked[^"]*Set up budget[^"]*Go back to suggested/);
 });
+
+test("the Dashboard article says how to choose which cards show, and that the month bar always shows", () => {
+  const dash = helpByKey("dashboard")!;
+  expect(dash.howTo?.some((h) => h.title === "Choose which cards show")).toBe(true);
+  expect(JSON.stringify(dash.limits)).toContain("The month bar always shows");
+});

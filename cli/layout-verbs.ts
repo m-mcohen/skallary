@@ -7,6 +7,10 @@ import {
   STANDARD_PAGE_LAYOUT, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
+import {
+  DASHBOARD_SECTIONS, STANDARD_DASHBOARD_LAYOUT, findCard, findSection, hideCard, moveCard, resolveDashboard, showCard,
+  type DashboardLayout,
+} from "../src/domain/dashboard-layout.js";
 
 export interface VerbTools {
   call<T>(ctx: AppContext, method: string, path: string, body?: unknown): Promise<T>;
@@ -16,13 +20,20 @@ export interface VerbTools {
 }
 
 /** The first words this file answers to. */
-export const LAYOUT_COMMANDS: readonly string[] = ["pages"];
+export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard"];
 
 export const LAYOUT_USAGE = `Pages
 skl pages list
 skl pages hide|show "<page>"
 skl pages order record|plan|model "<page>" "<page>" ...
-skl pages reset`;
+skl pages reset
+
+Dashboard
+skl dashboard list
+skl dashboard hide|show "<card>"
+skl dashboard order sections "<section>" "<section>" ...
+skl dashboard order "<section>" "<card>" "<card>" ...
+skl dashboard reset`;
 
 const PAGE_LAYOUT_PATH = "/settings/page-layout";
 const GROUPS: { id: PageGroup; label: string }[] = [
@@ -90,11 +101,100 @@ async function pagesVerb(words: string[], ctx: AppContext, tools: VerbTools): Pr
   throw new Refused(LAYOUT_USAGE);
 }
 
+const DASHBOARD_LAYOUT_PATH = "/settings/dashboard-layout";
+
+function cardWord(word: string | undefined) {
+  const card = word === undefined ? null : findCard(word);
+  if (!card) throw new Refused(`There is no Dashboard card called "${word ?? ""}". Run skl dashboard list.`);
+  return card;
+}
+
+function sectionWord(word: string | undefined) {
+  const section = word === undefined ? null : findSection(word);
+  if (!section) throw new Refused(`There is no Dashboard section called "${word ?? ""}". Run skl dashboard list.`);
+  return section;
+}
+
+async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
+  const [, sub, ...rest] = words;
+  const read = () => tools.call<DashboardLayout>(ctx, "GET", DASHBOARD_LAYOUT_PATH);
+  const write = (layout: DashboardLayout) => tools.call<DashboardLayout>(ctx, "PUT", DASHBOARD_LAYOUT_PATH, layout);
+  const hiddenPages = async () => (await tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH)).hidden;
+  const checked = (result: DashboardLayout | string): DashboardLayout => {
+    if (typeof result === "string") throw new Refused(result);
+    return result;
+  };
+
+  if (sub === "list" && rest.length === 0) {
+    const layout = await read();
+    for (const section of resolveDashboard(layout, await hiddenPages())) {
+      ctx.out(section.label);
+      for (const card of section.cards) {
+        const note = card.hiddenWithPage ? ` (hidden with the ${card.hiddenWithPage} page)` : card.hidden ? " (hidden)" : "";
+        ctx.out(`  ${card.label}${note}`);
+      }
+    }
+    return;
+  }
+  if ((sub === "hide" || sub === "show") && rest.length === 1) {
+    const card = cardWord(rest[0]);
+    const layout = await read();
+    if (sub === "hide") {
+      await write(checked(hideCard(layout, card.id)));
+      tools.done(ctx, `${card.label} is hidden on the Dashboard. Customize on the Dashboard brings it back.`);
+    } else {
+      // A card whose page is hidden is shown anyway, so the page layout is read first.
+      await write(checked(showCard(layout, card.id, await hiddenPages())));
+      tools.done(ctx, `${card.label} is shown.`);
+    }
+    return;
+  }
+  if (sub === "order" && rest[0]?.trim().toLowerCase() === "sections" && rest.length >= 2) {
+    const named = rest.slice(1).map(sectionWord);
+    const ids = named.map((x) => x.id);
+    if (ids.length !== DASHBOARD_SECTIONS.length || new Set(ids).size !== ids.length) {
+      throw new Refused(`Name every section once: ${DASHBOARD_SECTIONS.map((x) => x.label).join(", ")}.`);
+    }
+    const layout = await read();
+    await write({ ...layout, sections: ids });
+    tools.done(ctx, `The Dashboard now reads: ${named.map((x) => x.label).join(", ")}.`);
+    return;
+  }
+  if (sub === "order" && rest.length >= 2) {
+    const section = sectionWord(rest[0]);
+    const named = rest.slice(1).map(cardWord);
+    for (const card of named) {
+      if (!section.cards.some((c) => c.id === card.id)) throw new Refused(`"${card.label}" is not in ${section.label}.`);
+    }
+    const ids = named.map((c) => c.id);
+    if (ids.length !== section.cards.length || new Set(ids).size !== ids.length) {
+      throw new Refused(`Name every card in ${section.label} once: ${section.cards.map((c) => c.label).join(", ")}.`);
+    }
+    let next: DashboardLayout = await read();
+    ids.forEach((id, i) => {
+      next = checked(moveCard(next, section.id, id, i));
+    });
+    await write(next);
+    tools.done(ctx, `${section.label} now reads: ${named.map((c) => c.label).join(", ")}.`);
+    return;
+  }
+  if (sub === "reset" && rest.length === 0) {
+    await write(STANDARD_DASHBOARD_LAYOUT);
+    tools.done(ctx, "Every card is shown, in the standard order.");
+    return;
+  }
+  throw new Refused(LAYOUT_USAGE);
+}
+
 /** Runs one layout verb. Returns false when the words are not one of ours. */
 export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: VerbTools): Promise<boolean> {
   const words = tools.positional(argv);
   if (words[0] === "pages") {
     await pagesVerb(words, ctx, tools);
+    return true;
+  }
+  if (words[0] === "dashboard") {
+    await dashboardVerb(words, ctx, tools);
     return true;
   }
   return false;

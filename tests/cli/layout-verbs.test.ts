@@ -4,12 +4,23 @@ import { runAppVerb } from "../../cli/app-verbs.js";
 let writes: { path: string; body: unknown }[];
 let layout: unknown;
 let out: string[];
+let dashLayout: unknown;
+// The page layout the Dashboard commands read; when unset, page reads answer with `layout`, as before.
+let pageLayout: unknown;
+
 beforeEach(() => {
   writes = [];
   out = [];
   layout = { hidden: [], order: {} };
+  dashLayout = { hidden: [], shownAnyway: [], sections: [], cards: {} };
+  pageLayout = undefined;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
-    if (init.method === "GET") return new Response(JSON.stringify(layout));
+    if (init.method === "GET") {
+      const path = new URL(url).pathname;
+      if (path.endsWith("/settings/dashboard-layout")) return new Response(JSON.stringify(dashLayout));
+      if (path.endsWith("/settings/page-layout") && pageLayout !== undefined) return new Response(JSON.stringify(pageLayout));
+      return new Response(JSON.stringify(layout));
+    }
     writes.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) });
     return new Response("{}");
   }));
@@ -69,4 +80,52 @@ test("pages list shows each group, and hidden pages", async () => {
 });
 test("an unknown first word is not ours", async () => {
   expect(await run("plan", "list")).toBe(false);
+});
+
+test("dashboard hide sends the whole layout", async () => {
+  expect(await run("dashboard", "hide", "Monthly budget")).toBe(true);
+  expect(writes).toEqual([{ path: "/api/settings/dashboard-layout", body: { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} } }]);
+  expect(out).toEqual(["Monthly budget is hidden on the Dashboard. Customize on the Dashboard brings it back."]);
+});
+test("dashboard order of one section keeps cards in it", async () => {
+  await expect(run("dashboard", "order", "Figures", "Income")).rejects.toThrow('"Income" is not in Figures.');
+  expect(writes).toEqual([]);
+});
+test("dashboard show of a card whose page is hidden shows it anyway", async () => {
+  pageLayout = { hidden: ["goals"], order: {} };
+  dashLayout = { hidden: ["goals"], shownAnyway: [], sections: [], cards: {} };
+  await run("dashboard", "show", "Goals");
+  expect(writes[0].body).toEqual({ hidden: [], shownAnyway: ["goals"], sections: [], cards: {} });
+  expect(out).toEqual(["Goals is shown."]);
+});
+test("dashboard order sections needs every section once, and saves the order", async () => {
+  await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow("Name every section once: Spending chart,");
+  await run("dashboard", "order", "sections", "Goals", "Spending chart", "This month and income", "Waiting on you", "Yearly bills coming up", "Figures", "Recurring", "Budget figures");
+  expect((writes[0].body as { sections: string[] }).sections).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]);
+  expect(out[0]).toMatch(/^The Dashboard now reads: Goals, Spending chart,/);
+});
+test("dashboard order of a section saves the card order and says how it reads", async () => {
+  await run("dashboard", "order", "Figures", "Average spent, last 12 months", "Drawable", "Monthly budget", "Held back");
+  expect((writes[0].body as { cards: unknown }).cards).toEqual({ tiles: ["trailing", "drawable", "burn", "held-back"] });
+  expect(out).toEqual(["Figures now reads: Average spent, last 12 months, Drawable, Monthly budget, Held back."]);
+  await expect(run("dashboard", "order", "Figures", "Drawable")).rejects.toThrow("Name every card in Figures once:");
+});
+test("dashboard list shows sections, hidden cards, and cards hidden with their page", async () => {
+  dashLayout = { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} };
+  pageLayout = { hidden: ["goals"], order: {} };
+  await run("dashboard", "list");
+  expect(out).toContain("Figures");
+  expect(out).toContain("  Monthly budget (hidden)");
+  expect(out).toContain("  Goals (hidden with the Goals page)");
+});
+test("dashboard reset puts the standard layout back; an unknown card is named", async () => {
+  await run("dashboard", "reset");
+  expect(writes[0].body).toEqual({ hidden: [], shownAnyway: [], sections: [], cards: {} });
+  expect(out).toEqual(["Every card is shown, in the standard order."]);
+  await expect(run("dashboard", "hide", "Nothing")).rejects.toThrow('There is no Dashboard card called "Nothing". Run skl dashboard list.');
+});
+test("dashboard --dry-run reads but does not write", async () => {
+  await run("dashboard", "hide", "Monthly budget", "--dry-run");
+  expect(writes).toEqual([]);
+  expect(out.join("\n")).toContain("Would send PUT /settings/dashboard-layout");
 });

@@ -134,6 +134,16 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         ],
       },
       {
+        title: "Choose which cards show",
+        steps: [
+          "Press Customize, at the right end of the month bar. A panel opens above the cards.",
+          "Switch a card off to hide it. The cards below change as you go, so you see the result before you save.",
+          "Press Move up or Move down beside a section or a card, or drag its handle, to change its place. A card moves only inside its own section.",
+          "Press Done to save, Cancel to leave things as they were, or Put everything back for the standard layout and then Done.",
+          "From the command line, skl dashboard list shows the cards, and skl dashboard hide, show, order and reset change them. Each can preview a change without making it.",
+        ],
+      },
+      {
         title: "Check the month",
         steps: [
           "Read Spending by day: this month against last month and the average month, day by day; Compare with adds last year or the 3-month average.",
@@ -173,6 +183,8 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     dataFrom:
       "Balances come from the SimpleFIN bank sync. It runs by itself when you open the app if the last sync is more than 12 hours old, and whenever you press Sync. A bank that needs a sign-in or has sent no new data for more than 3 days is named in red beside Synced at the bottom. Older transaction history comes from an earlier import, and recent history from the SimpleFIN bank sync. The budget is the first plan in the app. Goals come from the Goals screen. Everything on this screen is read fresh when the screen opens and after each action you take on it.",
     limits: [
+      "The month bar always shows, and the footer line stays last. Customize cannot hide or move either.",
+      "A card whose page is hidden is hidden with it. Customize says so, and you can switch the card on to show it anyway.",
       "Top categories counts spending only; income, saving and transfers are left out.",
       "Goals are for tracking. Nothing on the Goals card changes the budget or the runway.",
       "While a what-if is on, only Monthly budget includes it; Fixed costs and Variable costs stay the budget before the what-if, and every other figure reads the real numbers.",

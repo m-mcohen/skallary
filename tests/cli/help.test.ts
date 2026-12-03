@@ -23,3 +23,8 @@ test("no help line over 100 characters", () => {
   const lines = help().trim().split(/\r?\n/);
   expect(lines.every((line) => line.length <= 100)).toBe(true);
 });
+test("help has the Dashboard group with its commands", () => {
+  const text = help();
+  expect(text).toMatch(/^Dashboard$/m);
+  for (const line of ["skl dashboard list", "skl dashboard hide|show \"<card>\"", "skl dashboard order sections", "skl dashboard reset"]) expect(text).toContain(line);
+});
