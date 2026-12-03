@@ -1,0 +1,214 @@
+// @vitest-environment jsdom
+// tests/ui/DashboardCustomize.test.tsx
+// The Customize panel on the Dashboard. The two layout stores are real; only fetch is stubbed, so
+// what is checked is what the screen sends to the server. Fixture copied from DashboardOrder.test.tsx.
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+import { configureDashboardLayoutStore } from "../../src/ui/lib/dashboard-layout-store";
+import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
+import DashboardSection from "../../src/ui/DashboardSection";
+import type { HeadState } from "../../src/ui/lib/useMastheadSummary";
+import type { MonthSource } from "../../src/domain/dashboard-month";
+import type { BudgetLine } from "../../src/domain/plan-types";
+import type { Account, NormalizedTxn } from "../../src/domain/types";
+import { spendingCurves } from "../../src/domain/spending-curve";
+
+const TODAY = "2026-10-02";
+
+const accounts: Account[] = [
+  { id: "card", name: "Card", type: "credit", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" },
+];
+let n = 0;
+const t = (date: string, amountCents: number, sourceCategory = "Groceries", over: Partial<NormalizedTxn> = {}): NormalizedTxn =>
+  ({ sourceTransactionId: `t${n++}`, accountId: "card", date, amountCents, sourceCategory, merchant: null, isTransfer: false, sourceUpdatedAt: null, payee: "Store", ...over }) as NormalizedTxn;
+
+// By hand (the same months as tests/domain/dashboard-month.test.ts):
+//   July:   $25.00 + $100.00 + $50.00 = $175.00 spent, no income
+//   August: Rent $200.00; Groceries $30.00 + $70.00 + $15.00 = $315.00 spent
+//           income $5,000.00 + $1,000.00 = $6,000.00; left over $5,685.00
+//   October so far: $40.00 on the 1st
+const txns: NormalizedTxn[] = [
+  t("2026-07-01", -2500),
+  t("2026-07-05", -10000),
+  t("2026-07-31", -5000),
+  t("2026-08-01", -20000, "Rent"),
+  t("2026-08-02", -3000),
+  t("2026-08-25", -7000),
+  t("2026-08-31", -1500),
+  t("2026-08-15", 500000, "Paychecks", { payee: "Employer" }),
+  t("2026-08-30", 100000, "Paychecks", { payee: "Employer" }),
+  t("2026-10-01", -4000),
+];
+const line = (planningCategory: string, amountCents: number, period: string | null = null): BudgetLine => ({ planId: "p", planningCategory, period, amountCents });
+// August's budget by hand: Rent $200.00 + Groceries $150.00 (August's own amount) = $350.00.
+const budgetLines = [line("Rent", 20000), line("Groceries", 10000), line("Groceries", 15000, "2026-08"), line("Paychecks", 500000)];
+
+const monthSource: MonthSource = { prepared: txns, accounts, mapping: {}, budgetLines, today: TODAY, firstMonth: "2026-07" };
+
+// Today's figures, as the top of the app reads them: Monthly budget is $7,000.00,
+// not August's $350.00, so a tile that followed the month would show.
+const summary = {
+  reading: { drawableCents: 7500000, burnCents: 700000, runwayMonths: 10.7, crossPeriod: "2027-08", series: [] },
+  baselineSeries: null,
+  scenarioLabel: null,
+  heldBackCents: 1800000,
+  recurringCents: 600000,
+  variableCents: 100000,
+  accountCount: 7,
+  uncategorizedCount: 0,
+  ruleCount: 100,
+  lastSyncedAt: "2026-10-02T08:00:00-04:00",
+  trailingCents: 650000,
+  lastSeedAt: "2026-09-02T14:07:00-04:00",
+  reseedDue: false,
+  // This month so far, as the Dashboard reads it today: Oct 1 to Oct 2.
+  spentThisMonth: {
+    period: { preset: "this-month", from: "2026-10-01", to: "2026-10-02" },
+    cents: 4000,
+    baseline: { range: { from: "2026-09-01", to: "2026-09-02" }, cents: 0, byCategory: { Groceries: 0 } },
+    leftOverCents: -4000,
+    savingCents: 0,
+    topCategories: [{ category: "Groceries", cents: 4000 }],
+  },
+  incomeThisMonth: {
+    period: { preset: "this-month", from: "2026-10-01", to: "2026-10-02" },
+    cents: 0,
+    baseline: { range: { from: "2026-09-01", to: "2026-09-02" }, cents: 0 },
+    investmentIncomeCents: 0,
+    topSources: [],
+  },
+  spendingCurves: null,
+} as unknown as HeadState;
+
+const withSource = (over: Partial<MonthSource> = {}) => ({ ...summary, monthSource: { ...monthSource, ...over } }) as HeadState;
+const props = { planId: "p1", onChanged: () => {} };
+
+
+
+
+const standard = { hidden: [], shownAnyway: [], sections: [], cards: {} };
+let puts: Record<string, unknown>[] = [];
+let failPut = false;
+let savedLayout: Record<string, unknown> = standard;
+let hiddenPages: string[] = [];
+
+beforeEach(() => {
+  window.history.replaceState(null, "", "#/dashboard");
+  puts = [];
+  failPut = false;
+  savedLayout = standard;
+  hiddenPages = [];
+  configureDashboardLayoutStore();
+  configurePageLayoutStore();
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    const u = String(url);
+    if (u.endsWith("/settings/dashboard-layout")) {
+      if (init?.method === "PUT") {
+        if (failPut) return new Response("{}", { status: 500 });
+        const body = JSON.parse(String(init.body));
+        puts.push(body);
+        savedLayout = body;
+        return new Response(JSON.stringify(body), { status: 200 });
+      }
+      return new Response(JSON.stringify(savedLayout), { status: 200 });
+    }
+    if (u.endsWith("/settings/page-layout")) return new Response(JSON.stringify({ hidden: hiddenPages, order: {} }), { status: 200 });
+    throw new Error("not connected");
+  }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+});
+
+const withCurves = () => ({ ...withSource(), spendingCurves: spendingCurves(txns, accounts, {}, TODAY) }) as HeadState;
+const open = async () => {
+  const view = render(<DashboardSection {...props} summary={withCurves()} />);
+  await userEvent.setup().click(screen.getByRole("button", { name: "Customize" }));
+  return view;
+};
+const panel = () => screen.queryByTestId("dash-customize");
+const cardIn = (root: HTMLElement, id: string) => root.querySelector(`[data-dash-card="${id}"]`);
+
+test("Customize opens the panel and Done saves the draft", async () => {
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(panel()).toBeNull());
+  expect(puts).toEqual([{ hidden: ["burn"], shownAnyway: [], sections: [], cards: {} }]);
+});
+
+test("the cards below follow the draft before it is saved", async () => {
+  const { container } = await open();
+  expect(cardIn(container, "burn")).not.toBeNull();
+  await userEvent.setup().click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  expect(cardIn(container, "burn")).toBeNull();
+  expect(puts).toEqual([]);
+});
+
+test("Cancel leaves the saved layout alone", async () => {
+  const { container } = await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(panel()).toBeNull();
+  expect(puts).toEqual([]);
+  expect(cardIn(container, "burn")).not.toBeNull();
+});
+
+test("Move down on Goals swaps it with Budget figures", async () => {
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Move Goals down" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect((puts[0].sections as string[]).slice(-2)).toEqual(["budget", "goals"]);
+});
+
+test("Move up on a card moves it inside its section", async () => {
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Move Held back up" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect((puts[0].cards as Record<string, string[]>).tiles).toEqual(["drawable", "held-back", "burn", "trailing"]);
+});
+
+test("Put everything back then Done saves the standard layout", async () => {
+  savedLayout = { hidden: ["burn"], shownAnyway: [], sections: ["goals"], cards: {} };
+  const view = render(<DashboardSection {...props} summary={withCurves()} />);
+  await waitFor(() => expect(cardIn(view.container, "burn")).toBeNull());
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Customize" }));
+  await user.click(screen.getByRole("button", { name: "Put everything back" }));
+  expect(cardIn(view.container, "burn")).not.toBeNull();
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toEqual([standard]));
+});
+
+test("a card hidden with its page says why and can be switched on", async () => {
+  hiddenPages = ["goals"];
+  const view = render(<DashboardSection {...props} summary={withCurves()} />);
+  await waitFor(() => expect(view.container.querySelector('[data-dash-slot="goals"]')).toBeNull());
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Customize" }));
+  expect(screen.getByText("Hidden because the Goals page is hidden. Switch it on to show it anyway.")).toBeTruthy();
+  await user.click(screen.getByRole("switch", { name: "Show Goals" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].shownAnyway).toEqual(["goals"]);
+});
+
+test("a failed save keeps the panel open and says so", async () => {
+  failPut = true;
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  expect((await within(panel()!).findByRole("alert")).textContent).toBe("Could not save. Try again.");
+  expect(panel()).not.toBeNull();
+});

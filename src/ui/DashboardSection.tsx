@@ -19,7 +19,7 @@
 // actual. Goals, Waiting on you and the tiles are balances, plans or today's
 // list, so they keep today's figure and say "As of today". The month lives in
 // the link (#/dashboard?month=2026-08). This month reads exactly as before.
-import { Fragment, useMemo } from "react";
+import { Fragment, useMemo, useState } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,8 +41,10 @@ import { formatCents } from "../domain/money";
 import InfoPoint from "./help/InfoPoint";
 import type { HeadState } from "./lib/useMastheadSummary";
 import type { ReactNode } from "react";
-import { resolveDashboard } from "../domain/dashboard-layout";
-import { useDashboardLayout } from "./lib/dashboard-layout-store";
+import { STANDARD_DASHBOARD_LAYOUT, resolveDashboard, type DashboardLayout } from "../domain/dashboard-layout";
+import DashboardCustomize from "./dashboard/DashboardCustomize";
+import { Button } from "@/components/ui/button";
+import { saveDashboardLayout, useDashboardLayout } from "./lib/dashboard-layout-store";
 import { usePageLayout } from "./lib/page-layout-store";
 
 export interface DashboardSectionProps {
@@ -183,8 +185,37 @@ export default function DashboardSection(props: DashboardSectionProps) {
 
 function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSectionProps & { summary: HeadState }) {
   const { reading } = summary;
-  const layout = useDashboardLayout();
+  const savedLayout = useDashboardLayout();
   const pageLayout = usePageLayout();
+  // Customize: while the panel is open the cards below follow the draft, so the Dashboard is the preview.
+  const [draft, setDraft] = useState<DashboardLayout | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const layout = draft ?? savedLayout;
+  const closeCustomize = () => {
+    setDraft(null);
+    setSaveError(null);
+  };
+  const finishCustomize = () => {
+    if (!draft) return;
+    setSaving(true);
+    setSaveError(null);
+    saveDashboardLayout(draft).then(
+      () => {
+        setSaving(false);
+        setDraft(null);
+      },
+      () => {
+        setSaving(false);
+        setSaveError("Could not save. Try again.");
+      },
+    );
+  };
+  const customizeButton = draft ? null : (
+    <Button type="button" variant="outline" onClick={() => setDraft(savedLayout)}>
+      Customize
+    </Button>
+  );
   const source = summary.monthSource ?? null;
   const today = source?.today ?? localDateIso();
   const [linked, choose] = useMonthInLink(today);
@@ -273,16 +304,32 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const sections = resolveDashboard(layout, pageLayout.hidden);
   return (
     <div className="flex flex-col gap-section">
-      {source && (
-        <div data-dash-section="month" className="flex flex-col gap-1">
-          <MonthBar nav={nav} onChoose={choose} />
-          {past && (
-            <p data-testid="dash-month-note" className="text-xs text-muted-foreground">
-              How {formatPeriodLabel(month)} ended. Goals, Waiting on you and the figures below are as of today.
-              {whatIfOn && " A what-if never changes a past month: these are what happened."}
-            </p>
-          )}
-        </div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        {source && (
+          <div data-dash-section="month" className="flex flex-col gap-1">
+            <MonthBar nav={nav} onChoose={choose} />
+            {past && (
+              <p data-testid="dash-month-note" className="text-xs text-muted-foreground">
+                How {formatPeriodLabel(month)} ended. Goals, Waiting on you and the figures below are as of today.
+                {whatIfOn && " A what-if never changes a past month: these are what happened."}
+              </p>
+            )}
+          </div>
+        )}
+        {/* With no month bar, the button sits alone on its own row. */}
+        <div className={source ? "" : "ml-auto"}>{customizeButton}</div>
+      </div>
+      {draft && (
+        <DashboardCustomize
+          layout={draft}
+          hiddenPages={pageLayout.hidden}
+          onChange={setDraft}
+          onDone={finishCustomize}
+          onCancel={closeCustomize}
+          onReset={() => setDraft(STANDARD_DASHBOARD_LAYOUT)}
+          busy={saving}
+          error={saveError}
+        />
       )}
       {!sections.some((sec) => sec.shown) && (
         <p data-testid="dash-all-hidden" className="px-1 text-sm text-muted-foreground">
