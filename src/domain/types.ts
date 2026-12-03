@@ -1,5 +1,6 @@
 // src/domain/types.ts
 import type { OwnerSlot } from "./household";
+import type { HealthRole } from "./pots/health-role";
 
 export interface Account {
   id: string;
@@ -52,6 +53,14 @@ export interface Account {
    * src/domain/maaser-pot.ts.
    */
   maaserPot?: boolean;
+  /** An account that is or was the HSA's, while the HSA is switched on. Stamped on read, never stored on the account row. */
+  healthPot?: boolean;
+  /** The HSA's account in use now, at most one. */
+  healthPotCurrent?: boolean;
+  /** The categories ticked as medical spending. Stamped on read, on every account that carries healthPot, so a screen can build the HSA input from the accounts it already holds. */
+  healthPotCategories?: readonly string[];
+  /** This account carries the stored charity flag, whether the charity pot is on or off. Stamped on read, only while some account reads as the HSA's, so a screen can tell the HSA to leave its rows alone even when maaserPot has been cleared for display. */
+  healthPotCharityAccount?: boolean;
 }
 export interface NormalizedTxn {
   sourceTransactionId: string;
@@ -99,4 +108,6 @@ export interface NormalizedTxn {
    * category.
    */
   transferByCorrection?: boolean;
+  /** What this row is to the HSA. Set only by applyHealthPot (src/domain/pots/health-pot.ts); absent on every row the HSA has no part in. */
+  healthRole?: HealthRole;
 }

@@ -74,7 +74,7 @@ export function savingsDestinationByAccount(accounts: Account[]): Map<string, st
  * Pairs off one-to-one, so a third row of the same amount survives rather than
  * being silently swallowed.
  */
-function washedIds(transactions: NormalizedTxn[], mapping: Record<string, string>): Set<string> {
+export function washedIds(transactions: NormalizedTxn[], mapping: Record<string, string>): Set<string> {
   const byKey = new Map<string, { outs: NormalizedTxn[]; ins: NormalizedTxn[] }>();
   for (const t of transactions) {
     if (t.amountCents === 0) continue;
