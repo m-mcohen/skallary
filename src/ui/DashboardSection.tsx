@@ -43,6 +43,7 @@ import type { HeadState } from "./lib/useMastheadSummary";
 import type { ReactNode } from "react";
 import { STANDARD_DASHBOARD_LAYOUT, applyDashboardDraft, resolveDashboard, type DashboardLayout } from "../domain/dashboard-layout";
 import DashboardCustomize from "./dashboard/DashboardCustomize";
+import FirstStepsCard from "./dashboard/FirstStepsCard";
 import { Button } from "@/components/ui/button";
 import { saveDashboardLayout, useDashboardLayout } from "./lib/dashboard-layout-store";
 import { usePageLayout } from "./lib/page-layout-store";
@@ -342,6 +343,8 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         {/* With no month bar, the button sits alone on its own row. */}
         <div className={source ? "" : "ml-auto"}>{customizeButton}</div>
       </div>
+      {/* The first steps card is not a layout card: it sits here whatever the layout says, and has its own Hide this. */}
+      <FirstStepsCard />
       {draft && (
         <DashboardCustomize
           layout={draft}

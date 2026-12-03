@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 
 import { configureDashboardLayoutStore } from "../../src/ui/lib/dashboard-layout-store";
 import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
+import { configureFirstStepsStore } from "../../src/ui/lib/first-steps-store";
 import DashboardSection from "../../src/ui/DashboardSection";
 import type { HeadState } from "../../src/ui/lib/useMastheadSummary";
 import type { MonthSource } from "../../src/domain/dashboard-month";
@@ -93,6 +94,7 @@ let puts: Record<string, unknown>[] = [];
 let failPut = false;
 let savedLayout: Record<string, unknown> = standard;
 let hiddenPages: string[] = [];
+let firstStepsBody: unknown = null;
 
 beforeEach(() => {
   window.history.replaceState(null, "", "#/dashboard");
@@ -100,6 +102,8 @@ beforeEach(() => {
   failPut = false;
   savedLayout = standard;
   hiddenPages = [];
+  firstStepsBody = null;
+  configureFirstStepsStore();
   configureDashboardLayoutStore();
   configurePageLayoutStore();
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
@@ -114,6 +118,7 @@ beforeEach(() => {
       }
       return new Response(JSON.stringify(savedLayout), { status: 200 });
     }
+    if (u.endsWith("/api/first-steps") && firstStepsBody) return new Response(JSON.stringify(firstStepsBody), { status: 200 });
     if (u.endsWith("/settings/page-layout")) return new Response(JSON.stringify({ hidden: hiddenPages, order: {} }), { status: 200 });
     throw new Error("not connected");
   }));
@@ -284,4 +289,21 @@ test("with only the yearly heads-up shown and a past month chosen, the bring-bac
   const line = await screen.findByTestId("dash-all-hidden");
   expect(line.textContent).toContain("Press Customize to bring");
   expect(view.container.querySelector("[data-dash-slot]")).toBeNull();
+});
+
+test("the first steps card sits under the month bar, is not a layout card, and stays when every card is hidden", async () => {
+  firstStepsBody = {
+    show: true, enabled: true, dismissed: false, doneCount: 1,
+    steps: [{ id: "layout", label: "Choose your pages and Dashboard cards", href: "#/settings/layout", done: false }],
+  };
+  const everyCard = ["chart", "this-month", "income", "waiting", "yearly", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  savedLayout = { hidden: everyCard, shownAnyway: [], sections: [], cards: {} };
+  const view = render(<DashboardSection {...props} summary={withCurves()} />);
+  const card = await screen.findByTestId("first-steps");
+  const bar = view.container.querySelector('[data-dash-section="month"]')!;
+  expect(bar.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(card.closest("[data-dash-slot]")).toBeNull();
+  // Customize does not list it.
+  await userEvent.setup().click(screen.getByRole("button", { name: "Customize" }));
+  expect(within(panel()!).queryByText("First steps")).toBeNull();
 });

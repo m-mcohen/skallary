@@ -196,7 +196,7 @@ function AppGate() {
     const startAt = revisit && isSetupStepId(route.tab) ? route.tab : undefined;
     return (
       <Suspense fallback={<div className="min-h-svh bg-background" />}>
-        <SetupInterview key={startAt ?? "all"} startAt={startAt} onFinished={() => setGate("app")} />
+        <SetupInterview key={startAt ?? "all"} startAt={startAt} firstRun={gate === "interview"} onFinished={() => setGate("app")} />
       </Suspense>
     );
   }

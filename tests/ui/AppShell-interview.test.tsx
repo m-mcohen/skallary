@@ -49,6 +49,7 @@ beforeEach(() => {
     }
     if (url === "/api/holiday-calendars") return json([{ id: "us-national", name: "US national holidays", source: "us-national", on: false, importedAt: null, coversThrough: null }]);
     if (url === "/api/settings/tax") return json({ filingStatus: null, children: null });
+    if (url === "/api/first-steps/begin") return new Response(null, { status: 204 });
     if (url === "/api/setup/starter") return json({ categoriesAdded: 3, rulesAdded: 0 });
     if (url === "/api/setup/finish") {
       progress = { ...progress, finishedAt: "2026-03-10T12:00:00.000Z" };
@@ -124,6 +125,34 @@ test("a set-up link opens one step, and finishing it goes back to Settings, Hous
   expect(calls.some((c) => c.url === "/api/setup/finish")).toBe(false);
 });
 
+// First steps: only a true first run switches the card on (a finished household that opens #/setup
+// arrives without a start step too, so the start step is not the signal).
+const begun = () => calls.filter((c) => c.url === "/api/first-steps/begin" && c.method === "POST").length;
+
+test("only an unfinished setup begins first steps: a true first run does", async () => {
+  render(<AppShell />);
+  await screen.findByLabelText(/your name/i);
+  await waitFor(() => expect(begun()).toBe(1));
+});
+
+test("only an unfinished setup begins first steps: a finished household reopening one step does not", async () => {
+  household = demoHousehold();
+  progress = { ...Object.fromEntries(SETUP_STEPS.map((s) => [s, "done"])), tax: "skipped", finishedAt: "2026-01-02T00:00:00.000Z" };
+  window.location.hash = "#/setup/tax";
+  render(<AppShell />);
+  await screen.findByRole("heading", { name: "Your tax estimate" });
+  expect(begun()).toBe(0);
+});
+
+test("only an unfinished setup begins first steps: a finished household opening #/setup does not", async () => {
+  household = demoHousehold();
+  progress = { finishedAt: "2026-01-02T00:00:00.000Z" };
+  window.location.hash = "#/setup";
+  render(<AppShell />);
+  await screen.findByRole("heading", { name: "Who is in your household" });
+  expect(begun()).toBe(0);
+});
+
 test("the About tab shows the app name, version, and source link", async () => {
   household = demoHousehold();
   progress = { ...Object.fromEntries(SETUP_STEPS.map((s) => [s, "done"])), finishedAt: "2026-01-02T00:00:00.000Z" };
@@ -154,3 +183,4 @@ test("a tab left on the interview is blocked once the sample is started again", 
     stop();
   }
 });
+

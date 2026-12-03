@@ -13,18 +13,26 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { resumeStep, type SetupProgress, type SetupStepId } from "../../domain/setup-progress";
 import { finishSetupUI, getSetupProgressUI, setSetupStepUI } from "../lib/db-setup";
+import { beginFirstStepsUI } from "../lib/db-layout";
 import { navigate } from "../shell/router";
 import { registeredSteps, SETUP_REGISTRY } from "./steps";
 
 type Where = SetupStepId | "finish";
 
-export default function SetupInterview({ startAt, onFinished }: { startAt?: SetupStepId; onFinished?: () => void }): JSX.Element {
+export default function SetupInterview({ startAt, onFinished, firstRun = false }: { startAt?: SetupStepId; onFinished?: () => void; firstRun?: boolean }): JSX.Element {
   const [progress, setProgress] = useState<SetupProgress | null>(null);
   const [where, setWhere] = useState<Where | null>(null);
   // Opened from a "Set this up" link after the interview ended: one step, then back to the app.
   const [revisit, setRevisit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // A true first run (setup not finished) switches the Dashboard's first steps card on. A finished
+  // household that reopens the interview at #/setup also arrives without a start step, so the start
+  // step is not the signal: the shell says whether this is a first run.
+  useEffect(() => {
+    if (firstRun) beginFirstStepsUI().catch(() => {});
+  }, [firstRun]);
 
   useEffect(() => {
     let cancelled = false;

@@ -104,3 +104,17 @@ test("a link to the Dashboard says where cards are chosen", () => {
   expect(screen.getByText(/Dashboard cards are chosen on the Dashboard/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Open the Dashboard" }).getAttribute("href")).toBe("#/dashboard");
 });
+
+test("opening Pages and layout marks that first step", async () => {
+  const posted: string[] = [];
+  const inner = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>;
+  vi.stubGlobal("fetch", vi.fn(async (u: string, i?: RequestInit) => {
+    if (i?.method === "POST") {
+      posted.push(String(u));
+      return new Response(null, { status: 204 });
+    }
+    return inner(u, i);
+  }));
+  render(<PagesLayoutSettings />);
+  await waitFor(() => expect(posted).toEqual(["/api/first-steps/layout-opened"]));
+});

@@ -7,7 +7,7 @@
 // do. Up and down buttons do the same as dragging, for the keyboard.
 //
 // Every change saves at once through the shared page layout store, so the sidebar follows it live.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -23,6 +23,7 @@ import {
 } from "../domain/page-layout";
 import { PAGES, type PageGroup, type PageRef } from "../domain/pages";
 import { useConfirm } from "./ConfirmDialog";
+import { markLayoutOpenedUI } from "./lib/db-layout";
 import { savePageLayout, usePageLayout } from "./lib/page-layout-store";
 
 const GROUPS: { group: PageGroup; heading: string | null }[] = [
@@ -97,6 +98,10 @@ function PageRow({ page, shown, movable, canMove, index, count, onToggle, onMove
 export default function PagesLayoutSettings() {
   const layout = usePageLayout();
   const [error, setError] = useState<string | null>(null);
+  // Opening this tab ticks the last first step. A failure is ignored: it is only a tick.
+  useEffect(() => {
+    markLayoutOpenedUI().catch(() => {});
+  }, []);
   const confirm = useConfirm();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
