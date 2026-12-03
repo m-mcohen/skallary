@@ -41,6 +41,8 @@ beforeEach(() => {
   };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const u = new URL(url);
+    // Every app verb first asks whether the app is the sample; this one is not.
+    if (u.pathname === "/api/instance") return new Response(JSON.stringify({ sample: false }));
     asked.push(`${init.method} ${u.pathname}${u.search}`);
     return answer(u.pathname.replace(/^\/api/, ""), u.searchParams);
   }));

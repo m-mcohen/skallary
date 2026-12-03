@@ -101,11 +101,32 @@ export interface AppContext {
   sample?: boolean;
   dryRun: boolean;
   out: (line: string) => void;
+  /** Set by runAppVerb when the app it reads holds the sample's invented data. */
+  sampleData?: { shown: boolean };
+}
+
+/** The first line of every answer read from the sample. Nothing is added for real data. */
+export const SAMPLE_BANNER = "Sample data (invented), not your own.";
+
+/** --json output stays one valid JSON value: the sample's answer is wrapped with the banner. */
+export function sampleJson(value: unknown, sampleData: boolean): unknown {
+  return sampleData ? { sampleData: SAMPLE_BANNER, result: value } : value;
 }
 
 /** Structured output for --json. */
 function json(ctx: AppContext, value: unknown): void {
-  ctx.out(JSON.stringify(value, null, 2));
+  if (ctx.sampleData) ctx.sampleData.shown = true;
+  ctx.out(JSON.stringify(sampleJson(value, ctx.sampleData !== undefined), null, 2));
+}
+
+/** True when the running app says it is the sample. Any failure reads as not the sample. */
+async function appIsSample(base: string): Promise<boolean> {
+  try {
+    const res = await fetch(base + "/api/instance", { headers: { Connection: "close" }, signal: AbortSignal.timeout(5000) });
+    return res.ok && (await res.json() as { sample?: boolean }).sample === true;
+  } catch {
+    return false;
+  }
 }
 
 /** What a verb says once its write is done; in a dry run, what it would have said. */
@@ -446,6 +467,12 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
   const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
+  if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
+    // The banner goes first, once, before whatever the verb prints.
+    const sampleData = { shown: false };
+    const out = ctx.out;
+    ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
+  }
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);
