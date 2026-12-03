@@ -31,7 +31,7 @@ import { randomUUID } from "node:crypto";
 import { localDateIso } from "../src/domain/period.js";
 import { writeYearly } from "./write-yearly.js";
 import { loadSampleBank } from "./sample-bank.js";
-import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile } from "../src/data/data-folder.node.js";
+import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile, freshAppDataBase } from "../src/data/data-folder.node.js";
 
 /** The samples' own base folders inside %LOCALAPPDATA%, beside (never inside) the app's data folder:
  *  the filled sample, and the setup walk-through, kept apart so neither start finds the other's data. */
@@ -139,7 +139,7 @@ function isFilledSample(file: string): boolean {
 
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
-  const base = destination(args.testDir, process.env.LOCALAPPDATA, !!args.walkthrough);
+  const base = destination(args.testDir, process.env.LOCALAPPDATA ?? (process.platform === "win32" ? undefined : freshAppDataBase()), !!args.walkthrough);
   const today = localDateIso();
   const DEMO = buildDemo({ endMonth: args.endMonth ?? today.slice(0, 7), through: today });
   const file = dbFile(base);

@@ -103,3 +103,14 @@ test("in sample mode, FINANCE_PORT and --port never reach another app", async ()
     other.close();
   }
 }, 30_000);
+
+test("on a Mac and on Linux the sample folders sit in the system's data place, with no LOCALAPPDATA", () => {
+  const home = join("made-up", "home", "sam");
+  expect(sampleMode({ SKALLARY_SAMPLE: "1", HOME: home }, "darwin")).toEqual({ port: "4330", base: join(home, "Library", "Application Support", "skallary-sample") });
+  expect(sampleMode({ SKALLARY_SAMPLE: "1", HOME: home }, "linux")).toEqual({ port: "4330", base: join(home, ".local", "share", "skallary-sample") });
+  for (const platform of ["darwin", "linux"] as const) {
+    const base = platform === "darwin" ? join(home, "Library", "Application Support") : join(home, ".local", "share");
+    const walk = join(base, "skallary-walkthrough");
+    expect(sampleMode({ SKALLARY_SAMPLE: "1", HOME: home, SKALLARY_SAMPLE_BASE: walk }, platform)?.base).toBe(walk);
+  }
+});

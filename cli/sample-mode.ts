@@ -1,6 +1,7 @@
 import Database from "better-sqlite3";
 import { join, normalize } from "node:path";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
+import { freshAppDataBase } from "../src/data/data-folder.node.js";
 export class Refused extends Error {}
 
 /** The two sample folders inside LOCALAPPDATA: the filled sample's, and the walk-through's. */
@@ -12,11 +13,12 @@ const WALKTHROUGH_FOLDER = "skallary-walkthrough";
  * sample (SKALLARY_SAMPLE_BASE, set by the commands window). Only the two sample folders are
  * accepted; anything else falls back to the filled sample's folder, never the real app's.
  */
-export function sampleMode(env: NodeJS.ProcessEnv): { port: "4330"; base: string } | null {
+export function sampleMode(env: NodeJS.ProcessEnv, platform: NodeJS.Platform = process.platform): { port: "4330"; base: string } | null {
   if (env.SKALLARY_SAMPLE !== "1") return null;
-  if (!env.LOCALAPPDATA) throw new Refused("LOCALAPPDATA is not set, so the sample folder cannot be found.");
-  const filled = join(env.LOCALAPPDATA, FILLED_FOLDER);
-  const walkthrough = join(env.LOCALAPPDATA, WALKTHROUGH_FOLDER);
+  if (platform === "win32" && !env.LOCALAPPDATA) throw new Refused("LOCALAPPDATA is not set, so the sample folder cannot be found.");
+  const local = freshAppDataBase(env, platform);
+  const filled = join(local, FILLED_FOLDER);
+  const walkthrough = join(local, WALKTHROUGH_FOLDER);
   const named = env.SKALLARY_SAMPLE_BASE ? normalize(env.SKALLARY_SAMPLE_BASE).replace(/[\\/]+$/, "").toLowerCase() : null;
   const base = named === walkthrough.toLowerCase() ? walkthrough : filled;
   return { port: "4330", base };
