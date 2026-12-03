@@ -1,3 +1,4 @@
+import { API_VERSION } from "../../server/api/contract.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,9 +37,9 @@ describe("the sample bank route", () => {
 
   it("says whether it is the sample and the walk-through", async () => {
     for (const [kind, expected] of [
-      ["real", { sample: false, walkthrough: false, apiVersion: 1 }],
-      ["filled", { sample: true, walkthrough: false, apiVersion: 1 }],
-      ["walkthrough", { sample: true, walkthrough: true, apiVersion: 1 }],
+      ["real", { sample: false, walkthrough: false, apiVersion: API_VERSION }],
+      ["filled", { sample: true, walkthrough: false, apiVersion: API_VERSION }],
+      ["walkthrough", { sample: true, walkthrough: true, apiVersion: API_VERSION }],
     ] as const) {
       const { server, url } = await serve(kind);
       try {

@@ -1,6 +1,7 @@
 /** Published command spellings, independent of help so removals fail the contract tests. */
 export const STABLE_COMMANDS: string[] = [
   "skl accounts",
+  "skl spending [\"<line>\"] [--year YYYY] [--plan \"<name>\"]",
   "skl account list|include|exclude [<accountId>] (file)",
   "skl file \"<merchant>\" \"<category>\" [--all]",
   "skl budget change \"<line>\" <dollars> [--from YYYY-MM]",
@@ -22,8 +23,9 @@ export const STABLE_COMMANDS: string[] = [
   "skl what-if add \"<name>\" --raise|--set|--new \"<line>\" <dollars>",
   "skl what-if add \"<name>\" --once \"<label>\" <dollars> [--month YYYY-MM]",
   "skl what-if list",
+  "skl what-if check \"<name>\"",
   "skl actuals rollup (file)",
-  "skl forecast <planId> (file)",
-  "skl runway <planId> (file)",
+  "skl forecast [--what-if \"<name>\"]",
+  "skl runway [--what-if \"<name>\"]",
   "skl sync"
 ];

@@ -15,11 +15,15 @@ test("every command in skl help is in the contract", () => {
   for (const command of helpCommands) expect(STABLE_COMMANDS, command).toContain(command);
 });
 test("docs/api.md lists every stable route", () => {
-  for (const { method, path } of STABLE_ROUTES) expect(doc()).toContain(`${method} /api${path}`);
+  for (const { method, path } of STABLE_ROUTES) expect(doc()).toContain(`| \`${method} /api${path}\` |`);
 });
 test("docs/api.md lists every stable command", () => {
-  for (const command of STABLE_COMMANDS) expect(doc()).toContain(command.split(/[<\["]/)[0].trim());
+  for (const command of STABLE_COMMANDS) expect(doc()).toContain(`| \`${command}\` |`);
 });
 test("docs/api.md states the version the app reports", () => {
-  expect(doc()).toContain(`API version ${API_VERSION}`);
+  expect(doc()).toContain(`API version ${API_VERSION} is reported as apiVersion by GET /api/instance.`);
+});
+
+test("the version rule covers field types and status codes", () => {
+  expect(doc()).toContain("changes a field's type or a status code");
 });

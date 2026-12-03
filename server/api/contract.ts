@@ -5,6 +5,9 @@ export type Method = "GET" | "POST" | "PUT" | "DELETE";
 export interface ApiRoute { method: Method; path: string }
 /** Promised not to disappear or lose a field without API_VERSION going up. */
 export const STABLE_ROUTES: ApiRoute[] = [
+  { method: "GET", path: "/spending" },
+  { method: "GET", path: "/forecast" },
+  { method: "GET", path: "/what-if-check" },
   { method: "GET", path: "/account-balance-readings" },
   { method: "GET", path: "/account-balances" },
   { method: "GET", path: "/accounts" },
@@ -71,7 +74,7 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "POST", path: "/wishlist" },
   { method: "POST", path: "/accounts/:id/maaser-pot" },
   { method: "POST", path: "/plans/:planId/lines/:line/change" },
-  { method: "POST", path: "/plans/:planId/what-ifs" },
+  { method: "POST", path: "/plans/:planId/what-ifs" }, // Creation always has empty changes/rows; item fields are covered by saved reads.
   { method: "PUT", path: "/scenarios/:id/what-if" },
   { method: "PUT", path: "/recurring-choices" },
   { method: "DELETE", path: "/recurring-choices" },
@@ -113,25 +116,55 @@ export function registeredRoutes(app: Express): ApiRoute[] {
   return [...found.values()];
 }
 export function routeShape(path: string): string { return path.replace(/:[^/]+/g, ":*"); }
-export type Shape = "value" | { array: Shape | "empty" } | { object: Record<string, Shape> };
+export type Shape = "string" | "number" | "boolean" | "null"
+  | { array: Shape | "empty" } | { object: Record<string, Shape> }
+  | { nullable: Shape } | { oneOf: Shape[] } | { map: Shape };
 export function shapeOf(value: unknown): Shape {
-  if (Array.isArray(value)) return { array: value.length ? shapeOf(value[0]) : "empty" };
+  if (Array.isArray(value)) {
+    const items = [...new Map(value.map(v => { const s = shapeOf(v); return [JSON.stringify(s), s]; })).values()];
+    return { array: items.length === 0 ? "empty" : items.length === 1 ? items[0] : { oneOf: items } };
+  }
   if (value !== null && typeof value === "object") return { object: Object.fromEntries(Object.entries(value).map(([key, v]) => [key, shapeOf(v)])) };
-  return "value";
+  if (value === null) return "null";
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return typeof value as "string" | "number" | "boolean";
+  throw new Error("A response shape must be JSON.");
 }
 export function lostFields(promised: Shape, actual: Shape): string[] {
   const walk = (p: Shape, a: Shape, path: string): string[] => {
-    if (p === "value") return [];
+    if (typeof p !== "string" && "nullable" in p) return a === "null" ? [] : walk(p.nullable, a, path);
+    if (typeof a !== "string" && "oneOf" in a) return [...new Set(a.oneOf.flatMap(v => walk(p, v, path)))];
+    if (typeof p !== "string" && "oneOf" in p) return p.oneOf.some(v => walk(v, a, path).length === 0) ? [] : [path];
+    if (typeof p === "string") return p === a ? [] : [path];
+    if (typeof a === "string") return [path];
+    if ("map" in p && "map" in a) return walk(p.map, a.map, path + ".*");
+    if ("map" in p) return "object" in a ? Object.entries(a.object).flatMap(([key, v]) => walk(p.map, v, path + "." + key)) : [path];
     if ("array" in p) {
-      if (a === "value" || !("array" in a)) return [path];
+      if (!("array" in a)) return [path];
       if (p.array === "empty" || a.array === "empty") return [];
       return walk(p.array, a.array, `${path}[]`);
     }
-    if (a === "value" || !("object" in a)) return [path];
+    if (!("object" in a)) return [path];
     return Object.entries(p.object).flatMap(([key, value]) => {
       const child = path ? `${path}.${key}` : key;
       return Object.prototype.hasOwnProperty.call(a.object, key) ? walk(value, a.object[key], child) : [child];
     });
   };
   return walk(promised, actual, "");
+}
+
+/** These answers keep computer-specific paths, but scripts must not depend on them. */
+export const COMPUTER_FIELDS: Record<string, string[]> = {
+  "GET /bank/status": ["setupTokenPath"],
+  "GET /settings/backups": ["folder", "copyFolder"],
+};
+/** Normalize only explicitly declared maps and excluded computer-specific fields. */
+export function promisedShape(route: string, value: unknown): Shape {
+  const shape = shapeOf(value);
+  if (route === "GET /category-mappings" || route === "GET /settings/bank-grace") {
+    const promised: Shape = { map: route === "GET /category-mappings" ? "string" : "number" };
+    if (lostFields(promised, shape).length) throw new Error(`Map values changed: ${route}`);
+    return promised;
+  }
+  if (typeof shape !== "string" && "object" in shape) for (const key of COMPUTER_FIELDS[route] ?? []) delete shape.object[key];
+  return shape;
 }

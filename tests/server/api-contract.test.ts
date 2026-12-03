@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { API_VERSION, STABLE_ROUTES, INTERNAL_READ_ROUTES, registeredRoutes, routeShape, shapeOf, lostFields, type Shape } from "../../server/api/contract.js";
+import { API_VERSION, STABLE_ROUTES, INTERNAL_READ_ROUTES, registeredRoutes, routeShape, shapeOf, lostFields, promisedShape, type Shape } from "../../server/api/contract.js";
+import ts from "typescript";
 import type { BankFeed } from "../../server/feeds/bankFeed.js";
 
 const shapesFile = new URL("./api-contract.shapes.json", import.meta.url);
@@ -20,9 +21,9 @@ let registry: typeof import("../../server/feeds/registry.js");
 function pretendFeed(): BankFeed {
   return {
     id: "pretend", name: "Pretend Bank Feed",
-    state: () => ({ linked: true, lastSyncedAt: null, earliestBackfilled: null, lastErrors: [], accessLost: false }),
+    state: () => ({ linked: true, lastSyncedAt: null, earliestBackfilled: null, lastErrors: [{ code: "invented", message: "Invented warning", accountId: "contract-type", connectionId: "pretend", connectionName: "Invented Bank" }], accessLost: false }),
     link: async () => ({ alreadyLinked: false }), relink: async () => {}, unlink: () => {},
-    sync: async () => ({ inserted: 2, updated: 1, accounts: 1, holdings: 0, errors: [], needsReconnect: false, signInNeeded: [], skipped: 0, retiredPending: 0 }),
+    sync: async () => ({ inserted: 2, updated: 1, accounts: 1, holdings: 0, errors: [{ code: "invented", message: "Invented warning", accountId: "contract-type", connectionId: "pretend", connectionName: "Invented Bank" }], needsReconnect: false, signInNeeded: ["Invented Bank"], skipped: 0, retiredPending: 0 }),
     autoSyncDue: () => false, resetBackfill: () => {},
   };
 }
@@ -61,6 +62,13 @@ beforeAll(async () => {
     repo.saveWhatIf(w.whatIf);
   }
   const at = "2026-12-01T12:00:00.000Z";
+  repo.upsertAccounts([{ id: "contract-type", name: "Invented checking", type: null, typeSource: "guess", institution: "Invented Bank", currency: "USD", isOwned: true, includeInSpend: true }]);
+  repo.changeLineFrom(demo.plan.id, "Groceries", "2027-01", 20000);
+  repo.setMonthNote(demo.plan.id, "Groceries", "2026-12", "Invented month note");
+  for (const scenario of repo.listScenarios(demo.plan.id)) repo.upsertScenario({ ...scenario,
+    expenseDeltas: [{ planningCategory: "Groceries", period: null, deltaCents: 100, fromPeriod: "2026-12" }],
+    lineOverrides: [{ planningCategory: "Groceries", amountCents: 20000, cut: false, note: "Invented", baseAmountCents: 19000, updatedAt: at }],
+  });
   repo.upsertTransactions([{ ...demo.transactions[0], sourceTransactionId: "contract-unfiled", payee: "Invented unfiled shop", merchant: "Invented unfiled shop", sourceCategory: null, amountCents: -1234, isTransfer: false }], "csv");
   const t = demo.transactions[0]; const account = demo.accounts[0].account.id;
   const category = demo.budgetLines.find(l => l.planningCategory === "Groceries")!.planningCategory;
@@ -81,7 +89,13 @@ beforeAll(async () => {
   repo.addSuggestionDismissal({ id: "contract-dismissal", kind: "same-letters", fromName: "Invented old shop", intoName: "Invented shop", createdAt: at });
   const { writeYearly } = await import("../../demo/write-yearly.js");
   await writeYearly(repo, account, "2026-12-01");
+  const { yearlyCostsService } = await import("../../server/services/yearlyCostsService.js");
+  yearlyCostsService().addBill({ planningCategory: "Groceries", label: "Invented missed annual bill", payeeKey: "invented missed bill", accountId: account, amountCents: 5000, months: ["03"] });
+  repo.setCategoryMapping("Invented garden", "Groceries");
+  repo.upsertTransactions(["2025", "2026"].map(year => ({ ...demo.transactions[0], sourceTransactionId: `contract-garden-${year}`, accountId: account,
+    date: `${year}-03-05`, amountCents: -900000, sourceCategory: "Invented garden", merchant: `Invented garden ${year}`, payee: `Invented garden ${year}`, isTransfer: false })), "csv");
   registry = await import("../../server/feeds/registry.js");
+  registry.useFeedForTests(pretendFeed());
   const { buildApp } = await import("../../server/app.js");
   app = buildApp();
   await new Promise<void>(resolve => { server = app.listen(0, "127.0.0.1", resolve); });
@@ -106,7 +120,7 @@ async function request(path: string, method = "GET", body?: unknown): Promise<un
 const get = (path: string): Promise<any> => request(path);
 const planId = async () => encodeURIComponent((await get("/plans"))[0].id);
 const scenarioId = async () => encodeURIComponent((await get(`/plans/${await planId()}/scenarios`))[0].id);
-const line = async () => encodeURIComponent((await get(`/plans/${await planId()}/budget-lines`))[0].planningCategory);
+const line = async () => encodeURIComponent("Groceries");
 
 const PARAM_VALUES: Record<string, () => Promise<string>> = {
   "/plans/:id": async () => `/plans/${await planId()}`,
@@ -135,8 +149,7 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
 
 test("the app says which API version it speaks", async () => {
   const body = await get("/instance");
-  expect(body.apiVersion).toBe(1);
-  expect(API_VERSION).toBe(1);
+  expect(body.apiVersion).toBe(API_VERSION);
   expect(typeof body.sample).toBe("boolean");
   expect(typeof body.walkthrough).toBe("boolean");
 });
@@ -154,18 +167,45 @@ test("every stable route is answered by the app", () => {
 test("every read route is either promised or listed as internal", () => {
   for (const r of registeredRoutes(app).filter(r => r.method === "GET")) expect([...STABLE_ROUTES, ...INTERNAL_READ_ROUTES].some(a => a.method === r.method && routeShape(a.path) === routeShape(r.path)), r.path).toBe(true);
 });
+function commandRoutes(source: string): { method: string; path: string }[] {
+  const file = ts.createSourceFile("command.ts", source, ts.ScriptTarget.Latest, true);
+  const routes: { method: string; path: string }[] = [];
+  const visit = (node: ts.Node): void => {
+    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "call" && node.arguments[0]?.getText(file) === "ctx") {
+      const method = node.arguments[1];
+      if (!method || !ts.isStringLiteral(method)) throw new Error("Command method is not a literal.");
+      const pathOf = (n: ts.Expression): string => {
+        if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
+        if (ts.isTemplateExpression(n)) return n.head.text + n.templateSpans.map(span => {
+          // A conditional query suffix is not a path parameter. Read it through the AST,
+          // including nested templates, without executing any command code.
+          const e = span.expression;
+          const query = ts.isConditionalExpression(e) && (ts.isTemplateExpression(e.whenTrue) ? e.whenTrue.head.text : ts.isStringLiteral(e.whenTrue) ? e.whenTrue.text : "").startsWith("?");
+          return (query ? "" : ":x") + span.literal.text;
+        }).join("");
+        if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && n.left.getText(file) === "root") return "/plans/:x" + pathOf(n.right);
+        throw new Error(`Unrecognized command path: ${n.getText(file)}`);
+      };
+      routes.push({ method: method.text, path: pathOf(node.arguments[2]).split("?")[0] });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return routes;
+}
 test("every route a command calls is promised", () => {
-  const sources = readdirSync("cli").filter(f => f.endsWith(".ts")).map(f => readFileSync(join("cli", f), "utf8")).join("\n");
-  const calls = [...sources.matchAll(/call(?:<[^;]*?>)?\(ctx,\s*"(GET|POST|PUT|DELETE)",\s*(root\s*\+\s*)?(["`])(.+?)\3/g)];
+  const cli = new URL("../../cli/", import.meta.url);
+  const calls = readdirSync(cli).filter(f => f.endsWith(".ts")).flatMap(f => commandRoutes(readFileSync(new URL(f, cli), "utf8")));
   expect(calls.length).toBeGreaterThan(0);
-  for (const [, method, root, , expression] of calls) {
-    const path = (root ? "/plans/:x" : "") + expression.replace(/\$\{[^}]+\}/g, ":x").split("?")[0];
-    expect(STABLE_ROUTES.some(r => r.method === method && routeShape(r.path) === routeShape(path)), `${method} ${path}`).toBe(true);
-  }
+  for (const { method, path } of calls) expect(STABLE_ROUTES.some(r => r.method === method && routeShape(r.path) === routeShape(path)), `${method} ${path}`).toBe(true);
+});
+test("command paths with nested templates are read and unrecognized paths fail explicitly", () => {
+  expect(commandRoutes('call(ctx, "GET", `/forecast${q.size ? `?${q}` : ""}`)')).toEqual([{ method: "GET", path: "/forecast" }]);
+  expect(() => commandRoutes('call(ctx, "GET", dynamicPath)')).toThrow("Unrecognized command path");
 });
 test("the shape rule", () => {
   const value = { a: 1, b: { c: [{ d: "x" }] }, e: [] };
-  const promised: Shape = { object: { a: "value", b: { object: { c: { array: { object: { d: "value" } } } } }, e: { array: "empty" } } };
+  const promised: Shape = { object: { a: "number", b: { object: { c: { array: { object: { d: "string" } } } } }, e: { array: "empty" } } };
   expect(shapeOf(value)).toEqual(promised);
   expect(lostFields(promised, shapeOf({ a: 1, b: { c: [{}] }, e: [] }))).toEqual(["b.c[].d"]);
   expect(lostFields(promised, shapeOf({ a: 1, b: 2, e: [], extra: true }))).toEqual(["b"]);
@@ -181,16 +221,42 @@ test("no stable route has lost a field", async () => {
     let path = r.path; let body: unknown;
     if (r.method === "GET") {
       if (path.includes(":")) { expect(PARAM_VALUES[path], `No value to try for ${path}.`).toBeDefined(); path = await PARAM_VALUES[path](); }
+      if (path === "/what-if-check") path += "?name=" + encodeURIComponent((await get(`/plans/${await planId()}/scenarios`)).find((s: { isDefault: boolean }) => !s.isDefault).name);
       if (["/holidays", "/yearly/occurrences"].includes(path)) path += "?from=2026-01&to=2026-12";
     } else {
       expect(WRITE_REQUESTS[key], `No value to try for ${key}.`).toBeDefined();
       ({ path, body } = await WRITE_REQUESTS[key]());
     }
-    actual[key] = shapeOf(await request(path, r.method, body));
+    const answer = await request(path, r.method, body);
+    actual[key] = promisedShape(key, answer);
+    if (key === "POST /plans/:planId/what-ifs") expect(answer).toMatchObject({ changes: [], rows: [] });
+    // Each object-list from the review has a representative item, except the create
+    // answer, which always starts empty and is documented below and in docs/api.md.
+    const required: Record<string, string[]> = {
+      "GET /bank/status": ["lastErrors", "accountsNeedingType"],
+      "GET /plans/:planId/budget-extras": ["changes", "notes"],
+      "GET /plans/:planId/scenarios": ["0.expenseDeltas", "0.lineOverrides"],
+      "GET /scenarios/:id": ["expenseDeltas", "lineOverrides"],
+      "GET /yearly/occurrences": ["notices"], "GET /yearly/proposals": ["raises"],
+      "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
+      "POST /plans/:planId/lines/:line/change": ["replaced"],
+    };
+    for (const field of required[key] ?? []) {
+      const list = field.split(".").reduce<unknown>((value, key) => Reflect.get(value as object, key), answer);
+      expect(Array.isArray(list) && list.length > 0, `${key} ${field} needs an invented item`).toBe(true);
+    }
   }
   registry.useFeedForTests(null);
   const sorted = Object.fromEntries(Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)));
-  if (process.env.UPDATE_API_SHAPES === "1") writeFileSync(shapesFile, JSON.stringify(sorted, null, 2) + "\n");
+  if (process.env.UPDATE_API_SHAPES === "1") {
+    const previous: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+    // Updating is explicit, but never quietly erases a breaking change.
+    for (const [key, prior] of Object.entries(previous)) {
+      const losses = actual[key] === undefined ? ["route removed"] : lostFields(prior, actual[key]);
+      if (losses.length) console.warn(`API shape update: ${key}: lost or changed ${JSON.stringify(losses)}. Review the version rule before publishing.`);
+    }
+    writeFileSync(shapesFile, JSON.stringify(sorted, null, 2) + "\n");
+  }
   else {
     const promised: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
     expect(Object.keys(sorted).sort()).toEqual(Object.keys(promised).sort());
@@ -200,4 +266,36 @@ test("no stable route has lost a field", async () => {
 test("nothing in the contract tests reaches the network", async () => {
   await expect(fetch("https://example.test/")).rejects.toThrow("A test tried to reach https://example.test/.");
   expect(await get("/mortgage-rates")).toEqual({ thirtyYear: { ratePct: 5.25, weekOf: "2026-01-08" }, fifteenYear: { ratePct: 5.25, weekOf: "2026-01-08" } });
+});
+
+test("scalar types, structural changes and explicit nullability are protected", () => {
+  for (const value of ["text", 7, true, null]) {
+    expect(lostFields(shapeOf(value), shapeOf({}))).toEqual([""]);
+    for (const other of ["text", 7, true, null].filter(v => typeof v !== typeof value || (v === null) !== (value === null))) {
+      expect(lostFields(shapeOf(value), shapeOf(other))).toEqual([""]);
+    }
+  }
+  expect(shapeOf(["x", 7, true, null])).toEqual({ array: { oneOf: ["string", "number", "boolean", "null"] } });
+  expect(lostFields({ nullable: "number" }, shapeOf(null))).toEqual([]);
+  expect(lostFields({ nullable: "number" }, shapeOf(2))).toEqual([]);
+  expect(lostFields({ nullable: "number" }, shapeOf("2"))).toEqual([""]);
+});
+
+test("computer paths are excluded and household maps protect values rather than invented keys", () => {
+  expect(promisedShape("GET /bank/status", { setupTokenPath: "invented", connected: true })).toEqual({ object: { connected: "boolean" } });
+  expect(promisedShape("GET /settings/backups", { folder: "invented", copyFolder: null, count: 2 })).toEqual({ object: { count: "number" } });
+  expect(lostFields(promisedShape("GET /category-mappings", {}), shapeOf({ Other: "Groceries" }))).toEqual([]);
+  expect(() => promisedShape("GET /category-mappings", { Other: 3 })).toThrow("Map values changed");
+  expect(() => promisedShape("GET /settings/bank-grace", { Other: "wrong" })).toThrow("Map values changed");
+  expect(lostFields(promisedShape("GET /settings/bank-grace", {}), shapeOf({ Other: "wrong" }))).toEqual([".Other"]);
+});
+
+// Known Express 5 limit: mount prefixes live inside opaque matcher closures. This walker
+// supports routers mounted at /api and unprefixed nested routers. Sub-path mounts such as
+// /api/foo or nested /foo must be covered at integration before either lane uses them.
+
+test("sample identity tests follow the shared API version", () => {
+  for (const file of ["sample-instance.test.ts", "sample-bank-route.test.ts"]) {
+    expect(readFileSync(new URL(file, import.meta.url), "utf8")).not.toMatch(/apiVersion:\s*\d/);
+  }
 });

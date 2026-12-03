@@ -8,9 +8,9 @@ This is for developers writing scripts against their own running Skallary app, o
 
 API version 1 is reported as apiVersion by GET /api/instance.
 
-The version goes up by one when a stable route or command is removed, renamed, or loses a field or an argument. Adding a route, a command, a field or an optional argument does not change it.
+The version goes up by one when a stable route or command is removed, renamed, loses a field or an argument, or changes a field's type or a status code. Adding a route, a command, a field or an optional argument does not change it.
 
-The published route list lives in [server/api/contract.ts](../server/api/contract.ts), and command spellings in [cli/contract.ts](../cli/contract.ts). Tests compare both against the app. The checked-in [response shapes](../tests/server/api-contract.shapes.json) name the fields, including nested fields and a representative list item, without storing household values. Extra fields are allowed. Empty lists and null answers are possible; scripts must handle them. A 204 answer has no JSON body.
+The published route list lives in [server/api/contract.ts](../server/api/contract.ts), and command spellings in [cli/contract.ts](../cli/contract.ts). Tests compare both against the app. The checked-in [response shapes](../tests/server/api-contract.shapes.json) name the fields, including nested fields and a representative list item, without storing household values. Scalar types are recorded; null is accepted alongside a typed value only with an explicit nullable declaration or oneOf variant. Map keys are household data, not required field names. Extra fields are allowed. Empty lists and null answers are possible; scripts must handle them. A newly created what-if always has empty changes and rows; no item fields are promised by that create answer. Their populated shapes are checked on the saved what-if read routes. A 204 answer has no JSON body.
 
 ## How to reach the app
 
@@ -26,6 +26,9 @@ Only the routes below are promised. GET answers are JSON with status 200 unless 
 | --- | --- | --- |
 | `GET /api/account-balance-readings` | No arguments. | Recorded balance history. List of records with accountId, recordedOn, balanceCents, asOf. |
 | `GET /api/account-balances` | No arguments. | Latest account balances. List of records with accountId, balanceCents, asOf. |
+| `GET /api/spending` | Optional query: year (four digits, defaults to this year), line, plan (budget year name or id). | 200: year, today, budgetYear (nullable), months, lastFullMonth, partMonth, lines and totals; detail with monthly figures when line is selected. Difference is budget minus spent. Refuses ambiguous budget years and unknown names. |
+| `GET /api/forecast` | Optional query: whatIf (saved name). | 200: budgetYear, asOfDate, whatIf (nullable), horizonMonths, drawableCents, months, runway, noIncomeRunwayMonths, avgMonthlyNetCents and income. Reads the Forecast screen's 24 months. Requires a budget year and balances. |
+| `GET /api/what-if-check` | Required query: name (saved what-if name). | 200: budgetYear, asOfDate, whatIf, pricedMonth, taxSetUpNeeded, verdict, salaryNeeded, ladder, rows, budgetBeforeCents, runway and horizonMonths. Verdict and salaryNeeded are null until tax is set up. Unknown names return 404. Changes nothing. |
 | `GET /api/accounts` | No arguments. | Accounts with the household inclusion and pot settings applied. List of records with id, name, type, institution, currency, isOwned, includeInSpend, owner, typeSource, balanceCents, availableBalanceCents, balanceDate, archived, savingsDestination, maaserPot. |
 | `GET /api/accounts/manage` | No arguments. | Accounts with their stored inclusion and ownership flags. List of records with id, name, type, institution, currency, isOwned, includeInSpend, owner, typeSource, balanceCents, availableBalanceCents, balanceDate, archived, savingsDestination, maaserPot. |
 | `GET /api/categorizations` | No arguments. | Recent filing log. List of records with id, createdAt, sourceTransactionId, label, fromCategory, toCategory, ruleId, adjustmentId, recurringPayeeKey, recurringAccountId, priorRecurringChoice, writtenRecurringChoice, undoneAt. |
@@ -55,7 +58,7 @@ Only the routes below are promised. GET answers are JSON with status 200 unless 
 | `GET /api/rules` | No arguments. | Categorization rules. List of records with id, priority, memoContains, payeeContains, descriptionContains, mcc, accountId, amountCents, amountMinCents, amountMaxCents, action, toCategory, note. |
 | `GET /api/scenarios/:id` | Path: id. | Composed scenario, or null when absent. Object with id, planId, name, isDefault, income, expenseDeltas, lineOverrides, createdAt. |
 | `GET /api/scenarios/:id/what-if` | Path: id. | Saved what-if settings. Object with scenarioId, salaryGrossAnnualCents, salaryFromPeriod, changes, rows. |
-| `GET /api/settings/backups` | No arguments. | Backup folder, count, latest time and optional copy status. Object with folder, count, lastMadeAt, copyFolder, copyStatus. |
+| `GET /api/settings/backups` | No arguments. | Backup folder, count, latest time and optional copy status. Object with count, lastMadeAt and copyStatus. folder and copyFolder are specific to the computer and not part of the contract. |
 | `GET /api/settings/bank-grace` | No arguments. | Map of bank name to allowed lag in days. Keys depend on the saved banks. |
 | `GET /api/settings/charity-pot` | No arguments. | Saved giving pot settings, or null. Object with on, name, kind, fixedCents, fixedFrom, counts, rateBps. |
 | `GET /api/settings/guide` | No arguments. | Whether guide lines are shown. Object with show. |
@@ -83,7 +86,7 @@ Only the routes below are promised. GET answers are JSON with status 200 unless 
 | `GET /api/yearly/occurrences` | Required query: from and to (YYYY-MM), with from no later than to. | Projected yearly bills and raises in the requested range. Object with bigMonths, yearlyTxnIds, occurrences, notices. |
 | `GET /api/yearly/proposals` | No arguments. | Suggested bills and raises from history. Object with bills, raises. |
 | `GET /api/yearly/raises` | No arguments. | Saved yearly raises. List of records with id, planningCategory, label, amountCents, createdAt, archivedAt, when. |
-| `GET /api/bank/status` | No arguments. | Bank link state, sync state, accounts needing a type and feed identity. Object with connected, lastSyncedAt, earliestBackfilled, lastErrors, accountsNeedingType, setupTokenPath, accessLost, syncing, feed. |
+| `GET /api/bank/status` | No arguments. | Bank link state, sync state, accounts needing a type and feed identity. Object with connected, lastSyncedAt, earliestBackfilled, lastErrors, accountsNeedingType, accessLost, syncing, feed. setupTokenPath is specific to the computer and not part of the contract. |
 | `POST /api/categorizations` | JSON: sourceTransactionId, label, fromCategory, toCategory, rule and adjustment (each nullable); optional note and recurring. See FilingInput below. | 200: { id } for the new filing log entry. |
 | `POST /api/settings/maaser-floor` | JSON: floorCents, a nonnegative whole number. | 204, no body. |
 | `POST /api/bank/sync` | No body. Requires a linked bank. Refused on sample data. | 200: { ok, summary }, with inserted, updated, accounts, holdings, errors, needsReconnect, signInNeeded, skipped and retiredPending in summary. |
@@ -99,10 +102,12 @@ The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), 
 
 ## skl commands
 
-Run skl help for the same command spellings. Running-app writes accept --dry-run: it prints the proposed write without sending it, though it can still read the app. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
+Run skl help for the same command spellings. Running-app writes accept --dry-run: it prints the proposed write without sending it, though it can still read the app. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
 
 | Command | What it does and answers | App or file |
 | --- | --- | --- |
+| `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far; one line shows each month. | Open app |
+| `skl what-if check "<name>"` | Shows the What if screen's verdict, salary needed, steps and rows. Changes nothing. | Open app |
 | `skl accounts` | Lists active account names, balances and whether they count, are drawable, hold the pot or receive savings. | Open app |
 | `skl account list\|include\|exclude [<accountId>] (file)` | Lists stored account flags or sets whether one account counts. Writes return its id and inclusion flag. | File |
 | `skl file "<merchant>" "<category>" [--all]` | Files the matching merchant's latest charge; --all writes a future rule. Prints what was filed. | Open app |
@@ -126,8 +131,8 @@ Run skl help for the same command spellings. Running-app writes accept --dry-run
 | `skl what-if add "<name>" --once "<label>" <dollars> [--month YYYY-MM]` | Creates a one-time what-if cost, next month unless --month is given. Prints the created change. | Open app |
 | `skl what-if list` | Lists the current budget year's what-ifs and their changes. | Open app |
 | `skl actuals rollup (file)` | Lists monthly actual totals by category and kind. | File |
-| `skl forecast <planId> (file)` | Forecasts a budget year and returns or prints its monthly forecast. | File |
-| `skl runway <planId> (file)` | Projects liquid balances for a budget year and reports when the balance crosses zero. | File |
+| `skl forecast [--what-if "<name>"]` | Prints the Forecast screen's 24 months: money in, money out, net and Drawable, with the runway. | Open app |
+| `skl runway [--what-if "<name>"]` | Prints the Forecast screen's runway and Drawable month by month. | Open app |
 | `skl sync` | Syncs the linked bank and prints new/updated counts and any sign-in or reconnection needs. | Open app |
 
 Recurring cadences are monthly, weekly, biweekly, quarterly and annual. Amount-specific recurring commands can also select --account "<name part>". The two wishlist add forms are distinguished by their arguments: the app form supplies the id; the file form takes it explicitly.
