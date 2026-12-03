@@ -7,10 +7,11 @@
 // Two races this store closes, and why it is one shared helper instead of two copies:
 //
 // 1. Two app windows. A window that saves leaves the other holding the old layout, so a window
-//    reads the saved layout again when it regains focus. That read can still be on its way when
-//    the person makes an edit. So a refresh and a save wait in one line, and a save is worked out
-//    from the layout the refresh brought back (a save is given as a change to make, not as a
-//    finished layout): an edit made at the wrong moment still builds on the current saved layout.
+//    reads the saved layout again when it regains focus, and every save reads the saved layout
+//    again just before it writes. A save is given as a change to make (a function), not as a
+//    finished layout, and the change is laid on what that read brought back: whatever another
+//    window saved and this change does not touch is kept. A small gap remains between that read
+//    and the write; for one household's own app that is accepted.
 // 2. Saves that overlap. They go one at a time, in the order they were made, and what is shown
 //    is the newest choice until every save has finished, so an older answer, good or bad, can
 //    never replace a newer choice.
@@ -26,7 +27,9 @@ export interface LayoutStore<T> {
   refresh(): void;
   /**
    * Save a change. Every open screen updates at once. A change given as a function is worked out
-   * again on the saved layout when its turn comes. A failed save puts the saved layout back and
+   * again, when its turn comes, on the layout read from the server just before writing. A finished
+   * layout (not a function) replaces whatever is saved: use one only for an explicit reset. A
+   * failed read or save puts the saved layout back and
    * rethrows; a change that answers with text (a refusal) throws that text and saves nothing.
    */
   save(change: LayoutChange<T>): Promise<void>;
@@ -87,8 +90,10 @@ export function createLayoutStore<T>(options: {
     notify();
     return enqueue(async () => {
       try {
-        // Built again on the saved layout, which a refresh ahead of this save may just have brought in.
-        const next = confirmed === null ? worked : apply(change, confirmed);
+        // Built again on the layout saved right now, read just before writing. Another window may have
+        // saved since this one last read, without this window noticing.
+        confirmed = await read();
+        const next = apply(change, confirmed);
         if (typeof next === "string") throw new Error(next);
         // Use what the server kept (it may have repaired the value).
         confirmed = await write(next);

@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { PAGES } from "../../src/domain/pages";
 import {
-  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting,
+  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting, pageMoveFrom, placePage,
 } from "../../src/domain/page-layout";
 
 test("the standard layout shows every page in today's order", () => {
@@ -51,4 +51,15 @@ test("findPage reads a label or an id", () => {
   expect(findPage(" what if ")?.id).toBe("whatif");
   expect(findPage("Goals")?.id).toBe("goals");
   expect(findPage("nothing")).toBeNull();
+});
+
+test("a move is said relative to the page it passed, so another window's move is kept", () => {
+  // On this screen Record reads Accounts, Transactions, Reports; Move Accounts down passes Transactions.
+  const moved = pageMoveFrom(STANDARD_PAGE_LAYOUT, "accounts", 1);
+  expect(moved).toEqual({ place: "after", other: "transactions" });
+  // Meanwhile the other window put Reports first.
+  const latest = { hidden: [], order: { record: ["reports", "accounts", "transactions"] } };
+  expect(placePage(latest, "accounts", moved!)).toEqual({ hidden: [], order: { record: ["reports", "transactions", "accounts"] } });
+  expect(pageMoveFrom(STANDARD_PAGE_LAYOUT, "accounts", 0)).toBeNull();
+  expect(placePage(STANDARD_PAGE_LAYOUT, "settings", { place: "before", other: "notes" })).toBe("Settings and Help stay where they are.");
 });

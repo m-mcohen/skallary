@@ -9,7 +9,7 @@
 // Every change saves at once through the shared page layout store, so the sidebar follows it live.
 import { useEffect, useState, type CSSProperties } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
@@ -19,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 
 import {
-  ALWAYS_SHOWN, FIXED_PLACE, STANDARD_PAGE_LAYOUT, applyPageLayout, hidePage, movePage, showPage, type PageLayout,
+  ALWAYS_SHOWN, FIXED_PLACE, STANDARD_PAGE_LAYOUT, applyPageLayout, hidePage, pageMoveFrom, placePage, showPage, type PageLayout,
 } from "../domain/page-layout";
 import { PAGES, type PageGroup, type PageRef } from "../domain/pages";
 import { useConfirm } from "./ConfirmDialog";
@@ -112,21 +112,23 @@ export default function PagesLayoutSettings() {
   const shownIds = new Set(shown.map((p) => p.id));
 
   // Each change is given to the store as a function of the saved layout, so it always builds on the
-  // current one (another window may have saved since this screen last drew).
+  // current one (another window may have saved since this screen last drew). A move is said as "just
+  // before" or "just after" the page it passed on this screen, so only that page moves.
   const save = (change: PageLayout | ((current: PageLayout) => PageLayout | string)) => {
     setError(null);
     savePageLayout(change).catch(() => setError("Could not save. Try again."));
   };
 
+  const move = (id: string, toIndex: number) => {
+    const moved = pageMoveFrom(layout, id, toIndex);
+    if (moved) save((current) => placePage(current, id, moved));
+  };
+
   const onDragEnd = (group: PageGroup, { active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    save((current) => {
-      const ids = applyPageLayout(PAGES, current).all.filter((p) => p.group === group && !FIXED_PLACE.includes(p.id)).map((p) => p.id);
-      const from = ids.indexOf(String(active.id));
-      const to = ids.indexOf(String(over.id));
-      if (from < 0 || to < 0) return current;
-      return { ...current, order: { ...current.order, [group]: arrayMove(ids, from, to) } };
-    });
+    const ids = all.filter((p) => p.group === group && !FIXED_PLACE.includes(p.id)).map((p) => p.id);
+    const to = ids.indexOf(String(over.id));
+    if (to >= 0) move(String(active.id), to);
   };
 
   return (
@@ -164,7 +166,7 @@ export default function PagesLayoutSettings() {
                           index={movableIds.indexOf(page.id)}
                           count={movableIds.length}
                           onToggle={(on) => save((current) => (on ? showPage(current, page.id) : hidePage(current, page.id)))}
-                          onMove={(toIndex) => save((current) => movePage(current, page.id, toIndex))}
+                          onMove={(toIndex) => move(page.id, toIndex)}
                         />
                       );
                     })}

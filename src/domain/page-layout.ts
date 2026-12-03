@@ -167,6 +167,49 @@ export function movePage(layout: PageLayout, id: string, toIndex: number): PageL
   return { ...layout, order: { ...layout.order, [page.group]: without } };
 }
 
+/** The movable pages of a group, in the order `layout` shows them. */
+function groupOrder(layout: PageLayout, group: PageGroup): string[] {
+  return applyPageLayout(PAGES, layout)
+    .all.filter((p) => p.group === group && !FIXED_PLACE.includes(p.id))
+    .map((p) => p.id);
+}
+
+export interface PageMove {
+  place: "before" | "after";
+  other: string;
+}
+
+/**
+ * A move to `toIndex` among the movable pages of its group, as `layout` shows them, said as "just
+ * before" or "just after" the page it passed. null when the page does not move or cannot.
+ */
+export function pageMoveFrom(layout: PageLayout, id: string, toIndex: number): PageMove | null {
+  const page = pageById(id);
+  if (!page || FIXED_PLACE.includes(id)) return null;
+  const order = groupOrder(layout, page.group);
+  const from = order.indexOf(id);
+  const to = Math.max(0, Math.min(order.length - 1, Math.trunc(toIndex)));
+  if (from < 0 || to === from) return null;
+  return { place: to < from ? "before" : "after", other: order[to] };
+}
+
+/**
+ * Put a page just before or just after another page of its group. Only that page moves: the others
+ * keep the order `layout` has, so a move another window saved is kept.
+ */
+export function placePage(layout: PageLayout, id: string, move: PageMove): PageLayout | string {
+  const page = pageById(id);
+  if (!page) return `There is no page called "${id}".`;
+  if (id === "dashboard") return "The Dashboard stays first.";
+  if (FIXED_PLACE.includes(id)) return "Settings and Help stay where they are.";
+  const order = groupOrder(layout, page.group);
+  if (id === move.other || !order.includes(move.other)) return layout;
+  const without = order.filter((x) => x !== id);
+  const at = without.indexOf(move.other);
+  without.splice(move.place === "before" ? at : at + 1, 0, id);
+  return { ...layout, order: { ...layout.order, [page.group]: without } };
+}
+
 /** The page a word names: its id or its label, ignoring case and outer spaces. */
 export function findPage(word: string): PageRef | null {
   const w = word.trim().toLowerCase();

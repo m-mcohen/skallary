@@ -105,9 +105,28 @@ describe.each(cases)("$name", (c) => {
       saved = store.save((current: unknown) => c.hide(current, "second"));
     });
     await act(async () => server.reads[0].resolve(json(null)));
+    // The save reads the saved layout once more just before writing.
+    await waitFor(() => expect(server.reads).toHaveLength(2));
+    await act(async () => server.reads[1].resolve(json(null)));
     await act(async () => saved);
     const lastWrite = (fetch as unknown as { mock: { calls: [string, RequestInit?][] } }).mock.calls.filter(([, i]) => i?.method === "PUT").at(-1)!;
     expect(c.hiddenOf(JSON.parse(String(lastWrite[1]!.body))).sort()).toEqual(c.hiddenOf(server.value).sort());
+    expect(c.hiddenOf(server.value)).toHaveLength(2);
+    expect(c.hiddenOf(result.current)).toHaveLength(2);
+  });
+
+  test("a save reads the saved layout again just before writing, so another window's change is kept unnoticed", async () => {
+    const server = pretendServer(c.standard);
+    const store = await c.load();
+    const { result } = renderHook(() => store.use());
+    await flush();
+    // Another window hides the first item. This window is never told (no focus event).
+    server.value = c.hide(c.standard, "first");
+    let saved!: Promise<void>;
+    act(() => {
+      saved = store.save((current: unknown) => c.hide(current, "second"));
+    });
+    await act(async () => saved);
     expect(c.hiddenOf(server.value)).toHaveLength(2);
     expect(c.hiddenOf(result.current)).toHaveLength(2);
   });

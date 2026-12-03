@@ -22,14 +22,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 
 import {
-  hideCard, moveCard, moveSection, resolveDashboard, showCard,
-  type DashboardLayout, type ResolvedCard, type ResolvedSection,
+  cardMoveEdit, resolveDashboard, sectionMoveEdit, visibilityEdit,
+  type DashboardEdit, type DashboardLayout, type ResolvedCard, type ResolvedSection,
 } from "../../domain/dashboard-layout";
 
 export interface DashboardCustomizeProps {
   layout: DashboardLayout;
   hiddenPages: readonly string[];
-  onChange(next: DashboardLayout): void;
+  /** One thing the person did: a switch flipped or an item moved. */
+  onEdit(edit: DashboardEdit): void;
   onDone(): void;
   onCancel(): void;
   onReset(): void;
@@ -122,7 +123,7 @@ function CardRow({
 }
 
 function SectionRow({
-  section, index, count, draft, hiddenPages, onChange, sensors, busy,
+  section, index, count, draft, hiddenPages, onEdit, sensors, busy,
 }: {
   busy: boolean;
   section: ResolvedSection;
@@ -130,18 +131,15 @@ function SectionRow({
   count: number;
   draft: DashboardLayout;
   hiddenPages: readonly string[];
-  onChange: (next: DashboardLayout) => void;
+  onEdit: (edit: DashboardEdit) => void;
   sensors: ReturnType<typeof useSensors>;
 }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: busy });
   const single = section.cards.length === 1 ? section.cards[0] : null;
-  const toggle = (card: ResolvedCard, on: boolean) => {
-    const next = on ? showCard(draft, card.id, hiddenPages) : hideCard(draft, card.id);
-    if (typeof next !== "string") onChange(next);
-  };
+  const toggle = (card: ResolvedCard, on: boolean) => onEdit(visibilityEdit(card.id, on, hiddenPages));
   const moveInSection = (cardId: string, toIndex: number) => {
-    const next = moveCard(draft, section.id, cardId, toIndex);
-    if (typeof next !== "string") onChange(next);
+    const edit = cardMoveEdit(draft, section.id, cardId, toIndex);
+    if (edit) onEdit(edit);
   };
   const onCardDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -150,8 +148,8 @@ function SectionRow({
     if (to >= 0) moveInSection(String(active.id), to);
   };
   const onSectionMove = (toIndex: number) => {
-    const next = moveSection(draft, section.id, toIndex);
-    if (typeof next !== "string") onChange(next);
+    const edit = sectionMoveEdit(draft, section.id, toIndex);
+    if (edit) onEdit(edit);
   };
   return (
     <li ref={setNodeRef} style={rowStyle(transform, transition)} data-customize-section={section.id} className={"flex flex-col " + (isDragging ? "relative z-10 bg-muted" : "")}>
@@ -175,7 +173,7 @@ function SectionRow({
   );
 }
 
-export default function DashboardCustomize({ layout, hiddenPages, onChange, onDone, onCancel, onReset, busy, error }: DashboardCustomizeProps) {
+export default function DashboardCustomize({ layout, hiddenPages, onEdit, onDone, onCancel, onReset, busy, error }: DashboardCustomizeProps) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -188,8 +186,8 @@ export default function DashboardCustomize({ layout, hiddenPages, onChange, onDo
     if (!over || active.id === over.id) return;
     const to = sections.findIndex((s) => s.id === over.id);
     if (to < 0) return;
-    const next = moveSection(layout, String(active.id), to);
-    if (typeof next !== "string") onChange(next);
+    const edit = sectionMoveEdit(layout, String(active.id), to);
+    if (edit) onEdit(edit);
   };
   return (
     <Card data-testid="dash-customize">
@@ -205,7 +203,7 @@ export default function DashboardCustomize({ layout, hiddenPages, onChange, onDo
           <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col divide-y" aria-label="Dashboard sections">
               {sections.map((section, i) => (
-                <SectionRow key={section.id} section={section} index={i} count={sections.length} draft={layout} hiddenPages={hiddenPages} onChange={onChange} sensors={sensors} busy={busy} />
+                <SectionRow key={section.id} section={section} index={i} count={sections.length} draft={layout} hiddenPages={hiddenPages} onEdit={onEdit} sensors={sensors} busy={busy} />
               ))}
             </ul>
           </SortableContext>

@@ -41,7 +41,7 @@ import { formatCents } from "../domain/money";
 import InfoPoint from "./help/InfoPoint";
 import type { HeadState } from "./lib/useMastheadSummary";
 import type { ReactNode } from "react";
-import { STANDARD_DASHBOARD_LAYOUT, applyDashboardDraft, resolveDashboard, type DashboardLayout } from "../domain/dashboard-layout";
+import { addDashboardEdit, applyDashboardEdits, resolveDashboard, type DashboardEdit } from "../domain/dashboard-layout";
 import DashboardCustomize from "./dashboard/DashboardCustomize";
 import FirstStepsCard from "./dashboard/FirstStepsCard";
 import { Button } from "@/components/ui/button";
@@ -188,33 +188,38 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const { reading } = summary;
   const savedLayout = useDashboardLayout();
   const pageLayout = usePageLayout();
-  // Customize: while the panel is open the cards below follow the draft, so the Dashboard is the preview.
-  const [draft, setDraft] = useState<DashboardLayout | null>(null);
-  // The layout Customize opened with: Done lays only the person's changes on top of whatever is saved by then.
-  const [base, setBase] = useState<DashboardLayout>(STANDARD_DASHBOARD_LAYOUT);
+  // Customize: what the person did, as a list of edits (null while the panel is closed). The cards
+  // below show the saved layout with these edits laid on it, so the Dashboard is the preview. Done lays
+  // the same edits on the layout saved at that moment, so another window's changes are kept.
+  const [edits, setEdits] = useState<DashboardEdit[] | null>(null);
   const customizeRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
   // Closing the panel removes the control that had focus, so focus goes back to the Customize button.
   useEffect(() => {
-    if (wasOpen.current && !draft) customizeRef.current?.focus();
-    wasOpen.current = draft !== null;
-  }, [draft]);
+    if (wasOpen.current && !edits) customizeRef.current?.focus();
+    wasOpen.current = edits !== null;
+  }, [edits]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const previewed = edits ? applyDashboardEdits(savedLayout, edits) : savedLayout;
+  const draft = edits ? (typeof previewed === "string" ? savedLayout : previewed) : null;
   const layout = draft ?? savedLayout;
   const closeCustomize = () => {
-    setDraft(null);
+    setEdits(null);
     setSaveError(null);
   };
+  const addEdit = (edit: DashboardEdit) => setEdits((list) => (list ? addDashboardEdit(savedLayout, list, edit) : list));
   const finishCustomize = () => {
-    if (!draft) return;
+    if (!edits) return;
+    // Nothing changed here: nothing is written, so nothing another window saved is touched.
+    if (edits.length === 0) return closeCustomize();
     setSaving(true);
     setSaveError(null);
-    const hiddenPages = pageLayout.hidden;
-    saveDashboardLayout((current) => applyDashboardDraft(base, draft, current, hiddenPages)).then(
+    const made = edits;
+    saveDashboardLayout((current) => applyDashboardEdits(current, made)).then(
       () => {
         setSaving(false);
-        setDraft(null);
+        setEdits(null);
       },
       () => {
         setSaving(false);
@@ -222,15 +227,12 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
       },
     );
   };
-  const customizeButton = draft ? null : (
+  const customizeButton = edits ? null : (
     <Button
       type="button"
       variant="outline"
       ref={customizeRef}
-      onClick={() => {
-        setBase(savedLayout);
-        setDraft(savedLayout);
-      }}
+      onClick={() => setEdits([])}
     >
       Customize
     </Button>
@@ -349,10 +351,10 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         <DashboardCustomize
           layout={draft}
           hiddenPages={pageLayout.hidden}
-          onChange={setDraft}
+          onEdit={addEdit}
           onDone={finishCustomize}
           onCancel={closeCustomize}
-          onReset={() => setDraft(STANDARD_DASHBOARD_LAYOUT)}
+          onReset={() => addEdit({ kind: "reset" })}
           busy={saving}
           error={saveError}
         />

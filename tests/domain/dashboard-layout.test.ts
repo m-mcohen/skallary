@@ -2,7 +2,8 @@
 import { expect, test } from "vitest";
 import {
   STANDARD_DASHBOARD_LAYOUT, cleanDashboardLayout, dashboardLayoutFromSetting, findCard, findSection,
-  hideCard, moveCard, moveSection, resolveDashboard, showCard, type DashboardLayout,
+  addDashboardEdit, applyDashboardEdits, cardMoveEdit, hideCard, moveCard, moveSection, resolveDashboard, sectionMoveEdit, showCard,
+  visibilityEdit, type DashboardLayout,
 } from "../../src/domain/dashboard-layout";
 
 test("the standard layout is today's order with nothing hidden", () => {
@@ -64,4 +65,67 @@ test("hiding a card takes it off the shown-anyway list, and words find cards and
   expect(findCard(" monthly BUDGET ")?.id).toBe("burn");
   expect(findSection("budget figures")?.id).toBe("budget");
   expect(findCard("nothing")).toBeNull();
+});
+
+// Edits from Customize, laid on the layout saved when Done is pressed (another window may have saved since).
+const L = (over: Partial<DashboardLayout> = {}): DashboardLayout => ({ hidden: [], shownAnyway: [], sections: [], cards: {}, ...over });
+const ok = (r: DashboardLayout | string) => r as DashboardLayout;
+const order = (l: DashboardLayout) => resolveDashboard(l, []).map((s) => s.id);
+const tiles = (l: DashboardLayout) => resolveDashboard(l, []).find((s) => s.id === "tiles")!.cards.map((c) => c.id);
+
+test("a hide in each window: both are kept", () => {
+  const latest = L({ hidden: ["goals"] }); // the other window hid Goals
+  expect([...ok(applyDashboardEdits(latest, [visibilityEdit("burn", false, [])])).hidden].sort()).toEqual(["burn", "goals"]);
+});
+
+test("showing a card so the draft matches the standard layout does not undo another window's hide", () => {
+  // This window opened with only Goals hidden and switched it on; the other window hid Monthly budget.
+  const start = L({ hidden: ["goals"] });
+  const edits = addDashboardEdit(start, [], visibilityEdit("goals", true, []));
+  expect(ok(applyDashboardEdits(L({ hidden: ["goals", "burn"] }), edits)).hidden).toEqual(["burn"]);
+});
+
+test("a section move keeps a different section another window moved", () => {
+  const edits = addDashboardEdit(L(), [], sectionMoveEdit(L(), "goals", 7)!); // Goals down, past Budget figures
+  const latest = ok(moveSection(L(), "recurring", 0)); // the other window put Recurring first
+  expect(order(ok(applyDashboardEdits(latest, edits)))).toEqual(["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "budget", "goals"]);
+});
+
+test("card moves in the same section from two windows are both kept", () => {
+  const edits = addDashboardEdit(L(), [], cardMoveEdit(L(), "tiles", "held-back", 1)!); // Held back up, past Monthly budget
+  const latest = ok(moveCard(L(), "tiles", "trailing", 0)); // the other window put the 12-month average first
+  expect(tiles(ok(applyDashboardEdits(latest, edits)))).toEqual(["trailing", "drawable", "held-back", "burn"]);
+});
+
+test("card moves in different sections from two windows are both kept", () => {
+  const edits = addDashboardEdit(L(), [], cardMoveEdit(L(), "tiles", "held-back", 1)!);
+  const latest = ok(moveCard(L(), "spending-income", "income", 0));
+  const after = ok(applyDashboardEdits(latest, edits));
+  expect(after.cards["spending-income"]).toEqual(["income", "this-month"]);
+  expect(tiles(after)).toEqual(["drawable", "held-back", "burn", "trailing"]);
+});
+
+test("a card switched off stays off when another window hides its page", () => {
+  const edits = addDashboardEdit(L(), [], visibilityEdit("goals", false, []));
+  const after = ok(applyDashboardEdits(L(), edits));
+  expect(after.hidden).toEqual(["goals"]);
+  // The page is shown again later: the card the person switched off stays off.
+  expect(resolveDashboard(after, []).find((s) => s.id === "goals")!.cards[0].hidden).toBe(true);
+});
+
+test("switching a card back, or moving an item back, leaves nothing to save; Reset is the only reset", () => {
+  let edits = addDashboardEdit(L(), [], visibilityEdit("burn", false, []));
+  edits = addDashboardEdit(L(), edits, visibilityEdit("burn", true, []));
+  expect(edits).toEqual([]);
+  edits = addDashboardEdit(L(), edits, sectionMoveEdit(L(), "goals", 0)!);
+  const moved = ok(applyDashboardEdits(L(), edits));
+  edits = addDashboardEdit(L(), edits, sectionMoveEdit(moved, "goals", 6)!);
+  expect(edits).toEqual([]);
+  edits = addDashboardEdit(L(), edits, { kind: "reset" });
+  expect(applyDashboardEdits(L({ hidden: ["burn"], sections: ["goals"] }), edits)).toEqual(STANDARD_DASHBOARD_LAYOUT);
+});
+
+test("a card switched on while its page is hidden is shown anyway", () => {
+  const edits = addDashboardEdit(L({ hidden: [] }), [], visibilityEdit("goals", true, ["goals"]));
+  expect(ok(applyDashboardEdits(L(), edits)).shownAnyway).toEqual(["goals"]);
 });

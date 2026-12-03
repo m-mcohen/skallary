@@ -118,3 +118,12 @@ test("opening Pages and layout marks that first step", async () => {
   render(<PagesLayoutSettings />);
   await waitFor(() => expect(posted).toEqual(["/api/first-steps/layout-opened"]));
 });
+
+test("a move made while another window has saved a different move keeps both", async () => {
+  render(<PagesLayoutSettings />);
+  await waitFor(() => expect(fetch).toHaveBeenCalled());
+  // Another window puts Reports first in Record; this screen still shows the standard order.
+  saved = { hidden: [], order: { record: ["reports", "accounts", "transactions"] } };
+  await userEvent.setup().click(screen.getByRole("button", { name: "Move Accounts down" }));
+  await waitFor(() => expect(puts).toEqual([{ hidden: [], order: { record: ["reports", "transactions", "accounts"] } }]));
+});

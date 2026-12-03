@@ -290,48 +290,129 @@ export function findSection(word: string): DashSection | null {
   return DASHBOARD_SECTIONS.find((s) => s.id === w || s.label.toLowerCase() === w) ?? null;
 }
 
-/**
- * What the person changed in Customize, laid on top of the layout saved now. `base` is the layout
- * Customize opened with and `draft` is what the person ended with. Only what differs between those two
- * is applied to `current`, so a change another window saved in the meantime is kept.
- */
-export function applyDashboardDraft(
-  base: DashboardLayout,
-  draft: DashboardLayout,
-  current: DashboardLayout,
-  hiddenPages: readonly string[],
-): DashboardLayout | string {
-  const same = (a: DashboardLayout, b: DashboardLayout) => JSON.stringify(a) === JSON.stringify(b);
-  if (same(draft, base)) return current; // Nothing was changed here, so nothing of another window's is touched.
-  if (same(draft, STANDARD_DASHBOARD_LAYOUT)) return STANDARD_DASHBOARD_LAYOUT; // Put everything back.
-  const before = resolveDashboard(base, hiddenPages);
-  const after = resolveDashboard(draft, hiddenPages);
-  let next: DashboardLayout = current;
-  const step = (result: DashboardLayout | string): string | null => {
+// What a person does in Customize, kept as a list of edits. Done lays the edits, in order, on the
+// layout saved at that moment (read again just before writing), so whatever another window saved and
+// this person did not touch is kept. A draft is never compared with the standard layout: only the
+// Reset edit puts everything back.
+
+export type Place = "before" | "after";
+
+/** One thing a person did in Customize. */
+export type DashboardEdit =
+  | { kind: "hide"; card: string }
+  /** `anyway`: the card's page was hidden when the person switched it on, so it shows anyway. */
+  | { kind: "show"; card: string; anyway: boolean }
+  /** A section moved just ahead of, or just after, the section it passed. */
+  | { kind: "move-section"; section: string; place: Place; other: string }
+  /** A card moved just ahead of, or just after, the card it passed in its own section. */
+  | { kind: "move-card"; section: string; card: string; place: Place; other: string }
+  | { kind: "reset" };
+
+/** `order` with `id` taken out and put back just before or after `other`. Unchanged when `other` is not there. */
+export function placeInOrder(order: readonly string[], id: string, place: Place, other: string): string[] {
+  if (id === other || !order.includes(other)) return [...order];
+  const without = order.filter((x) => x !== id);
+  const at = without.indexOf(other);
+  without.splice(place === "before" ? at : at + 1, 0, id);
+  return without;
+}
+
+/** The move from `from` to `to` in `order`, said as "just before" or "just after" the item it passed. */
+function relativeMove(order: readonly string[], id: string, toIndex: number): { place: Place; other: string } | null {
+  const from = order.indexOf(id);
+  const to = Math.max(0, Math.min(order.length - 1, Math.trunc(toIndex)));
+  if (from < 0 || to === from) return null;
+  return { place: to < from ? "before" : "after", other: order[to] };
+}
+
+/** The edit for switching a card on or off, as the person sees it with these pages hidden. */
+export function visibilityEdit(cardId: string, on: boolean, hiddenPages: readonly string[]): DashboardEdit {
+  if (!on) return { kind: "hide", card: cardId };
+  const page = cardById(cardId)?.card.page ?? null;
+  return { kind: "show", card: cardId, anyway: page !== null && hiddenPages.includes(page) };
+}
+
+/** The edit for moving a section to `toIndex` in the order `layout` shows; null when it does not move. */
+export function sectionMoveEdit(layout: DashboardLayout, sectionId: string, toIndex: number): DashboardEdit | null {
+  const move = relativeMove(orderedSectionIds(layout), sectionId, toIndex);
+  return move && { kind: "move-section", section: sectionId, ...move };
+}
+
+/** The edit for moving a card to `toIndex` inside its section, in the order `layout` shows; null when it does not move. */
+export function cardMoveEdit(layout: DashboardLayout, sectionId: string, cardId: string, toIndex: number): DashboardEdit | null {
+  const section = sectionById(sectionId);
+  if (!section) return null;
+  const move = relativeMove(orderedCardIds(layout, section), cardId, toIndex);
+  return move && { kind: "move-card", section: sectionId, card: cardId, ...move };
+}
+
+/** Lay one edit on a layout. Only the edited card or the moved item changes. */
+export function applyDashboardEdit(layout: DashboardLayout, edit: DashboardEdit): DashboardLayout | string {
+  switch (edit.kind) {
+    case "reset":
+      return empty();
+    case "hide":
+      return hideCard(layout, edit.card);
+    case "show": {
+      if (!cardById(edit.card)) return noCard(edit.card);
+      const shownAnyway = edit.anyway && !layout.shownAnyway.includes(edit.card) ? [...layout.shownAnyway, edit.card] : layout.shownAnyway;
+      return { ...layout, hidden: layout.hidden.filter((id) => id !== edit.card), shownAnyway };
+    }
+    case "move-section": {
+      if (!sectionById(edit.section)) return `There is no Dashboard section called "${edit.section}".`;
+      return { ...layout, sections: placeInOrder(orderedSectionIds(layout), edit.section, edit.place, edit.other) };
+    }
+    case "move-card": {
+      const section = sectionById(edit.section);
+      if (!section) return `There is no Dashboard section called "${edit.section}".`;
+      const found = cardById(edit.card);
+      if (!found) return noCard(edit.card);
+      if (found.section.id !== section.id) return `"${found.card.label}" is not in ${section.label}.`;
+      return { ...layout, cards: { ...layout.cards, [section.id]: placeInOrder(orderedCardIds(layout, section), edit.card, edit.place, edit.other) } };
+    }
+  }
+}
+
+/** Lay every edit, in order, on a layout. */
+export function applyDashboardEdits(layout: DashboardLayout, edits: readonly DashboardEdit[]): DashboardLayout | string {
+  let next = layout;
+  for (const edit of edits) {
+    const result = applyDashboardEdit(next, edit);
     if (typeof result === "string") return result;
     next = result;
-    return null;
-  };
-  const beforeCards = new Map(before.flatMap((s) => s.cards).map((c) => [c.id, c.hidden]));
-  for (const card of after.flatMap((s) => s.cards)) {
-    if (beforeCards.get(card.id) === card.hidden) continue;
-    const refused = step(card.hidden ? hideCard(next, card.id) : showCard(next, card.id, hiddenPages));
-    if (refused) return refused;
   }
-  const sectionOrder = (list: ResolvedSection[]) => list.map((s) => s.id).join(",");
-  if (sectionOrder(before) !== sectionOrder(after)) {
-    for (const [i, section] of after.entries()) {
-      const refused = step(moveSection(next, section.id, i));
-      if (refused) return refused;
-    }
+  return next;
+}
+
+/** Which list a move edit reorders: the sections, or one section's cards. */
+function moveList(edit: DashboardEdit): string | null {
+  if (edit.kind === "move-section") return "sections";
+  if (edit.kind === "move-card") return `cards:${edit.section}`;
+  return null;
+}
+
+function listOrder(layout: DashboardLayout, list: string): string {
+  if (list === "sections") return orderedSectionIds(layout).join(",");
+  return orderedCardIds(layout, sectionById(list.slice("cards:".length))!).join(",");
+}
+
+/**
+ * Add one edit to the list a person has made so far in Customize, starting from `start` (the saved
+ * layout the panel shows). Switching the same card back cancels the first switch, and moves that
+ * leave a list in the order it started in are dropped, so undoing a change on screen leaves nothing
+ * to save. Reset drops every edit before it.
+ */
+export function addDashboardEdit(start: DashboardLayout, edits: readonly DashboardEdit[], edit: DashboardEdit): DashboardEdit[] {
+  if (edit.kind === "reset") return [edit];
+  if (edit.kind === "hide" || edit.kind === "show") {
+    const earlier = edits.findIndex((e) => (e.kind === "hide" || e.kind === "show") && e.card === edit.card);
+    if (earlier >= 0) return edits.filter((_, i) => i !== earlier);
+    return [...edits, edit];
   }
-  for (const section of after) {
-    const old = before.find((s) => s.id === section.id);
-    if (old && old.cards.map((c) => c.id).join(",") === section.cards.map((c) => c.id).join(",")) continue;
-    for (const [i, card] of section.cards.entries()) {
-      const refused = step(moveCard(next, section.id, card.id, i));
-      if (refused) return refused;
-    }
-  }
+  const next = [...edits, edit];
+  const list = moveList(edit)!;
+  const from = next.some((e) => e.kind === "reset") ? empty() : start;
+  const now = applyDashboardEdits(start, next);
+  if (typeof now !== "string" && listOrder(now, list) === listOrder(from, list)) return next.filter((e) => moveList(e) !== list);
   return next;
 }

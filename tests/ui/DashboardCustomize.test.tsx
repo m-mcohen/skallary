@@ -257,8 +257,9 @@ test("switches and move buttons are off while a save is in flight", async () => 
   }));
   await open();
   const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Goals" }));
   await user.click(screen.getByRole("button", { name: "Done" }));
-  const off = (el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-disabled");
+  const off =(el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-disabled");
   await waitFor(() => expect(off(screen.getByRole("switch", { name: "Show Monthly budget" }))).toBe(true));
   expect(off(screen.getByRole("button", { name: "Move Goals down" }))).toBe(true);
   release();
@@ -306,4 +307,82 @@ test("the first steps card sits under the month bar, is not a layout card, and s
   // Customize does not list it.
   await userEvent.setup().click(screen.getByRole("button", { name: "Customize" }));
   expect(within(panel()!).queryByText("First steps")).toBeNull();
+});
+
+// Two windows. Window B saves while this window (A) has Customize open, and A is never told (no focus
+// event): Done must read the saved layout again and lay only A's own edits on it.
+
+const openWith = async (start: Record<string, unknown>) => {
+  savedLayout = start;
+  const view = render(<DashboardSection {...props} summary={withCurves()} />);
+  await settle();
+  await userEvent.setup().click(screen.getByRole("button", { name: "Customize" }));
+  return view;
+};
+const done = async () => userEvent.setup().click(screen.getByRole("button", { name: "Done" }));
+
+test("two windows: a hide in each is kept", async () => {
+  await openWith(standard);
+  savedLayout = { ...standard, hidden: ["goals"] }; // window B
+  await userEvent.setup().click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect([...(puts[0].hidden as string[])].sort()).toEqual(["burn", "goals"]);
+});
+
+test("two windows: switching a card back on, back to the standard layout, keeps the other window's hide", async () => {
+  await openWith({ ...standard, hidden: ["goals"] });
+  savedLayout = { ...standard, hidden: ["goals", "burn"] }; // window B hides Monthly budget
+  await userEvent.setup().click(screen.getByRole("switch", { name: "Show Goals" }));
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].hidden).toEqual(["burn"]);
+});
+
+test("two windows: section moves to different sections are both kept", async () => {
+  await openWith(standard);
+  savedLayout = { ...standard, sections: ["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "goals", "budget"] };
+  await userEvent.setup().click(screen.getByRole("button", { name: "Move Goals down" }));
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].sections).toEqual(["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "budget", "goals"]);
+});
+
+test("two windows: card moves in the same section are both kept", async () => {
+  await openWith(standard);
+  savedLayout = { ...standard, cards: { tiles: ["trailing", "drawable", "burn", "held-back"] } };
+  await userEvent.setup().click(screen.getByRole("button", { name: "Move Held back up" }));
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect((puts[0].cards as Record<string, string[]>).tiles).toEqual(["trailing", "drawable", "held-back", "burn"]);
+});
+
+test("two windows: card moves in different sections are both kept", async () => {
+  await openWith(standard);
+  savedLayout = { ...standard, cards: { "spending-income": ["income", "this-month"] } };
+  await userEvent.setup().click(screen.getByRole("button", { name: "Move Held back up" }));
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].cards).toEqual({ "spending-income": ["income", "this-month"], tiles: ["drawable", "held-back", "burn", "trailing"] });
+});
+
+test("two windows: Done with no changes writes nothing", async () => {
+  await openWith(standard);
+  savedLayout = { ...standard, hidden: ["goals"] };
+  await done();
+  await waitFor(() => expect(panel()).toBeNull());
+  await settle();
+  expect(puts).toEqual([]);
+  expect(savedLayout).toEqual({ ...standard, hidden: ["goals"] });
+});
+
+test("two windows: a card switched off stays off when the other window hides its page", async () => {
+  await openWith(standard);
+  await userEvent.setup().click(screen.getByRole("switch", { name: "Show Goals" }));
+  hiddenPages = ["goals"]; // window B hides the Goals page; this window reads it on focus
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].hidden).toEqual(["goals"]);
 });
