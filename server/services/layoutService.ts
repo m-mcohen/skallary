@@ -6,6 +6,9 @@ import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository
 import {
   PAGE_LAYOUT_KEY, cleanPageLayout, pageLayoutFromSetting, type PageLayout,
 } from "../../src/domain/page-layout.js";
+import {
+  DASHBOARD_LAYOUT_KEY, cleanDashboardLayout, dashboardLayoutFromSetting, type DashboardLayout,
+} from "../../src/domain/dashboard-layout.js";
 
 export function getPageLayout(): PageLayout {
   return pageLayoutFromSetting(sqliteFinanceRepository().getSetting(PAGE_LAYOUT_KEY));
@@ -16,4 +19,15 @@ export function setPageLayout(raw: unknown): void {
   const clean = cleanPageLayout(raw);
   if (typeof clean === "string") throw new Error(clean);
   sqliteFinanceRepository().setSetting(PAGE_LAYOUT_KEY, JSON.stringify(clean));
+}
+
+export function getDashboardLayout(): DashboardLayout {
+  return dashboardLayoutFromSetting(sqliteFinanceRepository().getSetting(DASHBOARD_LAYOUT_KEY));
+}
+
+/** Saves a checked Dashboard layout. Throws the plain message, and writes nothing, when it is refused. */
+export function setDashboardLayout(raw: unknown): void {
+  const clean = cleanDashboardLayout(raw);
+  if (typeof clean === "string") throw new Error(clean);
+  sqliteFinanceRepository().setSetting(DASHBOARD_LAYOUT_KEY, JSON.stringify(clean));
 }

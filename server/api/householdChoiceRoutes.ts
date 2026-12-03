@@ -2,7 +2,7 @@
 // (and, in later changes, Dashboard cards, first steps and starter packs). Mounted from app.ts
 // with one line, under /api, beside routes().
 import { Router, type Response } from "express";
-import { getPageLayout, setPageLayout } from "../services/layoutService.js";
+import { getDashboardLayout, getPageLayout, setDashboardLayout, setPageLayout } from "../services/layoutService.js";
 
 /** A refused value: 400 with the plain message; nothing has been written. */
 function refuse(res: Response, e: unknown): void {
@@ -26,6 +26,7 @@ export function householdChoiceRoutes(): Router {
   }
 
   getPut("/settings/page-layout", getPageLayout, setPageLayout);
+  getPut("/settings/dashboard-layout", getDashboardLayout, setDashboardLayout);
 
   return r;
 }

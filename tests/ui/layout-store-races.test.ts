@@ -8,6 +8,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { hidePage } from "../../src/domain/page-layout";
+import { hideCard } from "../../src/domain/dashboard-layout";
 
 afterEach(() => {
   cleanup();
@@ -68,6 +69,18 @@ const cases: Case[] = [
       return { use: m.usePageLayout, save: m.savePageLayout, reset: m.configurePageLayoutStore };
     },
     hide: (l, which) => hidePage(l, which === "first" ? "goals" : "notes"),
+    hiddenOf: (l) => l.hidden,
+  },
+  {
+    name: "Dashboard layout store",
+    standard: { hidden: [], shownAnyway: [], sections: [], cards: {} },
+    async load() {
+      vi.resetModules();
+      const m = await import("../../src/ui/lib/dashboard-layout-store");
+      m.configureDashboardLayoutStore();
+      return { use: m.useDashboardLayout, save: m.saveDashboardLayout, reset: m.configureDashboardLayoutStore };
+    },
+    hide: (l, which) => hideCard(l, which === "first" ? "burn" : "income"),
     hiddenOf: (l) => l.hidden,
   },
 ];
