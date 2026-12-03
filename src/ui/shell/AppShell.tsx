@@ -14,6 +14,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { getTransactionsUI, loadDb, type Db } from "../lib/db";
 import { usePlanState } from "../lib/usePlanState";
+import { usePageLayout } from "../lib/page-layout-store";
 import { parseLedgerQuery } from "../lib/ledger-link";
 import AppSidebar, { readSidebarCookie } from "./AppSidebar";
 import SiteHeader from "./SiteHeader";
@@ -205,6 +206,7 @@ function MainShell() {
   const route = useRoute();
   const { item, tab } = resolveRoute(route);
   const plan = usePlanState();
+  const pageLayout = usePageLayout();
   const sync = useSyncStatus();
   const banks = useBankProblems();
   const sample = useSampleInstance();
@@ -285,6 +287,7 @@ function MainShell() {
               name={plan.activeWhatIf ? (plan.whatIfScenarios.find((s) => s.id === plan.activeWhatIf!.scenarioId)?.name ?? null) : null}
               goalCostsMissing={plan.goalCostsMissing}
               usesWhatIf={item.usesWhatIf === true}
+              whatIfLink={pageLayout.hidden.includes("whatif") && item.id !== "whatif"}
               onTurnOff={() => plan.setScenarioId(null)}
             />
           </div>
