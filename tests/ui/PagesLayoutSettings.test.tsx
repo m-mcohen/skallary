@@ -88,8 +88,15 @@ test("a failed save says so and leaves the switch where it was", async () => {
   failPut = true;
   render(<PagesLayoutSettings />);
   await userEvent.setup().click(sw("Goals"));
-  expect(await screen.findByText("Could not save. Try again.")).toBeTruthy();
+  // Announced to a screen reader, not only drawn.
+  expect((await screen.findByRole("alert")).textContent).toBe("Could not save. Try again.");
   expect(sw("Goals").getAttribute("aria-checked")).toBe("true");
+});
+
+test("the last list has no heading of its own", () => {
+  render(<PagesLayoutSettings />);
+  expect(screen.queryByText("Everything else")).toBeNull();
+  expect(screen.getByRole("list", { name: "Other pages" })).toBeTruthy();
 });
 
 test("a link to the Dashboard says where cards are chosen", () => {

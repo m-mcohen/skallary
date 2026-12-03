@@ -106,22 +106,22 @@ export default function PagesLayoutSettings() {
   const { all, shown } = applyPageLayout(PAGES, layout);
   const shownIds = new Set(shown.map((p) => p.id));
 
-  const save = (next: PageLayout | string) => {
-    if (typeof next === "string") {
-      setError(next);
-      return;
-    }
+  // Each change is given to the store as a function of the saved layout, so it always builds on the
+  // current one (another window may have saved since this screen last drew).
+  const save = (change: PageLayout | ((current: PageLayout) => PageLayout | string)) => {
     setError(null);
-    savePageLayout(next).catch(() => setError("Could not save. Try again."));
+    savePageLayout(change).catch(() => setError("Could not save. Try again."));
   };
 
   const onDragEnd = (group: PageGroup, { active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
-    const ids = all.filter((p) => p.group === group && !FIXED_PLACE.includes(p.id)).map((p) => p.id);
-    const from = ids.indexOf(String(active.id));
-    const to = ids.indexOf(String(over.id));
-    if (from < 0 || to < 0) return;
-    save({ ...layout, order: { ...layout.order, [group]: arrayMove(ids, from, to) } });
+    save((current) => {
+      const ids = applyPageLayout(PAGES, current).all.filter((p) => p.group === group && !FIXED_PLACE.includes(p.id)).map((p) => p.id);
+      const from = ids.indexOf(String(active.id));
+      const to = ids.indexOf(String(over.id));
+      if (from < 0 || to < 0) return current;
+      return { ...current, order: { ...current.order, [group]: arrayMove(ids, from, to) } };
+    });
   };
 
   return (
@@ -140,13 +140,13 @@ export default function PagesLayoutSettings() {
         return (
           <Card key={group}>
             <CardHeader>
-              <CardTitle className="text-base">{heading ?? "Everything else"}</CardTitle>
+              {heading !== null && <CardTitle className="text-base">{heading}</CardTitle>}
               {heading === null && <CardDescription>Settings and Help always stay at the end.</CardDescription>}
             </CardHeader>
             <CardContent>
               <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={(e) => onDragEnd(group, e)}>
                 <SortableContext items={movableIds} strategy={verticalListSortingStrategy}>
-                  <ul className="flex flex-col divide-y">
+                  <ul className="flex flex-col divide-y" aria-label={heading ?? "Other pages"}>
                     {rows.map((page) => {
                       const movable = !FIXED_PLACE.includes(page.id);
                       return (
@@ -158,8 +158,8 @@ export default function PagesLayoutSettings() {
                           canMove={movableIds.length > 1}
                           index={movableIds.indexOf(page.id)}
                           count={movableIds.length}
-                          onToggle={(on) => save(on ? showPage(layout, page.id) : hidePage(layout, page.id))}
-                          onMove={(toIndex) => save(movePage(layout, page.id, toIndex))}
+                          onToggle={(on) => save((current) => (on ? showPage(current, page.id) : hidePage(current, page.id)))}
+                          onMove={(toIndex) => save((current) => movePage(current, page.id, toIndex))}
                         />
                       );
                     })}
@@ -170,7 +170,7 @@ export default function PagesLayoutSettings() {
           </Card>
         );
       })}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex flex-wrap items-center gap-4">
         <Button
           type="button"

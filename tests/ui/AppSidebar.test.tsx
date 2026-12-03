@@ -87,8 +87,11 @@ describe("the wheat logo", () => {
     renderSidebar();
     fireEvent.pointerDown(logo());
     act(() => { vi.advanceTimersByTime(2000); });
-    // Only the page layout read (the sidebar follows the saved layout); the show itself sends nothing.
-    expect(fetchMock.mock.calls.filter(([url]) => !String(url).endsWith("/settings/page-layout"))).toEqual([]);
+    // Only the one page layout read (the sidebar follows the saved layout); the show itself sends
+    // nothing, and any other call, or a write to the layout, fails this test.
+    const isLayoutRead = ([url, init]: [unknown, RequestInit?]) =>
+      String(url).endsWith("/settings/page-layout") && (init?.method ?? "GET") === "GET";
+    expect(fetchMock.mock.calls.filter((call) => !isLayoutRead(call as [unknown, RequestInit?]))).toEqual([]);
   });
 
   test("Esc closes the show and the app is back", () => {

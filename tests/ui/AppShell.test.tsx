@@ -180,6 +180,8 @@ describe("AppShell with a hidden page", () => {
       render(<AppShell />);
       await waitFor(() => expect(screen.queryByRole("link", { name: "Goals" })).toBeNull());
       expect(screen.getByTestId("page-title").textContent).toMatch(/Goals/);
+      // The Goals screen itself is on the page, not only its title.
+      expect(await screen.findByText("Saved toward goals")).toBeTruthy();
     } finally {
       vi.unstubAllGlobals();
       configurePageLayoutStore();
