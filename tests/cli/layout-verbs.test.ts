@@ -16,6 +16,9 @@ let firstSteps: unknown;
 let packList: unknown;
 let previewBody: unknown;
 let previewPath: string | null;
+// What the app answers when asked whether it is the sample, and how often it was asked.
+let instance: () => Response;
+let instanceAsks: number;
 
 beforeEach(() => {
   writes = [];
@@ -37,9 +40,14 @@ beforeEach(() => {
   ];
   previewBody = { categoriesAdded: 57, rulesAdded: 65, groups: "standard", note: null };
   previewPath = null;
+  instance = () => new Response(JSON.stringify({ sample: false }));
+  instanceAsks = 0;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
-    // Every app verb first asks whether the app is the sample; this one is not.
-    if (new URL(url).pathname === "/api/instance") return new Response(JSON.stringify({ sample: false }));
+    // Every app verb first asks whether the app is the sample; unless a test says otherwise, it is not.
+    if (new URL(url).pathname === "/api/instance") {
+      instanceAsks++;
+      return instance();
+    }
     if (init.method === "GET") {
       const path = new URL(url).pathname;
       if (path.endsWith("/preview")) { previewPath = path + new URL(url).search; return new Response(JSON.stringify(previewBody)); }
@@ -50,6 +58,7 @@ beforeEach(() => {
       return new Response(JSON.stringify(layout));
     }
     writes.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) });
+    if (new URL(url).pathname.endsWith("/settings/first-steps")) return new Response(JSON.stringify(firstSteps));
     return new Response(JSON.stringify(previewBody));
   }));
 });
@@ -184,6 +193,16 @@ test("first-steps show sends enabled true", async () => {
   expect(writes).toEqual([{ path: "/api/settings/first-steps", body: { enabled: true } }]);
   expect(out).toEqual(["The first steps card is on."]);
 });
+test("first-steps show says so when every step is done and the card stays out of sight", async () => {
+  firstSteps = { ...(firstSteps as object), show: false, doneCount: 5 };
+  await run("first-steps", "show");
+  expect(out).toEqual(["The first steps card is switched on, but every step is already done, so the Dashboard does not show it."]);
+});
+test("first-steps show says the card waits for setup to finish", async () => {
+  firstSteps = { ...(firstSteps as object), show: false };
+  await run("first-steps", "show");
+  expect(out).toEqual(["The first steps card is switched on. It shows on the Dashboard once setup is finished."]);
+});
 test("first-steps hide sends enabled false, and a dry run sends nothing", async () => {
   await run("first-steps", "hide");
   expect(writes).toEqual([{ path: "/api/settings/first-steps", body: { enabled: false } }]);
@@ -245,5 +264,36 @@ test("pack apply refuses an unknown pack, a pack with a problem, and a bad --rul
   await expect(run("pack", "apply", "nope")).rejects.toThrow('There is no starter pack called "nope". Run skl pack list.');
   await expect(run("pack", "apply", "broken.json")).rejects.toThrow("The file is not valid JSON.");
   await expect(run("pack", "apply", "single-renter", "--rules", "some")).rejects.toThrow("--rules is all or none.");
+  expect(writes).toEqual([]);
+});
+
+// The new commands go through the same check as every app command: the app must say whether it is the
+// sample before anything is read or changed.
+const commands: string[][] = [
+  ["pages", "hide", "Goals"],
+  ["dashboard", "hide", "Monthly budget"],
+  ["first-steps", "show"],
+  ["pack", "apply", "Single renter"],
+];
+
+test.each(commands)("%s %s asks the app whether it is the sample first", async (...words) => {
+  await run(...words);
+  expect(instanceAsks).toBe(1);
+});
+
+test.each(commands)("%s %s is refused, and sends nothing, when the app cannot say whether it is the sample", async (...words) => {
+  instance = () => new Response("{}", { status: 500 });
+  await expect(run(...words)).rejects.toThrow("did not say whether it holds the sample or your own data, so nothing was read or changed.");
+  expect(writes).toEqual([]);
+});
+
+test.each(commands)("%s %s is refused, and sends nothing, when the app's answer is not a yes or no", async (...words) => {
+  instance = () => new Response(JSON.stringify({ sample: "yes" }));
+  await expect(run(...words)).rejects.toThrow("did not say whether it holds the sample or your own data");
+  expect(writes).toEqual([]);
+});
+
+test.each(commands)("%s %s in the sample commands window is refused when the app is not the sample", async (...words) => {
+  await expect(runAppVerb(words, { ...ctx(), sample: true }, "2026-11-20")).rejects.toThrow("That is not the sample app, so nothing was done.");
   expect(writes).toEqual([]);
 });

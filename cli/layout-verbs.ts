@@ -212,8 +212,17 @@ async function firstStepsVerb(words: string[], ctx: AppContext, tools: VerbTools
     return;
   }
   if ((sub === "show" || sub === "hide") && rest.length === 0) {
-    await tools.call(ctx, "PUT", FIRST_STEPS_PATH, { enabled: sub === "show" });
-    tools.done(ctx, sub === "show" ? "The first steps card is on." : "The first steps card is off.");
+    // The server answers with the steps as they now read (nothing in a dry run).
+    const view = await tools.call<FirstStepsView | undefined>(ctx, "PUT", FIRST_STEPS_PATH, { enabled: sub === "show" });
+    if (sub === "hide") {
+      tools.done(ctx, "The first steps card is off.");
+    } else if (view && !view.show && view.steps.length > 0 && view.doneCount === view.steps.length) {
+      tools.done(ctx, "The first steps card is switched on, but every step is already done, so the Dashboard does not show it.");
+    } else if (view && !view.show) {
+      tools.done(ctx, "The first steps card is switched on. It shows on the Dashboard once setup is finished.");
+    } else {
+      tools.done(ctx, "The first steps card is on.");
+    }
     return;
   }
   throw new Refused(LAYOUT_USAGE);
