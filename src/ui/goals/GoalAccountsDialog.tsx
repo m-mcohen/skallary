@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { AccountFundingSummary, Goal, GoalAccountLink, GoalLinkMode } from "../../domain/plan-types";
-import { formatCents, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -35,7 +35,7 @@ export function rowDraftsFor(goalId: string, links: GoalAccountLink[]): Record<s
   const out: Record<string, RowDraft> = {};
   for (const l of links) {
     if (l.goalId !== goalId) continue;
-    out[l.accountId] = { mode: l.mode, dollars: l.mode === "fixed" ? ((l.amountCents ?? 0) / 100).toFixed(2) : "" };
+    out[l.accountId] = { mode: l.mode, dollars: l.mode === "fixed" ? formatCentsPlain(l.amountCents ?? 0) : "" };
   }
   return out;
 }

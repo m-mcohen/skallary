@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { formatWholeDollars, parseDollarsToCents } from "../../domain/money";
+import { formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
 import { formatDateRange } from "../../domain/period";
 import { loanMonthlyCents, loanProblem } from "../../domain/what-if";
 import type { MortgageRates } from "../lib/db";
@@ -112,7 +112,7 @@ export default function GoalPaymentHelper({ targetCents, getRates, onUse }: Goal
                 size="sm"
                 className="h-auto p-0 text-xs"
                 aria-label="Use the goal target as the down payment"
-                onClick={() => setDown((targetCents / 100).toFixed(2))}
+                onClick={() => setDown(formatCentsPlain(targetCents))}
               >
                 Use
               </Button>

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCents, parseDollarsToCents, percentInputValue } from "../../domain/money";
+import { formatCents, formatCentsAsNumber, parseDollarsToCents, percentInputValue } from "../../domain/money";
 import { loanMonthlyCents, loanProblem, type LoanInputs, type WhatIfChange } from "../../domain/what-if";
 
 export type LoanKind = "car" | "mortgage";
@@ -37,7 +37,7 @@ export interface LoanDialogProps {
 }
 
 const dollarsText = (cents: number | undefined) =>
-  cents === undefined ? "" : (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  cents === undefined ? "" : formatCentsAsNumber(cents);
 
 /**
  * What Use this is waiting for, in plain words: "Type

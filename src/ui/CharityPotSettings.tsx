@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
-import { formatCents, parseDollarsToCents, percentInputValue } from "../domain/money";
+import { formatCentsNoSymbol, parseDollarsToCents, percentInputValue } from "../domain/money";
 import { localDateIso } from "../domain/period";
 import type { CharityPotSetting, PotKind, StoredCharityPot } from "../domain/charity-pot";
 import type { Household, OwnerSlot } from "../domain/household";
@@ -42,7 +42,7 @@ const KINDS: { value: PotKind; label: string }[] = [
 ];
 
 const thisMonth = () => localDateIso().slice(0, 7);
-const centsText = (c: number | null) => (c === null ? "" : formatCents(c).replace("$", ""));
+const centsText = (c: number | null) => (c === null ? "" : formatCentsNoSymbol(c));
 
 export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer?: Partial<CharityPotDataLayer>; onChanged?: () => void }) {
   const deps = { ...defaults, ...dataLayer };

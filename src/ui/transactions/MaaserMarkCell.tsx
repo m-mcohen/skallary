@@ -13,7 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 
-import { formatCents } from "../../domain/money";
+import { formatCents, formatCentsBare } from "../../domain/money";
 import type { MaaserMark, MaaserMarkKind } from "../../domain/maaser-marks";
 import type { MaaserRole } from "../../domain/maaser-pot";
 
@@ -32,7 +32,7 @@ function modeOf(mark: MaaserMark | null): Mode {
   return mark.countedCents === null ? "none" : "part";
 }
 
-const partText = (mark: MaaserMark | null) => (mark?.countedCents != null ? String(Math.abs(mark.countedCents) / 100) : "");
+const partText = (mark: MaaserMark | null) => (mark?.countedCents != null ? formatCentsBare(Math.abs(mark.countedCents)) : "");
 
 export default function MaaserMarkCell({
   role,

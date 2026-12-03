@@ -24,7 +24,7 @@ import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { loadDb, listWishlistItemsUI, upsertWishlistItemUI, deleteWishlistItemUI, reorderWishlistUI, type Db } from "./lib/db";
 import type { WishlistItem } from "../domain/plan-types";
 import { wishlistTotal } from "../domain/wishlist";
-import { formatWholeDollars, parseDollarsToCents } from "../domain/money";
+import { formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../domain/money";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -163,7 +163,7 @@ export default function WishlistSection({ dataLayer, defaultDialogOpen }: Wishli
 
   const openEditDialog = useCallback((item: WishlistItem) => {
     setEditingId(item.id);
-    setDraft({ name: item.name, costDollars: (item.costCents / 100).toFixed(2) });
+    setDraft({ name: item.name, costDollars: formatCentsPlain(item.costCents) });
     setFormError(null);
     setDialogOpen(true);
   }, []);

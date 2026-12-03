@@ -13,7 +13,7 @@ import type { Goal, GoalType } from "../../domain/plan-types";
 import GoalPaymentHelper from "./GoalPaymentHelper";
 import { getMortgageRatesUI, type MortgageRates } from "../lib/db";
 import { GOAL_TEMPLATES, goalStatus } from "../../domain/goals";
-import { formatWholeDollars, parseDollarsToCents } from "../../domain/money";
+import { formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -50,13 +50,13 @@ export function draftFor(editing: Goal | null): GoalDraft {
   return {
     goalType: editing.goalType,
     name: editing.name,
-    targetDollars: (editing.targetAmountCents / 100).toFixed(2),
+    targetDollars: formatCentsPlain(editing.targetAmountCents),
     targetDate: editing.targetDate ?? "",
-    plannedDollars: editing.plannedMonthlyCents > 0 ? (editing.plannedMonthlyCents / 100).toFixed(2) : "",
-    outsideDollars: editing.currentAmountCents > 0 ? (editing.currentAmountCents / 100).toFixed(2) : "",
+    plannedDollars: editing.plannedMonthlyCents > 0 ? formatCentsPlain(editing.plannedMonthlyCents) : "",
+    outsideDollars: editing.currentAmountCents > 0 ? formatCentsPlain(editing.currentAmountCents) : "",
     priority: String(editing.priority),
     notes: editing.notes,
-    ongoingDollars: (editing.ongoingMonthlyCents ?? 0) > 0 ? ((editing.ongoingMonthlyCents as number) / 100).toFixed(2) : "",
+    ongoingDollars: (editing.ongoingMonthlyCents ?? 0) > 0 ? formatCentsPlain(editing.ongoingMonthlyCents as number) : "",
   };
 }
 
@@ -265,7 +265,7 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
                 })()}
                 getRates={getRates}
                 onUse={(cents) => {
-                  set("ongoingDollars", (cents / 100).toFixed(2));
+                  set("ongoingDollars", formatCentsPlain(cents));
                   setHelperOpen(false);
                 }}
               />
@@ -278,7 +278,7 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             {needed !== null && needed > 0 && (
               <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>Needed to finish on time: {formatWholeDollars(needed)} per month</span>
-                <Button type="button" variant="ghost" size="sm" onClick={() => set("plannedDollars", (needed / 100).toFixed(2))}>
+                <Button type="button" variant="ghost" size="sm" onClick={() => set("plannedDollars", formatCentsPlain(needed))}>
                   Use this
                 </Button>
               </div>

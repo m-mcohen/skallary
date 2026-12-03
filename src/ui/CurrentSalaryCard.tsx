@@ -49,7 +49,7 @@ import { incomeProblem, type AdditionalSalary, type CurrentSalary, type IncomeSe
 import { PAY_SCHEDULES, olderFigures, paycheckProblem, paycheckToMonthAndYear, salaryFigures, type PaySchedule, type PaycheckFigures } from "../domain/paycheck";
 import { monthIncome } from "../domain/cash-forecast";
 import { potIsOn, potLabel } from "../domain/charity-pot";
-import { formatCents, parseDollarsToCents, parseLooseDollarsToCents } from "../domain/money";
+import { formatCents, formatCentsNoSymbol, formatWholeDollarsNoSymbol, parseDollarsToCents, parseLooseDollarsToCents } from "../domain/money";
 import { benefitsProblem, type Benefit } from "../domain/benefits";
 import BenefitsEditor, { draftTotals, type BenefitDraft } from "./BenefitsEditor";
 
@@ -64,8 +64,8 @@ type HisKind = "none" | "gross" | "take-home";
 type OtherKind = "none" | "w2" | "monthly";
 
 /** "120,000" for a yearly salary; "9,000.00" for a monthly amount. */
-const yearlyText = (cents: number) => Math.round(cents / 100).toLocaleString("en-US");
-const monthlyText = (cents: number) => formatCents(cents).replace("$", "");
+const yearlyText = (cents: number) => formatWholeDollarsNoSymbol(cents);
+const monthlyText = (cents: number) => formatCentsNoSymbol(cents);
 
 const LABEL = "flex flex-col gap-1 text-xs text-muted-foreground";
 

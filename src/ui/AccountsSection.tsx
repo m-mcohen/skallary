@@ -51,7 +51,7 @@ import { getRememberedPeriod } from "./lib/period-store";
 import type { Period } from "../domain/period";
 import type { Account } from "../domain/types";
 import type { AccountBalance } from "../domain/plan-types";
-import { formatCents, parseDollarsToCents } from "../domain/money";
+import { formatCents, formatCentsPlain, parseDollarsToCents } from "../domain/money";
 import { defaultDrawableFor, drawableLiquidCents, isCardAccount } from "../domain/runway";
 import { withEffectiveInclude } from "../domain/account-filter";
 
@@ -127,7 +127,7 @@ const ownerChoices = (h: Household | null): OwnerSlot[] => OWNER_ORDER.filter((s
  * Enter or clicking away saves, as the budget box does; a value that is not dollars is refused in words.
  */
 function MaaserFloorBox({ accountName, floorCents, onSave }: { accountName: string; floorCents: number; onSave: (cents: number) => Promise<void> }) {
-  const [value, setValue] = useState((floorCents / 100).toFixed(2));
+  const [value, setValue] = useState(formatCentsPlain(floorCents));
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const commit = async () => {
@@ -147,7 +147,7 @@ function MaaserFloorBox({ accountName, floorCents, onSave }: { accountName: stri
     setBusy(true);
     try {
       await onSave(cents);
-      setValue((cents / 100).toFixed(2));
+      setValue(formatCentsPlain(cents));
       setStatus("Saved.");
     } catch (e) {
       setStatus(e instanceof Error ? e.message : String(e));

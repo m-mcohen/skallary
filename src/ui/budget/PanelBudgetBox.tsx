@@ -5,14 +5,14 @@
 // the installed Input. No motion.
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
 import type { MonthRow } from "../../domain/budget-month";
 import type { Db } from "../lib/db";
 import type { BudgetData, BudgetDataLayer } from "./useBudgetData";
 import { lineOwnCents } from "./lineOwnCents";
 
-const text = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
+const text = (cents: number | null) => (cents === null ? "" : formatCentsPlain(cents));
 
 export default function PanelBudgetBox({ row, from, data, db, deps, onChanged }: {
   row: MonthRow;
