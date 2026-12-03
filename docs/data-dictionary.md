@@ -18,13 +18,17 @@ Every example value here is invented.
 
 ## The rule for AI tools
 
-Get figures through `skl`, not by querying tables. Run `skl help` for the command list; `skl spending "<line>"` (being added) answers how a budget line is doing against its budget, and `skl forecast <planId>` and `skl runway <planId>` give the projections. A plain SQL total gets spending, budgets and transfers wrong, for the reasons in [Easy to get wrong](#easy-to-get-wrong). Never write to the database directly: change things through `skl` or the app's screens, as [AGENTS.md](../AGENTS.md) says. Use this document to understand what the app stores, not to compute from it.
+Get figures through `skl`, not by querying tables. Run `skl help` for the command list. `skl spending` gives each spending line's spent, budget, difference and last year for the year so far, the same figures as the Budget screen's Year tab; `skl spending "<line>"` shows one line month by month. `--year YYYY` picks another year, and `--plan "<name>"` picks the budget year when two start in the same year.
+
+`skl forecast <planId>` and `skl runway <planId>` do **not** match the Forecast screen. They use `buildForecast` (`src/domain/forecast.ts`): the plan's own months only, with the stored budget lines (no dated changes, big months, yearly bills or raises) and no income from Settings, Salary or any what-if. The Forecast screen uses `cashForecast` (`src/domain/cash-forecast.ts`, called from `src/ui/RunwayOverview.tsx`): 24 months from next month, the salary settings, and the what-if that is on. When you quote either command, say that its figures differ from the Forecast screen's.
+
+A plain SQL total gets spending, budgets and transfers wrong, for the reasons in [Easy to get wrong](#easy-to-get-wrong). Never write to the database directly: change things through `skl` or the app's screens, as [AGENTS.md](../AGENTS.md) says. Use this document to understand what the app stores, not to compute from it.
 
 ## Conventions
 
 ### Money
 
-- **Every amount is a whole number of cents** in an INTEGER column whose name ends in `_cents`. 1234 means $12.34.
+- **Every amount is a whole number of cents** in an INTEGER column. 1234 means $12.34. Money columns end in `_cents`, with one exception: `yearly_bill_shares.cents`.
 - **Transaction amounts are signed from the account's point of view**: negative is money out (a purchase, a payment), positive is money in (pay, a refund). Rule and adjustment amounts that match transactions use the same sign.
 - **Balances** keep the sign the bank sent. For cards and loans the app always subtracts the size of the balance, whatever its sign.
 - **Budget amounts, goal amounts, wish-list costs, yearly bill amounts and raises are positive.** A budget line holds a positive amount whether it is a cost or income. Whether a line is income is decided by its name (see [planning category](#budget-line-names)), never by the sign.
@@ -56,7 +60,7 @@ A **merchant key** is the payee (or, when there is none, the merchant) lower-cas
 
 ## Easy to get wrong
 
-1. **Budget amounts are stored gross.** `budget_lines.amount_cents`, and `budget_changes.amount_cents` on rows with reason `changed`, include the line's yearly bill shares (`yearly_bill_shares.cents` for that plan and line). The app adds the shares when it writes (`setBudgetLine` in `src/data/repo.node.ts`) and subtracts them when it reads (`applyYearlyShares` and `applyYearlySharesToChanges` in `src/domain/budget-changes.ts`). A raw query over-states every line with a yearly bill. The `change_log` values are the amounts with the shares taken out.
+1. **Budget amounts are stored gross.** `budget_lines.amount_cents`, and `budget_changes.amount_cents` on rows with reason `changed`, include the line's yearly bill shares (`yearly_bill_shares.cents` for that plan and line). The app adds the shares when it writes (`setBudgetLine` in `src/data/repo.node.ts`) and subtracts them when it reads (`applyYearlyShares` and `applyYearlySharesToChanges` in `src/domain/budget-changes.ts`). A raw query over-states every line with a yearly bill. In `change_log`, only `budget_line` rows (written by `setBudgetLine`) have the shares taken out. `budget_change` rows log the gross amount, shares included, both for a new dated change and for the changes it replaced or cleared (`changeLineFrom` and `dropChanged` in `src/data/repo.node.ts`, called from `server/services/budgetChangeService.ts`).
 2. **Transfers are matched when the data is read.** The `is_transfer` column only holds what the feed said, and the bank feed (SimpleFIN) always sends 0. The app finds transfers every time it reads: pairs of equal and opposite amounts on two accounts within 3 days, rules and corrections with the transfer action, and the `Credit Card Payment` line. None of that is written back.
 3. **Categories are applied when the data is read.** `transactions.source_category` is what the feed sent, and is empty for every SimpleFIN row. Rules, corrections and category mappings give rows their budget line at read time.
 4. **Pending rows count.** A transaction still marked `pending = 1` counts in spending and income. When it settles under a new id, the sync marks the old row `is_deleted = 1`.
@@ -64,7 +68,7 @@ A **merchant key** is the payee (or, when there is none, the merchant) lower-cas
 6. **Not every account counts.** An account switched off (`include_in_spend = 0`), or a partner's own account while the include-partner setting is off, is left out of spending, income and Drawable. Rows on a savings destination account, and rows on the charity pot's account, follow their own rules.
 7. **Deleted rows are still in the table.** Every read skips `transactions.is_deleted = 1`.
 8. **Spending is shown positive.** Purchases are negative in `transactions`; totals flip them so spending reads as a positive number, and a refund lowers it.
-9. **Get figures from `skl`, not SQL.** Each point above is handled by the domain code that `skl` and the screens share.
+9. **Get figures from `skl`, not SQL.** Each point above is handled by the domain code that `skl` and the screens share. The exception is `skl forecast` and `skl runway`, which work differently from the Forecast screen (see [The rule for AI tools](#the-rule-for-ai-tools)).
 
 ## How the figures are derived
 
@@ -76,12 +80,12 @@ These are not columns, but they decide every figure. Each points to the function
 
 1. **Rules** (`applyRules`, `src/domain/rules.ts`). Rules are tried in order of `priority`, then `id`; the first match wins. `categorize` fills a category only on a row that has none. `transfer` marks the row a transfer. `exclude` drops it.
 2. **Transfer matching** (`matchTransfers`, `src/domain/transfers.ts`). An outflow pairs with an inflow of exactly the opposite amount on another account within 3 days (`TRANSFER_WINDOW_DAYS`), nearest date first, each inflow claimed once. It only adds transfer marks.
-3. **Saving** (`classifySavings`, `src/domain/savings.ts`). Rows inside an account with a `savings_destination` count nowhere. A transfer whose other side is in such an account counts as saving. Equal and opposite amounts on the same account and day cancel out (a "wash").
-4. **Corrections** (`applyAdjustments`, `src/domain/adjustments.ts`). A row's own corrections from `transaction_adjustments`: exclude beats recategorize, which beats transfer.
+3. **Saving** (`classifySavings`, `src/domain/savings.ts`). Rows inside an account with a `savings_destination` count nowhere. A transfer whose other side is in such an account counts as saving. Equal and opposite amounts on the same account and day cancel out (a "wash"), except that rows already marked as transfers are never washed, and when exactly one of the pair is investment income (interest or dividends), that one is kept and only the other is dropped.
+4. **Corrections** (`applyAdjustments`, `src/domain/adjustments.ts`), from `transaction_adjustments`. A correction matches one row by its transaction id (`match_kind = 'id'`), or every row with a given incoming category and, if set, a given amount (`match_kind = 'category_amount'`). A `category_amount` correction with no amount affects every row in that incoming category. When several match a row, exclude beats recategorize, which beats transfer.
 
 Then `classify` (`src/domain/dedup.ts`) gives each row its line, `category_mappings[source_category]` or the category itself (an empty category is `Uncategorized`), and its kind: transfer, saving, investment income (interest, dividends, capital gains), income, or expense. `rollupMonthly` (`src/domain/rollups.ts`) totals by month, line and kind, leaving out transfers and accounts that are not counted (`src/domain/scope.ts`, `src/domain/account-filter.ts`). Expense and saving totals are flipped to positive. The Budget screen's Spent figure is `sumRollups` in `src/domain/budget-month.ts`; the 3- and 12-month averages leave out payments matched to yearly bills.
 
-`merchant_renames` only change the name shown. They never move a category or a total.
+`merchant_renames` change the name shown, and never change how an ordinary transaction is categorized. They do feed yearly-bill matching: a bill's payee and each charge are compared by their shown names (`src/domain/yearly-costs.ts`). So a rename can change which payments match a bill, the month the bill lands in the budget, and which transactions the spending averages leave out (`sumsForAverages` in `src/domain/budget-month.ts`).
 
 ### Which accounts count
 
@@ -111,7 +115,7 @@ The charity pot is money set aside for giving (the code also calls it maaser, a 
 
 ### Income, burn and runway
 
-- **Planned income** comes from the salary settings, not from transactions (`src/domain/salary.ts`, `src/domain/paycheck.ts`, `monthIncome` in `src/domain/cash-forecast.ts`).
+- **Planned income** in the Forecast is the salary from the settings (`monthIncome` in `src/domain/cash-forecast.ts`, with `src/domain/salary.ts` and `src/domain/paycheck.ts`) plus the budget amount of every line classed as income (`cashForecast`). It never comes from transactions.
 - **Burn**, average monthly spending, is `trailingMonthlyBurnCents` in `src/domain/burn.ts`: expense totals over the complete months before this one, divided by the number of months.
 - **Runway** is `computeRunway` in `src/domain/runway.ts`: start from Drawable and add each future month's net from the forecast, for 24 months, until the balance reaches zero.
 
@@ -181,7 +185,7 @@ One row per bank account, card, loan or investment account, with the switches th
 | `currency` | TEXT | Currency code from the feed, default `USD`. Unclear: stored, but no calculation reads it. |
 | `is_owned` | INTEGER 0/1 | Default 1; the bank sync always writes 1. Unclear: read into the app's account record, but no calculation uses it. |
 | `include_in_spend` | INTEGER 0/1 | **Counted**. 1: the account's transactions count in spending and income, and its balance may count toward Drawable. 0: left out of both. Calculations also treat it as 0 for a partner's account while `include_partner_accounts` is `false`. |
-| `owner` | TEXT | Whose account it is: `me`, `partner` or `joint`. Default `me`. An empty value reads as `me`, an unknown one as `partner` (`toOwnerSlot` in `src/domain/household.ts`). |
+| `owner` | TEXT | Whose account it is: `me`, `partner` or `joint`. Default `me`. NULL reads as `me`; an empty string or any other text reads as `partner` (`toOwnerSlot` in `src/domain/household.ts`). |
 | `type_source` | TEXT | Who set `type`: `feed` (an import that sends types; the default), `user` (set by hand; a sync never changes it again) or `guess`. Unclear: no current code writes `guess`. |
 | `conn_id` | TEXT | Unclear: no app code writes it (the bank connection is part of `id` instead); only the private publish check reads it. Probably empty everywhere. |
 | `balance_cents` | INTEGER | The latest balance the bank feed sent, in cents. Empty until a SimpleFIN sync (the sample never fills it). The charity pot, the goal account picker and `skl accounts` read it; Drawable and net worth read `account_balances` instead. |
@@ -250,7 +254,7 @@ The budget: one amount per line per year, and any one-month amounts.
 
 - **Key**: `id`. One row per plan, line and period.
 - **Links**: `plan_id` is a foreign key to `plans`, cascading; `planning_category` names the line.
-- **Written by**: `setBudgetLine`, which also adds a `change_log` row. It is triggered by **Set up budget** and **Apply changes**, **Change budget** for every month of the year, **Go back to suggested**, **Start next year's budget**, the interview's **Make this year's budget**, a goal's new line, `skl budget change "<line>" <dollars>` without `--from`, and `skl budget set <planId> <category> <dollars> [--period YYYY-MM]` (file).
+- **Written by**: `setBudgetLine`, which also adds a `change_log` row. It is triggered by **Set up budget** (its button reads **Apply 3 changes**, **Apply 1 change**, or **Keep as is** with nothing ticked), **Change budget** for every month of the year, **Go back to suggested**, **Start next year's budget**, the interview's **Make this year's budget**, a goal's new line, `skl budget change "<line>" <dollars>` without `--from`, and `skl budget set <planId> <category> <dollars> [--period YYYY-MM]` (file).
 - **Read by**: `getBudgetLines` (yearly shares taken out) and `GET /api/plans/:id/budget-lines`, which adds the one-month amounts from `budget_changes` (never stored). Budget, Dashboard, Forecast, What if, the top bar, and `skl forecast`.
 
 | Column | Type | Meaning |
@@ -418,7 +422,7 @@ An audit trail of changes to budget lines, dated changes, big months, month note
 | `entity_type` | TEXT | What changed: `budget_line`, `budget_change`, `big_month`, `month_note`, `yearly_bill`, `raise` or `holiday_calendar`. |
 | `entity_id` | TEXT | Which one. `budget_line`: `<planId>:<line>:<period or empty>`. `budget_change`: `budget_change:<planId>:<line>`. `big_month`: `big_month:<id>`. `month_note`: `month_note:<planId>:<line>:<YYYY-MM>`. The rest: the bill, raise or calendar id. |
 | `field` | TEXT | What part changed. `budget_line`: `amount_cents`. `budget_change`: `cleared`, `from <YYYY-MM>` or `goal <goalId> from <YYYY-MM>`. `big_month`: `added`, `changed` or `deleted`. `month_note`: `note`. `yearly_bill`: `terms`, `bill`, `shares` or `event`. `raise`: `raise`. `holiday_calendar`: `calendar`, `on` or `holidays`. |
-| `old_value` | TEXT | The value before, as text or JSON. Budget amounts are cents with yearly bill shares taken out. Empty for something new. |
+| `old_value` | TEXT | The value before, as text or JSON. On `budget_line` rows, amounts are cents with yearly bill shares taken out; on `budget_change` rows they are gross, shares included. Empty for something new. |
 | `new_value` | TEXT | The value after. Empty when removed or cleared. |
 | `timestamp` | TEXT | Timestamp of the change. |
 | `actor` | TEXT | `USER` for budget changes, `app` for yearly bills, raises and calendars. |
@@ -595,7 +599,7 @@ Budget years.
 
 - **Key**: `id`, such as `plan-2026`.
 - **Links**: `budget_lines`, `budget_changes`, `budget_big_months`, `budget_month_notes`, `budget_notes`, `data_quality_flags`, `snapshot_history`, `scenarios` and `yearly_bill_shares` point here with cascading foreign keys.
-- **Written by**: the interview's **Make this year's budget**, **Start next year's budget** on Budget, and `skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>` (file). Plans are never deleted by the app.
+- **Written by**: the interview's **Make this year's budget**, the next year's button on Budget (it names the year, such as **Start 2027 budget**), and `skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>` (file). Plans are never deleted by the app.
 - **Read by**: every screen that shows a budget; `skl plan list`; `planForMonth` and `currentPlan` in `src/domain/plan-choice.ts` pick the plan for a date.
 
 | Column | Type | Meaning |
@@ -949,7 +953,7 @@ The monthly part of a yearly bill taken out of its budget line for one budget ye
 | `bill_id` | INTEGER | The bill. |
 | `plan_id` | TEXT | The budget year. |
 | `planning_category` | TEXT | The line it was taken out of. |
-| `cents` | INTEGER | The share a month, in cents: about a twelfth of the bill's yearly amount, nudged by a cent so a line's shares add up to the twelfth of their total. |
+| `cents` | INTEGER | The share a month, in cents (the one money column whose name does not end in `_cents`): about a twelfth of the bill's yearly amount, nudged by a cent so a line's shares add up to the twelfth of their total. |
 | `created_at` | TEXT | Timestamp of the save. |
 | `yearly_cents` | INTEGER | The yearly amount the share was worked from, in cents (added by migration 0202). Empty on rows saved before that; the app then reads the bill's yearly amount from its first `change_log` record. |
 
@@ -1015,7 +1019,7 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `salary_pay_schedule` | `weekly`, `every-two-weeks`, `twice-a-month` or `monthly` | How often you are paid. | Interview Pay step; Settings, Salary | Paycheck figures |
 | `salary_paycheck_figures` | JSON `{"federalCents", "payrollCents", "premiumCents" (each cents or null), "otherTaxesCents" (optional)}` | Figures from one pay stub. Empty: none. | Settings, Salary | Salary figures |
 | `salary_benefits` | JSON list (up to 30) of `{"name", "amountCents", "every": "paycheck" or "month", "beforeTax"}` | Benefits paid from pay. Empty: no list. | Settings, Salary | Salary figures |
-| `last_seed_at` | Timestamp | Last time the budget was set up or reviewed (Set up budget applied). The Dashboard asks for a review after 90 days. | Set up budget, Start next year's budget, the budget seed | Dashboard |
+| `last_seed_at` | Timestamp | Last time the budget was set up or reviewed (Set up budget applied). The Dashboard asks for a review after 90 days. | Set up budget, the next year's Start budget button (such as Start 2027 budget), the budget seed | Dashboard |
 | `last_seed_window_months` | Whole number | How many past months the last budget seed averaged. | The budget seed | Dashboard |
 | `lifestyle_groups` | JSON list of `{"id": number 1 or more, "name": up to 40, "categories": [line names]}` | Groups of lines for a grouped view. Empty: the starter groups. | The lifestyle groups card | The same card |
 | `show_guide_lines` | `true` or `false` | Whether screens show the "This page answers" line. Empty: `true`. | Settings, Guide | Every screen |

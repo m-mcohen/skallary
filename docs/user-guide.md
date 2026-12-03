@@ -86,7 +86,7 @@ Months before this month are locked: their budget changes only through **Every m
 - **Charges** lists the charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for.
 - **Yearly bills** holds the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**.
 
-Only money going out counts as a recurring charge. A charge drops off once it has gone a whole extra cycle past its next date.
+Only money going out counts as a recurring charge. A charge the app found by itself drops off once it has gone a whole extra cycle past its next date, so a canceled subscription leaves by itself. A charge you marked as recurring stays until you change the mark.
 
 ### Goals and Wish List
 
@@ -162,9 +162,9 @@ Each task gives the clicks, what will happen, and the `skl` command when there i
 ### Link your banks
 
 1. Sign up at SimpleFIN Bridge and link your banks there. Make a setup token and copy it.
-2. In the interview's **Link your banks** step (or **Settings, Bank connection**), press **Open the folder**.
+2. Open the app's data folder. In the interview's **Link your banks** step, press **Open the folder**. Outside the interview, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar (`%LOCALAPPDATA%\finance` on a copy set up before the folder was renamed); **Settings, Bank connection** shows the token's full path.
 3. Save the token in that folder as `simplefin-token.txt` with Notepad (Save as type: All files).
-4. Press **Connect**.
+4. Press **Connect**, in the interview step or on **Settings, Bank connection**.
 
 What will happen: the app reads your accounts and transactions. After that, press **Sync** in the top bar to bring in new ones. The app also syncs by itself when you open it if the last sync is more than 12 hours old. A setup token works once.
 
@@ -198,9 +198,9 @@ Command: `skl file "<merchant>" "<category>" --all`.
 
 1. Open **Budget**. If there is no budget for this year, choose **Set up budget**. In the interview, the last step offers **Make this year's budget**.
 2. Review the suggested amounts from your spending history. Type amounts for lines you want to budget, even where the suggestion is zero.
-3. Tick the changes you want to keep and press **Apply changes**.
+3. Tick the changes you want to keep and press its button. The button counts what you ticked, such as **Apply 3 changes** or **Apply 1 change**; with nothing ticked it reads **Keep as is**.
 
-What will happen: the year's budget is saved, and Monthly budget, Left over and Salary needed move with it. From December 1, **Start next year's budget** appears on the Month tab; nothing is created until you press its button.
+What will happen: the year's budget is saved, and Monthly budget, Left over and Salary needed move with it. From December 1, a button for next year appears on the Month tab. It names the year, such as **Start 2027 budget**, and opens Set up budget for the new year; nothing is created until you press the button there.
 
 Commands (file): `skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>` makes an empty budget year, and `skl plan list` lists them. The screen is the better way, because it fills in suggestions.
 
@@ -215,7 +215,7 @@ What will happen: the line's amount changes for the months you chose. **Go back 
 
 Command: `skl budget change "<line>" <dollars>` sets the line for every month of the current budget year. Add `--from YYYY-MM` to change it from that month on. For example, `skl budget change "Groceries" 650 --from 2026-11`. The file form `skl budget set <planId> <category> <dollars> [--period YYYY-MM]` writes one amount directly.
 
-To ask how a line is doing against its budget, use `skl spending "<line>"`. This command is being added; run `skl help` to see whether your copy has it.
+To see how the budget is doing, use `skl spending`. It lists each spending line's spent, budget, difference (budget minus spent; below zero is over budget) and the same months last year, for the year so far, as the Budget screen's Year tab counts them. `skl spending "<line>"` shows one line month by month. Add `--year YYYY` for another year, and `--plan "<name>"` to pick the budget year when two start in the same year.
 
 ### Track yearly bills
 
@@ -273,7 +273,7 @@ There is no `skl` command for backups.
 
 1. In the **skallary** folder, double-click **Start-Sample.cmd**, or run `.\Start-Sample.cmd` in PowerShell.
 2. Click **Next** through the interview. On **Link your banks**, press **Use the sample bank**.
-3. Finish the interview, then choose **Set up budget** and **Apply changes**.
+3. Finish the interview, then choose **Set up budget** and press **Apply** with the number of changes (such as **Apply 12 changes**).
 
 Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a year of data. Close the sample's minimized window to stop it.
 
@@ -299,14 +299,14 @@ The commands, as `skl help` lists them:
 | Budget | `skl plan list` (file) | Lists budget years. |
 | Budget | `skl pot floor <dollars>` | Sets the least the charity pot's account keeps. |
 | Budget | `skl pot account "<account name part>"` | Makes an account the charity pot's account. |
-| Budget | `skl spending "<line>"` | Spending against budget for a line (being added). |
+| Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |
 | Goals | `skl goal add\|list\|link\|unlink ...` (file) | Adds, lists and links goals. |
 | Wish list | `skl wishlist add "<name>" <dollars>` | Adds a wish. |
 | What-ifs | `skl what-if add\|list ...` | Adds or lists what-ifs. |
-| Forecast | `skl actuals rollup`, `skl forecast <planId>`, `skl runway <planId>` (file) | Monthly actuals, the plan's forecast, and the runway. |
+| Forecast | `skl actuals rollup`, `skl forecast <planId>`, `skl runway <planId>` (file) | Monthly actuals, and a forecast and runway over the plan's own months. These do not match the Forecast screen: they leave out the salary settings, what-ifs, dated changes, big months and yearly bills. |
 | Bank | `skl sync` | Runs a bank sync. |
 
 ## For AI tools
@@ -315,6 +315,6 @@ If you are an AI tool (such as Claude Code or Codex) helping someone with their 
 
 1. Read [AGENTS.md](../AGENTS.md) first. It sets the rules: use `skl`, say what you will change and wait for a yes, and pass a refusal's words on.
 2. Run `skl help` before anything else. It is the source of truth for command forms; this guide may lag behind it.
-3. Compute figures through `skl` (for example `skl spending "<line>"`, `skl forecast <planId>`, `skl runway <planId>`), not by querying the database. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
+3. Compute figures through `skl` (for example `skl spending` or `skl spending "<line>"`), not by querying the database. `skl forecast <planId>` and `skl runway <planId>` work differently from the Forecast screen (see the data dictionary), so when you quote them, say that their figures differ from the screen's. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
 4. Read [the data dictionary](data-dictionary.md) to understand what the app stores and how its figures are derived.
 5. Use this guide to tell the person which screen and clicks do what they asked, when no command does it.
