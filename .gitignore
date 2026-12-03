@@ -58,6 +58,7 @@ release/
 /docs/*
 !/docs/images/
 !/docs/bank-feeds.md
+!/docs/api.md
 /parity/
 /.dbcopy/
 /.playwright-mcp/
