@@ -20,6 +20,8 @@ beforeEach(() => {
   scenarios = []; whatIfs = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     const path = new URL(url).pathname.replace(/^\/api/, "");
+    // Every app verb first asks whether the app is the sample; this one is not.
+    if (path === "/instance") return new Response(JSON.stringify({ sample: false }));
     const method = init.method;
     if (method === "GET") {
       const result = ({ "/plans": plans, "/plans/p/budget-lines": lines, "/plans/p/scenarios": scenarios, "/plans/old/scenarios": [{ id: "trip-2" }], "/plans/p/what-ifs": whatIfs, "/settings/setup-progress": progress } as Record<string, unknown>)[path];

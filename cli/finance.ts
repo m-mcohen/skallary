@@ -6,15 +6,14 @@ import { NodeRepository } from "../src/data/repo.node.js";
 import { dbFile } from "../src/data/data-folder.node.js";
 import { rollupMonthly } from "../src/domain/rollups.js";
 import { prepareTransactions } from "../src/domain/pipeline.js";
-import { buildForecast } from "../src/domain/forecast.js";
 import { parseDollarsToCents, formatCents } from "../src/domain/money.js";
 import { goalStatus, goalFunding, goalThisMonthCents, goalLinkConflict, formatProgressPct, isGoalType, GOAL_TEMPLATES } from "../src/domain/goals.js";
 import { withEffectiveInclude } from "../src/domain/account-filter.js";
 import { householdFromSetting, includePartnerFromSetting, HOUSEHOLD_KEY, INCLUDE_PARTNER_KEY } from "../src/domain/household.js";
 import { rememberHouseholdPeople } from "../src/domain/account-display.js";
-import { drawableLiquidCents, computeRunway } from "../src/domain/runway.js";
-import type { ForecastResult, Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
-import { APP_USAGE, isRefusal, runAppVerb } from "./app-verbs.js";
+import type { Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
+import { APP_USAGE, isRefusal, runAppVerb, SAMPLE_BANNER, sampleJson } from "./app-verbs.js";
+import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 import { runWhy } from "./why.js";
 import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
 
@@ -37,6 +36,7 @@ function openRepo(): NodeRepository {
   mkdirSync(dirname(db), { recursive: true });
   try {
     const repo = new NodeRepository(db);
+    sampleData = repo.getSetting(SAMPLE_STAMP_KEY) === "true";
     // Account names drop the household's own names, as the screens show them.
     rememberHouseholdPeople(householdFromSetting(repo.getSetting(HOUSEHOLD_KEY)));
     return repo;
@@ -62,20 +62,21 @@ function effectiveAccounts(repo: NodeRepository) {
   return withEffectiveInclude(repo.getAccounts(), includePartnerFromSetting(repo.getSetting(INCLUDE_PARTNER_KEY)));
 }
 
-function renderForecastTable(result: ForecastResult): string {
-  const lines: string[] = [];
-  for (const m of result.months) {
-    for (const c of m.cells) {
-      lines.push(
-        `${m.period}  ${c.planningCategory.padEnd(20)} actual=${formatCents(c.actualCents)} plan=${formatCents(c.planCents)} forecast=${formatCents(c.forecastCents)} variance=${formatCents(c.varianceCents)}`
-      );
-    }
-  }
-  lines.push(`TOTAL income=${formatCents(result.totals.incomeForecastCents)} expense=${formatCents(result.totals.expenseForecastCents)} surplus=${formatCents(result.totals.surplusForecastCents)}`);
-  return lines.join("\n");
-}
-
 const USAGE = APP_USAGE;
+
+/** True once openRepo has opened a database stamped as the sample's. */
+let sampleData = false;
+let bannerShown = false;
+/** A line of a file command's answer; the sample's answers start with the banner. */
+function print(line: string): void {
+  if (sampleData && !bannerShown) { bannerShown = true; console.log(SAMPLE_BANNER); }
+  console.log(line);
+}
+/** A file command's JSON answer, kept one valid JSON value for the sample. */
+function printJson(value: unknown, indent?: number): void {
+  bannerShown = true;
+  console.log(JSON.stringify(sampleJson(value, sampleData), null, indent));
+}
 
 const [cmd, sub, ...rest] = process.argv.slice(2);
 function sampleModeOrExit(): ReturnType<typeof sampleMode> {
@@ -138,8 +139,8 @@ if (handledByApp) {
 } else if (cmd === "actuals" && sub === "rollup") {
   const repo = openRepo();
   const rollups = preparedActuals(repo);
-  if (process.argv.includes("--json")) console.log(JSON.stringify(rollups, null, 2));
-  else for (const r of rollups) console.log(`${r.period}  ${r.planningCategory.padEnd(20)} ${r.kind === "expense" ? "-" : "+"}${r.amountCents}`);
+  if (process.argv.includes("--json")) printJson(rollups, 2);
+  else for (const r of rollups) print(`${r.period}  ${r.planningCategory.padEnd(20)} ${r.kind === "expense" ? "-" : "+"}${r.amountCents}`);
 } else if (cmd === "plan" && sub === "create") {
   const [id, name, startDate, endDate] = rest;
   if (!id || !name || !startDate || !endDate) {
@@ -148,12 +149,12 @@ if (handledByApp) {
   }
   const repo = openRepo();
   const plan = repo.createPlan({ id, name, startDate, endDate });
-  console.log(JSON.stringify(plan));
+  printJson(plan);
 } else if (cmd === "plan" && sub === "list") {
   const repo = openRepo();
   const plans = repo.listPlans();
-  if (process.argv.includes("--json")) console.log(JSON.stringify(plans, null, 2));
-  else for (const p of plans) console.log(`${p.id}  ${p.name.padEnd(24)} ${p.startDate} .. ${p.endDate}`);
+  if (process.argv.includes("--json")) printJson(plans, 2);
+  else for (const p of plans) print(`${p.id}  ${p.name.padEnd(24)} ${p.startDate} .. ${p.endDate}`);
 } else if (cmd === "budget" && sub === "set") {
   const [planId, category, dollars] = rest;
   if (!planId || !category || !dollars) {
@@ -164,30 +165,14 @@ if (handledByApp) {
   const period = arg("--period") ?? null;
   const amountCents = parseDollarsToCents(dollars);
   repo.setBudgetLine({ planId, planningCategory: category, period, amountCents });
-  console.log(JSON.stringify({ planId, planningCategory: category, period, amountCents }));
-} else if (cmd === "forecast") {
-  const planId = sub;
-  if (!planId) {
-    console.error(USAGE);
-    process.exit(1);
-  }
-  const repo = openRepo();
-  const plan = repo.getPlan(planId);
-  if (!plan) {
-    console.error(`No such plan: ${planId}`);
-    process.exit(1);
-  }
-  const actuals = preparedActuals(repo);
-  const asOf = new Date().toISOString().slice(0, 10);
-  const result = buildForecast(plan, repo.getBudgetLines(planId), actuals, asOf);
-  console.log(process.argv.includes("--json") ? JSON.stringify(result, null, 2) : renderForecastTable(result));
+  printJson({ planId, planningCategory: category, period, amountCents });
 } else if (cmd === "account" && sub === "list") {
   const repo = openRepo();
   const accounts = repo.getAccounts().map((a) => ({
     id: a.id, name: a.name, institution: a.institution, includeInSpend: a.includeInSpend,
   }));
-  if (process.argv.includes("--json")) console.log(JSON.stringify(accounts, null, 2));
-  else for (const a of accounts) console.log(`${a.id}  ${(a.name ?? "").padEnd(24)} ${(a.institution ?? "").padEnd(20)} include_in_spend=${a.includeInSpend}`);
+  if (process.argv.includes("--json")) printJson(accounts, 2);
+  else for (const a of accounts) print(`${a.id}  ${(a.name ?? "").padEnd(24)} ${(a.institution ?? "").padEnd(20)} include_in_spend=${a.includeInSpend}`);
 } else if (cmd === "account" && (sub === "exclude" || sub === "include")) {
   const [accountId] = rest;
   if (!accountId) {
@@ -196,7 +181,7 @@ if (handledByApp) {
   }
   const repo = openRepo();
   repo.setAccountIncludeInSpend(accountId, sub === "include");
-  console.log(JSON.stringify({ id: accountId, includeInSpend: sub === "include" }));
+  printJson({ id: accountId, includeInSpend: sub === "include" });
 } else if (cmd === "goal" && sub === "add") {
   const [id, name, targetDollars, maybeDate] = rest;
   if (!id || !name || !targetDollars) {
@@ -226,7 +211,7 @@ if (handledByApp) {
     archivedAt: null,
   };
   repo.upsertGoal(goal);
-  console.log(JSON.stringify(goal));
+  printJson(goal);
 } else if (cmd === "goal" && sub === "list") {
   // Same composition the Goals tab makes: funding from linked accounts, then status.
   const repo = openRepo();
@@ -240,11 +225,11 @@ if (handledByApp) {
     const thisMonth = goalThisMonthCents(funding, txns, asOf.slice(0, 7));
     return { ...goalStatus(g, funding.savedCents, asOf, thisMonth), funding };
   });
-  if (process.argv.includes("--json")) console.log(JSON.stringify(statuses, null, 2));
+  if (process.argv.includes("--json")) printJson(statuses, 2);
   else
     for (const s of statuses) {
       const needed = s.recommendedMonthlyCents === null ? "-" : formatCents(s.recommendedMonthlyCents);
-      console.log(
+      print(
         `${s.goal.id}  ${s.goal.name.padEnd(24)} saved=${formatCents(s.savedCents)} of ${formatCents(s.goal.targetAmountCents)} (${formatProgressPct(s.progressPct)}) planned=${formatCents(s.goal.plannedMonthlyCents)}/mo needed=${needed}/mo finish=${s.forecastPeriod ?? "-"} status=${s.status}${s.goal.archivedAt ? " archived" : ""}${costText(s.goal)}`
       );
     }
@@ -278,7 +263,7 @@ if (handledByApp) {
     console.error(unique ? "That account already funds another goal with its entire balance." : String(e?.message ?? e));
     process.exit(1);
   }
-  console.log(JSON.stringify(repo.listGoalAccountLinks().filter((l) => l.goalId === goalId)));
+  printJson(repo.listGoalAccountLinks().filter((l) => l.goalId === goalId));
 } else if (cmd === "wishlist" && sub === "add") {
   // One-time items: a name, a cost and a place in the order; never planned, dated or on a line.
   const [id, name, costDollars] = rest;
@@ -297,43 +282,12 @@ if (handledByApp) {
     planningCategory: null,
   };
   repo.upsertWishlistItem(item);
-  console.log(JSON.stringify(item));
+  printJson(item);
 } else if (cmd === "wishlist" && sub === "list") {
   const repo = openRepo();
   const items = repo.listWishlistItems();
-  if (process.argv.includes("--json")) console.log(JSON.stringify(items, null, 2));
-  else for (const i of items) console.log(`${i.priority}. ${i.name.padEnd(24)} cost=${formatCents(i.costCents)}`);
-} else if (cmd === "runway") {
-  const planId = sub;
-  if (!planId) {
-    console.error(USAGE);
-    process.exit(1);
-  }
-  const repo = openRepo();
-  const plan = repo.getPlan(planId);
-  if (!plan) {
-    console.error(`No such plan: ${planId}`);
-    process.exit(1);
-  }
-  const actuals = preparedActuals(repo);
-  const asOf = new Date().toISOString().slice(0, 10);
-  const asOfMonth = asOf.slice(0, 7);
-  const forecast = buildForecast(plan, repo.getBudgetLines(planId), actuals, asOf);
-  const futureMonthlyNet = forecast.months.filter((m) => m.period > asOfMonth).map((m) => ({ period: m.period, netCents: m.netCents }));
-  const startingLiquidCents = drawableLiquidCents(effectiveAccounts(repo), repo.getAccountBalances());
-  const runway = computeRunway(startingLiquidCents, futureMonthlyNet);
-  const result = runway;
-  if (process.argv.includes("--json")) {
-    console.log(JSON.stringify(result, null, 2));
-  } else {
-    console.log(`Starting liquid: ${formatCents(runway.startingLiquidCents)}`);
-    for (const m of runway.liquidByMonth) console.log(`${m.period}  ${formatCents(m.cents)}`);
-    console.log(
-      runway.crossZeroPeriod
-        ? `Runway: ${runway.runwayMonths} month(s), crosses zero in ${runway.crossZeroPeriod}`
-        : "Cash-flow positive through the forecast horizon"
-    );
-  }
+  if (process.argv.includes("--json")) printJson(items, 2);
+  else for (const i of items) print(`${i.priority}. ${i.name.padEnd(24)} cost=${formatCents(i.costCents)}`);
 } else {
   console.error(USAGE);
   process.exit(1);
