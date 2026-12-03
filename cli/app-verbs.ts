@@ -324,7 +324,7 @@ async function whatIfCheckVerb(argv: string[], ctx: AppContext): Promise<void> {
   if (!name) throw new Refused('Name the what-if to check, such as skl what-if check "Rent up $200". skl what-if list shows them.');
   const r = await call<WhatIfCheck>(ctx, "GET", `/what-if-check?${new URLSearchParams({ name })}`);
   if (argv.includes("--json")) return json(ctx, r);
-  ctx.out(`What-if "${r.whatIf.name}", in the ${r.budgetYear.name} budget. Checking it changes nothing and does not turn it on.`);
+  ctx.out(`What-if "${r.whatIf.name}" (budget year: ${r.budgetYear.name}). Checking it changes nothing and does not turn it on.`);
   if (r.taxSetUpNeeded) ctx.out("No verdict yet: the verdict and the salary needed estimate federal tax, which needs your filing status and children. Set them up in Settings, Salary.");
   else if (r.verdict) ctx.out(r.verdict.text);
   else ctx.out("No verdict: this what-if has no salary of its own, and your current salary is not a yearly salary.");

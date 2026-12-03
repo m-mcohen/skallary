@@ -33,7 +33,7 @@ describe("skl what-if check", () => {
     expect(stderr).toBe("");
     expect(code).toBe(0);
     const lines = stdout.trimEnd().split(/\r?\n/);
-    expect(lines[0]).toBe(`What-if "Rent up $200", in the ${r.budgetYear.name} budget. Checking it changes nothing and does not turn it on.`);
+    expect(lines[0]).toBe(`What-if "Rent up $200" (budget year: ${r.budgetYear.name}). Checking it changes nothing and does not turn it on.`);
     expect(lines[1]).toBe(r.verdict.text);
     expect(lines).toContain(`To live: ${formatWholeDollars(r.salaryNeeded.toLiveCents)} a year, leaving ${formatWholeDollars(r.salaryNeeded.takeHomeToLiveCents)} a year take-home.`);
     expect(lines).toContain(`To live and hit goals: ${formatWholeDollars(r.salaryNeeded.toLiveAndHitGoalsCents)} a year, leaving ${formatWholeDollars(r.salaryNeeded.takeHomeToLiveAndHitGoalsCents)} a year take-home.`);
