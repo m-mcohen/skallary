@@ -28,6 +28,7 @@ import type { NormalizedTxn, Account } from "../domain/types";
 import type { Plan, BudgetLine, ForecastResult } from "../domain/plan-types";
 import type { TransactionAdjustment } from "../domain/adjustments";
 import { prepareForRollup } from "../domain/pipeline";
+import { healthInputOf } from "../domain/pots/health-pot";
 import { rollupMonthly } from "../domain/rollups";
 import { buildForecast } from "../domain/forecast";
 import { formatCents } from "../domain/money";
@@ -225,7 +226,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
         // miscoded transfer) before rolling up, same as BudgetGrid.tsx and
         // the seed service -- so the charted income/expense stays consistent
         // with every other rollup site in the app.
-        const prepared = prepareForRollup(txns, adjustments, accounts, mapping);
+        const prepared = prepareForRollup(txns, adjustments, accounts, mapping, healthInputOf(accounts, mapping));
         const rollups = rollupMonthly(prepared, accounts, mapping);
         const result = buildForecast(plan, budgetLines, rollups, effectiveAsOfDate, [], extras.bigMonths);
         // The Sankey's extras are optional: with no salary or pot settings it still draws from the bank rows.

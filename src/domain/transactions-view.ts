@@ -12,6 +12,7 @@ import { MAASER_CATEGORY, maaserFiguresOf, maaserRole, potAccountIds, potRowKind
 import type { MaaserMark } from "./maaser-marks";
 import type { PotCounts } from "./maaser-pot";
 import { classify } from "./dedup";
+import { rowCountsNowhere } from "./pots/health-role";
 import { countedByAccount, isCountedAccount, type TxnKind } from "./scope";
 import { ruleKeyFor } from "./rules";
 import type { Account, NormalizedTxn } from "./types";
@@ -155,7 +156,7 @@ export function toRows(
       kind,
       accountName: names.get(txn.accountId) ?? UNKNOWN_ACCOUNT,
       merchant: merchantOf(txn, renames),
-      needsCategory: !txn.sourceCategory && !txn.isTransfer && !txn.isWash && !txn.savingBucket,
+      needsCategory: !txn.sourceCategory && !rowCountsNowhere(txn),
       counted: potGift ? true : isCountedAccount(txn.accountId, counted),
       note: notes.get(txn.sourceTransactionId) ?? null,
       maaserRole: maaserRole(txn, accounts, mapping, pot),

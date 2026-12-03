@@ -14,6 +14,7 @@ import type { Account, NormalizedTxn } from "../../src/domain/types";
 import { customPeriod } from "../../src/domain/period";
 import { formatCents } from "../../src/domain/money";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { renameMap, type MerchantRename } from "../../src/domain/merchants";
 import { EMPTY_FILTER, filterRows, ledgerTotal, toRows } from "../../src/domain/transactions-view";
 import { parseLedgerQuery } from "../../src/ui/lib/ledger-link";
@@ -78,7 +79,7 @@ const layer = (renames: MerchantRename[] = publix) => ({
 const summer = customPeriod("2026-06-01", "2026-08-31");
 const text = (id: string) => screen.getByTestId(id).textContent;
 const rankNames = () => [...document.querySelectorAll("[data-rank-row]")].map((r) => r.getAttribute("data-rank-row"));
-const allRows = toRows(prepareTransactions(txns, { rules: [], adjustments: [] }), accounts, {}, renameMap(publix));
+const allRows = toRows(prepareTransactions(txns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {}, renameMap(publix));
 const landed = (href: string) => {
   const parsed = parseLedgerQuery(new URLSearchParams(href.slice(href.indexOf("?") + 1)));
   return ledgerTotal(filterRows(allRows, { ...EMPTY_FILTER, ...parsed.initialFilter }));
@@ -169,7 +170,7 @@ describe("Group by Merchant on Spending", () => {
     showMerchants();
     const extra = Array.from({ length: 9 }, (_, i) => t(`x${i}`, "2026-07-01", -(1000 + i), "Shopping", `Shop ${i}`));
     const list = [...txns, ...extra];
-    const rowsAll = toRows(prepareTransactions(list, { rules: [], adjustments: [] }), accounts, {}, renameMap(publix));
+    const rowsAll = toRows(prepareTransactions(list, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {}, renameMap(publix));
     render(<ReportsSection dataLayer={{ ...layer(), getTransactions: async () => list }} period={summer} compare="none" categories={[]} />);
     await screen.findByTestId("rank-total-Other");
     const href = within(screen.getByTestId("rank-total-Other")).getByRole("link").getAttribute("href")!;

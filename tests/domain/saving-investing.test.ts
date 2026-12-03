@@ -12,6 +12,7 @@ import { classify } from "../../src/domain/dedup";
 import { rollupMonthly } from "../../src/domain/rollups";
 import { cashFlowByMonth, savingsRate } from "../../src/domain/reports";
 import { prepareForRollup } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { applyAdjustments } from "../../src/domain/adjustments";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 
@@ -334,7 +335,8 @@ describe("earlier findings", () => {
       ],
       [],
       ACCOUNTS,
-      {}
+      {},
+      NO_HEALTH_POT
     );
     const rolled = rollupMonthly(rows, ACCOUNTS, {});
     expect(rolled.filter((r) => r.kind === "expense")).toEqual([]);

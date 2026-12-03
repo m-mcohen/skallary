@@ -24,6 +24,7 @@ import {
   type Db,
 } from "../lib/db";
 import { prepareTransactions } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
@@ -89,7 +90,8 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       deps.getCategorySettings(db),
       deps.getRecurringChoices(db).catch(() => null),
     ]);
-    const prepared = prepareTransactions(txns, { rules, adjustments, mapping });
+    // The saving rule still gets no accounts here; the HSA reads the stamps on them.
+    const prepared = prepareTransactions(txns, { rules, adjustments, mapping, health: healthInputOf(accounts, mapping) });
     const series = detectRecurring(prepared, mapping, asOf, choices ?? []);
     const recurringCategories = settings.filter((s) => s.recurring === true).map((s) => s.planningCategory);
     setData({

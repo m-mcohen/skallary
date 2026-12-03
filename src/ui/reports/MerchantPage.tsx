@@ -35,6 +35,7 @@ import {
   type Db,
 } from "../lib/db";
 import { prepareTransactions } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import { reportEntries, reportRange } from "../../domain/report-view";
 import { bankNamesFor, merchantFigures, merchantOf, renameMap, type MerchantRename } from "../../domain/merchants";
 import { EMPTY_FILTER, filterRows, toRows } from "../../domain/transactions-view";
@@ -170,7 +171,7 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
       deps.getZelleMemoNames(db).catch(() => false),
     ]);
     // Rules and corrections read the bank's name, exactly as everywhere else.
-    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
+    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping, health: healthInputOf(accounts, mapping) });
     setLoaded({ prepared, accounts, mapping, renames, zelleByMemo });
   }, [deps]);
 

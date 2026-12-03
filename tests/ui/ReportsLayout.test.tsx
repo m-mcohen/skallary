@@ -15,6 +15,7 @@ import type { Account, NormalizedTxn } from "../../src/domain/types";
 import { customPeriod } from "../../src/domain/period";
 import { formatCents } from "../../src/domain/money";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { rollupMonthly } from "../../src/domain/rollups";
 import { spendingByCategoryOverTime } from "../../src/domain/reports";
 import { EMPTY_FILTER, filterRows, ledgerTotal, toRows } from "../../src/domain/transactions-view";
@@ -77,7 +78,7 @@ const summer = customPeriod("2026-06-01", "2026-08-31"); // 92 days: by week
 const august = customPeriod("2026-08-01", "2026-08-31"); // 31 days: by day
 const text = (id: string) => screen.getByTestId(id).textContent;
 const rankNames = () => [...document.querySelectorAll("[data-rank-row]")].map((r) => r.getAttribute("data-rank-row"));
-const allRows = toRows(prepareTransactions(txns, { rules: [], adjustments: [] }), accounts, {});
+const allRows = toRows(prepareTransactions(txns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {});
 const landed = (href: string) => {
   const parsed = parseLedgerQuery(new URLSearchParams(href.slice(href.indexOf("?") + 1)));
   return { parsed, total: ledgerTotal(filterRows(allRows, { ...EMPTY_FILTER, ...parsed.initialFilter })) };

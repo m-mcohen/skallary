@@ -44,14 +44,16 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
   const { sqliteFinanceRepository } = await import("../server/repositories/sqliteFinanceRepository.js");
   const { trailingSpend } = await import("../server/services/trailingService.js");
   const { budgetChangeService } = await import("../server/services/budgetChangeService.js");
+  const { healthInputOnRead } = await import("../server/services/healthAccounts.js");
   const repo = sqliteFinanceRepository();
   const transactions = read.getTransactions();
   const accounts = read.getAccounts();
   const mapping = read.getCategoryMappings();
   const adjustments = read.getTransactionAdjustments();
   const marks = read.listMaaserMarks();
-  const prepared = prepareTransactions(transactions, { rules: repo.getCategorizationRules(), adjustments, accounts, mapping });
-  const budgetPrepared = prepareForRollup(transactions, adjustments, accounts, mapping);
+  const health = healthInputOnRead();
+  const prepared = prepareTransactions(transactions, { rules: repo.getCategorizationRules(), adjustments, accounts, mapping, health });
+  const budgetPrepared = prepareForRollup(transactions, adjustments, accounts, mapping, health);
   const rollups = rollupMonthly(prepared, accounts, mapping);
   const today = date ?? prepared.reduce((max, t) => max > t.date ? max : t.date, "").slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || new Date(today).toISOString().slice(0, 10) !== today) throw Error();

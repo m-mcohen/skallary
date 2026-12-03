@@ -13,9 +13,10 @@ import { toRows } from "../../src/domain/transactions-view";
 import { detectRecurring } from "../../src/domain/recurring";
 import { proposeBills } from "../../src/domain/yearly-proposals";
 import { renameMap } from "../../src/domain/merchants";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { PIN_TODAY, pinAccounts, pinAdjustments, pinBills, pinMapping, pinRows, pinRules } from "./prepare-pin-fixture";
 
-const prepared = () => prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts, mapping: pinMapping });
+const prepared = () => prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts, mapping: pinMapping, health: NO_HEALTH_POT });
 
 function projection(): ProjectionInput {
   return {

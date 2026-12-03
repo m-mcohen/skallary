@@ -5,6 +5,7 @@
 import * as readService from "./readService.js";
 import { budgetChangeService } from "./budgetChangeService.js";
 import { prepareForRollup } from "../../src/domain/pipeline.js";
+import { healthInputOnRead } from "./healthAccounts.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../../src/domain/salary.js";
 import { buildSpendingReport, SpendingRefused, type SpendingReport } from "../../src/domain/spending-report.js";
@@ -22,7 +23,7 @@ export function spendingReport(query: { year?: unknown; line?: unknown; plan?: u
   // /transaction-adjustments; then the remaining preparation, as useBudgetData does.
   const accounts = readService.getAccounts();
   const mapping = readService.getCategoryMappings();
-  const prepared = prepareForRollup(readService.getTransactions(), readService.getTransactionAdjustments(), accounts, mapping);
+  const prepared = prepareForRollup(readService.getTransactions(), readService.getTransactionAdjustments(), accounts, mapping, healthInputOnRead());
   // The Year tab's year picker names each budget year by the year it starts in. When two start
   // in the same year, the screen shows whichever is picked, so the command never guesses.
   const inYear = readService.listPlans().filter((p) => p.startDate.slice(0, 4) === year);

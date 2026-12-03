@@ -5,6 +5,7 @@
 import { describe, expect, test } from "vitest";
 import { demoAccounts, demoCharityPot, demoTransactions } from "../demo";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { rollupMonthly } from "../../src/domain/rollups";
 import { classify } from "../../src/domain/dedup";
 import {
@@ -30,7 +31,7 @@ const extra = (id: string, accountId: string, amountCents: number): NormalizedTx
 });
 const prepared = prepareTransactions(
   [...raw, extra("pin-payback-out", potAccountId, -PAYBACK_CENTS), extra("pin-payback-in", checkingId, PAYBACK_CENTS)],
-  { rules: [], adjustments: [], accounts, mapping },
+  { rules: [], adjustments: [], accounts, mapping, health: NO_HEALTH_POT },
 );
 const potIds = potAccountIds(accounts);
 

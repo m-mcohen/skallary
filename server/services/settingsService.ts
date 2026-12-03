@@ -15,6 +15,7 @@ import {
   type CharityPotSetting,
 } from "../../src/domain/charity-pot.js";
 import type { Account } from "../../src/domain/types.js";
+import { healthAccountsOnRead } from "./healthAccounts.js";
 import { isFilingStatus, type TaxProfile } from "../../src/domain/tax.js";
 import {
   cleanLaunchBrowser, isSetupStepId, isSetupStepState, isStarterFiling, setupProgressFromStored, SETUP_PROGRESS_KEY,
@@ -94,8 +95,9 @@ export function setCharityPotStored(raw: unknown): void {
  */
 export function withPotAccount(accounts: Account[]): Account[] {
   const pot = charityPotFromSetting(sqliteFinanceRepository().getSetting(CHARITY_POT_KEY));
-  if (pot?.on) return accounts;
-  return accounts.map((a) => (a.maaserPot ? { ...a, maaserPot: false } : a));
+  // The HSA's stamps come from the stored rows, so a display change here never changes them.
+  if (pot?.on) return healthAccountsOnRead(accounts);
+  return healthAccountsOnRead(accounts.map((a) => (a.maaserPot ? { ...a, maaserPot: false } : a)));
 }
 
 const FILING_STATUS_KEY = "tax_filing_status";

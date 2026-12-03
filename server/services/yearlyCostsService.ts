@@ -5,6 +5,7 @@ import { localDateIso } from "../../src/domain/period.js";
 import { rollupMonthly } from "../../src/domain/rollups.js";
 import { addMonths, MAASER_CATEGORY } from "../../src/domain/scenario.js";
 import { countedByAccount, isCountedAccount } from "../../src/domain/scope.js";
+import { rowCountsNowhere } from "../../src/domain/pots/health-role.js";
 import { yearlyExclusion } from "../../src/domain/suggest.js";
 import {
   firstOpenYear, fitShares, ownedBy, projectYearlyCosts, termsFor, validateBill, validateRaise,
@@ -123,7 +124,7 @@ export function yearlyCostsService(now = () => new Date()) {
     const from = addMonths(month(), -23) + "-01";
     const payee = shownName(bill.payeeKey, names).toLowerCase();
     return preparedInputs().prepared.filter(t => t.date >= from && t.date <= today() && t.amountCents < 0
-      && isCountedAccount(t.accountId, accounts) && !t.isWash && !t.savingBucket && !t.isTransfer && (!bill.accountId || bill.accountId === t.accountId)
+      && isCountedAccount(t.accountId, accounts) && !rowCountsNowhere(t) && (!bill.accountId || bill.accountId === t.accountId)
       && merchantOf(t, names).trim().toLowerCase() === payee)
       .map(t => ({ id: t.sourceTransactionId, date: t.date, amountCents: -t.amountCents, label: merchantOf(t, names) }))
       .sort((a, b) => b.date.localeCompare(a.date));

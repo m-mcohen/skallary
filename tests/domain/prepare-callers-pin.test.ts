@@ -6,21 +6,22 @@ import { expect, test } from "vitest";
 import { prepareForRollup, prepareTransactions } from "../../src/domain/pipeline";
 import { applyRules } from "../../src/domain/rules";
 import { matchTransfers } from "../../src/domain/transfers";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { pinAccounts, pinAdjustments, pinMapping, pinRows, pinRules } from "./prepare-pin-fixture";
 
 test("prepareTransactions with accounts and mapping (the screens, the server, the file-based commands)", () => {
-  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts, mapping: pinMapping })).toMatchSnapshot();
+  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts, mapping: pinMapping, health: NO_HEALTH_POT })).toMatchSnapshot();
 });
 
 test("prepareTransactions with mapping only (the two repeating-charge screens)", () => {
-  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, mapping: pinMapping })).toMatchSnapshot();
+  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, mapping: pinMapping, health: NO_HEALTH_POT })).toMatchSnapshot();
 });
 
 test("prepareTransactions with accounts only (the saved snapshot)", () => {
-  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts })).toMatchSnapshot();
+  expect(prepareTransactions(pinRows(), { rules: pinRules, adjustments: pinAdjustments, accounts: pinAccounts, health: NO_HEALTH_POT })).toMatchSnapshot();
 });
 
 test("prepareForRollup on rows the server already ran through the rules and the matcher", () => {
   const sent = matchTransfers(applyRules(pinRows(), pinRules));
-  expect(prepareForRollup(sent, pinAdjustments, pinAccounts, pinMapping)).toMatchSnapshot();
+  expect(prepareForRollup(sent, pinAdjustments, pinAccounts, pinMapping, NO_HEALTH_POT)).toMatchSnapshot();
 });

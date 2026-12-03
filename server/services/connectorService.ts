@@ -15,6 +15,8 @@ import { accountsNeedingType, guessAccountType } from "../../src/domain/runway.j
 import { SAVING_CATEGORIES } from "../../src/domain/savings.js";
 import { deriveRulesFromHistory, type CategorizationRule } from "../../src/domain/rules.js";
 import { prepareTransactions } from "../../src/domain/pipeline.js";
+import { rowCountsNowhere } from "../../src/domain/pots/health-role.js";
+import { healthInputOnRead } from "./healthAccounts.js";
 import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 import { currentPlan } from "../../src/domain/plan-choice.js";
 import { localDateIso } from "../../src/domain/period.js";
@@ -341,10 +343,11 @@ export function getUncategorized(): NormalizedTxn[] {
     adjustments: repo.getTransactionAdjustments(),
     accounts: repo.getAccounts(),
     mapping: repo.getCategoryMappings(),
+    health: healthInputOnRead(),
   // A row inside a savings destination, or one side of a wash, is never missing
   // a category -- it counts nowhere by design, so it must not sit in the review
   // queue asking the user to file brokerage sweep noise.
-  }).filter((t) => !t.sourceCategory && !t.isTransfer && !t.isWash && !t.savingBucket);
+  }).filter((t) => !t.sourceCategory && !rowCountsNowhere(t));
 }
 
 // --- History seam ------------------------------------------------------------

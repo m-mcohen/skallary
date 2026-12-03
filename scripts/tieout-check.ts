@@ -22,10 +22,10 @@ process.env.FINANCE_NO_AUTOSYNC = "1";
 const { sqliteFinanceRepository } = await import("../server/repositories/sqliteFinanceRepository.js");
 const { getIncludePartnerAccounts } = await import("../server/services/settingsService.js");
 const { withEffectiveInclude } = await import("../src/domain/account-filter.js");
-const { prepareTransactions } = await import("../src/domain/pipeline.js");
+const { prepareTransactions, prepareForRollup } = await import("../src/domain/pipeline.js");
+const { healthInputOnRead } = await import("../server/services/healthAccounts.js");
 const { applyRules } = await import("../src/domain/rules.js");
 const { matchTransfers } = await import("../src/domain/transfers.js");
-const { applyAdjustments } = await import("../src/domain/adjustments.js");
 const { rollupMonthly } = await import("../src/domain/rollups.js");
 const { cashFlowByMonth, incomeByCategoryOverTime, spendingByCategoryOverTime } = await import("../src/domain/reports.js");
 const { PERIOD_PRESETS, clampToPeriod, customPeriod, inPeriod, monthBounds, monthIndex, periodFromIndex, resolvePeriod } = await import("../src/domain/period.js");
@@ -35,9 +35,11 @@ const { COMPARE_OPTIONS, baselineFor, baselineOf, baselineSegments, sumForBaseli
 const repo = sqliteFinanceRepository();
 const accounts = withEffectiveInclude(repo.getAccounts(), getIncludePartnerAccounts());
 const mapping = repo.getCategoryMappings();
+const health = healthInputOnRead();
 const prepared = prepareTransactions(repo.getTransactions(), {
   rules: repo.getCategorizationRules(),
   adjustments: repo.getTransactionAdjustments(),
+  health,
 });
 const rollups = rollupMonthly(prepared, accounts, mapping);
 const rows = toRows(prepared, accounts, mapping);
@@ -200,8 +202,8 @@ const twice = check("Budget route equals ledger route (rules and transfer matchi
   const ruleSet = repo.getCategorizationRules();
   const adjustmentSet = repo.getTransactionAdjustments();
   const sentByServer = matchTransfers(applyRules(repo.getTransactions(), ruleSet));
-  const budgetRoute = rollupMonthly(applyAdjustments(sentByServer, adjustmentSet), accounts, mapping);
-  const ledgerRoute = rollupMonthly(prepareTransactions(sentByServer, { rules: ruleSet, adjustments: adjustmentSet }), accounts, mapping);
+  const budgetRoute = rollupMonthly(prepareForRollup(sentByServer, adjustmentSet, [], {}, health), accounts, mapping);
+  const ledgerRoute = rollupMonthly(prepareTransactions(sentByServer, { rules: ruleSet, adjustments: adjustmentSet, health }), accounts, mapping);
   const key = (r: { period: string; planningCategory: string; kind: string }) => `${r.period}|${r.planningCategory}|${r.kind}`;
   const ledgerByKey = new Map(ledgerRoute.map((r) => [key(r), r.amountCents]));
   for (const r of budgetRoute) {

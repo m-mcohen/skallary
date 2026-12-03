@@ -59,6 +59,7 @@ import { buildFiling, type CategorizationLogEntry, type FilingInput, type Recurr
 import { recurringChange, repeatStateFor, type RepeatState } from "../domain/repeat-state";
 import { financeGridTheme } from "./lib/grid-theme";
 import { prepareTransactions } from "../domain/pipeline";
+import { healthInputOf } from "../domain/pots/health-pot";
 import {
   EMPTY_FILTER,
   filterRows,
@@ -287,7 +288,7 @@ export default function TransactionsSection({
     // Prepared HERE, once: rules, the transfer matcher, and every manual
     // correction resolve in this one pass. Rules and the recurring finder read the
     // bank's name; the rename list only names the Merchant column.
-    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
+    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping, health: healthInputOf(accounts, mapping) });
     setLoaded({
       txns: prepared,
       accounts,
