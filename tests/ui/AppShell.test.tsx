@@ -166,3 +166,23 @@ describe("AppShell", () => {
     expect(screen.queryByRole("tablist")).toBeNull();
   });
 });
+
+describe("AppShell with a hidden page", () => {
+  test("a direct link to a hidden page still opens it", async () => {
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      String(url).endsWith("/settings/page-layout")
+        ? new Response(JSON.stringify({ hidden: ["goals"], order: {} }), { status: 200 })
+        : new Response("{}", { status: 500 })));
+    try {
+      window.location.hash = "#/goals/goals";
+      render(<AppShell />);
+      await waitFor(() => expect(screen.queryByRole("link", { name: "Goals" })).toBeNull());
+      expect(screen.getByTestId("page-title").textContent).toMatch(/Goals/);
+    } finally {
+      vi.unstubAllGlobals();
+      configurePageLayoutStore();
+    }
+  });
+});

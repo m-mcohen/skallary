@@ -4,7 +4,7 @@
 // src/help rather than hard-coding sentences: the prose gets edited, and an
 // edit to wording must not fail a test. What is pinned is the WIRING -- the
 // right article for the right screen, one definition shared by every surface.
-import { afterEach, describe, expect, test, beforeEach } from "vitest";
+import { afterEach, describe, expect, test, beforeEach, vi } from "vitest";
 import { NEEDED_OPEN_KEY } from "../../src/ui/what-if/LadderPanel";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 
@@ -212,5 +212,23 @@ describe("info points on the screens", () => {
       "About Salary to live", "About Giving", "About Take-home", "About Take-home needed",
       "About Salary to live and hit goals", "About Giving", "About Take-home", "About Take-home needed",
     ]);
+  });
+});
+
+describe("HelpSection follows the saved page layout", () => {
+  test("Help lists no article for a hidden page", async () => {
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ hidden: ["goals"], order: {} }), { status: 200 })));
+    try {
+      const { getByRole } = render(<HelpSection selectedKey={null} />);
+      const nav = getByRole("navigation", { name: "Help articles" });
+      await waitFor(() => expect(within(nav).queryByText("Goals: Goals")).toBeNull());
+      expect(within(nav).queryByText("Goals: Wish List")).toBeNull();
+      expect(within(nav).getByText("Budget: Charts")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+      configurePageLayoutStore();
+    }
   });
 });

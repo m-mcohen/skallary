@@ -5,7 +5,7 @@
 // destination is visible without clicking first, so the headline test is a
 // count: all of them, on screen, at once.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import AppSidebar from "../../src/ui/shell/AppSidebar";
@@ -87,7 +87,8 @@ describe("the wheat logo", () => {
     renderSidebar();
     fireEvent.pointerDown(logo());
     act(() => { vi.advanceTimersByTime(2000); });
-    expect(fetchMock).not.toHaveBeenCalled();
+    // Only the page layout read (the sidebar follows the saved layout); the show itself sends nothing.
+    expect(fetchMock.mock.calls.filter(([url]) => !String(url).endsWith("/settings/page-layout"))).toEqual([]);
   });
 
   test("Esc closes the show and the app is back", () => {
@@ -154,5 +155,36 @@ describe("the wheat logo", () => {
   test("the logo is not a keyboard stop", () => {
     renderSidebar();
     expect(logo().getAttribute("tabindex")).toBe("-1");
+  });
+});
+
+describe("with a saved page layout", () => {
+  beforeEach(async () => {
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ hidden: ["goals", "whatif", "forecast"], order: { record: ["reports", "transactions", "accounts"] } }), {
+          status: 200,
+        }),
+      ),
+    );
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+  });
+
+  test("a hidden page has no sidebar link and its group heading goes when the group is empty", async () => {
+    renderSidebar();
+    await waitFor(() => expect(screen.queryByRole("link", { name: "Goals" })).toBeNull());
+    expect(screen.queryByText("Model")).toBeNull();
+    expect(screen.queryByRole("link", { name: "What if" })).toBeNull();
+    expect(screen.getByText("Plan")).toBeTruthy();
+    const record = ["Dashboard", "Reports", "Transactions", "Accounts"];
+    const names = screen.getAllByRole("link").map((l) => l.textContent);
+    expect(names.filter((n) => record.includes(n ?? ""))).toEqual(record);
   });
 });
