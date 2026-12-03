@@ -57,6 +57,7 @@ release/
 /SESSION.md
 /docs/*
 !/docs/images/
+!/docs/bank-feeds.md
 /parity/
 /.dbcopy/
 /.playwright-mcp/

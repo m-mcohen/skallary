@@ -4,8 +4,8 @@
 // account typing, and the categorization rules. Routes stay thin HTTP bindings;
 // the HTTP-to-SimpleFIN talking lives in simplefinService.ts and all the
 // decision logic is pure code in src/domain.
-import { join } from "node:path";
-import { dataFolder } from "../../src/data/data-folder.node.js";
+import { setupTokenPath } from "../feeds/simplefinFeed.js";
+export { setupTokenPath } from "../feeds/simplefinFeed.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import type { SyncSummary } from "../feeds/bankFeed.js";
 import { activeFeed, feedRepository } from "../feeds/registry.js";
@@ -17,18 +17,6 @@ import { prepareTransactions } from "../../src/domain/pipeline.js";
 import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 import { currentPlan } from "../../src/domain/plan-choice.js";
 import { localDateIso } from "../../src/domain/period.js";
-
-/**
- * Where the one-time setup token is read from.
- *
- * A file rather than a request body or an environment variable: the token
- * decodes to credentials for every linked bank, so it stays on disk beside the
- * database in the app's data folder and never travels through a chat, a commit,
- * or a shell history.
- */
-export function setupTokenPath(): string {
-  return join(dataFolder(), "simplefin-token.txt");
-}
 
 /** Types the app understands. Anything else is rejected rather than stored. */
 export const ACCOUNT_TYPES = ["depository", "credit", "brokerage", "retirement", "loan"] as const;

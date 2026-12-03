@@ -1,8 +1,21 @@
 import { readFileSync, existsSync, unlinkSync } from "node:fs";
-import { setupTokenPath } from "../services/connectorService.js";
+import { join } from "node:path";
+import { dataFolder } from "../../src/data/data-folder.node.js";
 import { claimSetupToken, runSimpleFinSync } from "../services/simplefinService.js";
 import { autoSyncDue } from "../../src/domain/simplefin.js";
 import type { BankFeed } from "./bankFeed.js";
+
+/**
+ * Where the one-time setup token is read from.
+ *
+ * A file rather than a request body or an environment variable: the token
+ * decodes to credentials for every linked bank, so it stays on disk beside the
+ * database in the app's data folder and never travels through a chat, a commit,
+ * or a shell history.
+ */
+export function setupTokenPath(): string {
+  return join(dataFolder(), "simplefin-token.txt");
+}
 
 export const simplefinFeed: BankFeed = {
   id: "simplefin",
