@@ -28,7 +28,7 @@ function seedAccountAndBalance(db: string, accountId: string, balanceCents: numb
   conn.close();
 }
 
-test("goal add/list, wishlist add/list, and runway --json return sane structured output (the Wish List never reaches the runway)", () => {
+test("goal add/list and wishlist add/list return sane structured output", () => {
   const dir = mkdtempSync(join(tmpdir(), "finp3-"));
   const db = join(dir, "t.db");
 
@@ -68,20 +68,8 @@ test("goal add/list, wishlist add/list, and runway --json return sane structured
   expect(wishItems.every((i: any) => i.kind === "wish" && i.targetDate === null && i.planningCategory === null)).toBe(true);
   expect(wishItems.some((i: any) => "feedsForecast" in i || "affordablePeriod" in i)).toBe(false);
 
-  // runway --json
-  const runway = JSON.parse(run(db, "runway", "wide", "--json"));
-  expect(runway.startingLiquidCents).toBe(1000000);
-  expect(Array.isArray(runway.liquidByMonth)).toBe(true);
-  expect(runway.liquidByMonth.length).toBeGreaterThan(0);
-  expect("runwayMonths" in runway).toBe(true);
-  expect("crossZeroPeriod" in runway).toBe(true);
-  expect("wishlistAffordability" in runway).toBe(false);
-
-  // The wishes never reach the runway: every month rises by income($5000) - rent($2000) = $3000.
-  runway.liquidByMonth.forEach((m: any, i: number) => {
-    const prior = i === 0 ? runway.startingLiquidCents : runway.liquidByMonth[i - 1].cents;
-    expect(m.cents - prior).toBe(300000);
-  });
+  // The runway is the Forecast screen's now, read from the running app: see
+  // tests/server/forecast-screen-match.test.tsx. Wish-list items never reach it.
 });
 
 test("goal link/unlink: an entire-balance link reads the synced balance; a fixed slice adds its amount", () => {

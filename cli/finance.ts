@@ -6,14 +6,12 @@ import { NodeRepository } from "../src/data/repo.node.js";
 import { dbFile } from "../src/data/data-folder.node.js";
 import { rollupMonthly } from "../src/domain/rollups.js";
 import { prepareTransactions } from "../src/domain/pipeline.js";
-import { buildForecast } from "../src/domain/forecast.js";
 import { parseDollarsToCents, formatCents } from "../src/domain/money.js";
 import { goalStatus, goalFunding, goalThisMonthCents, goalLinkConflict, formatProgressPct, isGoalType, GOAL_TEMPLATES } from "../src/domain/goals.js";
 import { withEffectiveInclude } from "../src/domain/account-filter.js";
 import { householdFromSetting, includePartnerFromSetting, HOUSEHOLD_KEY, INCLUDE_PARTNER_KEY } from "../src/domain/household.js";
 import { rememberHouseholdPeople } from "../src/domain/account-display.js";
-import { drawableLiquidCents, computeRunway } from "../src/domain/runway.js";
-import type { ForecastResult, Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
+import type { Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
 import { APP_USAGE, isRefusal, runAppVerb } from "./app-verbs.js";
 import { runWhy } from "./why.js";
 import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
@@ -60,19 +58,6 @@ function preparedActuals(repo: NodeRepository) {
 
 function effectiveAccounts(repo: NodeRepository) {
   return withEffectiveInclude(repo.getAccounts(), includePartnerFromSetting(repo.getSetting(INCLUDE_PARTNER_KEY)));
-}
-
-function renderForecastTable(result: ForecastResult): string {
-  const lines: string[] = [];
-  for (const m of result.months) {
-    for (const c of m.cells) {
-      lines.push(
-        `${m.period}  ${c.planningCategory.padEnd(20)} actual=${formatCents(c.actualCents)} plan=${formatCents(c.planCents)} forecast=${formatCents(c.forecastCents)} variance=${formatCents(c.varianceCents)}`
-      );
-    }
-  }
-  lines.push(`TOTAL income=${formatCents(result.totals.incomeForecastCents)} expense=${formatCents(result.totals.expenseForecastCents)} surplus=${formatCents(result.totals.surplusForecastCents)}`);
-  return lines.join("\n");
 }
 
 const USAGE = APP_USAGE;
@@ -165,22 +150,6 @@ if (handledByApp) {
   const amountCents = parseDollarsToCents(dollars);
   repo.setBudgetLine({ planId, planningCategory: category, period, amountCents });
   console.log(JSON.stringify({ planId, planningCategory: category, period, amountCents }));
-} else if (cmd === "forecast") {
-  const planId = sub;
-  if (!planId) {
-    console.error(USAGE);
-    process.exit(1);
-  }
-  const repo = openRepo();
-  const plan = repo.getPlan(planId);
-  if (!plan) {
-    console.error(`No such plan: ${planId}`);
-    process.exit(1);
-  }
-  const actuals = preparedActuals(repo);
-  const asOf = new Date().toISOString().slice(0, 10);
-  const result = buildForecast(plan, repo.getBudgetLines(planId), actuals, asOf);
-  console.log(process.argv.includes("--json") ? JSON.stringify(result, null, 2) : renderForecastTable(result));
 } else if (cmd === "account" && sub === "list") {
   const repo = openRepo();
   const accounts = repo.getAccounts().map((a) => ({
@@ -303,37 +272,6 @@ if (handledByApp) {
   const items = repo.listWishlistItems();
   if (process.argv.includes("--json")) console.log(JSON.stringify(items, null, 2));
   else for (const i of items) console.log(`${i.priority}. ${i.name.padEnd(24)} cost=${formatCents(i.costCents)}`);
-} else if (cmd === "runway") {
-  const planId = sub;
-  if (!planId) {
-    console.error(USAGE);
-    process.exit(1);
-  }
-  const repo = openRepo();
-  const plan = repo.getPlan(planId);
-  if (!plan) {
-    console.error(`No such plan: ${planId}`);
-    process.exit(1);
-  }
-  const actuals = preparedActuals(repo);
-  const asOf = new Date().toISOString().slice(0, 10);
-  const asOfMonth = asOf.slice(0, 7);
-  const forecast = buildForecast(plan, repo.getBudgetLines(planId), actuals, asOf);
-  const futureMonthlyNet = forecast.months.filter((m) => m.period > asOfMonth).map((m) => ({ period: m.period, netCents: m.netCents }));
-  const startingLiquidCents = drawableLiquidCents(effectiveAccounts(repo), repo.getAccountBalances());
-  const runway = computeRunway(startingLiquidCents, futureMonthlyNet);
-  const result = runway;
-  if (process.argv.includes("--json")) {
-    console.log(JSON.stringify(result, null, 2));
-  } else {
-    console.log(`Starting liquid: ${formatCents(runway.startingLiquidCents)}`);
-    for (const m of runway.liquidByMonth) console.log(`${m.period}  ${formatCents(m.cents)}`);
-    console.log(
-      runway.crossZeroPeriod
-        ? `Runway: ${runway.runwayMonths} month(s), crosses zero in ${runway.crossZeroPeriod}`
-        : "Cash-flow positive through the forecast horizon"
-    );
-  }
 } else {
   console.error(USAGE);
   process.exit(1);

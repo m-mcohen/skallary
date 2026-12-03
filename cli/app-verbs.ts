@@ -3,7 +3,7 @@
 // build or a restart. The older verbs in finance.ts write the database file itself and stay as
 // they were. Every verb says in plain words what it changed; a refusal prints the server's own
 // words and exits 1; --dry-run prints the call without sending it.
-import { parseDollarsToCents, formatCents } from "../src/domain/money.js";
+import { parseDollarsToCents, formatCents, formatWholeDollars } from "../src/domain/money.js";
 import { displayAccountName } from "../src/domain/account-display.js";
 import { ruleKeyFor } from "../src/domain/rules.js";
 import { CADENCE_LABELS } from "../src/domain/recurring-choices.js";
@@ -17,7 +17,7 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
-import { formatPeriodLabel } from "../src/domain/period.js";
+import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
@@ -62,12 +62,15 @@ What-ifs
 skl what-if add "<name>" --raise|--set|--new "<line>" <dollars>
 skl what-if add "<name>" --once "<label>" <dollars> [--month YYYY-MM]
 skl what-if list
+skl what-if check "<name>"
+Check shows the What if screen's verdict and figures for one what-if. It changes nothing.
 Raise adds to the usual monthly amount. Set replaces it; zero cuts it. New adds a cost.
 
 Forecast and runway
 skl actuals rollup                                          (file)
-skl forecast <planId>                                       (file)
-skl runway <planId>                                         (file)
+skl forecast [--what-if "<name>"]
+skl runway [--what-if "<name>"]
+The Forecast screen's 24 months. --what-if counts one what-if, as picking it in the top bar does.
 
 Bank
 skl sync`;
@@ -98,6 +101,11 @@ export interface AppContext {
   sample?: boolean;
   dryRun: boolean;
   out: (line: string) => void;
+}
+
+/** Structured output for --json. */
+function json(ctx: AppContext, value: unknown): void {
+  ctx.out(JSON.stringify(value, null, 2));
 }
 
 /** What a verb says once its write is done; in a dry run, what it would have said. */
@@ -207,7 +215,8 @@ function changeWords(c: WhatIfChange): string {
 
 async function whatIfVerb(argv: string[], ctx: AppContext, today: string): Promise<void> {
   const [, sub, name] = argv;
-  if (sub !== "add" && sub !== "list") throw new Refused("Use skl what-if add or skl what-if list.");
+  if (sub === "check") return whatIfCheckVerb(argv, ctx);
+  if (sub !== "add" && sub !== "list") throw new Refused("Use skl what-if add, skl what-if list or skl what-if check.");
   const plan = await currentPlan(ctx, today);
   const root = `/plans/${encodeURIComponent(plan.id)}`;
   const scenarios = await call<{ id: string; name: string }[]>(ctx, "GET", root + "/scenarios");
@@ -272,6 +281,112 @@ async function whatIfVerb(argv: string[], ctx: AppContext, today: string): Promi
   done(ctx, `Added "${name.trim()}": ${changeWords(change)}. Open What if to see it.`);
 }
 
+const dollarsWhole = (c: number) => formatWholeDollars(c);
+const signedMonthly = (c: number) => `${c < 0 ? "-" : "+"}${formatWholeDollars(Math.abs(c))} a month`;
+
+interface WhatIfCheck {
+  budgetYear: { id: string; name: string };
+  whatIf: { id: string; name: string };
+  taxSetUpNeeded: boolean;
+  verdict: { text: string } | null;
+  salaryNeeded: { toLiveCents: number; takeHomeToLiveCents: number; toLiveAndHitGoalsCents: number; takeHomeToLiveAndHitGoalsCents: number } | null;
+  ladder: { label: string; monthlyCents: number; salaryAfterCents: number; takeHomeAfterCents: number }[];
+  rows: { position: number; on: boolean; label: string; monthlyCents: number | null }[];
+  budgetBeforeCents: number;
+  runway: { runwayMonths: number | null; crossZeroPeriod: string | null };
+  horizonMonths: number;
+}
+
+/** skl what-if check "<name>": what the What if screen shows for one what-if. Reads only. */
+async function whatIfCheckVerb(argv: string[], ctx: AppContext): Promise<void> {
+  const name = positional(argv).slice(2).join(" ").trim();
+  if (!name) throw new Refused('Name the what-if to check, such as skl what-if check "Rent up $200". skl what-if list shows them.');
+  const r = await call<WhatIfCheck>(ctx, "GET", `/what-if-check?${new URLSearchParams({ name })}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  ctx.out(`What-if "${r.whatIf.name}", in the ${r.budgetYear.name} budget. Checking it changes nothing and does not turn it on.`);
+  if (r.taxSetUpNeeded) ctx.out("No verdict yet: the verdict and the salary needed estimate federal tax, which needs your filing status and children. Set them up in Settings, Salary.");
+  else if (r.verdict) ctx.out(r.verdict.text);
+  else ctx.out("No verdict: this what-if has no salary of its own, and your current salary is not a yearly salary.");
+  if (r.salaryNeeded) {
+    const n = r.salaryNeeded;
+    ctx.out("");
+    ctx.out("Salary you would need (yearly base salary, before tax), priced for a usual month:");
+    ctx.out(`To live: ${dollarsWhole(n.toLiveCents)} a year, leaving ${dollarsWhole(n.takeHomeToLiveCents)} a year take-home.`);
+    ctx.out(`To live and hit goals: ${dollarsWhole(n.toLiveAndHitGoalsCents)} a year, leaving ${dollarsWhole(n.takeHomeToLiveAndHitGoalsCents)} a year take-home.`);
+    ctx.out("");
+    ctx.out("Step by step, each switched-on row in list order:");
+    for (const [i, step] of r.ladder.entries()) {
+      const cost = i === 0 ? `${dollarsWhole(step.monthlyCents)} a month` : signedMonthly(step.monthlyCents);
+      ctx.out(`${step.label}: ${cost}. Salary needed ${dollarsWhole(step.salaryAfterCents)} a year; take-home ${dollarsWhole(step.takeHomeAfterCents)} a year.`);
+    }
+  }
+  ctx.out("");
+  ctx.out(`The rows, as the What if screen lists them (budget before these changes: ${formatCents(r.budgetBeforeCents)} a month):`);
+  if (r.rows.length === 0) ctx.out("None yet.");
+  for (const row of r.rows) ctx.out(`${row.position}. ${row.on ? "On " : "Off"}  ${row.label}${row.monthlyCents === null ? "" : `, ${formatCents(row.monthlyCents)} a month`}`);
+  ctx.out("");
+  const runway = r.runway.crossZeroPeriod === null || r.runway.runwayMonths === null
+    ? `lasts past ${r.horizonMonths} months.`
+    : `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}, until ${formatMonthShort(r.runway.crossZeroPeriod)}.`;
+  ctx.out(`Runway with this what-if: ${runway}`);
+}
+
+interface ForecastReport {
+  budgetYear: { id: string; name: string };
+  asOfDate: string;
+  whatIf: { id: string; name: string } | null;
+  horizonMonths: number;
+  drawableCents: number;
+  months: { period: string; incomeCents: number; costCents: number; netCents: number; drawableCents: number }[];
+  runway: { runwayMonths: number | null; crossZeroPeriod: string | null };
+  noIncomeRunwayMonths: number | null;
+  avgMonthlyNetCents: number | null;
+  income: { none: boolean; monthlyCents: number; fromPeriod: string; source: string };
+}
+
+/** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
+async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: AppContext): Promise<void> {
+  // It reads the open app; --db names a file, which only the "(file)" commands read.
+  if (argv.includes("--db")) throw new Refused(`skl ${cmd} reads the open app, as the Forecast screen does, not a database file. Start the app and run it without --db.`);
+  const extra = positional(argv).slice(1);
+  if (extra.length) throw new Refused(`skl ${cmd} reads the open app's budget, as the Forecast screen does, and takes no budget id. Drop "${extra.join(" ")}". To count a what-if, add --what-if "<name>".`);
+  const q = new URLSearchParams();
+  if (argv.includes("--what-if")) {
+    const w = flag(argv, "--what-if");
+    if (!w?.trim() || w.startsWith("--")) throw new Refused(`Give the what-if's name after --what-if, such as --what-if "Rent up $200".`);
+    q.set("whatIf", w.trim());
+  }
+  const r = await call<ForecastReport>(ctx, "GET", `/forecast${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  const first = r.months[0]?.period;
+  ctx.out(`The Forecast screen's ${r.horizonMonths} months from ${first ? formatPeriodLabel(first) : "next month"}, ${r.whatIf ? `with the what-if "${r.whatIf.name}" counted as if it were on` : "with no what-if on"}.`);
+  ctx.out(`Drawable today: ${formatCents(r.drawableCents)}.`);
+  ctx.out(r.income.none
+    ? "Money in: none. No current salary is set, so nothing comes in. Add it under Settings, Salary."
+    : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
+  const avg = r.avgMonthlyNetCents;
+  const runwayWords = r.runway.crossZeroPeriod !== null
+    ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
+    : avg !== null && avg >= 0
+      ? `cash-flow positive. No runway limit found within the ${r.horizonMonths}-month projection.`
+      : `lasts past ${r.horizonMonths} months. The balance is still falling, but it does not reach zero within the ${r.horizonMonths}-month projection.`;
+  ctx.out(`Runway: ${runwayWords}`);
+  ctx.out(r.noIncomeRunwayMonths === null
+    ? `If no money came in, it would last more than ${r.horizonMonths} months.`
+    : `If no money came in, it would last ${r.noIncomeRunwayMonths} month${r.noIncomeRunwayMonths === 1 ? "" : "s"}.`);
+  if (avg !== null) ctx.out(`Average monthly change in Drawable: ${formatCents(avg)}.`);
+  ctx.out("");
+  if (cmd === "runway") {
+    ctx.out(`${"Month".padEnd(10)}${"Drawable".padStart(16)}`);
+    for (const m of r.months) ctx.out(`${formatMonthShort(m.period).padEnd(10)}${formatCents(m.drawableCents).padStart(16)}`);
+    return;
+  }
+  ctx.out(`${"Month".padEnd(10)}${"Money in".padStart(14)}${"Money out".padStart(14)}${"Net".padStart(14)}${"Drawable".padStart(16)}`);
+  for (const m of r.months) {
+    ctx.out(`${formatMonthShort(m.period).padEnd(10)}${formatCents(m.incomeCents).padStart(14)}${formatCents(m.costCents).padStart(14)}${formatCents(m.netCents).padStart(14)}${formatCents(m.drawableCents).padStart(16)}`);
+  }
+}
+
 const monthName = (m: string) => formatPeriodLabel(m).split(" ")[0];
 const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th"}`;
 const money = (c: number | null, none: string) => (c === null ? none : formatCents(c));
@@ -290,10 +405,7 @@ async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): P
     q.set("plan", plan.trim());
   }
   const r = await call<SpendingReport>(ctx, "GET", `/spending${q.size ? `?${q}` : ""}`);
-  if (argv.includes("--json")) {
-    ctx.out(JSON.stringify(r, null, 2));
-    return;
-  }
+  if (argv.includes("--json")) return json(ctx, r);
   const full = r.months.filter((m) => m !== r.partMonth?.month);
   const span = [
     full.length ? (full.length === 1 ? monthName(full[0]) : `${monthName(full[0])} through ${monthName(full[full.length - 1])}`) : "",
@@ -332,7 +444,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "spending" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
 
   if (cmd === "what-if") {
@@ -341,6 +453,10 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   }
   if (cmd === "spending") {
     await spendingVerb(argv, ctx, words);
+    return true;
+  }
+  if (cmd === "forecast" || cmd === "runway") {
+    await forecastVerb(cmd, argv, ctx);
     return true;
   }
   if (friendlyWish) {
