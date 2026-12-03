@@ -13,6 +13,7 @@ import { localDateIso } from "../../src/domain/period.js";
 import { STANDARD_CATEGORIES } from "../../src/domain/starter-set.js";
 import { getStarterFiling, markSetupFinished } from "./settingsService.js";
 import { applyStarterFiling } from "./starterService.js";
+import { settleFirstStepsAtSetupEnd } from "./firstStepsService.js";
 import type { BudgetChange, Plan } from "../../src/domain/plan-types.js";
 
 type Pick = { line: string; amountCents: number };
@@ -87,6 +88,7 @@ export function setupService(now: () => Date = () => new Date()) {
       const existing = repo.getPlan(`plan-${year}`) ?? repo.listPlans().find((p) => p.startDate.startsWith(year)) ?? null;
       const planId = existing?.id ?? repo.createPlan({ id: `plan-${year}`, name: year, startDate: `${year}-01-01`, endDate: `${year}-12-31` }).id;
       markSetupFinished(now().toISOString());
+      settleFirstStepsAtSetupEnd();
       return { planId, created: existing === null };
     },
 

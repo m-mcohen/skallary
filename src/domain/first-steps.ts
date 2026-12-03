@@ -22,6 +22,7 @@ export interface FirstStepsFacts {
   accountCount: number;
   transactionCount: number;
   waitingCount: number;
+  /** Spending lines with an amount, as the Budget screen reads them. */
   budgetLineCount: number;
   goalCount: number;
   wishCount: number;
@@ -47,16 +48,16 @@ export interface FirstStepsView {
 
 const NOTHING_SAVED: FirstStepsStored = { enabled: false, dismissed: false, layoutOpened: false, accountsStep: null };
 
-/** Read the stored value. Nothing saved, or junk, reads as "never switched on". */
-export function firstStepsFromSetting(raw: string | null): FirstStepsStored {
-  if (raw === null) return { ...NOTHING_SAVED };
+/** The household's stored choice, or null when nothing is stored or what is stored cannot be read. */
+export function storedFirstStepsChoice(raw: string | null): FirstStepsStored | null {
+  if (raw === null) return null;
   let v: unknown;
   try {
     v = JSON.parse(raw);
   } catch {
-    return { ...NOTHING_SAVED };
+    return null;
   }
-  if (typeof v !== "object" || v === null || Array.isArray(v)) return { ...NOTHING_SAVED };
+  if (typeof v !== "object" || v === null || Array.isArray(v)) return null;
   const o = v as Record<string, unknown>;
   return {
     enabled: o.enabled === true,
@@ -64,6 +65,11 @@ export function firstStepsFromSetting(raw: string | null): FirstStepsStored {
     layoutOpened: o.layoutOpened === true,
     accountsStep: typeof o.accountsStep === "boolean" ? o.accountsStep : null,
   };
+}
+
+/** Read the stored value. Nothing saved, or junk, reads as "never switched on". */
+export function firstStepsFromSetting(raw: string | null): FirstStepsStored {
+  return storedFirstStepsChoice(raw) ?? { ...NOTHING_SAVED };
 }
 
 /** The bank-or-account step is on the list only when no bank is connected and no account exists. */

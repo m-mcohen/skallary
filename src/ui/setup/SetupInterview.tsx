@@ -7,7 +7,7 @@
 // none; @shadcn-studio stepper-09 (a vertical list of numbered steps beside the step's panel) is
 // the pattern used here. It needs a new package (@stepperize/react) and makes every step a
 // freely clickable tab, so the list is drawn with the app's own tokens and Button instead.
-import { useEffect, useState, type JSX } from "react";
+import { useEffect, useRef, useState, type JSX } from "react";
 import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,10 +29,20 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
 
   // A true first run (setup not finished) switches the Dashboard's first steps card on. A finished
   // household that reopens the interview at #/setup also arrives without a start step, so the start
-  // step is not the signal: the shell says whether this is a first run.
+  // step is not the signal: the shell says whether this is a first run. It is asked for at once; if
+  // that fails, every answer and the finish ask again and wait for it, so a failure is never silent.
+  // The server decides: it switches the card on only for a household with no data yet.
+  const begun = useRef(false);
+  const begin = async () => {
+    if (!firstRun || begun.current) return;
+    await beginFirstStepsUI();
+    begun.current = true;
+  };
   useEffect(() => {
-    if (firstRun) beginFirstStepsUI().catch(() => {});
+    begin().catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstRun]);
+  const NOT_SAVED = "That step could not be saved. Check that the app is running, then try again.";
 
   useEffect(() => {
     let cancelled = false;
@@ -57,6 +67,12 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
   const answer = async (id: SetupStepId, state: "done" | "skipped") => {
     setError(null);
     try {
+      await begin();
+    } catch {
+      setError(NOT_SAVED);
+      return;
+    }
+    try {
       setProgress(await setSetupStepUI(id, state));
     } catch (e) {
       setError(e instanceof Error ? e.message : "That step could not be saved.");
@@ -70,6 +86,13 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
   const finish = async () => {
     setBusy(true);
     setError(null);
+    try {
+      await begin();
+    } catch {
+      setError(NOT_SAVED);
+      setBusy(false);
+      return;
+    }
     try {
       await finishSetupUI();
       // Budget, Set up budget, on the budget just made.

@@ -48,16 +48,77 @@ test("Next on the bank step with nothing connected does not hide the bank step",
   expect(view.show).toBe(true);
 });
 
+const checking = {
+  id: "a1", name: "Checking", type: "checking", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me",
+} as const;
+/** The end of the interview, as the app does it: the budget is made and the step list decided. */
+async function finishSetup() {
+  (await import("../../server/services/setupService.js")).setupService().finishSetup();
+}
+
 test("a household that leaves setup with an account never sees the bank step, and it stays decided", async () => {
-  const { steps, settings, repo } = await load();
-  repo.upsertAccounts([{
-    id: "a1", name: "Checking", type: "checking", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me",
-  }]);
+  const { steps, repo } = await load();
   steps.beginFirstSteps();
-  settings.markSetupFinished("2026-11-02T00:00:00.000Z");
-  expect(steps.getFirstSteps().steps.map((s) => s.id)).not.toContain("accounts");
-  expect(steps.getFirstSteps().steps.map((s) => s.id)).not.toContain("accounts");
+  repo.upsertAccounts([{ ...checking }]);
+  await finishSetup();
   expect(JSON.parse(stored(repo)!).accountsStep).toBe(false);
+  expect(steps.getFirstSteps().steps.map((s) => s.id)).not.toContain("accounts");
+});
+
+test("a household that leaves setup with nothing keeps the bank step after its first account arrives", async () => {
+  const { steps, repo } = await load();
+  steps.beginFirstSteps();
+  await finishSetup();
+  expect(steps.getFirstSteps().steps[0]).toMatchObject({ id: "accounts", done: false });
+  // The facts change: an account arrives. The step stays on the list and ticks.
+  repo.upsertAccounts([{ ...checking }]);
+  expect(steps.getFirstSteps().steps[0]).toMatchObject({ id: "accounts", done: true });
+  expect(JSON.parse(stored(repo)!).accountsStep).toBe(true);
+});
+
+test("a household that already has accounts and transactions is never enrolled, whatever markers exist", async () => {
+  const { steps, repo } = await load();
+  repo.upsertAccounts([{ ...checking }]);
+  steps.beginFirstSteps();
+  expect(stored(repo)).toBeNull();
+  repo.upsertTransactions([{
+    sourceTransactionId: "t1", accountId: "a1", date: "2026-11-01", amountCents: -1000, sourceCategory: "Groceries",
+    merchant: null, isTransfer: false, sourceUpdatedAt: null, payee: "Store",
+  } as never]);
+  steps.beginFirstSteps();
+  expect(stored(repo)).toBeNull();
+  expect(steps.getFirstSteps().enabled).toBe(false);
+});
+
+test("a stored first steps value that cannot be read does not block a new household's card", async () => {
+  const { steps, repo } = await load();
+  repo.setSetting("first_steps", "{not json");
+  steps.beginFirstSteps();
+  expect(JSON.parse(stored(repo)!)).toMatchObject({ enabled: true });
+});
+
+test("reading the first steps never writes the stored choice", async () => {
+  const { steps, settings, repo } = await load();
+  steps.beginFirstSteps();
+  // Setup finished without the step list being decided (the end of setup did not run here).
+  settings.markSetupFinished("2026-11-02T00:00:00.000Z");
+  const before = stored(repo);
+  steps.getFirstSteps();
+  steps.getFirstSteps();
+  expect(stored(repo)).toBe(before);
+});
+
+test("the budget step ticks for a budget change from a month on, and not for an income line", async () => {
+  const { steps, repo } = await load();
+  steps.beginFirstSteps();
+  await finishSetup();
+  const budget = () => steps.getFirstSteps().steps.find((s) => s.id === "budget")!.done;
+  const plan = repo.listPlans()[0];
+  expect(budget()).toBe(false);
+  repo.setBudgetLine({ planId: plan.id, planningCategory: "Paychecks", period: null, amountCents: 500000 });
+  expect(budget()).toBe(false);
+  repo.changeLineFrom(plan.id, "Groceries", plan.endDate.slice(0, 7), 10000);
+  expect(budget()).toBe(true);
 });
 
 test("a new household: off until begin, begin does not undo a hide, switching on clears a dismissal, and the layout mark ticks", async () => {
@@ -90,6 +151,25 @@ test("a hidden page's step is left out, from the saved page layout", async () =>
   settings.markSetupFinished("2026-11-02T00:00:00.000Z");
   layout.setPageLayout({ hidden: ["goals"], order: {} });
   expect(steps.getFirstSteps().steps.map((s) => s.id)).not.toContain("goal");
+});
+
+test("a plain GET and skl first-steps --dry-run leave the stored choice untouched", async () => {
+  const { steps, settings, repo } = await load();
+  steps.beginFirstSteps();
+  settings.markSetupFinished("2026-11-02T00:00:00.000Z");
+  const before = stored(repo);
+  const { buildApp } = await import("../../server/app.js");
+  await new Promise<void>((resolve) => {
+    server = buildApp().listen(0, "127.0.0.1", () => resolve());
+  });
+  const baseUrl = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`;
+  expect((await fetch(`${baseUrl}/api/first-steps`)).status).toBe(200);
+  expect(stored(repo)).toBe(before);
+  const { runAppVerb } = await import("../../cli/app-verbs.js");
+  const out: string[] = [];
+  await runAppVerb(["first-steps", "--dry-run"], { base: baseUrl, dryRun: true, out: (l) => out.push(l) }, "2026-11-20");
+  expect(out.at(-1)).toMatch(/^\d of \d done\.$/);
+  expect(stored(repo)).toBe(before);
 });
 
 test("the routes: read, switch, begin, layout-opened, and a refused value is a 400", async () => {

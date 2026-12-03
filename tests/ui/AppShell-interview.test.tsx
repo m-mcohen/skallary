@@ -22,6 +22,7 @@ vi.mock("../../src/ui/AccountsSection", () => ({ default: () => null }));
 let household: unknown;
 let progress: Record<string, string>;
 let calls: { method: string; url: string; body: unknown }[];
+let beginStatus = 204;
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   household = null;
   progress = {};
   calls = [];
+  beginStatus = 204;
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
@@ -49,7 +51,7 @@ beforeEach(() => {
     }
     if (url === "/api/holiday-calendars") return json([{ id: "us-national", name: "US national holidays", source: "us-national", on: false, importedAt: null, coversThrough: null }]);
     if (url === "/api/settings/tax") return json({ filingStatus: null, children: null });
-    if (url === "/api/first-steps/begin") return new Response(null, { status: 204 });
+    if (url === "/api/first-steps/begin") return beginStatus === 204 ? new Response(null, { status: 204 }) : json({ error: "down" }, beginStatus);
     if (url === "/api/packs") return json({ error: "not in this test" }, 500);
     if (url === "/api/packs/standard-us-household/apply") return json({ categoriesAdded: 3, rulesAdded: 0, groups: "standard", note: null });
     if (url === "/api/setup/finish") {
@@ -134,6 +136,24 @@ test("only an unfinished setup begins first steps: a true first run does", async
   render(<AppShell />);
   await screen.findByLabelText(/your name/i);
   await waitFor(() => expect(begun()).toBe(1));
+});
+
+test("a first run whose first steps could not be switched on says so, and asks again before moving on", async () => {
+  beginStatus = 500;
+  const user = userEvent.setup();
+  render(<AppShell />);
+  await user.type(await screen.findByLabelText(/your name/i), demoHousehold().youName);
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  expect((await screen.findByRole("alert")).textContent).toBe("That step could not be saved. Check that the app is running, then try again.");
+  expect(progress.household).toBeUndefined();
+  beginStatus = 204;
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(progress.household).toBe("done"));
+  const asked = begun();
+  // Once the server has said yes, later steps do not ask again.
+  await user.click(await screen.findByRole("button", { name: "Skip for now" }));
+  await waitFor(() => expect(Object.keys(progress)).toHaveLength(2));
+  expect(begun()).toBe(asked);
 });
 
 test("only an unfinished setup begins first steps: a finished household reopening one step does not", async () => {
