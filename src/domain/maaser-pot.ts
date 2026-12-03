@@ -14,14 +14,18 @@
 import { classify } from "./dedup";
 import { countedIncomeCents, marksById, type MaaserMark } from "./maaser-marks";
 import { potCountsOwner, potOwedCents, type CharityPot } from "./charity-pot";
+import { availableCents, flaggedIds, liveFlagged, setAsideRowKind, type SetAsidePot } from "./pots/set-aside";
 import type { Account, NormalizedTxn } from "./types";
 
 /** The budget line maaser lands on (the What if screen's Charity floor reads it too). */
 export const MAASER_CATEGORY = "Charity";
 
+/** The flag that makes an account the charity pot's. */
+const isCharityPotAccount = (a: Account): boolean => a.maaserPot === true;
+
 /** The live account flagged as the pot under Settings, Accounts: the one whose balance the panel reads. */
 export function maaserPotAccount(accounts: Account[]): Account | null {
-  return accounts.find((a) => a.maaserPot === true && !a.archived) ?? null;
+  return liveFlagged(accounts, isCharityPotAccount);
 }
 
 /**
@@ -30,7 +34,7 @@ export function maaserPotAccount(accounts: Account[]): Account | null {
  * its deposits and reimbursements are the pot's too. Empty when no account is the pot.
  */
 export function potAccountIds(accounts: Account[]): Set<string> {
-  return new Set(accounts.filter((a) => a.maaserPot === true).map((a) => a.id));
+  return flaggedIds(accounts, isCharityPotAccount);
 }
 
 export type PotRowKind = "pay" | "set_aside" | "payback" | "gift";
@@ -43,9 +47,8 @@ export type PotRowKind = "pay" | "set_aside" | "payback" | "gift";
  * Monarch-era payroll deposits as transfers too and would hide that income.
  */
 export function potRowKind(t: NormalizedTxn, potIds: Set<string>, mapping: Record<string, string>): PotRowKind | null {
-  if (!potIds.has(t.accountId) || t.amountCents === 0) return null;
-  if (t.amountCents > 0) return t.transferPartnerAccountId ? "set_aside" : "pay";
-  return classify(t, mapping).kind === "transfer" ? "payback" : "gift";
+  const kind = setAsideRowKind(t, potIds, mapping);
+  return kind === "direct" ? "gift" : kind;
 }
 
 export type MaaserRole = "gift" | "income";
@@ -204,7 +207,7 @@ export function maaserLedgerView(input: Omit<MaaserLedgerInput, "availableCents"
   }
   // An archived row's balance is the superseded record of the live one; never read it.
   const balance = pot.archived ? null : (pot.balanceCents ?? null);
-  const available = balance === null ? null : balance - input.floorCents;
+  const available = availableCents(balance, input.floorCents);
   return {
     account: { id: pot.id, name: pot.name },
     balanceCents: balance,
@@ -212,5 +215,15 @@ export function maaserLedgerView(input: Omit<MaaserLedgerInput, "availableCents"
     floorCents: input.floorCents,
     availableCents: available,
     ledger: maaserLedger({ ...input, availableCents: available }),
+  };
+}
+
+/** The charity pot as a set-aside pot: pay landing in it is income, and it aims at what is owed. */
+export function givingSetAsidePot(pot: CharityPot, accounts: Account[], owedCents: number): SetAsidePot {
+  return {
+    kind: "giving", name: pot.name, on: pot.on,
+    accountIds: potAccountIds(accounts), account: maaserPotAccount(accounts), floorCents: pot.floorCents,
+    depositsAreIncome: true,
+    target: { type: "owed", owedCents },
   };
 }
