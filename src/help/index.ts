@@ -3,6 +3,7 @@ import type { HelpScreen } from "./types";
 import { NAV, SUB_PAGES } from "../ui/shell/nav";
 import { DASHBOARD_HELP } from "./screens/dashboard";
 import { FORECAST_HELP } from "./screens/forecast";
+import { LAYOUT_HELP } from "./screens/layout";
 import { WHAT_IF_HELP } from "./screens/what-if";
 import { SHORT_HELP } from "./screens/short";
 import { YEARLY_HELP } from "./screens/yearly";
@@ -20,7 +21,7 @@ export const FULL_DEPTH_KEYS: readonly string[] = [
   "whatif",
 ];
 
-const ALL: HelpScreen[] = [...DASHBOARD_HELP, ...FORECAST_HELP, ...WHAT_IF_HELP, ...SHORT_HELP, ...YEARLY_HELP];
+const ALL: HelpScreen[] = [...DASHBOARD_HELP, ...FORECAST_HELP, ...WHAT_IF_HELP, ...SHORT_HELP, ...YEARLY_HELP, ...LAYOUT_HELP];
 
 /** Sidebar order: getting started first, then each screen as the navigation lists it. */
 function navOrder(): string[] {
