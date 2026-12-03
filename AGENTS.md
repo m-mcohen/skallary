@@ -55,6 +55,14 @@ rather than editing the database or the code.
 - For questions about spending against budget, such as "How did we do on
   groceries this year?", run `skl spending` or `skl spending "<line>"`. Add
   `--year YYYY` for another year.
+- For "Could we afford X?", add X as a what-if (after a yes), then run
+  `skl what-if check "<name>"`. It prints the What if screen's verdict and the
+  salary needed, and changes nothing.
+- For "How long would our money last?", run `skl runway` or `skl forecast`.
+  They print the Forecast screen's figures. Add `--what-if "<name>"` to count
+  a what-if.
+- When a command's first line says it read the sample, say that the figures
+  are invented sample data.
 - Answer from what `skl` prints. Do not download the app's data into files,
   query its local address directly, or read the database or the code to
   work out figures. If no command answers the question, say so and name the

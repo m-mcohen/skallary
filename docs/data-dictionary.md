@@ -20,7 +20,11 @@ Every example value here is invented.
 
 Get figures through `skl`, not by querying tables. Run `skl help` for the command list. `skl spending` gives each spending line's spent, budget, difference and last year for the year so far, the same figures as the Budget screen's Year tab; `skl spending "<line>"` shows one line month by month. `--year YYYY` picks another year, and `--plan "<name>"` picks the budget year when two start in the same year.
 
-`skl forecast <planId>` and `skl runway <planId>` do **not** match the Forecast screen. They use `buildForecast` (`src/domain/forecast.ts`): the plan's own months only, with the stored budget lines (no dated changes, big months, yearly bills or raises) and no income from Settings, Salary or any what-if. The Forecast screen uses `cashForecast` (`src/domain/cash-forecast.ts`, called from `src/ui/RunwayOverview.tsx`): 24 months from next month, the salary settings, and the what-if that is on. When you quote either command, say that its figures differ from the Forecast screen's.
+`skl forecast` and `skl runway` give the Forecast screen's figures. They read `GET /api/forecast`, which runs `forecastView` (`src/domain/forecast-view.ts`), the same code the screen (`src/ui/RunwayOverview.tsx`) runs: `cashForecast` over 24 months from next month, with the salary settings, the budget's income lines, dated changes, big months, yearly bills and raises. `--what-if "<name>"` counts one what-if of the current budget year, as picking it in the top bar does. Without it, no what-if is counted, as on Real numbers.
+
+`skl what-if check "<name>"` reads `GET /api/what-if-check`, which runs the What if screen's `whatIfView` (`src/domain/what-if-view.ts`): the verdict, the salary needed (with take-home), the ladder's steps, the rows with their switches, and the runway line. It changes nothing and does not turn the what-if on. An unknown name is refused with the closest names.
+
+When a command reads the sample, its first line is "Sample data (invented), not your own." With `--json`, the sample's answer is wrapped as `{ "sampleData": "...", "result": ... }`, so it stays valid JSON. Real data gets nothing extra.
 
 A plain SQL total gets spending, budgets and transfers wrong, for the reasons in [Easy to get wrong](#easy-to-get-wrong). Never write to the database directly: change things through `skl` or the app's screens, as [AGENTS.md](../AGENTS.md) says. Use this document to understand what the app stores, not to compute from it.
 
@@ -68,7 +72,7 @@ A **merchant key** is the payee (or, when there is none, the merchant) lower-cas
 6. **Not every account counts.** An account switched off (`include_in_spend = 0`), or a partner's own account while the include-partner setting is off, is left out of spending, income and Drawable. Rows on a savings destination account, and rows on the charity pot's account, follow their own rules.
 7. **Deleted rows are still in the table.** Every read skips `transactions.is_deleted = 1`.
 8. **Spending is shown positive.** Purchases are negative in `transactions`; totals flip them so spending reads as a positive number, and a refund lowers it.
-9. **Get figures from `skl`, not SQL.** Each point above is handled by the domain code that `skl` and the screens share. The exception is `skl forecast` and `skl runway`, which work differently from the Forecast screen (see [The rule for AI tools](#the-rule-for-ai-tools)).
+9. **Get figures from `skl`, not SQL.** Each point above is handled by the domain code that `skl` and the screens share.
 
 ## How the figures are derived
 
@@ -689,7 +693,7 @@ Named scenarios on a budget year. A scenario with a `what_if_settings` row is a 
 - **Key**: `id`. The screen makes `whatif-<random>`; `skl what-if add` makes one from the name.
 - **Links**: `plan_id` is a foreign key to `plans`, cascading. Every `scenario_*` and `what_if_*` table points here with a cascading foreign key.
 - **Written by**: **New what-if**, rename and delete on **What if**; `skl what-if add "<name>" ...`.
-- **Read by**: What if, the top bar's what-if menu, `skl what-if list`.
+- **Read by**: What if, the top bar's what-if menu, `skl what-if list`, `skl what-if check`, and `skl forecast` and `skl runway` with `--what-if`.
 
 | Column | Type | Meaning |
 | --- | --- | --- |
@@ -802,7 +806,7 @@ Every transaction as the bank feed or import sent it. Categories, transfers and 
 - **Key**: `source_transaction_id`. Bank-feed ids look like `simplefin:<account>:<transaction>`; sample ids look like `demo-2026-03-001`.
 - **Links**: `account_id` points softly at `accounts`. `transaction_notes`, `maaser_marks`, `transaction_adjustments`, `categorization_log` and `yearly_bill_events` point here softly. `source_category` rolls up through `category_mappings`.
 - **Written by**: the bank sync (`upsertTransactions`; a row seen again is updated in place) and the sample bank loader. The sync marks a pending row deleted when it settles under a new id.
-- **Read by**: `getTransactions` (skips deleted rows), then the steps in [How the figures are derived](#how-the-figures-are-derived), on nearly every screen; `skl actuals rollup`, `skl forecast`, `skl runway`.
+- **Read by**: `getTransactions` (skips deleted rows), then the steps in [How the figures are derived](#how-the-figures-are-derived), on nearly every screen; `skl actuals rollup`, and `skl forecast`, `skl runway` and `skl what-if check` through their routes (yearly bills and the What if screen's lifestyle groups come from transactions).
 
 | Column | Type | Meaning |
 | --- | --- | --- |

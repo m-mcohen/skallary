@@ -115,6 +115,8 @@ Starting from the money you can draw on today, your income from **Settings, Sala
 
 The projection reads balances, income and the budget, not transactions. Saving for a goal is never in the forecast.
 
+Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does.
+
 ### Notes
 
 The decisions and spending cuts you locked in, what Drawable and spending read at past points (snapshots, newest first), and any open problems with the data. Nothing on this screen can be edited.
@@ -239,7 +241,7 @@ For charges that repeat monthly, weekly and so on, use **Recurring, Charges** in
 
 What will happen: the what-if is saved as you go but never changes the real budget.
 
-Commands: `skl what-if add "<name>" --raise "<line>" <dollars>` adds to a line's usual monthly amount; `--set "<line>" <dollars>` replaces it (zero cuts it); `--new "<line>" <dollars>` adds a new cost; `--once "<label>" <dollars> [--month YYYY-MM]` adds a one-time cost. `skl what-if list` lists them. A what-if needs a budget year.
+Commands: `skl what-if add "<name>" --raise "<line>" <dollars>` adds to a line's usual monthly amount; `--set "<line>" <dollars>` replaces it (zero cuts it); `--new "<line>" <dollars>` adds a new cost; `--once "<label>" <dollars> [--month YYYY-MM]` adds a one-time cost. `skl what-if list` lists them. `skl what-if check "<name>"` shows what this screen shows for one what-if: the verdict, the salary needed, each step and the rows with their switches. It changes nothing. A what-if needs a budget year.
 
 ### Add to the wish list
 
@@ -282,7 +284,8 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
+- When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
 
@@ -306,7 +309,10 @@ The commands, as `skl help` lists them:
 | Goals | `skl goal add\|list\|link\|unlink ...` (file) | Adds, lists and links goals. |
 | Wish list | `skl wishlist add "<name>" <dollars>` | Adds a wish. |
 | What-ifs | `skl what-if add\|list ...` | Adds or lists what-ifs. |
-| Forecast | `skl actuals rollup`, `skl forecast <planId>`, `skl runway <planId>` (file) | Monthly actuals, and a forecast and runway over the plan's own months. These do not match the Forecast screen: they leave out the salary settings, what-ifs, dated changes, big months and yearly bills. |
+| What-ifs | `skl what-if check "<name>"` | The What if screen's verdict, salary needed, steps and rows for one what-if. Changes nothing. |
+| Forecast | `skl forecast [--what-if "<name>"]` | The Forecast screen's 24 months: money in, money out, net and Drawable, with the runway. |
+| Forecast | `skl runway [--what-if "<name>"]` | The Forecast screen's runway, and Drawable month by month. |
+| Forecast | `skl actuals rollup` (file) | Monthly actual totals by line. |
 | Bank | `skl sync` | Runs a bank sync. |
 
 ## For AI tools
@@ -315,6 +321,6 @@ If you are an AI tool (such as Claude Code or Codex) helping someone with their 
 
 1. Read [AGENTS.md](../AGENTS.md) first. It sets the rules: use `skl`, say what you will change and wait for a yes, and pass a refusal's words on.
 2. Run `skl help` before anything else. It is the source of truth for command forms; this guide may lag behind it.
-3. Compute figures through `skl` (for example `skl spending` or `skl spending "<line>"`), not by querying the database. `skl forecast <planId>` and `skl runway <planId>` work differently from the Forecast screen (see the data dictionary), so when you quote them, say that their figures differ from the screen's. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
+3. Compute figures through `skl` (for example `skl spending` or `skl spending "<line>"`), not by querying the database. `skl forecast` and `skl runway` give the Forecast screen's figures, and `skl what-if check "<name>"` gives the What if screen's verdict and salary needed. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
 4. Read [the data dictionary](data-dictionary.md) to understand what the app stores and how its figures are derived.
 5. Use this guide to tell the person which screen and clicks do what they asked, when no command does it.
