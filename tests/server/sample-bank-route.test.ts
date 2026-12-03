@@ -36,9 +36,9 @@ describe("the sample bank route", () => {
 
   it("says whether it is the sample and the walk-through", async () => {
     for (const [kind, expected] of [
-      ["real", { sample: false, walkthrough: false }],
-      ["filled", { sample: true, walkthrough: false }],
-      ["walkthrough", { sample: true, walkthrough: true }],
+      ["real", { sample: false, walkthrough: false, apiVersion: 1 }],
+      ["filled", { sample: true, walkthrough: false, apiVersion: 1 }],
+      ["walkthrough", { sample: true, walkthrough: true, apiVersion: 1 }],
     ] as const) {
       const { server, url } = await serve(kind);
       try {

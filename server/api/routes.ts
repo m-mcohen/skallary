@@ -6,6 +6,7 @@
 // accepts -- no reshaping here, no reimplementing the ''<->null budget-line
 // period boundary or the integer-cents convention (both live in repo.node.ts).
 import { Router } from "express";
+import { API_VERSION } from "./contract.js";
 import { bankRoutes } from "./bankRoutes.js";
 import { yearlyCostsRoutes } from "./yearlyCostsRoutes.js";
 import * as readService from "../services/readService.js";
@@ -34,7 +35,7 @@ export function routes(): Router {
     res.json(build ? { ok: true, build } : { ok: true });
   });
   // Which app answered: the start files open a window only when this says what they expect.
-  r.get("/instance", (_req, res) => res.json({ sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));
+  r.get("/instance", (_req, res) => res.json({ apiVersion: API_VERSION, sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));
 
   // The walk-through sample's pretend bank: loads the invented household's year once. Refused
   // anywhere but a walk-through sample; a second press answers 409 and adds nothing. The service

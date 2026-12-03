@@ -120,7 +120,7 @@ describe("a server on sample data", () => {
       await openFresh(stamped);
       const { server, url } = await listen();
       try {
-        expect(await (await fetch(`${url}/api/instance`)).json()).toEqual({ sample: stamped, walkthrough: false });
+        expect(await (await fetch(`${url}/api/instance`)).json()).toEqual({ sample: stamped, walkthrough: false, apiVersion: 1 });
       } finally {
         server.close();
       }
