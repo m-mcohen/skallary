@@ -190,6 +190,8 @@ The same steps work for any calendar that can be exported as an `.ics` file, suc
 
 Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an AI command-line tool such as Claude Code or Codex can use it for you.
 
+Two longer documents help people and AI tools alike: the [user guide](docs/user-guide.md) walks through each screen and common tasks, with the matching `skl` command, and the [data dictionary](docs/data-dictionary.md) explains every table, column and setting in the database and how the screens' figures are worked out.
+
 ### How it works
 
 1. **The app has no AI inside it.** The AI tool runs on its own, in a terminal, and types `skl` commands the way a person would. Then it reads what the commands print.

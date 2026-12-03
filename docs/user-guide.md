@@ -215,7 +215,7 @@ What will happen: the line's amount changes for the months you chose. **Go back 
 
 Command: `skl budget change "<line>" <dollars>` sets the line for every month of the current budget year. Add `--from YYYY-MM` to change it from that month on. For example, `skl budget change "Groceries" 650 --from 2026-11`. The file form `skl budget set <planId> <category> <dollars> [--period YYYY-MM]` writes one amount directly.
 
-To ask how a line is doing against its budget, use `skl spending "<line>"`. This command is being added; run `skl help` to see whether your copy has it.
+To ask how a line is doing against its budget, use `skl spending "<line>"`. It shows the line month by month for this year so far: spent, budget, the difference and last year. Without a line name it lists every spending line.
 
 ### Track yearly bills
 

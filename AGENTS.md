@@ -48,6 +48,10 @@ When someone asks you to change or look at their budget, use the `skl` command
 rather than editing the database or the code.
 
 - Run `skl help` first. It lists every command, grouped by screen.
+- `docs/user-guide.md` explains each screen and task with its command.
+  `docs/data-dictionary.md` explains every table, column and setting, and
+  which figures are easy to get wrong. Use it to understand the data, not to
+  compute figures yourself.
 - For questions about spending against budget, such as "How did we do on
   groceries this year?", run `skl spending` or `skl spending "<line>"`. Add
   `--year YYYY` for another year.
