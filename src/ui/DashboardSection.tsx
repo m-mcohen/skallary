@@ -19,7 +19,7 @@
 // actual. Goals, Waiting on you and the tiles are balances, plans or today's
 // list, so they keep today's figure and say "As of today". The month lives in
 // the link (#/dashboard?month=2026-08). This month reads exactly as before.
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -47,6 +47,7 @@ import FirstStepsCard from "./dashboard/FirstStepsCard";
 import { Button } from "@/components/ui/button";
 import { saveDashboardLayout, useDashboardLayout } from "./lib/dashboard-layout-store";
 import { usePageLayout } from "./lib/page-layout-store";
+import { useFirstSteps } from "./lib/first-steps-store";
 
 export interface DashboardSectionProps {
   /** null until the first read lands. */
@@ -162,6 +163,19 @@ const SECTION_FRAMES: Record<string, { section: string | undefined; className?: 
   budget: { section: "budget", className: "grid gap-section md:grid-cols-2" },
 };
 
+/**
+ * Whether any section drew something. A card can be on and still draw nothing (the yearly heads-up
+ * with nothing to look at), so this reads what is on the page, not the layout. The wrapper that only
+ * names a card (data-dash-card) is not content.
+ */
+function slotsHaveContent(root: HTMLElement): boolean {
+  return Array.from(root.querySelectorAll<HTMLElement>("[data-dash-slot]")).some(
+    (slot) =>
+      (slot.textContent ?? "").trim() !== "" ||
+      Array.from(slot.querySelectorAll("*")).some((el) => !el.hasAttribute("data-dash-card")),
+  );
+}
+
 function LoadingDashboard() {
   // Skeletons, never zeros: "$0.00" is a claim about the money, and there
   // isn't one yet.
@@ -188,6 +202,19 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const { reading } = summary;
   const savedLayout = useDashboardLayout();
   const pageLayout = usePageLayout();
+  const firstStepsShown = useFirstSteps().show;
+  // Whether the cards below drew anything, read from the page itself (see slotsHaveContent).
+  const slotsRef = useRef<HTMLDivElement>(null);
+  const [anyDrawn, setAnyDrawn] = useState(true);
+  useLayoutEffect(() => {
+    const root = slotsRef.current;
+    if (!root) return;
+    const check = () => setAnyDrawn(slotsHaveContent(root));
+    check();
+    const watch = new MutationObserver(check);
+    watch.observe(root, { childList: true, subtree: true, characterData: true });
+    return () => watch.disconnect();
+  }, []);
   // Customize: what the person did, as a list of edits (null while the panel is closed). The cards
   // below show the saved layout with these edits laid on it, so the Dashboard is the preview. Done lays
   // the same edits on the layout saved at that moment, so another window's changes are kept.
@@ -346,7 +373,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         <div className={source ? "" : "ml-auto"}>{customizeButton}</div>
       </div>
       {/* The first steps card is not a layout card: it sits here whatever the layout says, and has its own Hide this. */}
-      <FirstStepsCard />
+      <FirstStepsCard onHidden={() => customizeRef.current?.focus()} />
       {draft && (
         <DashboardCustomize
           layout={draft}
@@ -359,30 +386,35 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
           error={saveError}
         />
       )}
-      {drawn.length === 0 && (
+      {(drawn.length === 0 || !anyDrawn) && (
         <p data-testid="dash-all-hidden" className="px-1 text-sm text-muted-foreground">
           {sections.some((sec) => sec.shown)
             ? "No card has anything to show for this month. Press Customize to bring cards back."
-            : "Every card is hidden. Press Customize to bring them back."}
+            : firstStepsShown
+              ? "Every other card is hidden. Press Customize to bring them back."
+              : "Every card is hidden. Press Customize to bring them back."}
         </p>
       )}
-      {drawn.map(({ sec, cards }) => {
-        const frame = SECTION_FRAMES[sec.id];
-        return (
-          <div key={sec.id} data-dash-slot={sec.id} data-dash-section={frame.section} className={frame.className}>
-            {cards.map((c) =>
-              sec.cards.length > 1 ? (
-                // "contents": the wrapper only carries the card's name; the card stays the grid item.
-                <div key={c.id} data-dash-card={c.id} className="contents">
-                  {cardElements[c.id]}
-                </div>
-              ) : (
-                <Fragment key={c.id}>{cardElements[c.id]}</Fragment>
-              ),
-            )}
-          </div>
-        );
-      })}
+      {/* "contents": this wrapper only lets the page be read for drawn cards; the sections stay in the column. */}
+      <div ref={slotsRef} className="contents">
+        {drawn.map(({ sec, cards }) => {
+          const frame = SECTION_FRAMES[sec.id];
+          return (
+            <div key={sec.id} data-dash-slot={sec.id} data-dash-section={frame.section} className={frame.className}>
+              {cards.map((c) =>
+                sec.cards.length > 1 ? (
+                  // "contents": the wrapper only carries the card's name; the card stays the grid item.
+                  <div key={c.id} data-dash-card={c.id} className="contents">
+                    {cardElements[c.id]}
+                  </div>
+                ) : (
+                  <Fragment key={c.id}>{cardElements[c.id]}</Fragment>
+                ),
+              )}
+            </div>
+          );
+        })}
+      </div>
 
       {/* What "Setup" mode's readouts carried: where the numbers came from. */}
       <div className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-xs text-muted-foreground">

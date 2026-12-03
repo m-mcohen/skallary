@@ -53,12 +53,17 @@ export default function GuideSettings() {
                 Help section still explain each screen either way.
               </CardDescription>
             </div>
-            <Switch checked={show} onCheckedChange={handleChange} aria-label='Show the "This page answers" line' />
+            <Switch
+              checked={show}
+              onCheckedChange={handleChange}
+              aria-label='Show the "This page answers" line'
+              aria-describedby={error ? "guide-lines-error" : undefined}
+            />
           </div>
         </CardHeader>
         {error && (
           <CardContent>
-            <p className="text-sm text-destructive">{error}</p>
+            <p id="guide-lines-error" role="alert" className="text-sm text-destructive">{error}</p>
           </CardContent>
         )}
       </Card>
@@ -75,12 +80,13 @@ export default function GuideSettings() {
               checked={steps.enabled && !steps.dismissed}
               onCheckedChange={handleSteps}
               aria-label="Show the first steps card"
+              aria-describedby={stepsError ? "first-steps-error" : undefined}
             />
           </div>
         </CardHeader>
         {stepsError && (
           <CardContent>
-            <p className="text-sm text-destructive">{stepsError}</p>
+            <p id="first-steps-error" role="alert" className="text-sm text-destructive">{stepsError}</p>
           </CardContent>
         )}
       </Card>

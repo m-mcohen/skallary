@@ -304,6 +304,8 @@ test("the first steps card sits under the month bar, is not a layout card, and s
   const bar = view.container.querySelector('[data-dash-section="month"]')!;
   expect(bar.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(card.closest("[data-dash-slot]")).toBeNull();
+  // The bring-back line does not claim every card is hidden while First steps shows.
+  expect((await screen.findByTestId("dash-all-hidden")).textContent).toBe("Every other card is hidden. Press Customize to bring them back.");
   // Customize does not list it.
   await userEvent.setup().click(screen.getByRole("button", { name: "Customize" }));
   expect(within(panel()!).queryByText("First steps")).toBeNull();
@@ -385,4 +387,13 @@ test("two windows: a card switched off stays off when the other window hides its
   await done();
   await waitFor(() => expect(puts).toHaveLength(1));
   expect(puts[0].hidden).toEqual(["goals"]);
+});
+
+test("this month, with only the yearly heads-up on and nothing in it, the bring-back line appears", async () => {
+  const everyCardButYearly = ["chart", "this-month", "income", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  savedLayout = { hidden: everyCardButYearly, shownAnyway: [], sections: [], cards: {} };
+  render(<DashboardSection {...props} summary={withCurves()} />);
+  // The heads-up has nothing to look at (its read finds nothing), so it draws nothing.
+  const line = await screen.findByTestId("dash-all-hidden");
+  expect(line.textContent).toBe("No card has anything to show for this month. Press Customize to bring cards back.");
 });

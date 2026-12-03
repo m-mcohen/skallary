@@ -72,13 +72,15 @@ test("nothing renders when show is false or the read fails", async () => {
   current = { ...view(2), show: false };
   const hidden = render(<FirstStepsCard />);
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-  expect(hidden.container.innerHTML).toBe("");
+  expect(hidden.container.textContent).toBe("");
+  expect(screen.queryByTestId("first-steps")).toBeNull();
   hidden.unmount();
   configureFirstStepsStore();
   current = "fail";
   const failed = render(<FirstStepsCard />);
   await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-  expect(failed.container.innerHTML).toBe("");
+  expect(failed.container.textContent).toBe("");
+  expect(screen.queryByTestId("first-steps")).toBeNull();
 });
 
 test("the card rereads on window focus", async () => {
@@ -87,4 +89,23 @@ test("the card rereads on window focus", async () => {
   current = view(3);
   act(() => { window.dispatchEvent(new Event("focus")); });
   expect(await screen.findByText("3 of 5 done")).toBeTruthy();
+});
+
+test("the card's title is a heading, so heading navigation finds it", async () => {
+  render(<FirstStepsCard />);
+  expect(await screen.findByRole("heading", { name: "First steps", level: 2 })).toBeTruthy();
+});
+
+test("Hide this moves focus to where the Dashboard says and says the card was hidden", async () => {
+  const target = document.createElement("button");
+  document.body.appendChild(target);
+  try {
+    render(<FirstStepsCard onHidden={() => target.focus()} />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Hide this" }));
+    expect(document.activeElement).toBe(target);
+    await waitFor(() => expect(screen.queryByTestId("first-steps")).toBeNull());
+    expect(screen.getByRole("status").textContent).toBe("First steps hidden. Settings, Guide brings the card back.");
+  } finally {
+    target.remove();
+  }
 });
