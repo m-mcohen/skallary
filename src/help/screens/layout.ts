@@ -18,6 +18,7 @@ export const LAYOUT_HELP: HelpScreen[] = [
           "Switch a page off to hide it. The change saves at once and the sidebar follows.",
           "Press Move up or Move down beside a page, or drag its handle, to change its place. A page moves only inside its own group.",
           "Press Put everything back to show every page in the standard order. The app asks first.",
+          "From the command line, skl pages list shows the order, and skl pages hide, show, order and reset change it. Each can preview a change without making it.",
         ],
       },
     ],

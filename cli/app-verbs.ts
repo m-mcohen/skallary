@@ -17,6 +17,7 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
+import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -65,7 +66,9 @@ skl forecast <planId>                                       (file)
 skl runway <planId>                                         (file)
 
 Bank
-skl sync`;
+skl sync
+
+${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
 
@@ -275,8 +278,9 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  const appVerb = cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
+  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional })) return true;
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);

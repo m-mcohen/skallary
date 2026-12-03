@@ -14,6 +14,11 @@ test("help has the eight headings in order", () => {
   const headings = help().split(/\r?\n/).filter((line) => /^(Accounts|Budget|Recurring charges|Goals|Wish list|What-ifs|Forecast and runway|Bank)$/.test(line));
   expect(headings).toEqual(["Accounts", "Budget", "Recurring charges", "Goals", "Wish list", "What-ifs", "Forecast and runway", "Bank"]);
 });
+test("help has the Pages group with its four commands", () => {
+  const text = help();
+  expect(text).toMatch(/^Pages$/m);
+  for (const line of ["skl pages list", "skl pages hide|show \"<page>\"", "skl pages order record|plan|model", "skl pages reset"]) expect(text).toContain(line);
+});
 test("no help line over 100 characters", () => {
   const lines = help().trim().split(/\r?\n/);
   expect(lines.every((line) => line.length <= 100)).toBe(true);
