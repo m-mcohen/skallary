@@ -121,7 +121,7 @@ test("dashboard list shows sections, hidden cards, and cards hidden with their p
 test("dashboard reset puts the standard layout back; an unknown card is named", async () => {
   await run("dashboard", "reset");
   expect(writes[0].body).toEqual({ hidden: [], shownAnyway: [], sections: [], cards: {} });
-  expect(out).toEqual(["Every card is shown, in the standard order."]);
+  expect(out).toEqual(["Every card is back in the standard order. A card that belongs to a hidden page stays hidden with that page."]);
   await expect(run("dashboard", "hide", "Nothing")).rejects.toThrow('There is no Dashboard card called "Nothing". Run skl dashboard list.');
 });
 test("dashboard --dry-run reads but does not write", async () => {

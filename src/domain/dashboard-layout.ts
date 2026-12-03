@@ -289,3 +289,49 @@ export function findSection(word: string): DashSection | null {
   if (!w) return null;
   return DASHBOARD_SECTIONS.find((s) => s.id === w || s.label.toLowerCase() === w) ?? null;
 }
+
+/**
+ * What the person changed in Customize, laid on top of the layout saved now. `base` is the layout
+ * Customize opened with and `draft` is what the person ended with. Only what differs between those two
+ * is applied to `current`, so a change another window saved in the meantime is kept.
+ */
+export function applyDashboardDraft(
+  base: DashboardLayout,
+  draft: DashboardLayout,
+  current: DashboardLayout,
+  hiddenPages: readonly string[],
+): DashboardLayout | string {
+  const same = (a: DashboardLayout, b: DashboardLayout) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(draft, base)) return current; // Nothing was changed here, so nothing of another window's is touched.
+  if (same(draft, STANDARD_DASHBOARD_LAYOUT)) return STANDARD_DASHBOARD_LAYOUT; // Put everything back.
+  const before = resolveDashboard(base, hiddenPages);
+  const after = resolveDashboard(draft, hiddenPages);
+  let next: DashboardLayout = current;
+  const step = (result: DashboardLayout | string): string | null => {
+    if (typeof result === "string") return result;
+    next = result;
+    return null;
+  };
+  const beforeCards = new Map(before.flatMap((s) => s.cards).map((c) => [c.id, c.hidden]));
+  for (const card of after.flatMap((s) => s.cards)) {
+    if (beforeCards.get(card.id) === card.hidden) continue;
+    const refused = step(card.hidden ? hideCard(next, card.id) : showCard(next, card.id, hiddenPages));
+    if (refused) return refused;
+  }
+  const sectionOrder = (list: ResolvedSection[]) => list.map((s) => s.id).join(",");
+  if (sectionOrder(before) !== sectionOrder(after)) {
+    for (const [i, section] of after.entries()) {
+      const refused = step(moveSection(next, section.id, i));
+      if (refused) return refused;
+    }
+  }
+  for (const section of after) {
+    const old = before.find((s) => s.id === section.id);
+    if (old && old.cards.map((c) => c.id).join(",") === section.cards.map((c) => c.id).join(",")) continue;
+    for (const [i, card] of section.cards.entries()) {
+      const refused = step(moveCard(next, section.id, card.id, i));
+      if (refused) return refused;
+    }
+  }
+  return next;
+}

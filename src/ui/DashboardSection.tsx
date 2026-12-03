@@ -19,7 +19,7 @@
 // actual. Goals, Waiting on you and the tiles are balances, plans or today's
 // list, so they keep today's figure and say "As of today". The month lives in
 // the link (#/dashboard?month=2026-08). This month reads exactly as before.
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,7 +41,7 @@ import { formatCents } from "../domain/money";
 import InfoPoint from "./help/InfoPoint";
 import type { HeadState } from "./lib/useMastheadSummary";
 import type { ReactNode } from "react";
-import { STANDARD_DASHBOARD_LAYOUT, resolveDashboard, type DashboardLayout } from "../domain/dashboard-layout";
+import { STANDARD_DASHBOARD_LAYOUT, applyDashboardDraft, resolveDashboard, type DashboardLayout } from "../domain/dashboard-layout";
 import DashboardCustomize from "./dashboard/DashboardCustomize";
 import { Button } from "@/components/ui/button";
 import { saveDashboardLayout, useDashboardLayout } from "./lib/dashboard-layout-store";
@@ -189,6 +189,15 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const pageLayout = usePageLayout();
   // Customize: while the panel is open the cards below follow the draft, so the Dashboard is the preview.
   const [draft, setDraft] = useState<DashboardLayout | null>(null);
+  // The layout Customize opened with: Done lays only the person's changes on top of whatever is saved by then.
+  const [base, setBase] = useState<DashboardLayout>(STANDARD_DASHBOARD_LAYOUT);
+  const customizeRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  // Closing the panel removes the control that had focus, so focus goes back to the Customize button.
+  useEffect(() => {
+    if (wasOpen.current && !draft) customizeRef.current?.focus();
+    wasOpen.current = draft !== null;
+  }, [draft]);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const layout = draft ?? savedLayout;
@@ -200,7 +209,8 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     if (!draft) return;
     setSaving(true);
     setSaveError(null);
-    saveDashboardLayout(draft).then(
+    const hiddenPages = pageLayout.hidden;
+    saveDashboardLayout((current) => applyDashboardDraft(base, draft, current, hiddenPages)).then(
       () => {
         setSaving(false);
         setDraft(null);
@@ -212,7 +222,15 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     );
   };
   const customizeButton = draft ? null : (
-    <Button type="button" variant="outline" onClick={() => setDraft(savedLayout)}>
+    <Button
+      type="button"
+      variant="outline"
+      ref={customizeRef}
+      onClick={() => {
+        setBase(savedLayout);
+        setDraft(savedLayout);
+      }}
+    >
       Customize
     </Button>
   );
@@ -302,6 +320,11 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   };
 
   const sections = resolveDashboard(layout, pageLayout.hidden);
+  // What actually draws: a card that is on in the layout but has nothing to show in this view (the
+  // yearly heads-up in a past month) does not count.
+  const drawn = sections
+    .map((sec) => ({ sec, cards: sec.cards.filter((c) => !c.hidden && cardElements[c.id] != null) }))
+    .filter(({ sec, cards }) => sec.shown && cards.length > 0);
   return (
     <div className="flex flex-col gap-section">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -331,15 +354,15 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
           error={saveError}
         />
       )}
-      {!sections.some((sec) => sec.shown) && (
+      {drawn.length === 0 && (
         <p data-testid="dash-all-hidden" className="px-1 text-sm text-muted-foreground">
-          Every card is hidden. Press Customize to bring them back.
+          {sections.some((sec) => sec.shown)
+            ? "No card has anything to show for this month. Press Customize to bring cards back."
+            : "Every card is hidden. Press Customize to bring them back."}
         </p>
       )}
-      {sections.map((sec) => {
+      {drawn.map(({ sec, cards }) => {
         const frame = SECTION_FRAMES[sec.id];
-        const cards = sec.cards.filter((c) => !c.hidden && cardElements[c.id] != null);
-        if (!sec.shown || cards.length === 0) return null;
         return (
           <div key={sec.id} data-dash-slot={sec.id} data-dash-section={frame.section} className={frame.className}>
             {cards.map((c) =>

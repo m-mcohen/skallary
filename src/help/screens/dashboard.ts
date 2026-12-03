@@ -139,7 +139,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
           "Press Customize, at the right end of the month bar. A panel opens above the cards.",
           "Switch a card off to hide it. The cards below change as you go, so you see the result before you save.",
           "Press Move up or Move down beside a section or a card, or drag its handle, to change its place. A card moves only inside its own section.",
-          "Press Done to save, Cancel to leave things as they were, or Put everything back for the standard layout and then Done.",
+          "Press Done to save, Cancel to leave things as they were, or Put everything back for the standard layout and then Done. A card that belongs to a hidden page stays hidden with that page.",
           "From the command line, skl dashboard list shows the cards, and skl dashboard hide, show, order and reset change them. Each can preview a change without making it.",
         ],
       },

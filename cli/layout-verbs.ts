@@ -180,7 +180,7 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools)
   }
   if (sub === "reset" && rest.length === 0) {
     await write(STANDARD_DASHBOARD_LAYOUT);
-    tools.done(ctx, "Every card is shown, in the standard order.");
+    tools.done(ctx, "Every card is back in the standard order. A card that belongs to a hidden page stays hidden with that page.");
     return;
   }
   throw new Refused(LAYOUT_USAGE);

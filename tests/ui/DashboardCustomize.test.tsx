@@ -212,3 +212,76 @@ test("a failed save keeps the panel open and says so", async () => {
   expect((await within(panel()!).findByRole("alert")).textContent).toBe("Could not save. Try again.");
   expect(panel()).not.toBeNull();
 });
+
+// Review fixes for the Dashboard slice.
+
+const settle = () => new Promise((r) => setTimeout(r, 30));
+
+test("Done keeps a change another window saved after Customize opened", async () => {
+  await open();
+  const user = userEvent.setup();
+  // Another window hides Goals and saves; this window regains focus and reads it.
+  savedLayout = { hidden: ["goals"], shownAnyway: [], sections: [], cards: {} };
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect([...(puts[0].hidden as string[])].sort()).toEqual(["burn", "goals"]);
+});
+
+test("Done keeps the other window's order for what this window did not move", async () => {
+  await open();
+  const user = userEvent.setup();
+  savedLayout = { hidden: [], shownAnyway: [], sections: ["goals"], cards: {} };
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].sections).toEqual(["goals"]);
+  expect(puts[0].hidden).toEqual(["burn"]);
+});
+
+test("switches and move buttons are off while a save is in flight", async () => {
+  let release: () => void = () => {};
+  const base = (globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>);
+  vi.stubGlobal("fetch", vi.fn(async (u: string, i?: RequestInit) => {
+    if (i?.method === "PUT") await new Promise<void>((r) => { release = r; });
+    return base(u, i);
+  }));
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  const off = (el: HTMLElement) => el.hasAttribute("disabled") || el.getAttribute("aria-disabled") === "true" || el.hasAttribute("data-disabled");
+  await waitFor(() => expect(off(screen.getByRole("switch", { name: "Show Monthly budget" }))).toBe(true));
+  expect(off(screen.getByRole("button", { name: "Move Goals down" }))).toBe(true);
+  release();
+  await waitFor(() => expect(panel()).toBeNull());
+});
+
+test("opening Customize moves focus into the panel", async () => {
+  await open();
+  expect(panel()!.contains(document.activeElement)).toBe(true);
+});
+
+test("Cancel and Done put focus back on the Customize button", async () => {
+  await open();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Customize" })));
+  await user.click(screen.getByRole("button", { name: "Customize" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(panel()).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Customize" })));
+});
+
+test("with only the yearly heads-up shown and a past month chosen, the bring-back line appears", async () => {
+  window.history.replaceState(null, "", "#/dashboard?month=2026-08");
+  const everyCardButYearly = ["chart", "this-month", "income", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  savedLayout = { hidden: everyCardButYearly, shownAnyway: [], sections: [], cards: {} };
+  const view = render(<DashboardSection {...props} summary={withSource()} />);
+  const line = await screen.findByTestId("dash-all-hidden");
+  expect(line.textContent).toContain("Press Customize to bring");
+  expect(view.container.querySelector("[data-dash-slot]")).toBeNull();
+});

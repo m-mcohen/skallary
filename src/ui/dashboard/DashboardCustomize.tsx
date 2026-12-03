@@ -10,7 +10,7 @@
 //
 // The panel holds no state of its own: the Dashboard keeps the draft and draws the cards from it, so
 // the Dashboard itself is the preview.
-import { type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -43,8 +43,9 @@ function prefersReducedMotion(): boolean {
 
 /** The handle and the two move buttons, shared by a section row and a card row. */
 function MoveControls({
-  label, index, count, setActivatorNodeRef, attributes, listeners, onMove,
+  label, index, count, setActivatorNodeRef, attributes, listeners, onMove, busy,
 }: {
+  busy: boolean;
   label: string;
   index: number;
   count: number;
@@ -63,6 +64,7 @@ function MoveControls({
             {...attributes}
             {...listeners}
             aria-label={`Drag to reorder ${label}`}
+            disabled={busy}
             className="cursor-grab touch-none rounded-sm p-0.5 text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
           >
             <GripVerticalIcon className="size-4" />
@@ -72,10 +74,10 @@ function MoveControls({
       <span className="min-w-0 flex-1 text-sm">{label}</span>
       {count > 1 && (
         <span className="flex gap-1">
-          <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(index - 1)}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label} up`} disabled={busy || index === 0} onClick={() => onMove(index - 1)}>
             <ArrowUpIcon />
           </Button>
-          <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(index + 1)}>
+          <Button type="button" variant="ghost" size="icon-xs" aria-label={`Move ${label} down`} disabled={busy || index === count - 1} onClick={() => onMove(index + 1)}>
             <ArrowDownIcon />
           </Button>
         </span>
@@ -98,20 +100,21 @@ function HiddenNote({ card }: { card: ResolvedCard }) {
 }
 
 function CardRow({
-  card, index, count, onToggle, onMove,
+  card, index, count, onToggle, onMove, busy,
 }: {
+  busy: boolean;
   card: ResolvedCard;
   index: number;
   count: number;
   onToggle: (on: boolean) => void;
   onMove: (toIndex: number) => void;
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: count < 2 });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: card.id, disabled: busy || count < 2 });
   return (
     <li ref={setNodeRef} style={rowStyle(transform, transition)} data-customize-card={card.id} className={"flex flex-col " + (isDragging ? "relative z-10 bg-muted" : "")}>
       <div className="flex items-center gap-2 py-2">
-        <MoveControls label={card.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onMove} />
-        <Switch checked={!card.hidden} onCheckedChange={onToggle} aria-label={`Show ${card.label}`} />
+        <MoveControls label={card.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onMove} busy={busy} />
+        <Switch checked={!card.hidden} disabled={busy} onCheckedChange={onToggle} aria-label={`Show ${card.label}`} />
       </div>
       <HiddenNote card={card} />
     </li>
@@ -119,8 +122,9 @@ function CardRow({
 }
 
 function SectionRow({
-  section, index, count, draft, hiddenPages, onChange, sensors,
+  section, index, count, draft, hiddenPages, onChange, sensors, busy,
 }: {
+  busy: boolean;
   section: ResolvedSection;
   index: number;
   count: number;
@@ -129,7 +133,7 @@ function SectionRow({
   onChange: (next: DashboardLayout) => void;
   sensors: ReturnType<typeof useSensors>;
 }) {
-  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: section.id, disabled: busy });
   const single = section.cards.length === 1 ? section.cards[0] : null;
   const toggle = (card: ResolvedCard, on: boolean) => {
     const next = on ? showCard(draft, card.id, hiddenPages) : hideCard(draft, card.id);
@@ -152,8 +156,8 @@ function SectionRow({
   return (
     <li ref={setNodeRef} style={rowStyle(transform, transition)} data-customize-section={section.id} className={"flex flex-col " + (isDragging ? "relative z-10 bg-muted" : "")}>
       <div className="flex items-center gap-2 py-2">
-        <MoveControls label={section.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onSectionMove} />
-        {single && <Switch checked={!single.hidden} onCheckedChange={(on) => toggle(single, on)} aria-label={`Show ${single.label}`} />}
+        <MoveControls label={section.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onSectionMove} busy={busy} />
+        {single && <Switch checked={!single.hidden} disabled={busy} onCheckedChange={(on) => toggle(single, on)} aria-label={`Show ${single.label}`} />}
       </div>
       {single && <HiddenNote card={single} />}
       {!single && (
@@ -161,7 +165,7 @@ function SectionRow({
           <SortableContext items={section.cards.map((c) => c.id)} strategy={verticalListSortingStrategy}>
             <ul className="ml-6 flex flex-col divide-y border-l pl-3" aria-label={`Cards in ${section.label}`}>
               {section.cards.map((card, i) => (
-                <CardRow key={card.id} card={card} index={i} count={section.cards.length} onToggle={(on) => toggle(card, on)} onMove={(to) => moveInSection(card.id, to)} />
+                <CardRow key={card.id} card={card} index={i} count={section.cards.length} onToggle={(on) => toggle(card, on)} onMove={(to) => moveInSection(card.id, to)} busy={busy} />
               ))}
             </ul>
           </SortableContext>
@@ -176,6 +180,9 @@ export default function DashboardCustomize({ layout, hiddenPages, onChange, onDo
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  // Opening the panel removes the Customize button, so focus moves to the panel's title.
+  const titleRef = useRef<HTMLDivElement>(null);
+  useEffect(() => titleRef.current?.focus(), []);
   const sections = resolveDashboard(layout, hiddenPages);
   const onSectionDragEnd = ({ active, over }: DragEndEvent) => {
     if (!over || active.id === over.id) return;
@@ -187,7 +194,7 @@ export default function DashboardCustomize({ layout, hiddenPages, onChange, onDo
   return (
     <Card data-testid="dash-customize">
       <CardHeader>
-        <CardTitle className="text-base">Customize the Dashboard</CardTitle>
+        <CardTitle ref={titleRef} tabIndex={-1} className="text-base outline-none">Customize the Dashboard</CardTitle>
         <CardDescription>
           Switch a card off to hide it, and move cards or whole sections up and down. The month bar always shows. The cards below change as you go,
           and nothing is saved until you press Done.
@@ -198,7 +205,7 @@ export default function DashboardCustomize({ layout, hiddenPages, onChange, onDo
           <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
             <ul className="flex flex-col divide-y" aria-label="Dashboard sections">
               {sections.map((section, i) => (
-                <SectionRow key={section.id} section={section} index={i} count={sections.length} draft={layout} hiddenPages={hiddenPages} onChange={onChange} sensors={sensors} />
+                <SectionRow key={section.id} section={section} index={i} count={sections.length} draft={layout} hiddenPages={hiddenPages} onChange={onChange} sensors={sensors} busy={busy} />
               ))}
             </ul>
           </SortableContext>
