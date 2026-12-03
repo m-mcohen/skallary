@@ -6,6 +6,7 @@
 // accepts -- no reshaping here, no reimplementing the ''<->null budget-line
 // period boundary or the integer-cents convention (both live in repo.node.ts).
 import { Router } from "express";
+import { bankRoutes } from "./bankRoutes.js";
 import { yearlyCostsRoutes } from "./yearlyCostsRoutes.js";
 import * as readService from "../services/readService.js";
 import * as connectorService from "../services/connectorService.js";
@@ -16,7 +17,7 @@ import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
 import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
-import { isSampleInstance, isWalkthroughInstance, SAMPLE_NO_BANK, sampleBuild } from "../instance.js";
+import { isSampleInstance, isWalkthroughInstance, sampleBuild } from "../instance.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
 
@@ -72,55 +73,7 @@ export function routes(): Router {
     res.status(204).end();
   });
 
-  // --- SimpleFIN connector ---------------------------------------------------
-  // The setup token is read from a file on disk, never a request body: it
-  // decodes to credentials for every linked bank.
-  r.get("/simplefin/status", (_req, res) => res.json(connectorService.getStatus()));
-
-  // Sample data is never linked to a bank. Refuse bank actions on the server.
-  r.use(["/simplefin/connect", "/simplefin/reconnect", "/simplefin/disconnect", "/simplefin/sync"], (_req, res, next) => {
-    if (!isSampleInstance()) return next();
-    res.status(403).json({ ok: false, error: SAMPLE_NO_BANK });
-  });
-
-  r.post("/simplefin/connect", async (_req, res) => {
-    try {
-      res.json(await connectorService.connect());
-    } catch (e) {
-      res.status(400).json({ ok: false, error: String(e instanceof Error ? e.message : e) });
-    }
-  });
-
-  // Replaces a dead access url with a fresh setup token from the same file.
-  r.post("/simplefin/reconnect", async (_req, res) => {
-    try {
-      res.json(await connectorService.reconnect());
-    } catch (e) {
-      res.status(400).json({ ok: false, error: String(e instanceof Error ? e.message : e) });
-    }
-  });
-
-  r.post("/simplefin/disconnect", async (req, res) => {
-    if (req.body?.confirmed !== true) {
-      res.status(400).json({ ok: false, error: "Confirm that you want to disconnect your banks." });
-      return;
-    }
-    try {
-      await connectorService.disconnect();
-      res.status(204).end();
-    } catch (e) {
-      res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
-    }
-  });
-
-  r.post("/simplefin/sync", async (_req, res) => {
-    try {
-      res.json({ ok: true, summary: await connectorService.sync() });
-    } catch (e) {
-      // "Not connected" is a user-fixable setup problem, not a server fault.
-      res.status(400).json({ ok: false, error: String(e instanceof Error ? e.message : e) });
-    }
-  });
+  r.use(bankRoutes());
 
   // The one-time typing pass. SimpleFIN supplies no account type, and a
   // mistyped liability silently corrupts drawable, so this is user-owned.
@@ -185,13 +138,6 @@ export function routes(): Router {
   });
   r.post("/rules/bootstrap", (_req, res) => res.json(connectorService.bootstrapRules()));
   r.post("/rules/rederive", (_req, res) => res.json(connectorService.rederiveRules()));
-
-  // Re-walk SimpleFIN's full window rather than only the days since last sync.
-  r.post("/simplefin/reset-backfill", (req, res) => {
-    const days = Number(req.body?.days);
-    connectorService.resetBackfillBookmarks(Number.isFinite(days) && days > 0 ? days : undefined);
-    res.json({ ok: true });
-  });
 
   // The review queue: everything no rule and no feed category covers.
   r.get("/transactions/uncategorized", (_req, res) => res.json(connectorService.getUncategorized()));

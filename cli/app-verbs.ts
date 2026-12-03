@@ -395,7 +395,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   }
 
   if (cmd === "sync") {
-    const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/simplefin/sync");
+    const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/bank/sync");
     if (!r) return true;
     const s = r.summary;
     ctx.out(`Bank sync: ${s.inserted} new, ${s.updated} updated, ${s.accounts} accounts.`);
