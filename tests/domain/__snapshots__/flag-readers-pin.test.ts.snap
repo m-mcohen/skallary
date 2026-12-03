@@ -1,0 +1,496 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the charge list for one yearly bill 1`] = `
+[
+  {
+    "amountCents": 12000,
+    "date": "2026-04-10",
+    "id": "auto-2",
+    "label": "Toy Auto Club",
+  },
+  {
+    "amountCents": 12000,
+    "date": "2025-04-10",
+    "id": "auto-1",
+    "label": "Toy Auto Club",
+  },
+]
+`;
+
+exports[`the needs-a-category test on Transactions 1`] = `
+[
+  [
+    "move-out",
+    false,
+  ],
+  [
+    "move-in",
+    false,
+  ],
+  [
+    "cross-out",
+    false,
+  ],
+  [
+    "cross-in",
+    false,
+  ],
+  [
+    "wash-in",
+    false,
+  ],
+  [
+    "wash-out",
+    false,
+  ],
+  [
+    "ret-in",
+    false,
+  ],
+  [
+    "ret-out",
+    false,
+  ],
+  [
+    "pay-0",
+    false,
+  ],
+  [
+    "pay-1",
+    false,
+  ],
+  [
+    "pay-2",
+    false,
+  ],
+  [
+    "pay-3",
+    false,
+  ],
+  [
+    "pay-4",
+    false,
+  ],
+  [
+    "pay-5",
+    false,
+  ],
+  [
+    "int-1",
+    false,
+  ],
+  [
+    "ccp-out",
+    false,
+  ],
+  [
+    "ccp-in",
+    false,
+  ],
+  [
+    "gro-1",
+    false,
+  ],
+  [
+    "gro-2",
+    false,
+  ],
+  [
+    "plain-1",
+    true,
+  ],
+  [
+    "nocat-out",
+    false,
+  ],
+  [
+    "nocat-in",
+    false,
+  ],
+  [
+    "adj-tr",
+    false,
+  ],
+  [
+    "adj-re",
+    false,
+  ],
+  [
+    "stream-0",
+    false,
+  ],
+  [
+    "stream-1",
+    false,
+  ],
+  [
+    "stream-2",
+    false,
+  ],
+  [
+    "stream-3",
+    false,
+  ],
+  [
+    "stream-4",
+    false,
+  ],
+  [
+    "stream-5",
+    false,
+  ],
+  [
+    "water-0",
+    false,
+  ],
+  [
+    "water-1",
+    false,
+  ],
+  [
+    "water-2",
+    false,
+  ],
+  [
+    "water-3",
+    false,
+  ],
+  [
+    "auto-1",
+    false,
+  ],
+  [
+    "auto-2",
+    false,
+  ],
+  [
+    "myst-0",
+    true,
+  ],
+  [
+    "myst-1",
+    true,
+  ],
+  [
+    "myst-2",
+    true,
+  ],
+  [
+    "myst-3",
+    true,
+  ],
+  [
+    "myst-4",
+    true,
+  ],
+  [
+    "myst-5",
+    true,
+  ],
+  [
+    "robo-0",
+    false,
+  ],
+  [
+    "robo-1",
+    false,
+  ],
+  [
+    "robo-2",
+    false,
+  ],
+  [
+    "robo-3",
+    false,
+  ],
+  [
+    "robo-4",
+    false,
+  ],
+  [
+    "robo-5",
+    false,
+  ],
+  [
+    "robo-y1",
+    false,
+  ],
+  [
+    "robo-y2",
+    false,
+  ],
+]
+`;
+
+exports[`the recurring series' line names 1`] = `
+[
+  [
+    "toy stream",
+    "monthly",
+    "Subscriptions",
+  ],
+  [
+    "toy mystery",
+    "monthly",
+    null,
+  ],
+  [
+    "toy robo saver",
+    "monthly",
+    "Investing",
+  ],
+  [
+    "toy water",
+    "quarterly",
+    "Utilities",
+  ],
+]
+`;
+
+exports[`the review queue 1`] = `
+[
+  "myst-0",
+  "myst-1",
+  "myst-2",
+  "myst-3",
+  "myst-4",
+  "myst-5",
+  "plain-1",
+]
+`;
+
+exports[`the yearly bill suggestions 1`] = `
+[
+  {
+    "accountId": "card",
+    "amountCents": 12000,
+    "label": "Toy Auto Club",
+    "lastPaid": "2026-04-10",
+    "months": [
+      "04",
+    ],
+    "payeeKey": "toy auto club",
+    "planningCategory": "Insurance",
+    "shareCents": 1000,
+  },
+  {
+    "accountId": "chk",
+    "amountCents": 9000,
+    "label": "Toy Water",
+    "lastPaid": "2026-06-05",
+    "months": [
+      "03",
+      "06",
+      "09",
+      "12",
+    ],
+    "payeeKey": "toy water",
+    "planningCategory": "Utilities",
+    "shareCents": 3000,
+  },
+]
+`;
+
+exports[`the yearly bills matcher 1`] = `
+{
+  "bigMonths": [
+    {
+      "amountCents": 12000,
+      "createdAt": "2025-01-05",
+      "id": -1,
+      "label": "Auto club",
+      "late": false,
+      "month": "2025-04",
+      "obligationYear": 2025,
+      "origin": "yearly-bill",
+      "planId": "",
+      "planningCategory": "Insurance",
+      "sourceId": 1,
+    },
+    {
+      "amountCents": 30000,
+      "createdAt": "2025-01-05",
+      "id": -2,
+      "label": "Gym",
+      "late": true,
+      "month": "2025-08",
+      "obligationYear": 2025,
+      "origin": "yearly-bill",
+      "planId": "",
+      "planningCategory": "Fitness",
+      "sourceId": 2,
+    },
+    {
+      "amountCents": 12000,
+      "createdAt": "2025-01-05",
+      "id": -3,
+      "label": "Auto club",
+      "late": false,
+      "month": "2026-04",
+      "obligationYear": 2026,
+      "origin": "yearly-bill",
+      "planId": "",
+      "planningCategory": "Insurance",
+      "sourceId": 1,
+    },
+    {
+      "amountCents": 30000,
+      "createdAt": "2025-01-05",
+      "id": -4,
+      "label": "Gym",
+      "late": true,
+      "month": "2026-06",
+      "obligationYear": 2026,
+      "origin": "yearly-bill",
+      "planId": "",
+      "planningCategory": "Fitness",
+      "sourceId": 2,
+    },
+  ],
+  "notices": [
+    {
+      "billId": 2,
+      "candidateTxnIds": [],
+      "dueMonth": "2025-05",
+      "kind": "ask",
+      "obligationYear": 2025,
+      "reason": "still-exists",
+    },
+  ],
+  "occurrences": [
+    {
+      "billId": 1,
+      "dueMonth": "2025-04",
+      "expectedCents": 12000,
+      "late": false,
+      "matchedTxnIds": [
+        "auto-1",
+      ],
+      "obligationYear": 2025,
+      "paidCents": 12000,
+      "paymentMonth": "2025-04",
+      "placedMonths": [
+        "2025-04",
+      ],
+      "status": "landed",
+    },
+    {
+      "billId": 1,
+      "dueMonth": "2026-04",
+      "expectedCents": 12000,
+      "late": false,
+      "matchedTxnIds": [
+        "auto-2",
+      ],
+      "obligationYear": 2026,
+      "paidCents": 12000,
+      "paymentMonth": "2026-04",
+      "placedMonths": [
+        "2026-04",
+      ],
+      "status": "landed",
+    },
+    {
+      "askReason": "still-exists",
+      "billId": 2,
+      "candidateTxnIds": [],
+      "dueMonth": "2025-05",
+      "expectedCents": 30000,
+      "late": true,
+      "matchedTxnIds": [],
+      "obligationYear": 2025,
+      "paidCents": 0,
+      "paymentMonth": "2025-08",
+      "placedMonths": [
+        "2025-08",
+      ],
+      "status": "ask",
+    },
+    {
+      "billId": 2,
+      "dueMonth": "2026-05",
+      "expectedCents": 30000,
+      "late": true,
+      "matchedTxnIds": [],
+      "obligationYear": 2026,
+      "paidCents": 0,
+      "paymentMonth": "2026-06",
+      "placedMonths": [
+        "2026-06",
+      ],
+      "status": "late",
+    },
+  ],
+  "yearlyTxnIds": [
+    "auto-1",
+    "auto-2",
+  ],
+}
+`;
+
+exports[`the yearly bills matcher 2`] = `
+[
+  {
+    "billId": 1,
+    "dueMonth": "2025-04",
+    "expectedCents": 12000,
+    "late": false,
+    "matchedTxnIds": [
+      "auto-1",
+    ],
+    "obligationYear": 2025,
+    "paidCents": 12000,
+    "paymentMonth": "2025-04",
+    "placedMonths": [
+      "2025-04",
+    ],
+    "status": "landed",
+  },
+  {
+    "billId": 1,
+    "dueMonth": "2026-04",
+    "expectedCents": 12000,
+    "late": false,
+    "matchedTxnIds": [
+      "auto-2",
+    ],
+    "obligationYear": 2026,
+    "paidCents": 12000,
+    "paymentMonth": "2026-04",
+    "placedMonths": [
+      "2026-04",
+    ],
+    "status": "landed",
+  },
+  {
+    "askReason": "still-exists",
+    "billId": 2,
+    "candidateTxnIds": [],
+    "dueMonth": "2025-05",
+    "expectedCents": 30000,
+    "late": true,
+    "matchedTxnIds": [],
+    "obligationYear": 2025,
+    "paidCents": 0,
+    "paymentMonth": "2025-08",
+    "placedMonths": [
+      "2025-08",
+    ],
+    "status": "ask",
+  },
+  {
+    "billId": 2,
+    "dueMonth": "2026-05",
+    "expectedCents": 30000,
+    "late": true,
+    "matchedTxnIds": [],
+    "obligationYear": 2026,
+    "paidCents": 0,
+    "paymentMonth": "2026-06",
+    "placedMonths": [
+      "2026-06",
+    ],
+    "status": "late",
+  },
+]
+`;
