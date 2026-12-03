@@ -4,6 +4,7 @@ import express from "express";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes } from "./api/routes.js";
+import { householdChoiceRoutes } from "./api/householdChoiceRoutes.js";
 import { originGuard } from "./security.js";
 import { readFile } from "node:fs/promises";
 import { getTheme } from "./services/settingsService.js";
@@ -18,6 +19,7 @@ export function buildApp(distDir: string = DIST): express.Express {
   app.use(originGuard);
   app.use(express.json());
   app.use("/api", routes());
+  app.use("/api", householdChoiceRoutes());
 
   // Production mode: serve the built frontend from the same Node server, so
   // `node --import tsx server/index.ts` alone serves UI + API on one port
