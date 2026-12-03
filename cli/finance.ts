@@ -1,6 +1,7 @@
 // cli/finance.ts
 import { mkdirSync } from "node:fs";
 import { spawn } from "node:child_process";
+import { openUrlCommand } from "../server/platform.js";
 import { dirname } from "node:path";
 import { NodeRepository } from "../src/data/repo.node.js";
 import { dbFile } from "../src/data/data-folder.node.js";
@@ -102,7 +103,8 @@ if (cmd === "--open-sample") {
   try {
     if (!sample) throw new Error("Open the sample with Start-Sample.cmd.");
     await assertSampleServer(`http://127.0.0.1:${sample.port}`);
-    const opener = spawn(process.env.ComSpec ?? "cmd.exe", ["/c", "start", "", "http://127.0.0.1:4330"], { stdio: "ignore", windowsHide: true });
+    const command = openUrlCommand("http://127.0.0.1:4330");
+    const opener = spawn(command.command, command.args, { stdio: "ignore", windowsHide: true });
     opener.on("error", () => { console.error("Open http://127.0.0.1:4330 in your browser."); process.exitCode = 1; });
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));

@@ -122,7 +122,7 @@ export function finishSetupUI(): Promise<{ planId: string; created: boolean }> {
   return api<{ planId: string; created: boolean }>("/setup/finish", { method: "POST" });
 }
 
-/** Opens the folder the bank-link setup token is saved in (Windows only; refused on sample data). Throws the server's plain message. */
+/** Opens the folder the bank-link setup token is saved in (refused on sample data). Throws the server's plain message. */
 export async function openTokenFolderUI(): Promise<void> {
   const res = await fetch("/api/setup/open-token-folder", { method: "POST", credentials: "same-origin" });
   if (res.ok) return;
