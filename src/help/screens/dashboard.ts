@@ -19,7 +19,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     purpose:
       "How is this month going, how did an earlier month end, and how close am I to my goals? Spending so far this month against last month, what is left over, where the money went, what came in and from whom, each goal's progress, anything waiting on a decision from you, and the figures the budget rests on. The month bar at the top switches to an earlier month to see how it ended, with its budget against what you spent. How long the money lasts is on the Forecast screen.",
     answers: "How is this month going, how did an earlier month end, and how close am I to my goals?",
-    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data"],
+    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data", "first-steps"],
     numbers: [
       {
         label: "Month bar",
@@ -131,6 +131,14 @@ export const DASHBOARD_HELP: HelpScreen[] = [
           "Press Previous month beside the month name at the top. Each press goes back one month, as far as the first month with transactions.",
           "Read the spending card: the whole month's spending, what was left over, the top categories, and Budget against actual.",
           "Press This month, or Next month until you reach it, to come back. Figures marked As of today did not change while you looked.",
+        ],
+      },
+      {
+        title: "Follow the first steps",
+        steps: [
+          "After setup, a First steps card sits under the month bar. It says how many steps are done.",
+          "Press a step to go where it is done. Each step ticks by itself when the app sees it is done, so there is nothing to tick.",
+          "Press Hide this to put the card away. Settings, Guide has a switch to bring it back, and skl first-steps lists the steps from the command line.",
         ],
       },
       {

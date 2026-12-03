@@ -28,3 +28,8 @@ test("help has the Dashboard group with its commands", () => {
   expect(text).toMatch(/^Dashboard$/m);
   for (const line of ["skl dashboard list", "skl dashboard hide|show \"<card>\"", "skl dashboard order sections", "skl dashboard reset"]) expect(text).toContain(line);
 });
+test("help has the First steps group with its commands", () => {
+  const text = help();
+  expect(text).toMatch(/^First steps$/m);
+  for (const line of ["skl first-steps", "skl first-steps show|hide"]) expect(text).toContain(line);
+});

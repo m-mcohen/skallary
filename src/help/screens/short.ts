@@ -11,7 +11,7 @@ export const SHORT_HELP: HelpScreen[] = [
     title: "Getting started",
     depth: "short",
     purpose:
-      "The app answers one question from many angles: how long does the money last, and what would change that? The sidebar is grouped by what each screen is about. Record is what actually happened: balances, transactions, reports and net worth. Plan is what you intend: the budget, recurring charges, goals and the wish list. Model is what would change the picture: What if and Forecast. The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over, for this month or the year (switch with Month and Year). Spent so far sits under the budget. Drawable is on the Dashboard; Salary needed and Take-home needed are on What if. How long the money lasts, the runway, has its own screen: Forecast, under Model. Press Help in the top bar on any screen for that screen's article, or press the small i beside a number for its definition. Pages you do not use can be hidden under Settings, Pages and layout.",
+      "The app answers one question from many angles: how long does the money last, and what would change that? The sidebar is grouped by what each screen is about. Record is what actually happened: balances, transactions, reports and net worth. Plan is what you intend: the budget, recurring charges, goals and the wish list. Model is what would change the picture: What if and Forecast. The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over, for this month or the year (switch with Month and Year). Spent so far sits under the budget. Drawable is on the Dashboard; Salary needed and Take-home needed are on What if. How long the money lasts, the runway, has its own screen: Forecast, under Model. Press Help in the top bar on any screen for that screen's article, or press the small i beside a number for its definition. Pages you do not use can be hidden under Settings, Pages and layout. After setup, a First steps card on the Dashboard lists what to do first.",
     termIds: ["into-the-bank", "maaser-put-away", "spent-so-far", "left-over", "runway", "drawable", "burn", "budget-of-record", "overlay", "real-numbers", "salary-needed", "take-home-needed"],
     limits: [
       "Every projection looks 24 months ahead and begins with next month.",
@@ -505,7 +505,7 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.guide",
     title: "Settings: Guide",
     depth: "short",
-    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once. The Help button and the Help section keep explaining each screen either way.",
+    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once. The Help button and the Help section keep explaining each screen either way. A second switch brings back the First steps card on the Dashboard.",
     answers: "Should every page say what it answers?",
     termIds: ["page-answers", "help-panel", "info-point", "help-section"],
     howTo: [
@@ -513,6 +513,7 @@ export const SHORT_HELP: HelpScreen[] = [
         title: "How to use this page",
         steps: [
           "Switch Show the guide line on or off. It applies to every screen right away.",
+          "Switch Show the first steps card on to see the short list of what to do first on the Dashboard again after you hid it. It goes away by itself once every step is done.",
           "Open the Help button, or the Help section in the sidebar, any time for the full article, switch or no switch.",
         ],
       },

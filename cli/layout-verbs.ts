@@ -7,6 +7,7 @@ import {
   STANDARD_PAGE_LAYOUT, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
+import type { FirstStepsView } from "../src/domain/first-steps.js";
 import {
   DASHBOARD_SECTIONS, STANDARD_DASHBOARD_LAYOUT, findCard, findSection, hideCard, moveCard, resolveDashboard, showCard,
   type DashboardLayout,
@@ -20,7 +21,7 @@ export interface VerbTools {
 }
 
 /** The first words this file answers to. */
-export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard"];
+export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps"];
 
 export const LAYOUT_USAGE = `Pages
 skl pages list
@@ -33,7 +34,11 @@ skl dashboard list
 skl dashboard hide|show "<card>"
 skl dashboard order sections "<section>" "<section>" ...
 skl dashboard order "<section>" "<card>" "<card>" ...
-skl dashboard reset`;
+skl dashboard reset
+
+First steps
+skl first-steps
+skl first-steps show|hide`;
 
 const PAGE_LAYOUT_PATH = "/settings/page-layout";
 const GROUPS: { id: PageGroup; label: string }[] = [
@@ -186,6 +191,25 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools)
   throw new Refused(LAYOUT_USAGE);
 }
 
+const FIRST_STEPS_PATH = "/settings/first-steps";
+
+async function firstStepsVerb(words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
+  const [, sub, ...rest] = words;
+  if (sub === undefined && rest.length === 0) {
+    const view = await tools.call<FirstStepsView>(ctx, "GET", "/first-steps");
+    for (const step of view.steps) ctx.out(`${step.done ? "[x]" : "[ ]"} ${step.label}`);
+    ctx.out(`${view.doneCount} of ${view.steps.length} done.`);
+    if (!view.enabled || view.dismissed) ctx.out("The card is off. skl first-steps show turns it on.");
+    return;
+  }
+  if ((sub === "show" || sub === "hide") && rest.length === 0) {
+    await tools.call(ctx, "PUT", FIRST_STEPS_PATH, { enabled: sub === "show" });
+    tools.done(ctx, sub === "show" ? "The first steps card is on." : "The first steps card is off.");
+    return;
+  }
+  throw new Refused(LAYOUT_USAGE);
+}
+
 /** Runs one layout verb. Returns false when the words are not one of ours. */
 export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: VerbTools): Promise<boolean> {
   const words = tools.positional(argv);
@@ -195,6 +219,10 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
   }
   if (words[0] === "dashboard") {
     await dashboardVerb(words, ctx, tools);
+    return true;
+  }
+  if (words[0] === "first-steps") {
+    await firstStepsVerb(words, ctx, tools);
     return true;
   }
   return false;

@@ -7,6 +7,7 @@ let out: string[];
 let dashLayout: unknown;
 // The page layout the Dashboard commands read; when unset, page reads answer with `layout`, as before.
 let pageLayout: unknown;
+let firstSteps: unknown;
 
 beforeEach(() => {
   writes = [];
@@ -14,11 +15,19 @@ beforeEach(() => {
   layout = { hidden: [], order: {} };
   dashLayout = { hidden: [], shownAnyway: [], sections: [], cards: {} };
   pageLayout = undefined;
+  firstSteps = { show: true, enabled: true, dismissed: false, doneCount: 2, steps: [
+    { id: "accounts", label: "Link a bank or add an account", href: "#/settings/connection", done: true },
+    { id: "file", label: "File the transactions waiting for a category", href: "#/transactions/needs-category", done: true },
+    { id: "budget", label: "Set up your budget", href: "#/budget/month", done: false },
+    { id: "goal", label: "Add a goal or a wish-list item", href: "#/goals/goals", done: false },
+    { id: "layout", label: "Choose your pages and Dashboard cards", href: "#/settings/layout", done: false },
+  ] };
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     // Every app verb first asks whether the app is the sample; this one is not.
     if (new URL(url).pathname === "/api/instance") return new Response(JSON.stringify({ sample: false }));
     if (init.method === "GET") {
       const path = new URL(url).pathname;
+      if (path.endsWith("/first-steps")) return new Response(JSON.stringify(firstSteps));
       if (path.endsWith("/settings/dashboard-layout")) return new Response(JSON.stringify(dashLayout));
       if (path.endsWith("/settings/page-layout") && pageLayout !== undefined) return new Response(JSON.stringify(pageLayout));
       return new Response(JSON.stringify(layout));
@@ -130,4 +139,41 @@ test("dashboard --dry-run reads but does not write", async () => {
   await run("dashboard", "hide", "Monthly budget", "--dry-run");
   expect(writes).toEqual([]);
   expect(out.join("\n")).toContain("Would send PUT /settings/dashboard-layout");
+});
+
+test("first-steps prints each step and the count", async () => {
+  expect(await run("first-steps")).toBe(true);
+  expect(out).toEqual([
+    "[x] Link a bank or add an account",
+    "[x] File the transactions waiting for a category",
+    "[ ] Set up your budget",
+    "[ ] Add a goal or a wish-list item",
+    "[ ] Choose your pages and Dashboard cards",
+    "2 of 5 done.",
+  ]);
+  expect(writes).toEqual([]);
+});
+test("first-steps says when the card is off", async () => {
+  firstSteps = { ...(firstSteps as object), enabled: false, show: false };
+  await run("first-steps");
+  expect(out.at(-1)).toBe("The card is off. skl first-steps show turns it on.");
+  out = [];
+  firstSteps = { ...(firstSteps as object), enabled: true, dismissed: true };
+  await run("first-steps");
+  expect(out.at(-1)).toBe("The card is off. skl first-steps show turns it on.");
+});
+test("first-steps show sends enabled true", async () => {
+  await run("first-steps", "show");
+  expect(writes).toEqual([{ path: "/api/settings/first-steps", body: { enabled: true } }]);
+  expect(out).toEqual(["The first steps card is on."]);
+});
+test("first-steps hide sends enabled false, and a dry run sends nothing", async () => {
+  await run("first-steps", "hide");
+  expect(writes).toEqual([{ path: "/api/settings/first-steps", body: { enabled: false } }]);
+  writes = [];
+  await run("first-steps", "hide", "--dry-run");
+  expect(writes).toEqual([]);
+});
+test("first-steps with another word is refused with the usage", async () => {
+  await expect(run("first-steps", "maybe")).rejects.toThrow("skl first-steps");
 });
