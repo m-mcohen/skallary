@@ -11,6 +11,8 @@ import * as readService from "../services/readService.js";
 import * as connectorService from "../services/connectorService.js";
 import * as categorizationService from "../services/categorizationService.js";
 import { budgetChangeService } from "../services/budgetChangeService.js";
+import { spendingReport, SpendingRefused } from "../services/spendingService.js";
+import { forecastReport, whatIfCheck } from "../services/answersService.js";
 import { setupService } from "../services/setupService.js";
 import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
@@ -308,6 +310,27 @@ export function routes(): Router {
   const fail = (res: import("express").Response, e: unknown) =>
     void res.status(400).json({ ok: false, error: String(e instanceof Error ? e.message : e) });
   r.get("/plans/:planId/budget-extras", (req, res) => res.json(budgetChangeService().extras(req.params.planId)));
+  // The Forecast screen's projection and a what-if's verdict, for skl forecast, skl runway and
+  // skl what-if check: read-only, figured with the screens' own domain code.
+  const answer = (res: import("express").Response, figure: () => unknown) => {
+    try {
+      res.json(figure());
+    } catch (e) {
+      if (!(e instanceof SpendingRefused)) throw e;
+      res.status(e.status).json({ ok: false, error: e.message });
+    }
+  };
+  r.get("/forecast", (req, res) => answer(res, () => forecastReport({ whatIf: req.query.whatIf })));
+  r.get("/what-if-check", (req, res) => answer(res, () => whatIfCheck({ name: req.query.name })));
+  // Spending against budget for a year so far (skl spending): totals only, figured as the Year view does.
+  r.get("/spending", (req, res) => {
+    try {
+      res.json(spendingReport({ year: req.query.year, line: req.query.line, plan: req.query.plan }));
+    } catch (e) {
+      if (!(e instanceof SpendingRefused)) throw e;
+      res.status(e.status).json({ ok: false, error: e.message });
+    }
+  });
   r.post("/plans/:planId/lines/:line/change", (req, res) => {
     try { res.json(budgetChangeService().changeLine(req.params.planId, req.params.line, req.body ?? {})); } catch (e) { fail(res, e); }
   });

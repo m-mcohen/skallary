@@ -15,6 +15,8 @@ beforeEach(() => {
   dashLayout = { hidden: [], shownAnyway: [], sections: [], cards: {} };
   pageLayout = undefined;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    // Every app verb first asks whether the app is the sample; this one is not.
+    if (new URL(url).pathname === "/api/instance") return new Response(JSON.stringify({ sample: false }));
     if (init.method === "GET") {
       const path = new URL(url).pathname;
       if (path.endsWith("/settings/dashboard-layout")) return new Response(JSON.stringify(dashLayout));

@@ -60,20 +60,15 @@ import { formatMonthShort, localDateIso } from "../../domain/period";
 import { addMonths, type Scenario } from "../../domain/scenario";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../../domain/salary";
 import {
-  ladderGoalsFrom,
   normalMonthCents,
   rowsOf,
-  salaryVerdict,
-  verdictText,
-  whatIfLadder,
   whatIfList,
   type LadderGoal,
   type ListRow,
   type WhatIf,
   type WhatIfChange,
 } from "../../domain/what-if";
-import { computeRunway, drawableLiquidCents } from "../../domain/runway";
-import { cashForecast } from "../../domain/cash-forecast";
+import { whatIfInputs, whatIfView } from "../../domain/what-if-view";
 import { RUNWAY_HORIZON_MONTHS } from "../../domain/runway-projection";
 import type { Account, NormalizedTxn } from "../../domain/types";
 import type { AccountBalance, BudgetLine, Goal, GoalAccountLink } from "../../domain/plan-types";
@@ -198,12 +193,9 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
           orEmpty(deps.getTransactions(db)),
           deps.getLifestyleGroups().catch(() => null),
         ]);
-        // Each goal's saving a month as set up on the Goals screen.
-        const active = goals.filter((g) => !g.archivedAt);
-        // A goal whose cost has started is already in the budget: never on the list (choice 4).
-        const startedGoals = active.filter((g) => g.ongoingStartedPeriod).map((g) => ({ id: g.id, name: g.name }));
-        const ladderGoals = ladderGoalsFrom(goals, { accounts, balances, links, txns }, localDateIso());
-        setLoaded({ db, rows, whatIfs, lines, assumptions, lifestyleGroups: savedGroups ?? undefined, goals: ladderGoals, rawGoals: goals, startedGoals, drawableCents: drawableLiquidCents(accounts, balances) });
+        // Each goal's saving a month as set up on the Goals screen; a goal whose cost has started
+        // is already in the budget and never on the list (choice 4). Shared with skl what-if check.
+        setLoaded({ db, rows, whatIfs, ...whatIfInputs({ lines, assumptions, goals, accounts, balances, links, txns, savedGroups }, localDateIso()) });
         setFailed(false);
         if (select !== undefined) setSelectedId(select);
       } catch {
@@ -251,31 +243,17 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
   const lineTodayCents = useCallback((line: string) => resolveMonthlyPlan(usualMonthLines(loaded?.lines ?? [], nextMonth), line, nextMonth), [loaded, nextMonth]);
   const budgetBeforeCents = useMemo(() => normalMonthCents(loaded?.lines ?? [], nextMonth), [loaded, nextMonth]);
 
-  const ladder = useMemo(
-    () => (whatIf && loaded ? whatIfLadder(whatIf, loaded.lines, loaded.goals, nextMonth, loaded.assumptions, loaded.lifestyleGroups) : null),
-    [whatIf, loaded, nextMonth]
-  );
+  // The ladder, the verdict and the runway line: the same figures skl what-if check prints
+  // (src/domain/what-if-view.ts).
+  const view = useMemo(() => (whatIf && loaded ? whatIfView(whatIf, loaded, today) : null), [whatIf, loaded, today]);
+  const ladder = view?.ladder ?? null;
 
-  // The verdict: the what-if's own salary, else the current
-  // yearly salary it keeps. None when neither is a yearly salary.
-  const verdict = useMemo(() => {
-    if (!whatIf || !loaded || !ladder) return null;
-    const current = loaded.assumptions.currentSalary;
-    const gross = whatIf.salaryGrossAnnualCents ?? (current?.kind === "gross" ? current.grossAnnualCents : null);
-    if (gross === null || gross <= 0) return null;
-    // With no salary of its own the what-if keeps the user's current salary, so the user's firm tax
-    // figures from Settings apply; a what-if's own salary is estimated.
-    const v = salaryVerdict(ladder, gross, loaded.assumptions, { whatIf, baseLines: loaded.lines, currentSalary: whatIf.salaryGrossAnnualCents === null });
-    return { text: verdictText(v, whatIf.salaryGrossAnnualCents === null ? "current" : "own"), short: !v.covered };
-  }, [whatIf, loaded, ladder]);
+  // The verdict: the what-if's own salary, else the current yearly salary it keeps. None when
+  // neither is a yearly salary.
+  const verdict = view?.verdict ?? null;
 
   // The runway line: the Forecast screen's own figure, under this what-if.
-  const runway = useMemo(() => {
-    if (!whatIf || !selected || !loaded) return null;
-    // The Forecast screen's own projection, real income against this
-    // what-if's salary, additional salary and switched-on costs (src/domain/cash-forecast.ts).
-    return computeRunway(loaded.drawableCents, cashForecast({ budgetLines: loaded.lines, asOfDate: today, assumptions: loaded.assumptions, whatIf, goals: loaded.rawGoals }));
-  }, [whatIf, selected, loaded, today]);
+  const runway = selected ? view?.runway ?? null : null;
 
   /** Save the whole what-if; the screen shows it only once the server has it. */
   const persist = async (next: WhatIf): Promise<boolean> => {
