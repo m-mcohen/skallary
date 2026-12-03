@@ -22,7 +22,9 @@ import { describe, expect, test } from "vitest";
 // that arrives under a neutral name and was never divided by 100 in the same file (a
 // parameter `n` holding dollars, then n.toFixed(2)); a division by something other than the
 // literal 100 (a named constant, or * 0.01); a variable set in another file. Local variables
-// are matched by name within a file, not by scope.
+// are matched by name within the function that sets them (and functions inside it), so a value
+// set in a nested function and read in the outer one is missed. A division whose operand is
+// named as a length, weight or distance (heightCm / 100) is not money.
 const ROOT = join(__dirname, "../..");
 const FOLDERS = ["src", "server", "cli"];
 const FUNNEL = "src/domain/money.ts";
@@ -30,6 +32,7 @@ const FUNNEL = "src/domain/money.ts";
 const MONEY_NAME = /cents|dollars|amount|balance|price|cost|fee|salary|money/i;
 const NOT_MONEY_NAME = /date|time|count|id$|text|label/i;
 const PERCENT_NAME = /percent|pct|bps|basis|rate|ratio/i;
+const UNIT_NAME = /^(?:cm|mm|km|kg|lbs?|inches|height|weight|width|length|distance)|(?:Cm|Mm|Km|Kg|Lbs?|Inches|Height|Weight|Width|Length|Distance)(?![a-z])/;
 const NUMBER_TO_TEXT = new Set(["toFixed", "toLocaleString", "toPrecision"]);
 const SYMBOL_LAST = /\$\s*$/;
 const MONEY_FORMATTERS = new Set(
@@ -54,6 +57,7 @@ function storedUnder(n: ts.Node): string | null {
   let p = n.parent;
   while (p && (ts.isParenthesizedExpression(p) || ts.isAsExpression(p))) p = p.parent;
   if (p && (ts.isPropertyAssignment(p) || ts.isVariableDeclaration(p)) && ts.isIdentifier(p.name)) return p.name.text;
+  if (p && ts.isBinaryExpression(p) && p.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(p.left)) return p.left.text;
   return null;
 }
 
@@ -64,6 +68,7 @@ function isCentsDivision(n: ts.Node): boolean {
   if (!ts.isNumericLiteral(right) || Number(right.text) !== 100) return false;
   const names = namesIn(n.left);
   if (names.some(isMoneyName)) return true;
+  if (names.some((name) => UNIT_NAME.test(name))) return false;
   const stored = storedUnder(n);
   return ![...names, ...(stored ? [stored] : [])].some((name) => PERCENT_NAME.test(name));
 }
@@ -81,11 +86,11 @@ function skipBrackets(e: ts.Expression): ts.Expression {
  * True when the expression holds a division of cents by 100, or a local variable set from one.
  * `valueOnly` stops at objects, lists and functions: a variable set to an object is not dollars.
  */
-function holdsDollars(e: ts.Node, tainted: Set<string>, valueOnly = false): boolean {
+function holdsDollars(e: ts.Node, isTainted: (id: ts.Identifier) => boolean, valueOnly = false): boolean {
   let found = false;
   const walk = (n: ts.Node): void => {
     if (found || (valueOnly && isContainer(n))) return;
-    if (isCentsDivision(n) || (ts.isIdentifier(n) && tainted.has(n.text))) {
+    if (isCentsDivision(n) || (ts.isIdentifier(n) && isTainted(n))) {
       found = true;
       return;
     }
@@ -111,30 +116,50 @@ function lastOfSum(e: ts.Expression): ts.Expression {
 function findMoneyText(code: string, fileName = "code.tsx"): number[] {
   const file = ts.createSourceFile(fileName, code, ts.ScriptTarget.Latest, true, fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
 
-  // Local variables set from dollars, and those set from a NumberFormat, by name.
+  // Local variables set from dollars, and those set from a NumberFormat, by name within the
+  // function (or the file) that sets them. A use sees the names set in its own function and
+  // in the functions around it.
+  const scopeIds = new Map<ts.Node, number>();
+  const scopeKey = (scope: ts.Node, name: string) => {
+    if (!scopeIds.has(scope)) scopeIds.set(scope, scopeIds.size);
+    return `${scopeIds.get(scope)}:${name}`;
+  };
+  const scopeOf = (n: ts.Node): ts.Node => {
+    let p = n.parent;
+    while (!ts.isFunctionLike(p) && !ts.isSourceFile(p)) p = p.parent;
+    return p;
+  };
+  const seenIn = (set: Set<string>, id: ts.Identifier): boolean => {
+    for (let p: ts.Node | undefined = id.parent; p; p = p.parent) {
+      if ((ts.isFunctionLike(p) || ts.isSourceFile(p)) && set.has(scopeKey(p, id.text))) return true;
+    }
+    return false;
+  };
   const tainted = new Set<string>();
   const numberFormats = new Set<string>();
-  const declarations: ts.VariableDeclaration[] = [];
+  const isTainted = (id: ts.Identifier) => seenIn(tainted, id);
+  const sets: { node: ts.Node; name: ts.Identifier; value: ts.Expression }[] = [];
   const collect = (n: ts.Node): void => {
-    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) declarations.push(n);
+    if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer) sets.push({ node: n, name: n.name, value: n.initializer });
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.EqualsToken && ts.isIdentifier(n.left)) sets.push({ node: n, name: n.left, value: n.right });
     n.forEachChild(collect);
   };
   collect(file);
   for (let grew = true; grew; ) {
     grew = false;
-    for (const d of declarations) {
-      const name = (d.name as ts.Identifier).text;
-      if (!tainted.has(name) && holdsDollars(d.initializer!, tainted, true)) {
-        tainted.add(name);
+    for (const d of sets) {
+      const key = scopeKey(scopeOf(d.node), d.name.text);
+      if (!tainted.has(key) && holdsDollars(d.value, isTainted, true)) {
+        tainted.add(key);
         grew = true;
       }
-      if (namesIn(d.initializer!).includes("NumberFormat")) numberFormats.add(name);
+      if (namesIn(d.value).includes("NumberFormat")) numberFormats.add(key);
     }
   }
 
   const lines = new Set<number>();
   const flag = (n: ts.Node) => lines.add(file.getLineAndCharacterOfPosition(n.getStart(file)).line + 1);
-  const moneyOrNamed = (e: ts.Expression) => holdsDollars(e, tainted) || namesIn(e).some(isMoneyName);
+  const moneyOrNamed = (e: ts.Expression) => holdsDollars(e, isTainted) || namesIn(e).some(isMoneyName);
 
   const visit = (n: ts.Node): void => {
     // 1. A "$" right before an interpolation.
@@ -142,7 +167,14 @@ function findMoneyText(code: string, fileName = "code.tsx"): number[] {
       const before = [n.head.text, ...n.templateSpans.slice(0, -1).map((s) => s.literal.text)];
       if (before.some((t) => SYMBOL_LAST.test(t))) flag(n);
       // A value written just before "%" is a percent.
-      if (n.templateSpans.some((s) => !s.literal.text.startsWith("%") && holdsDollars(s.expression, tainted))) flag(n);
+      if (n.templateSpans.some((s) => !s.literal.text.startsWith("%") && holdsDollars(s.expression, isTainted))) flag(n);
+    }
+    // 1. A "$" in JSX text right before an expression: <span>${x}</span>.
+    if (ts.isJsxElement(n) || ts.isJsxFragment(n)) {
+      n.children.forEach((c, i) => {
+        const next = n.children[i + 1];
+        if (ts.isJsxText(c) && SYMBOL_LAST.test(c.text) && next && ts.isJsxExpression(next)) flag(next);
+      });
     }
     if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken) {
       // 1. A "$" joined before a value with +.
@@ -150,7 +182,7 @@ function findMoneyText(code: string, fileName = "code.tsx"): number[] {
       if (left !== null && SYMBOL_LAST.test(left)) flag(n);
       // 4. Dollars joined to a string with +.
       const leftText = literalText(n.left) !== null, rightText = literalText(n.right) !== null;
-      if ((leftText && holdsDollars(n.right, tainted)) || (rightText && holdsDollars(n.left, tainted))) flag(n);
+      if ((leftText && holdsDollars(n.right, isTainted)) || (rightText && holdsDollars(n.left, isTainted))) flag(n);
     }
     // 2. Any currency style. A currency option counts only in the options given to a formatter;
     // elsewhere `currency` is a stored field (an account's currency code).
@@ -173,12 +205,14 @@ function findMoneyText(code: string, fileName = "code.tsx"): number[] {
         if (method === "replace" && ts.isCallExpression(receiver) && ts.isIdentifier(receiver.expression) && MONEY_FORMATTERS.has(receiver.expression.text)) flag(n);
         // 4. A money value through a number-to-text method.
         if (NUMBER_TO_TEXT.has(method) && moneyOrNamed(callee.expression)) flag(n);
+        // 4. A money value through toString (the name alone is not enough: ids and codes have one too).
+        if (method === "toString" && holdsDollars(callee.expression, isTainted)) flag(n);
         // 4. A money value through a NumberFormat.
-        const isNumberFormat = namesIn(receiver).includes("NumberFormat") || (ts.isIdentifier(receiver) && numberFormats.has(receiver.text));
+        const isNumberFormat = namesIn(receiver).includes("NumberFormat") || (ts.isIdentifier(receiver) && seenIn(numberFormats, receiver));
         if (method === "format" && isNumberFormat && n.arguments.some(moneyOrNamed)) flag(n);
       }
       // 4. String(dollars).
-      if (ts.isIdentifier(callee) && callee.text === "String" && n.arguments.some((a) => holdsDollars(a, tainted))) flag(n);
+      if (ts.isIdentifier(callee) && callee.text === "String" && n.arguments.some((a) => holdsDollars(a, isTainted))) flag(n);
     }
     n.forEachChild(visit);
   };
@@ -229,6 +263,11 @@ describe("the guard reads code, not single lines", () => {
     'const s = x.toLocaleString("en-US", { currency: "USD" });',
     "const s = `${c / 100} dollars`;",
     'const s = "Total: " + c / 100;',
+    // A variable set after it is declared, toString, JSX text, and a use inside a nested function.
+    "let v;\nv = cents / 100;\nconst s = v.toFixed(2);",
+    "const s = (cents / 100).toString();",
+    "const Price = ({ cents }) => <span>${cents / 100}</span>;",
+    "const v = c / 100;\nfunction f() { return v.toFixed(2); }",
   ];
   for (const code of flagged) {
     test(`flags ${JSON.stringify(code)}`, () => {
@@ -244,6 +283,9 @@ describe("the guard reads code, not single lines", () => {
     "const row = { id: a.id, currency: a.currency };",
     "const s = `${Math.floor(p * 10000) / 100}%`;",
     "const loan = { annualRate: r / 100 };\nconst s = String(loan.years);",
+    // A length is not money, and a name set from dollars in one function is not tainted in another.
+    "const s = (heightCm / 100).toFixed(2);",
+    "function a(cents) { const v = cents / 100; return v; }\nfunction b(n) { const v = n; return v.toFixed(0); }",
   ];
   for (const code of notMoney) {
     test(`leaves alone ${JSON.stringify(code)}`, () => {
