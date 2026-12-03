@@ -2,6 +2,7 @@
 // (and, in later changes, Dashboard cards, first steps and starter packs). Mounted from app.ts
 // with one line, under /api, beside routes().
 import { Router, type Response } from "express";
+import { beginFirstSteps, getFirstSteps, markLayoutOpened, setFirstSteps } from "../services/firstStepsService.js";
 import { getDashboardLayout, getPageLayout, setDashboardLayout, setPageLayout } from "../services/layoutService.js";
 
 /** A refused value: 400 with the plain message; nothing has been written. */
@@ -27,6 +28,18 @@ export function householdChoiceRoutes(): Router {
 
   getPut("/settings/page-layout", getPageLayout, setPageLayout);
   getPut("/settings/dashboard-layout", getDashboardLayout, setDashboardLayout);
+
+  // First steps: the view is worked out from the app's real state; the PUT is the household's own choice.
+  getPut("/settings/first-steps", getFirstSteps, setFirstSteps);
+  r.get("/first-steps", (_req, res) => res.json(getFirstSteps()));
+  r.post("/first-steps/begin", (_req, res) => {
+    beginFirstSteps();
+    res.status(204).end();
+  });
+  r.post("/first-steps/layout-opened", (_req, res) => {
+    markLayoutOpened();
+    res.status(204).end();
+  });
 
   return r;
 }
