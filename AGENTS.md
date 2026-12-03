@@ -48,6 +48,27 @@ When someone asks you to change or look at their budget, use the `skl` command
 rather than editing the database or the code.
 
 - Run `skl help` first. It lists every command, grouped by screen.
+- `docs/user-guide.md` explains each screen and task with its command.
+  `docs/data-dictionary.md` explains every table, column and setting, and
+  which figures are easy to get wrong. Use it to understand the data, not to
+  compute figures yourself.
+- For questions about spending against budget, such as "How did we do on
+  groceries this year?", run `skl spending` or `skl spending "<line>"`. Add
+  `--year YYYY` for another year.
+- For "Could we afford X?", add X as a what-if (after a yes), then run
+  `skl what-if check "<name>"`. It prints the What if screen's verdict and the
+  salary needed, and changes nothing.
+- For "How long would our money last?", run `skl runway` or `skl forecast`.
+  They print the Forecast screen's figures. Add `--what-if "<name>"` to count
+  a what-if.
+- When a command's first line says it read the sample, say that the figures
+  are invented sample data.
+- Answer from what `skl` prints. Do not download the app's data into files,
+  query its local address directly, or read the database or the code to
+  work out figures. If no command answers the question, say so and name the
+  closest command.
+- In Git Bash, run `./skl` from the repository folder; `skl.cmd` is not found
+  there by its bare name.
 - Prefer the commands that talk to the running app (those without "(file)" in
   `skl help`). The app's screens then show the change.
 - Before changing anything, say in plain words what you will change and wait

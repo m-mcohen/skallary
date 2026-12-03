@@ -47,12 +47,11 @@ import {
 } from "./lib/db";
 import type { Account } from "../domain/types";
 import type { Plan, BudgetLine, AccountBalance, RunwayResult } from "../domain/plan-types";
-import { drawableLiquidCents, computeRunway } from "../domain/runway";
+import { drawableLiquidCents } from "../domain/runway";
 import { RUNWAY_HORIZON_MONTHS } from "../domain/runway-projection";
-import { addMonths, applyScenarioToLines, scenarioOverlays, type Scenario } from "../domain/scenario";
-import { linesAcrossPlans } from "../domain/plans-across";
+import { scenarioOverlays, type Scenario } from "../domain/scenario";
 import { type WhatIf } from "../domain/what-if";
-import { cashForecast, forecastEarners, type ForecastEarners } from "../domain/cash-forecast";
+import { forecastView, type ForecastViewInput, type IncomeNote } from "../domain/forecast-view";
 import type { Goal } from "../domain/plan-types";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../domain/salary";
 import { formatCents } from "../domain/money";
@@ -155,30 +154,19 @@ const ZERO_LINE: ChartMark[] = [{ kind: "hline", cents: 0, role: "bad", dash: tr
 // Component
 // ---------------------------------------------------------------------------
 
-/** Where the forecast's money in comes from, for the line under the heading. */
-interface IncomeNote {
-  /** Nothing is coming in at all: no salary of any kind and no income line. */
-  none: boolean;
-  /** Money in once every salary has started (the last month that starts one, or the first month). */
-  monthlyCents: number;
-  fromPeriod: string;
-  source: string;
-}
-
-function incomeNote(earners: ForecastEarners, months: { period: string; incomeCents: number }[], whatIfSalary: boolean): IncomeNote {
-  const starts = [earners.main?.fromPeriod, earners.other?.fromPeriod].filter((p): p is string => !!p);
-  const first = months[0]?.period ?? "";
-  const last = months[months.length - 1]?.period ?? first;
-  const latest = starts.reduce((m, p) => (p > m ? p : m), first);
-  const at = latest > last ? last : latest;
-  const month = months.find((m) => m.period === at) ?? months[0];
-  const parts = [earners.main ? (whatIfSalary ? "this what-if's salary" : "your current salary") : null, earners.other ? "the additional salary" : null].filter(Boolean);
-  return {
-    none: months.every((m) => m.incomeCents === 0),
-    monthlyCents: month?.incomeCents ?? 0,
-    fromPeriod: at,
-    source: parts.length > 0 ? parts.join(" and ") : "the budget's income lines",
-  };
+/**
+ * What the Forecast screen reads for a budget year: the plan, every plan (so a month past this
+ * year reads next year's budget once it exists), and each one's budget lines and big months.
+ * Null when the plan does not exist. Exported so a test can drive the screen's own reads.
+ */
+export async function readForecastInputs(deps: RunwayDataLayer, db: Db, planId: string): Promise<Pick<ForecastViewInput, "plan" | "plans" | "reads"> | null> {
+  const plan = await deps.getPlan(db, planId);
+  if (!plan) return null;
+  // A plan list that cannot be read falls back to the one plan.
+  const plans = await deps.listPlans(db).catch(() => [plan]);
+  const others = plans.length > 1 ? plans : [plan];
+  const reads = await Promise.all(others.map((p) => Promise.all([deps.getBudgetLines(db, p.id), deps.getBudgetExtras(db, p.id)])));
+  return { plan, plans: others, reads: new Map(others.map((p, i) => [p.id, { lines: reads[i][0], bigMonths: reads[i][1].bigMonths }])) };
 }
 
 /** A stable empty list, so the load effect does not rerun every render. */
@@ -267,43 +255,20 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
 
       setForecastPhase("loading");
       try {
-        const plan = await deps.getPlan(db, effectivePlanId);
+        const read = await readForecastInputs(deps, db, effectivePlanId);
         if (cancelled) return;
-        if (!plan) {
+        if (!read) {
           setForecastPhase("no-plan");
           setRunway(null);
           return;
         }
-
-        // With more than one plan, each future month reads its
-        // own year's plan (linesAcrossPlans). With one plan, that plan is read as it is. A plan
-        // list that cannot be read falls back to the one plan.
-        const plans = await deps.listPlans(db).catch(() => [plan]);
-        const others = plans.length > 1 ? plans : [plan];
-        const reads = await Promise.all(others.map((p) => Promise.all([deps.getBudgetLines(db, p.id), deps.getBudgetExtras(db, p.id)])));
+        // The projection itself is shared with skl forecast and skl runway (src/domain/forecast-view.ts).
+        const view = forecastView({ ...read, asOfDate: effectiveAsOfDate, assumptions: salaryAssumptions, scenario, whatIf, goals, startingLiquidCents });
         if (cancelled) return;
-        const horizon = Array.from({ length: RUNWAY_HORIZON_MONTHS }, (_, i) => addMonths(effectiveAsOfDate.slice(0, 7), i + 1));
-        const own = reads[others.findIndex((p) => p.id === plan.id)] ?? reads[0];
-        const budgetLines = others.length > 1 ? linesAcrossPlans(others, new Map(others.map((p, i) => [p.id, reads[i][0]])), horizon) : own[0];
-        const extras = { ...own[1], bigMonths: reads.flatMap((r) => r[1].bigMonths) };
-
-        // Real income from Settings,
-        // Salary against the budget's costs; a what-if moves the salary, the
-        // additional salary and the costs (src/domain/cash-forecast.ts). An older
-        // scenario that is not a what-if still lays its changes over the lines.
-        const activeWhatIf = scenario && whatIf && whatIf.scenarioId === scenario.id ? whatIf : null;
-        const periods = Array.from({ length: RUNWAY_HORIZON_MONTHS }, (_, i) => addMonths(effectiveAsOfDate.slice(0, 7), i + 1));
-        const lines = !activeWhatIf && scenarioOverlays(scenario) ? applyScenarioToLines(budgetLines, scenario, periods) : budgetLines;
-        // Planned big months are on the real budget, so they are paid under Real numbers and under a what-if alike.
-        const input = { budgetLines: lines, asOfDate: effectiveAsOfDate, assumptions: salaryAssumptions, whatIf: activeWhatIf, goals, bigMonths: extras.bigMonths };
-        const months = cashForecast(input);
-        const result = computeRunway(startingLiquidCents, months);
-        const withoutIncome = computeRunway(startingLiquidCents, cashForecast({ ...input, noIncome: true }));
-        const earners = forecastEarners(salaryAssumptions, activeWhatIf, addMonths(effectiveAsOfDate.slice(0, 7), 1));
-        if (cancelled) return;
+        const result = view.runway;
         setRunway(result);
-        setSafety(withoutIncome);
-        setIncome(incomeNote(earners, months, !!activeWhatIf && activeWhatIf.salaryGrossAnnualCents !== null));
+        setSafety(view.safety);
+        setIncome(view.income);
         setForecastPhase("ready");
       } catch (e) {
         if (!cancelled) {

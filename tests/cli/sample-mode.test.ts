@@ -30,7 +30,8 @@ test("sample mode pins port and folder", () => {
   repo.connection().close();
   const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", "plan", "list", "--json"], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: root, SKALLARY_SAMPLE: "1" } });
   expect(result.status).toBe(0);
-  expect(JSON.parse(result.stdout)).toMatchObject([{ id: "invented", name: "Sample year" }]);
+  // The sample's answers say so, and --json stays one valid JSON value.
+  expect(JSON.parse(result.stdout)).toMatchObject({ sampleData: "Sample data (invented), not your own.", result: [{ id: "invented", name: "Sample year" }] });
 });
 test("not running gives the start message and never tries 4321", async () => {
   const fetcher = vi.fn().mockRejectedValue(new Error("offline"));
@@ -62,10 +63,11 @@ test("--port and --db refused in sample mode", () => {
 });
 test("without SKALLARY_SAMPLE nothing changes", async () => {
   expect(sampleMode({ LOCALAPPDATA: "C:/invented" })).toBeNull();
-  const fetcher = vi.fn().mockImplementation(async () => new Response("[]"));
+  const fetcher = vi.fn().mockImplementation(async (url: string) => new Response(url.endsWith("/api/instance") ? JSON.stringify({ sample: false }) : "[]"));
   vi.stubGlobal("fetch", fetcher);
   await runAppVerb(["accounts"], { base: "http://127.0.0.1:4357", dryRun: false, out: () => {} });
-  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["http://127.0.0.1:4357/api/accounts/manage", "http://127.0.0.1:4357/api/account-balances"]);
+  // Only the question whether the app is the sample is added; it answers no here.
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["http://127.0.0.1:4357/api/instance", "http://127.0.0.1:4357/api/accounts/manage", "http://127.0.0.1:4357/api/account-balances"]);
 });
 test("sample mode without LOCALAPPDATA gives a plain message, not a stack trace", () => {
   const env: NodeJS.ProcessEnv = { ...process.env, SKALLARY_SAMPLE: "1" };

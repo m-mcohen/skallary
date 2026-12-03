@@ -22,19 +22,23 @@ function store(db: string, rows: ReturnType<typeof txn>[]) {
 const run = (db: string, ...args: string[]) =>
   execFileSync(process.execPath, ["--import", "tsx", "cli/finance.ts", ...args, "--db", db], { encoding: "utf8" });
 
-test("create plan, set budget, sync actuals, forecast --json", () => {
+test("create plan and set budget in the file; forecast and runway read the open app, never a file", () => {
   const dir = mkdtempSync(join(tmpdir(), "finp-"));
   const db = join(dir, "t.db");
   run(db, "plan", "create", "2027", "2027 Base", "2027-01-01", "2027-12-31");
   run(db, "budget", "set", "2027", "Dining Out", "700");
-  store(db, [txn("2027-01-15", "Restaurant", "Dining Out", "Checking", -80000)]);
-  const out = run(db, "forecast", "2027", "--json");
-  const f = JSON.parse(out);
-  expect(f.planId).toBe("2027");
-  const jan = f.months.find((m: any) => m.period === "2027-01");
-  const dining = jan.cells.find((c: any) => c.planningCategory === "Dining Out");
-  expect(dining.planCents).toBe(70000);
-  expect(dining.actualCents).toBe(80000);
+  expect(JSON.parse(run(db, "plan", "list", "--json")).map((p: any) => p.id)).toEqual(["2027"]);
+  // The Forecast screen's figures come from the running app (tests/server/forecast-screen-match.test.tsx);
+  // a database file is refused before anything is sent anywhere.
+  for (const verb of ["forecast", "runway"]) {
+    let stderr = "";
+    try {
+      run(db, verb, "2027", "--json");
+    } catch (e) {
+      stderr = String((e as { stderr?: string }).stderr);
+    }
+    expect(stderr).toContain(`skl ${verb} reads the open app, as the Forecast screen does, not a database file.`);
+  }
 });
 
 test("actuals rollup runs the transfer matcher first, so a payback out of the pot account is not a gift", () => {
