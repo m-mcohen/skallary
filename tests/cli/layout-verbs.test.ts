@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { runAppVerb } from "../../cli/app-verbs.js";
+import { standardPack } from "../../src/domain/starter-pack.js";
 
 let writes: { path: string; body: unknown }[];
 let layout: unknown;
@@ -8,6 +12,10 @@ let dashLayout: unknown;
 // The page layout the Dashboard commands read; when unset, page reads answer with `layout`, as before.
 let pageLayout: unknown;
 let firstSteps: unknown;
+// The starter packs the pack commands read, and what a preview says.
+let packList: unknown;
+let previewBody: unknown;
+let previewPath: string | null;
 
 beforeEach(() => {
   writes = [];
@@ -22,18 +30,27 @@ beforeEach(() => {
     { id: "goal", label: "Add a goal or a wish-list item", href: "#/goals/goals", done: false },
     { id: "layout", label: "Choose your pages and Dashboard cards", href: "#/settings/layout", done: false },
   ] };
+  packList = [
+    { id: "standard-us-household", name: "Standard US household", description: "The standard set.", builtIn: true, categoryCount: 63, ruleCount: 69, problem: null },
+    { id: "single-renter", name: "Single renter", description: "One person renting.", builtIn: true, categoryCount: 57, ruleCount: 65, problem: null },
+    { id: "broken.json", name: "broken.json", description: "", builtIn: false, categoryCount: 0, ruleCount: 0, problem: "The file is not valid JSON." },
+  ];
+  previewBody = { categoriesAdded: 57, rulesAdded: 65, groups: "standard", note: null };
+  previewPath = null;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
     // Every app verb first asks whether the app is the sample; this one is not.
     if (new URL(url).pathname === "/api/instance") return new Response(JSON.stringify({ sample: false }));
     if (init.method === "GET") {
       const path = new URL(url).pathname;
+      if (path.endsWith("/preview")) { previewPath = path + new URL(url).search; return new Response(JSON.stringify(previewBody)); }
+      if (path.endsWith("/packs")) return new Response(JSON.stringify(packList));
       if (path.endsWith("/first-steps")) return new Response(JSON.stringify(firstSteps));
       if (path.endsWith("/settings/dashboard-layout")) return new Response(JSON.stringify(dashLayout));
       if (path.endsWith("/settings/page-layout") && pageLayout !== undefined) return new Response(JSON.stringify(pageLayout));
       return new Response(JSON.stringify(layout));
     }
     writes.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) });
-    return new Response("{}");
+    return new Response(JSON.stringify(previewBody));
   }));
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -176,4 +193,57 @@ test("first-steps hide sends enabled false, and a dry run sends nothing", async 
 });
 test("first-steps with another word is refused with the usage", async () => {
   await expect(run("first-steps", "maybe")).rejects.toThrow("skl first-steps");
+});
+
+function packFile(content: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "skl-pack-"));
+  const file = join(dir, "mine.json");
+  writeFileSync(file, content);
+  return file;
+}
+test("pack list names each pack and any file that cannot be used", async () => {
+  await run("pack", "list");
+  expect(out).toEqual([
+    "Standard US household (standard-us-household): 63 categories, 69 rules. The standard set.",
+    "Single renter (single-renter): 57 categories, 65 rules. One person renting.",
+    "broken.json: cannot be used. The file is not valid JSON.",
+  ]);
+});
+test("pack check on a good file says it is fine and calls no app", async () => {
+  const file = packFile(JSON.stringify(standardPack()));
+  expect(await run("pack", "check", file)).toBe(true);
+  const std = standardPack();
+  expect(out).toEqual([`The pack "Standard US household" is fine: ${std.categories.length} categories, ${std.rules.length} rules, ${std.groups.length} groups.`]);
+  expect(fetch).not.toHaveBeenCalled();
+});
+test("pack check on a broken file gives the message and fails", async () => {
+  await expect(run("pack", "check", packFile("{"))).rejects.toThrow("The file is not valid JSON.");
+  await expect(run("pack", "check", join(tmpdir(), "no-such-pack-file.json"))).rejects.toThrow("could not be read");
+  expect(fetch).not.toHaveBeenCalled();
+});
+test("pack apply previews first, then applies", async () => {
+  await run("pack", "apply", "Single renter");
+  expect(previewPath).toBe("/api/packs/single-renter/preview?choice=standard-rules");
+  expect(writes).toEqual([{ path: "/api/packs/single-renter/apply", body: { choice: "standard-rules" } }]);
+  expect(out[0]).toBe("This would add 57 categories and 65 rules.");
+  expect(out[out.length - 1]).toBe("Added 57 categories and 65 rules from \"Single renter\".");
+});
+test("pack apply --dry-run previews, names the grouping effect, and sends no POST", async () => {
+  const note = "The pack's groups are now your groups. This changes how spending is grouped on What if.";
+  previewBody = { categoriesAdded: 57, rulesAdded: 65, groups: "saved", note };
+  await run("pack", "apply", "single-renter", "--dry-run");
+  expect(writes).toEqual([]);
+  expect(out).toContain(note);
+  expect(out.join("\n")).toContain("Would send POST /packs/single-renter/apply");
+});
+test("pack apply --rules none sends categories-only", async () => {
+  await run("pack", "apply", "single-renter", "--rules", "none");
+  expect(previewPath).toContain("choice=categories-only");
+  expect(writes).toEqual([{ path: "/api/packs/single-renter/apply", body: { choice: "categories-only" } }]);
+});
+test("pack apply refuses an unknown pack, a pack with a problem, and a bad --rules word", async () => {
+  await expect(run("pack", "apply", "nope")).rejects.toThrow('There is no starter pack called "nope". Run skl pack list.');
+  await expect(run("pack", "apply", "broken.json")).rejects.toThrow("The file is not valid JSON.");
+  await expect(run("pack", "apply", "single-renter", "--rules", "some")).rejects.toThrow("--rules is all or none.");
+  expect(writes).toEqual([]);
 });

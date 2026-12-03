@@ -33,3 +33,8 @@ test("help has the First steps group with its commands", () => {
   expect(text).toMatch(/^First steps$/m);
   for (const line of ["skl first-steps", "skl first-steps show|hide"]) expect(text).toContain(line);
 });
+test("help has the Starter packs group with its commands", () => {
+  const text = help();
+  expect(text).toMatch(/^Starter packs$/m);
+  for (const line of ["skl pack list", "skl pack check <file>", "skl pack apply \"<pack>\" [--rules all|none]"]) expect(text).toContain(line);
+});

@@ -1,12 +1,15 @@
 // cli/layout-verbs.ts -- the skl commands for what a household chooses: pages (here), and in later
 // changes Dashboard cards, first steps and starter packs. Kept apart from app-verbs.ts, which hands
 // this file its own helpers, so the two files do not import each other.
+import { readFileSync, statSync } from "node:fs";
 import type { AppContext } from "./app-verbs.js";
 import { Refused } from "./sample-mode.js";
 import {
   STANDARD_PAGE_LAYOUT, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
+import { MAX_PACK_BYTES, parsePackText } from "../src/domain/starter-pack.js";
+import { isStarterFiling } from "../src/domain/setup-progress.js";
 import type { FirstStepsView } from "../src/domain/first-steps.js";
 import {
   DASHBOARD_SECTIONS, STANDARD_DASHBOARD_LAYOUT, findCard, findSection, hideCard, moveCard, resolveDashboard, showCard,
@@ -21,7 +24,7 @@ export interface VerbTools {
 }
 
 /** The first words this file answers to. */
-export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps"];
+export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps", "pack"];
 
 export const LAYOUT_USAGE = `Pages
 skl pages list
@@ -38,7 +41,13 @@ skl dashboard reset
 
 First steps
 skl first-steps
-skl first-steps show|hide`;
+skl first-steps show|hide
+
+Starter packs
+skl pack list
+skl pack check <file>                                       (file)
+skl pack apply "<pack>" [--rules all|none]
+A pack adds categories and store rules that are missing. It never removes or renames anything.`;
 
 const PAGE_LAYOUT_PATH = "/settings/page-layout";
 const GROUPS: { id: PageGroup; label: string }[] = [
@@ -210,6 +219,59 @@ async function firstStepsVerb(words: string[], ctx: AppContext, tools: VerbTools
   throw new Refused(LAYOUT_USAGE);
 }
 
+interface PackSummary { id: string; name: string; description: string; builtIn: boolean; categoryCount: number; ruleCount: number; problem: string | null }
+interface PackOutcome { categoriesAdded: number; rulesAdded: number; groups: string; note: string | null }
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+async function packVerb(argv: string[], words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
+  const [, sub, ...rest] = words;
+  if (sub === "check" && rest.length === 1) {
+    // Reads the file here; no app is needed.
+    let text: string;
+    try {
+      if (statSync(rest[0]).size > MAX_PACK_BYTES) throw new Refused("The file is larger than 256 KB.");
+      text = readFileSync(rest[0], "utf8");
+    } catch (e) {
+      if (e instanceof Refused) throw e;
+      throw new Refused(`The file "${rest[0]}" could not be read.`);
+    }
+    const pack = parsePackText(text);
+    if (typeof pack === "string") throw new Refused(pack);
+    ctx.out(`The pack "${pack.name}" is fine: ${plural(pack.categories.length, "category", "categories")}, ${plural(pack.rules.length, "rule", "rules")}, ${plural(pack.groups.length, "group", "groups")}.`);
+    return;
+  }
+  if (sub === "list" && rest.length === 0) {
+    for (const p of await tools.call<PackSummary[]>(ctx, "GET", "/packs")) {
+      ctx.out(p.problem
+        ? `${p.name}: cannot be used. ${p.problem}`
+        : `${p.name} (${p.id}): ${plural(p.categoryCount, "category", "categories")}, ${plural(p.ruleCount, "rule", "rules")}. ${p.description}`);
+    }
+    return;
+  }
+  if (sub === "apply" && rest.length === 1) {
+    const rules = tools.flag(argv, "--rules") ?? "all";
+    if (rules !== "all" && rules !== "none") throw new Refused("--rules is all or none.");
+    const choice = rules === "all" ? "standard-rules" : "categories-only";
+    if (!isStarterFiling(choice)) throw new Refused(LAYOUT_USAGE);
+    const pack = (await tools.call<PackSummary[]>(ctx, "GET", "/packs")).find((p) => same(p.id, rest[0]) || same(p.name, rest[0]));
+    if (!pack) throw new Refused(`There is no starter pack called "${rest[0]}". Run skl pack list.`);
+    if (pack.problem) throw new Refused(pack.problem);
+    const base = `/packs/${encodeURIComponent(pack.id)}`;
+    const preview = await tools.call<PackOutcome>(ctx, "GET", `${base}/preview?choice=${choice}`);
+    ctx.out(`This would add ${plural(preview.categoriesAdded, "category", "categories")} and ${plural(preview.rulesAdded, "rule", "rules")}.`);
+    if (preview.note) ctx.out(preview.note);
+    // In a dry run the call prints what it would send and stops; the preview above has already been shown.
+    const result = await tools.call<PackOutcome | undefined>(ctx, "POST", `${base}/apply`, { choice });
+    if (ctx.dryRun || !result) return;
+    ctx.out(`Added ${plural(result.categoriesAdded, "category", "categories")} and ${plural(result.rulesAdded, "rule", "rules")} from "${pack.name}".`);
+    if (result.note) ctx.out(result.note);
+    return;
+  }
+  throw new Refused(LAYOUT_USAGE);
+}
+
 /** Runs one layout verb. Returns false when the words are not one of ours. */
 export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: VerbTools): Promise<boolean> {
   const words = tools.positional(argv);
@@ -223,6 +285,10 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
   }
   if (words[0] === "first-steps") {
     await firstStepsVerb(words, ctx, tools);
+    return true;
+  }
+  if (words[0] === "pack") {
+    await packVerb(argv, words, ctx, tools);
     return true;
   }
   return false;
