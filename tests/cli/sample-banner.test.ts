@@ -39,12 +39,33 @@ test("a running-app command that reads the sample says so first, once", async ()
   expect(lines[1]).toContain("$1,234.00");
 });
 
-test("real data gets nothing extra, and an app that does not answer counts as real", async () => {
-  for (const real of [false, "offline"] as const) {
-    stubApp(real);
-    const lines = await app("accounts");
-    expect(lines).toHaveLength(1);
-    expect(lines[0]).toContain("Invented Checking");
+test("real data gets nothing extra", async () => {
+  stubApp(false);
+  const lines = await app("accounts");
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain("Invented Checking");
+});
+
+test("when the app does not say whether it is the sample, the command is refused before it reads anything", async () => {
+  const refusal = "The app at http://127.0.0.1:4357 did not say whether it holds the sample or your own data, so nothing was read or changed. Check that the app is open at that address, then try again.";
+  const cases: [string, (url: string) => Promise<Response>][] = [
+    ["a network error", async () => { throw new Error("offline"); }],
+    ["a 503", async () => new Response("unavailable", { status: 503 })],
+    ["a body that is not JSON", async () => new Response("<html>")],
+    ["a body without the answer", async () => new Response(JSON.stringify({}))],
+  ];
+  for (const [label, instance] of cases) {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const path = new URL(url).pathname;
+      asked.push(path);
+      // Every other route would answer, as in the case where only /api/instance fails.
+      return path === "/api/instance" ? instance(url) : new Response(JSON.stringify({ year: "2026", lines: [] }));
+    }));
+    const lines: string[] = [];
+    await expect(runAppVerb(["spending", "--json"], { base: "http://127.0.0.1:4357", dryRun: false, out: (l) => lines.push(l) }), label).rejects.toThrow(refusal);
+    expect(asked, label).toEqual(["/api/instance"]);
+    expect(lines, label).toEqual([]);
   }
 });
 
@@ -55,6 +76,14 @@ test("--json from the sample stays valid JSON, with the answer under result", as
   expect(JSON.parse((await app("spending", "--json")).join("\n"))).toEqual({ sampleData: SAMPLE_BANNER, result: { year: "2026", lines: [] } });
   spendingApp(false);
   expect(JSON.parse((await app("spending", "--json")).join("\n"))).toEqual({ year: "2026", lines: [] });
+});
+
+test("skl forecast and skl runway refuse --db or a budget id before sending anything, the sample question included", async () => {
+  const fetcher = vi.fn(async () => new Response(JSON.stringify({ sample: false })));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(app("forecast", "--db", "invented.db")).rejects.toThrow("not a database file");
+  await expect(app("runway", "plan-2026")).rejects.toThrow("takes no budget id");
+  expect(fetcher).not.toHaveBeenCalled();
 });
 
 /** A database file with one invented budget year, stamped as the sample's or not. */

@@ -9,6 +9,8 @@ beforeEach(() => {
   wishes = [{ id: "trip", priority: 1 }];
   plans = [{ id: "p", startDate: "2026-01-01", endDate: "2026-12-31" }];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init: RequestInit) => {
+    // Every app verb first asks whether the app is the sample; this one is not.
+    if (url.endsWith("/api/instance")) return new Response(JSON.stringify({ sample: false }));
     if (init.method === "GET") return new Response(JSON.stringify(url.endsWith("/plans") ? plans : wishes));
     writes.push({ path: new URL(url).pathname, body: JSON.parse(String(init.body)) });
     return new Response("{}");

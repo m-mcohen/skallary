@@ -63,7 +63,7 @@ test("--port and --db refused in sample mode", () => {
 });
 test("without SKALLARY_SAMPLE nothing changes", async () => {
   expect(sampleMode({ LOCALAPPDATA: "C:/invented" })).toBeNull();
-  const fetcher = vi.fn().mockImplementation(async () => new Response("[]"));
+  const fetcher = vi.fn().mockImplementation(async (url: string) => new Response(url.endsWith("/api/instance") ? JSON.stringify({ sample: false }) : "[]"));
   vi.stubGlobal("fetch", fetcher);
   await runAppVerb(["accounts"], { base: "http://127.0.0.1:4357", dryRun: false, out: () => {} });
   // Only the question whether the app is the sample is added; it answers no here.

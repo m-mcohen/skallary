@@ -119,14 +119,21 @@ function json(ctx: AppContext, value: unknown): void {
   ctx.out(JSON.stringify(sampleJson(value, ctx.sampleData !== undefined), null, 2));
 }
 
-/** True when the running app says it is the sample. Any failure reads as not the sample. */
+/**
+ * Whether the running app says it is the sample. When it does not say (a network error, a status
+ * other than 200, or an answer without a yes or no), the command is refused before it reads or
+ * changes anything, so the sample's figures never pass for real ones.
+ */
 async function appIsSample(base: string): Promise<boolean> {
+  let sample: unknown;
   try {
     const res = await fetch(base + "/api/instance", { headers: { Connection: "close" }, signal: AbortSignal.timeout(5000) });
-    return res.ok && (await res.json() as { sample?: boolean }).sample === true;
+    if (res.status === 200) sample = (await res.json() as { sample?: unknown } | null)?.sample;
   } catch {
-    return false;
+    // Falls through to the refusal below.
   }
+  if (typeof sample !== "boolean") throw new Refused(`The app at ${base} did not say whether it holds the sample or your own data, so nothing was read or changed. Check that the app is open at that address, then try again.`);
+  return sample;
 }
 
 /** What a verb says once its write is done; in a dry run, what it would have said. */
@@ -366,11 +373,16 @@ interface ForecastReport {
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
-async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: AppContext): Promise<void> {
+/** skl forecast and skl runway's words, checked before anything is sent anywhere. */
+function forecastArgsOrRefuse(cmd: "forecast" | "runway", argv: string[]): void {
   // It reads the open app; --db names a file, which only the "(file)" commands read.
   if (argv.includes("--db")) throw new Refused(`skl ${cmd} reads the open app, as the Forecast screen does, not a database file. Start the app and run it without --db.`);
   const extra = positional(argv).slice(1);
   if (extra.length) throw new Refused(`skl ${cmd} reads the open app's budget, as the Forecast screen does, and takes no budget id. Drop "${extra.join(" ")}". To count a what-if, add --what-if "<name>".`);
+}
+
+async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: AppContext): Promise<void> {
+  forecastArgsOrRefuse(cmd, argv);
   const q = new URLSearchParams();
   if (argv.includes("--what-if")) {
     const w = flag(argv, "--what-if");
@@ -466,6 +478,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
   const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
     // The banner goes first, once, before whatever the verb prints.
