@@ -3,17 +3,31 @@
 import { afterEach, expect, test, vi } from "vitest";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
+import * as fs from "node:fs";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { standardPack } from "../../src/domain/starter-pack";
+import { STANDARD_CATEGORIES } from "../../src/domain/starter-set";
+import { parseDollarsToCents } from "../../src/domain/money";
+
+vi.mock("node:fs", async (original) => {
+  const actual = await original<typeof fs>();
+  return { ...actual, readdirSync: vi.fn(actual.readdirSync), readFileSync: vi.fn(actual.readFileSync),
+    statSync: vi.fn(actual.statSync), lstatSync: vi.fn(actual.lstatSync), realpathSync: vi.fn(actual.realpathSync), existsSync: vi.fn(actual.existsSync) };
+});
 
 vi.setConfig({ testTimeout: 60000 });
 let server: Server | null = null;
+const savedLocal = process.env.LOCALAPPDATA;
 
 afterEach(async () => {
   if (server) await new Promise<void>((resolve, reject) => server!.close((err) => (err ? reject(err) : resolve())));
   server = null;
+  vi.restoreAllMocks();
+  vi.resetAllMocks();
+  if (savedLocal === undefined) delete process.env.LOCALAPPDATA;
+  else process.env.LOCALAPPDATA = savedLocal;
 });
 
 async function load() {
@@ -33,6 +47,10 @@ async function load() {
 const snapshot = (repo: Awaited<ReturnType<typeof load>>["repo"]) => ({
   mappings: repo.getCategoryMappings(),
   rules: repo.getCategorizationRules().map(({ id: _id, ...rest }) => rest),
+});
+const storedState = (repo: Awaited<ReturnType<typeof load>>["repo"]) => ({
+  mappings: repo.getCategoryMappings(), rules: repo.getCategorizationRules(),
+  settings: repo.connection().prepare("SELECT * FROM app_settings ORDER BY key").all(),
 });
 
 test("applying the standard pack gives exactly what today's standard rules give", async () => {
@@ -61,20 +79,23 @@ test("a pack with its own groups saves them once, and a second apply keeps the h
 });
 
 test("applying twice adds nothing the second time", async () => {
-  const { packs } = await load();
+  const { packs, repo } = await load();
   expect(packs.applyPack("single-renter", "standard-rules").categoriesAdded).toBeGreaterThan(0);
+  const before = storedState(repo);
   expect(packs.applyPack("single-renter", "standard-rules")).toMatchObject({ categoriesAdded: 0, rulesAdded: 0 });
+  expect(storedState(repo)).toEqual(before);
 });
 
 test("a preview reports the same counts and writes nothing", async () => {
   const { packs, repo, settings } = await load();
   const before = JSON.stringify(snapshot(repo));
   const p = packs.previewPack("single-renter", "standard-rules");
+  expect(p.note).toBe("The pack's groups would become your groups. This would change how spending is grouped on What if.");
   expect(JSON.stringify(snapshot(repo))).toBe(before);
   expect(settings.getLifestyleGroupsStored()).toBeNull();
   expect(settings.getStarterFiling()).toBeNull();
   expect(repo.getSetting("starter_pack")).toBeNull();
-  expect(packs.applyPack("single-renter", "standard-rules")).toEqual(p);
+  expect(packs.applyPack("single-renter", "standard-rules")).toEqual({ ...p, note: "The pack's groups are now your groups. This changes how spending is grouped on What if." });
 });
 
 test("a household's own pack file is listed, and a broken one is listed with its problem", async () => {
@@ -96,8 +117,107 @@ test("a household's own pack file is listed, and a broken one is listed with its
 
 test("an id that is not a plain pack id never reaches the disk", async () => {
   const { packs } = await load();
+  const calls = [fs.existsSync, fs.readdirSync, fs.statSync, fs.lstatSync, fs.realpathSync, fs.readFileSync];
+  calls.forEach((f) => vi.mocked(f).mockClear());
   expect(() => packs.getPack("../secrets")).toThrow('There is no starter pack called "../secrets".');
+  calls.forEach((f) => expect(f).not.toHaveBeenCalled());
   expect(() => packs.getPack("nope")).toThrow('There is no starter pack called "nope".');
+});
+
+test("a group-save failure rolls back the entire pack application", async () => {
+  const { packs, repo } = await load();
+  repo.setCategoryMapping("Example", "Shopping");
+  repo.setSetting("starter_pack", "previous-pack");
+  repo.setSetting("starter_filing", "categories-only");
+  const before = storedState(repo);
+  const save = repo.setSetting.bind(repo);
+  vi.spyOn(repo, "setSetting").mockImplementation((key, value) => {
+    save(key, value);
+    if (key === "lifestyle_groups") throw new Error("Invented group storage failure");
+  });
+  expect(() => packs.applyPack("single-renter", "standard-rules")).toThrow("Invented group storage failure");
+  expect(storedState(repo)).toEqual(before);
+});
+
+test("packs preserve existing hold-back rules across packs and leave budget amounts alone", async () => {
+  const { packs, repo } = await load();
+  repo.createPlan({ id: "p", name: "Invented", startDate: "2026-01-01", endDate: "2026-12-31" });
+  repo.setBudgetLine({ planId: "p", planningCategory: "Groceries", period: null, amountCents: parseDollarsToCents("150"), source: "you" });
+  repo.setCategoryMapping("Groceries", "Food at home");
+  packs.applyPack("single-renter", "checklist", ["uber"]);
+  const rules = repo.getCategorizationRules();
+  expect(rules.find((r) => r.memoContains === "uber eats")).toMatchObject({ toCategory: null });
+  const budget = repo.getBudgetLines("p");
+  const mappings = repo.getCategoryMappings();
+  packs.applyPack("family-with-a-mortgage", "standard-rules");
+  const stored = repo.getCategorizationRules();
+  rules.forEach((rule) => expect(stored.find((r) => r.id === rule.id)).toEqual(rule));
+  expect(stored.filter((r) => r.memoContains === "uber eats")).toEqual(rules.filter((r) => r.memoContains === "uber eats"));
+  Object.entries(mappings).forEach(([name, dest]) => expect(repo.getCategoryMappings()[name]).toBe(dest));
+  expect(repo.getBudgetLines("p")).toEqual(budget);
+  expect(repo.getCategoryMappings()["Property Tax"]).toBe("Property Tax");
+});
+
+test("Set up budget includes installed spending categories, with and without a pack", async () => {
+  const { packs, repo } = await load();
+  const { setupService } = await import("../../server/services/setupService.js");
+  const setup = setupService(() => new Date("2026-11-15T12:00:00Z"));
+  repo.createPlan({ id: "p", name: "Invented", startDate: "2026-01-01", endDate: "2026-12-31" });
+  const names = () => setup.suggestions("p").map((s) => s.planningCategory).sort();
+  expect(names()).toEqual(STANDARD_CATEGORIES.filter((c) => c.side === "spending").map((c) => c.name).sort());
+  repo.setSetting("starter_filing", "categories-only");
+  repo.setCategoryMapping("Custom source", "Example hobby");
+  repo.setCategoryMapping("Salary", "Paychecks");
+  repo.setCategoryMapping("Saving", "Retirement");
+  expect(names()).toEqual(["Example hobby"]);
+  packs.applyPack("family-with-a-mortgage", "categories-only");
+  expect(names()).toEqual([...new Set(["Example hobby", ...packs.getPack("family-with-a-mortgage").categories.filter((c) => c.side === "spending").map((c) => c.name)])].sort());
+});
+
+test("a pack file with an invalid id cannot be used", async () => {
+  const { packs, base } = await load();
+  const dir = join(base, "skallary", "packs");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "invalid.json"), JSON.stringify({ ...standardPack(), id: "../outside" }));
+  expect(packs.listPacks().find((p) => p.id === "invalid.json")?.problem).toContain("lower case letters");
+  expect(() => packs.getPack("invalid")).toThrow();
+});
+
+test("a household pack stores charity and paychecks with the standard spelling", async () => {
+  const { packs, base, repo } = await load();
+  const dir = join(base, "skallary", "packs");
+  mkdirSync(dir, { recursive: true });
+  const pack = standardPack();
+  pack.id = "lowercase";
+  pack.categories.forEach((c) => { c.name = c.name.toLowerCase(); });
+  writeFileSync(join(dir, "lowercase.json"), JSON.stringify(pack));
+  packs.applyPack("lowercase", "standard-rules");
+  const mappings = repo.getCategoryMappings();
+  expect(mappings.Charity).toBe("Charity");
+  expect(mappings.Paychecks).toBe("Paychecks");
+  expect(mappings.charity).toBeUndefined();
+  expect(mappings.paychecks).toBeUndefined();
+});
+
+test.each(["link", "outside"])("a pack entry that is %s is refused before reading its contents", async (kind) => {
+  const { packs, base } = await load();
+  const dir = join(base, "skallary", "packs");
+  mkdirSync(dir, { recursive: true });
+  const file = join(dir, "unsafe.json");
+  writeFileSync(file, JSON.stringify({ ...standardPack(), id: "unsafe" }));
+  if (kind === "link") {
+    const actual = vi.mocked(fs.lstatSync).getMockImplementation()!;
+    vi.mocked(fs.lstatSync).mockImplementation(((path: fs.PathLike) => path === file
+      ? { isSymbolicLink: () => true } : actual(path)) as typeof fs.lstatSync);
+  } else {
+    const actual = vi.mocked(fs.realpathSync).getMockImplementation()!;
+    vi.mocked(fs.realpathSync).mockImplementation(((path: fs.PathLike) => path === file
+      ? join(base, "outside.json") : actual(path)) as typeof fs.realpathSync);
+  }
+  vi.mocked(fs.readFileSync).mockClear();
+  expect(packs.listPacks().find((p) => p.id === "unsafe.json")?.problem).toBe("Pack files must be regular files inside the packs folder, not links.");
+  expect(vi.mocked(fs.readFileSync).mock.calls.some(([path]) => path === file)).toBe(false);
+  expect(() => packs.getPack("unsafe")).toThrow();
 });
 
 test("the routes list, preview and apply, and refuse what is wrong with a plain message", async () => {
