@@ -1,6 +1,6 @@
 #!/bin/sh
-# skl for Git Bash and other sh shells, where skl.cmd is not found by its bare name.
-# It does what skl.cmd does. With words, it runs the app's commands from this folder, so the
+# skl for Git Bash, Mac and Linux, where skl.cmd is not found by its bare name.
+# With words, it runs the app's commands from this folder, so the
 # folder's own packages are used. With no words, it opens the app, or the sample in the
 # Skallary Sample commands window.
 here=$(cd "$(dirname "$0")" && pwd) || exit 1
@@ -8,6 +8,10 @@ if [ "$#" -eq 0 ]; then
   if [ "$SKALLARY_SAMPLE" = "1" ]; then
     cd "$here" || exit 1
     exec node --import tsx cli/finance.ts --open-sample
+  fi
+  if [ "$(node -p 'process.platform')" != "win32" ]; then
+    cd "$here" || exit 1
+    exec node --import tsx scripts/start-app.ts
   fi
   # Start.cmd from its own folder, named as .\Start.cmd: cmd splits a full path that has a space
   # and a character such as &, so no such path is handed to it, and the .\ finds it even where

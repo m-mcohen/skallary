@@ -1,0 +1,4 @@
+#!/bin/sh
+# Share the root wrapper's commands and sample protection.
+cd "$(dirname "$0")/.." || exit 1
+exec ./skl "$@"
