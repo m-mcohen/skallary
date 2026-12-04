@@ -23,6 +23,7 @@ import { getTheme, setTheme } from "../services/settingsService.js";
 import { isSampleInstance, isWalkthroughInstance, sampleBuild } from "../instance.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
+import { reopenInstruction } from "../idleStop.js";
 
 export function routes(): Router {
   const r = Router();
@@ -32,9 +33,11 @@ export function routes(): Router {
   // Settings, Backups, and the daily backup when it is due.
   r.use(backupRoutes());
   // A sample also names its build, so a page left open on an earlier build can tell it was replaced.
+  // It also says how this system reopens the app, so a page can still tell once the server has stopped.
   r.get("/health", (_req, res) => {
     const build = sampleBuild();
-    res.json(build ? { ok: true, build } : { ok: true });
+    const reopen = reopenInstruction(isSampleInstance());
+    res.json(build ? { ok: true, build, reopen } : { ok: true, reopen });
   });
   // Which app answered: the start files open a window only when this says what they expect.
   r.get("/instance", (_req, res) => res.json({ apiVersion: API_VERSION, sample: isSampleInstance(), walkthrough: isSampleInstance() && isWalkthroughInstance() }));

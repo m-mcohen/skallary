@@ -13,10 +13,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { onServerStoppedChange, serverReplaced, serverStopped } from "./lib/heartbeat";
+import { onServerStoppedChange, reopenInstruction, serverReplaced, serverStopped } from "./lib/heartbeat";
 
 export function serverStoppedMessage(sample: boolean): string {
-  const reopen = sample ? "Open it again with Start-Sample.cmd." : "Open it again from the Start menu.";
+  // The server's own words, kept from before it stopped; the Windows wording until it has answered.
+  const reopen = reopenInstruction() ?? (sample ? "Open it again with Start-Sample.cmd." : "Open it again from the Start menu.");
   return `Skallary has stopped because no window was open for a while. ${reopen}`;
 }
 

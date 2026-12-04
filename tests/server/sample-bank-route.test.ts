@@ -1,4 +1,5 @@
 import { API_VERSION } from "../../server/api/contract.js";
+import { reopenInstruction } from "../../server/idleStop.js";
 import { sampleStartFile } from "../../server/platform.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync } from "node:fs";
@@ -53,8 +54,8 @@ describe("the sample bank route", () => {
 
   it("the sample's health answer names its build; a real install's is unchanged", async () => {
     for (const [kind, expected] of [
-      ["real", { ok: true }],
-      ["walkthrough", { ok: true, build: "build-walkthrough" }],
+      ["real", { ok: true, reopen: reopenInstruction(false) }],
+      ["walkthrough", { ok: true, build: "build-walkthrough", reopen: reopenInstruction(true) }],
     ] as const) {
       const { server, url } = await serve(kind);
       try {

@@ -168,6 +168,6 @@ Recurring cadences are monthly, weekly, biweekly, quarterly and annual. Amount-s
 
 ## What is internal and may change
 
-Every route not in the stable table is internal and may change without a version increase. This includes GET /api/health (the page heartbeat), GET /api/simplefin/status (the compatibility alias; use /api/bank/status for scripts), other bank actions, setup actions and screen-only writes such as POST /api/first-steps/begin and POST /api/first-steps/layout-opened, which the setup interview and the Settings page use to keep the first steps card up to date. The old /api/simplefin/* bank routes continue to answer as before; their compatibility tests are separate from this stable contract.
+Every route not in the stable table is internal and may change without a version increase. This includes GET /api/health (the page heartbeat, which also carries the words for reopening the app), GET /api/simplefin/status (the compatibility alias; use /api/bank/status for scripts), other bank actions, setup actions and screen-only writes such as POST /api/first-steps/begin and POST /api/first-steps/layout-opened, which the setup interview and the Settings page use to keep the first steps card up to date. The old /api/simplefin/* bank routes continue to answer as before; their compatibility tests are separate from this stable contract.
 
 The sample bank loader is separate from bank feeds. See [bank-feeds.md](bank-feeds.md) for the feed interface.

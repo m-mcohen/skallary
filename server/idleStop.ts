@@ -92,10 +92,14 @@ export function watchForIdle({ isBusy, onIdle, idleMs = IDLE_STOP_MS }: IdleWatc
   };
 }
 
+/** How to open the app again after it stopped; the page shows the same words (sent in /api/health). */
+export function reopenInstruction(sample: boolean, platform: NodeJS.Platform = process.platform): string {
+  // Windows installs a Start menu entry; a Mac or Linux starts the app with start.sh.
+  return sample ? `Open it again with ${sampleStartFile(platform)}.`
+    : platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
+}
+
 /** The line the server prints as it stops. */
 export function idleStopMessage(sample: boolean, platform: NodeJS.Platform = process.platform): string {
-  // Windows installs a Start menu entry; a Mac or Linux starts the app with start.sh.
-  const reopen = sample ? `Open it again with ${sampleStartFile(platform)}.`
-    : platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
-  return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${sample ? " sample" : ""} stopped. ${reopen}`;
+  return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${sample ? " sample" : ""} stopped. ${reopenInstruction(sample, platform)}`;
 }

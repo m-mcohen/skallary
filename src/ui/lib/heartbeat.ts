@@ -24,6 +24,7 @@ let failures = 0;
 let stopped = false;
 let replaced = false;
 let firstBuild: string | null = null;
+let reopenWords: string | null = null;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -44,6 +45,11 @@ function noteBuild(build: unknown): void {
     replaced = true;
     notify();
   }
+}
+
+/** The server's own words for opening the app again (right for its system), or null before it answered. */
+export function reopenInstruction(): string | null {
+  return reopenWords;
 }
 
 /** True once a different sample build has answered than the one this page started with. */
@@ -70,6 +76,7 @@ export function startHeartbeat(fetchFn: typeof fetch = fetch): () => void {
   setStopped(false);
   replaced = false;
   firstBuild = null;
+  reopenWords = null;
   const beat = () => {
     void fetchFn("/api/health", { cache: "no-store" }).then(
       (res) => {
@@ -78,7 +85,10 @@ export function startHeartbeat(fetchFn: typeof fetch = fetch): () => void {
         setStopped(false);
         void Promise.resolve()
           .then(() => res.json())
-          .then((body: { build?: unknown } | null) => noteBuild(body?.build), () => {});
+          .then((body: { build?: unknown; reopen?: unknown } | null) => {
+            if (typeof body?.reopen === "string" && body.reopen) reopenWords = body.reopen;
+            noteBuild(body?.build);
+          }, () => {});
       },
       () => {
         failures++;

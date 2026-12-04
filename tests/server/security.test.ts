@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
+import { reopenInstruction } from "../../server/idleStop.js";
 import { originGuard, resolvePort } from "../../server/security.js";
 
 describe("resolvePort", () => {
@@ -83,6 +84,6 @@ describe("Express app", () => {
   test("serves the health probe on the actual listening port", async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
+    expect(await res.json()).toEqual({ ok: true, reopen: reopenInstruction(false) });
   });
 });
