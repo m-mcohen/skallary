@@ -313,7 +313,7 @@ A starter pack is a set of categories, groups and store rules. Skallary comes wi
 - **At setup:** pick it under **How to start filing**, **Starting set**.
 - **Later:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
 
-A pack only adds categories and rules you are missing. It never removes or renames anything, and it never changes a figure on its own. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
+A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
 
 ### Start the sample
 

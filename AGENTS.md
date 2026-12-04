@@ -12,6 +12,9 @@ Use 64-bit Node.js 22 or newer. From the repository root in PowerShell:
 3. Run `.\scripts\start-sample.cmd` to open the app with invented data. To stop
    it, close the sample's minimized console window.
 
+On a Mac or on Linux, use `./start-sample.sh` in place of `.\scripts\start-sample.cmd`,
+and `./bin/skl` in place of `skl`.
+
 Use the sample for manual checks. Keep sample data and test fixtures invented.
 Keep personal information and credentials out of code, fixtures, logs, and
 pull requests.
