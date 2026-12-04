@@ -20,6 +20,8 @@ import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
+import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
+import type { PageLayout } from "../src/domain/page-layout.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -79,6 +81,28 @@ skl sync
 ${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
+
+export function renderHouseholdUsage(extras: HouseholdExtras): string {
+  return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
+    .map((block) => block.split("\n").filter((line) => extras.charityPot || !line.startsWith("skl pot "))
+      .map((line) => !extras.whatif && /^skl (forecast|runway) /.test(line) ? line.split(" [")[0] : !extras.whatif && line.startsWith("The Forecast screen's 24 months.") ? "The Forecast screen's 24 months." : line).join("\n"))
+    .join("\n\n");
+}
+
+export async function printHouseholdHelp(ctx: AppContext, readHousehold = true): Promise<void> {
+  try {
+    if (!readHousehold) throw new Error("File Help has no selected running household.");
+    if (ctx.sample) await assertSampleServer(ctx.base);
+    const sample = ctx.sample || await appIsSample(ctx.base);
+    const [features, pages] = await Promise.all([call<HouseholdFeatures>(ctx, "GET", "/settings/household-features"), call<PageLayout>(ctx, "GET", "/settings/page-layout")]);
+    if (sample) ctx.out(SAMPLE_BANNER);
+    ctx.out(renderHouseholdUsage(householdExtras(features, pages)));
+  } catch {
+    ctx.out("Household-specific Help is unavailable. Open the app to read its choices.");
+    ctx.out("Restore extras in Settings, Pages and layout or with skl features on.");
+    ctx.out(renderHouseholdUsage({ partner: false, charityPot: false, holidays: false, yearlyBills: false, taxEstimate: false, goals: false, whatif: false }));
+  }
+}
 
 
 function flag(argv: string[], name: string): string | undefined {
@@ -224,7 +248,7 @@ async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
     // While the setup interview is under way (a step answered or skipped, not finished), its last
     // step is where the budget year is made.
     const progress = await call<Record<string, unknown>>(ctx, "GET", "/settings/setup-progress").catch(() => null);
-    const started = !!progress && SETUP_STEPS.some((step) => progress[step] !== undefined);
+    const started = !!progress && SETUP_STEPS.some((step) => step !== "features" && progress[step] !== undefined);
     if (started && !progress?.finishedAt) {
       throw new Refused("No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
     }

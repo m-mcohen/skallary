@@ -25,6 +25,7 @@ import { PAGES, type PageGroup, type PageRef } from "../domain/pages";
 import { useConfirm } from "./ConfirmDialog";
 import { markLayoutOpenedUI } from "./lib/db-layout";
 import { savePageLayout, usePageLayout } from "./lib/page-layout-store";
+import HouseholdFeaturesSettings from "./HouseholdFeaturesSettings";
 
 const GROUPS: { group: PageGroup; heading: string | null }[] = [
   { group: "record", heading: "Record" },
@@ -141,6 +142,7 @@ export default function PagesLayoutSettings() {
           Pages stay in their own group.
         </p>
       </div>
+      <HouseholdFeaturesSettings />
       {GROUPS.map(({ group, heading }) => {
         const rows = all.filter((p) => p.group === group);
         const movableIds = rows.filter((p) => !FIXED_PLACE.includes(p.id)).map((p) => p.id);
@@ -178,6 +180,7 @@ export default function PagesLayoutSettings() {
         );
       })}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+      <p className="text-sm text-muted-foreground">Put everything back resets pages and their order. Partner, Charity pot, Holidays, Yearly bills and Tax estimate keep their choices.</p>
       <div className="flex flex-wrap items-center gap-4">
         <Button
           type="button"

@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/CurrentSalaryCard.tsx
 //
 // Settings > Salary: the user's current salary and an optional additional salary.
@@ -69,7 +70,13 @@ const monthlyText = (cents: number) => formatCents(cents).replace("$", "");
 
 const LABEL = "flex flex-col gap-1 text-xs text-muted-foreground";
 
-export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
+import MonthlyTakeHomeForm from "./setup/MonthlyTakeHomeForm";
+export default function CurrentSalaryCard(props: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
+  const features = useHouseholdFeatures();
+  return features.taxEstimate ? <FullCurrentSalaryCard {...props} /> : <MonthlyTakeHomeForm onSaved={props.onChanged} />;
+}
+function FullCurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
+  const features = useHouseholdFeatures();
   const deps = { ...defaults, ...dataLayer };
   const [assumptions, setAssumptions] = useState<SalaryAssumptions>(DEFAULT_SALARY_ASSUMPTIONS);
   const [hisKind, setHisKind] = useState<HisKind>("none");
@@ -334,7 +341,7 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare for each of you, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.
+            {features.charityPot ? "A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare for each of you, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share." : "A W-2 salary is taxed with yours when filing jointly, or on its own single return otherwise. Your benefits count once. A monthly amount is counted as typed, with no tax estimate."}
           </p>
         </div>
 
@@ -386,7 +393,7 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
           <p data-testid="current-salary-bank" className="text-sm text-muted-foreground">
             After tax and benefits, about <span className="font-mono tabular-nums">{formatCents(bank.bankCents)} a month</span> reaches the bank once
             everything has started.{" "}
-            {(assumptions.pot === undefined || potIsOn(assumptions.pot)) && (
+            {features.charityPot && (assumptions.pot === undefined || potIsOn(assumptions.pot)) && (
               <>
                 {potLabel(assumptions.pot)} on it: <span className="font-mono tabular-nums">{formatCents(bank.maaserCents)} a month</span>.{" "}
               </>

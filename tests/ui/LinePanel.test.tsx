@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, expect, test } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { cleanup, render, screen, within, waitFor } from "@testing-library/react";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
+import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
 import userEvent from "@testing-library/user-event";
 import BudgetMonth from "../../src/ui/budget/BudgetMonth";
 import { makeBudgetLayer, PLAN, TODAY } from "./budget-fixtures";
@@ -12,7 +14,7 @@ beforeAll(() => {
   global.ResizeObserver = RO;
   window.matchMedia ??= ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as never;
 });
-afterEach(() => cleanup());
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); configureHouseholdFeaturesStore(); });
 
 const change: BudgetChange = { id: 1, planId: PLAN.id, planningCategory: "Groceries", fromMonth: "2026-10", amountCents: 90000, reason: "changed", goalId: null, createdAt: "" };
 
@@ -150,6 +152,15 @@ test("the Charity panel shows the charity ledger for all time, the two judgment 
   expect(figure("The pot owes you")).toBe("$300.00");
   expect(figure("Given beyond Charity")).toBe("$0.00");
   expect(within(ledger).getByText("Spent on this line is what reached a charity this month. The figures below are the Charity ledger since January 2024, when your records begin.")).toBeTruthy();
+  expect(within(panel).getByText("October so far").nextElementSibling?.textContent).toBe("$1,000.00");
+});
+
+test("charity-off hides the pot ledger and keeps recorded Charity spending", async () => {
+  configureHouseholdFeaturesStore();
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).endsWith("/household-features")
+    ? Response.json({ ...ON, charityPot: false }) : new Response(null, { status: 500 })));
+  const { panel } = await openPanel("Charity", ledgerFixture);
+  await waitFor(() => expect(within(panel).queryByTestId("pot-ledger")).toBeNull());
   expect(within(panel).getByText("October so far").nextElementSibling?.textContent).toBe("$1,000.00");
 });
 

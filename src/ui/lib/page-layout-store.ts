@@ -6,6 +6,7 @@
 import { STANDARD_PAGE_LAYOUT, type PageLayout } from "../../domain/page-layout";
 import { getPageLayoutUI, setPageLayoutUI } from "./db-layout";
 import { createLayoutStore } from "./layout-store";
+import { refreshFirstSteps } from "./first-steps-store";
 
 const store = createLayoutStore<PageLayout>({ standard: STANDARD_PAGE_LAYOUT, read: getPageLayoutUI, write: setPageLayoutUI });
 
@@ -15,6 +16,6 @@ export const subscribePageLayout = store.subscribe;
 /** Read the saved layout again (a window regained focus; or a test). */
 export const refreshPageLayout = store.refresh;
 /** Save a change (a finished layout, or a function from the saved layout to the new one). */
-export const savePageLayout = store.save;
+export const savePageLayout: typeof store.save = async (change) => { await store.save(change); refreshFirstSteps(); };
 /** Tests: forget the read value so each test starts clean. */
 export const configurePageLayoutStore = store.reset;

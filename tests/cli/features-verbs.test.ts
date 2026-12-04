@@ -1,0 +1,39 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { runAppVerb, renderHouseholdUsage, printHouseholdHelp } from "../../cli/app-verbs";
+import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
+let writes: { path: string; body: unknown }[];
+let out: string[];
+let fail = false;
+const ctx = () => ({ base: "http://127.0.0.1:4357", dryRun: false, out: (s: string) => out.push(s) });
+beforeEach(() => {
+  writes = []; out = []; fail = false;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (fail) throw new Error("offline");
+    const path = new URL(url).pathname;
+    if (path === "/api/instance") return Response.json({ sample: false });
+    if (init?.method === "PUT") { writes.push({ path, body: JSON.parse(String(init.body)) }); return new Response(null, { status: 204 }); }
+    return Response.json(path.endsWith("page-layout") ? { hidden: [], order: {} } : ON);
+  }));
+});
+afterEach(() => vi.unstubAllGlobals());
+test("features off Goals delegates to the existing page choice", async () => {
+  expect(await runAppVerb(["features", "off", "Goals and wish list"], ctx())).toBe(true);
+  expect(writes).toEqual([{ path: "/api/settings/page-layout", body: { hidden: ["goals"], order: {} } }]);
+});
+test("feature dry-run prints its narrow body and sends no mutation", async () => {
+  await runAppVerb(["features", "off", "Tax estimate", "--dry-run"], { ...ctx(), dryRun: true });
+  expect(writes).toEqual([]);
+  expect(out.join("\n")).toContain('"taxEstimate":false');
+});
+test("household Help filters optional commands and keeps recovery and core commands", () => {
+  const usage = renderHouseholdUsage({ partner: false, charityPot: false, holidays: false, yearlyBills: false, taxEstimate: false, goals: false, whatif: false });
+  for (const word of ["skl goal ", "skl wishlist ", "skl what-if ", "skl pot ", "--what-if"]) expect(usage).not.toContain(word);
+  for (const word of ["skl features", "skl accounts", "skl spending", "skl forecast", "skl recurring"]) expect(usage).toContain(word);
+});
+test("unavailable sample Help offers recovery without any database fallback", async () => {
+  fail = true;
+  await printHouseholdHelp({ ...ctx(), sample: true });
+  expect(out.join("\n")).toContain("Household-specific Help is unavailable");
+  expect(out.join("\n")).not.toContain("skl goal ");
+  expect(writes).toEqual([]);
+});

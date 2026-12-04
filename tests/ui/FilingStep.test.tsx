@@ -41,8 +41,9 @@ beforeEach(() => {
         ? json([summary(standardPack()), summary(renter), summary(bare), { ...summary(standardPack()), id: "broken.json", name: "broken.json", problem: "The file is not valid JSON." }])
         : json({ error: "not available" }, 500);
     }
-    if (url === "/api/packs/single-renter") return json(renter);
-    if (url === "/api/packs/bare") return json(bare);
+    if (url === "/api/packs/standard-us-household?forSetup=1") return json(standardPack());
+    if (url === "/api/packs/single-renter?forSetup=1") return json(renter);
+    if (url === "/api/packs/bare?forSetup=1") return json(bare);
     if (/^\/api\/packs\/[\w-]+\/apply$/.test(url)) return json({ categoriesAdded: 3, rulesAdded: 1, groups: "standard", note: null });
     return json({ error: "not in this test" }, 500);
   }));
@@ -63,7 +64,7 @@ test("the step lists the packs and starts on the standard one", async () => {
   expect(box.textContent).toContain("Standard US household");
   expect(screen.getByText(standardPack().description)).toBeTruthy();
   const std = standardPack();
-  expect(screen.getByText(`${std.categories.length} categories, ${std.rules.length} store rules`)).toBeTruthy();
+  expect(await screen.findByText(`${std.categories.length} categories, ${std.rules.length} store rules`)).toBeTruthy();
   await user.click(box);
   expect(await screen.findByRole("option", { name: "Single renter" })).toBeTruthy();
   // A file with a problem is not offered.

@@ -6,6 +6,10 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { standardPack } from "../../src/domain/starter-pack";
+import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
+import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
 import AppShell from "../../src/ui/shell/AppShell";
 import { SETUP_REGISTRY } from "../../src/ui/setup/steps";
 import { SETUP_STEPS } from "../../src/domain/setup-progress";
@@ -18,26 +22,35 @@ vi.mock("../../src/ui/CurrentSalaryCard", () => ({ default: () => null }));
 vi.mock("../../src/ui/CharityPotSettings", () => ({ default: () => null }));
 vi.mock("../../src/ui/ConnectorSection", () => ({ default: () => null }));
 vi.mock("../../src/ui/AccountsSection", () => ({ default: () => null }));
+vi.mock("../../src/ui/yearly/YearlyCostsTab", () => ({ default: () => <p>Saved yearly bills</p> }));
+vi.mock("../../src/ui/WishlistSection", () => ({ default: () => <p>Saved wishes</p> }));
 
 let household: unknown;
 let progress: Record<string, string>;
 let calls: { method: string; url: string; body: unknown }[];
 let beginStatus = 204;
+let featureChoices = { ...ON };
+let hiddenPages: string[] = [];
 
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
 
 beforeEach(() => {
   window.location.hash = "";
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  configureHouseholdFeaturesStore(); configurePageLayoutStore();
   household = null;
   progress = {};
   calls = [];
   beginStatus = 204;
+  featureChoices = { ...ON };
+  hiddenPages = [];
   vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
     const url = String(input);
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
     calls.push({ method, url, body });
+    if (url === "/api/settings/household-features") return json(featureChoices);
+    if (url === "/api/settings/page-layout") return json({ hidden: hiddenPages, order: {} });
     if (url === "/api/settings/household") {
       if (method === "PUT") household = body;
       return json(household);
@@ -52,6 +65,7 @@ beforeEach(() => {
     if (url === "/api/holiday-calendars") return json([{ id: "us-national", name: "US national holidays", source: "us-national", on: false, importedAt: null, coversThrough: null }]);
     if (url === "/api/settings/tax") return json({ filingStatus: null, children: null });
     if (url === "/api/first-steps/begin") return beginStatus === 204 ? new Response(null, { status: 204 }) : json({ error: "down" }, beginStatus);
+    if (url === "/api/packs/standard-us-household?forSetup=1") return json(standardPack());
     if (url === "/api/packs") return json({ error: "not in this test" }, 500);
     if (url === "/api/packs/standard-us-household/apply") return json({ categoriesAdded: 3, rulesAdded: 0, groups: "standard", note: null });
     if (url === "/api/setup/finish") {
@@ -69,14 +83,16 @@ afterEach(() => {
   window.location.hash = "";
 });
 
-test("the registry holds every step, holidays included, in interview order, and only the household is required", () => {
+test("the registry holds every step, holidays included, in interview order, and feature confirmation and Household are required", () => {
   expect(SETUP_REGISTRY.map((s) => s.id)).toEqual([...SETUP_STEPS]);
-  expect(SETUP_REGISTRY.filter((s) => s.required).map((s) => s.id)).toEqual(["household"]);
+  expect(SETUP_REGISTRY.filter((s) => s.required).map((s) => s.id)).toEqual(["features", "household"]);
 });
 
 test("with no household the interview is all there is; after the last step the app opens on Set up budget", async () => {
   const user = userEvent.setup();
   render(<AppShell />);
+  await screen.findByRole("heading", { name: "What do you want to use?" });
+  await user.click(screen.getByRole("button", { name: "Next" }));
   await user.type(await screen.findByLabelText(/your name/i), demoHousehold().youName);
   expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
   // The household step is required: no skip.
@@ -109,7 +125,7 @@ test("a household whose interview is finished opens straight into the app", asyn
 
 test("a household that stopped part way picks up at its next unanswered step", async () => {
   household = demoHousehold();
-  progress = { household: "done", pay: "skipped" };
+  progress = { features: "done", household: "done", pay: "skipped" };
   render(<AppShell />);
   expect(await screen.findByRole("heading", { name: "Your tax estimate" })).toBeTruthy();
   expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
@@ -134,26 +150,26 @@ const begun = () => calls.filter((c) => c.url === "/api/first-steps/begin" && c.
 
 test("only an unfinished setup begins first steps: a true first run does", async () => {
   render(<AppShell />);
-  await screen.findByLabelText(/your name/i);
+  await screen.findByRole("heading", { name: "What do you want to use?" });
   await waitFor(() => expect(begun()).toBe(1));
 });
 
-test("a first run whose first steps could not be switched on says so, and asks again before moving on", async () => {
+test("optional first steps failure announces recovery and never blocks Next Skip or finish", async () => {
   beginStatus = 500;
   const user = userEvent.setup();
   render(<AppShell />);
+  await screen.findByRole("heading", { name: "What do you want to use?" });
+  await user.click(screen.getByRole("button", { name: "Next" }));
   await user.type(await screen.findByLabelText(/your name/i), demoHousehold().youName);
   await user.click(screen.getByRole("button", { name: "Next" }));
-  expect((await screen.findByRole("alert")).textContent).toBe("That step could not be saved. Check that the app is running, then try again.");
-  expect(progress.household).toBeUndefined();
-  beginStatus = 204;
-  await user.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(progress.household).toBe("done"));
-  const asked = begun();
-  // Once the server has said yes, later steps do not ask again.
-  await user.click(await screen.findByRole("button", { name: "Skip for now" }));
-  await waitFor(() => expect(Object.keys(progress)).toHaveLength(2));
-  expect(begun()).toBe(asked);
+  expect((await screen.findByRole("status")).textContent).toContain("Settings");
+  for (const title of ["How you are paid", "Your tax estimate", "Charity", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
+    await screen.findByRole("heading", { name: title });
+    await user.click(screen.getByRole("button", { name: "Skip for now" }));
+  }
+  await user.click(await screen.findByRole("button", { name: /make this year's budget/i }));
+  await waitFor(() => expect(progress.finishedAt).toBe("2026-03-10T12:00:00.000Z"));
 });
 
 test("only an unfinished setup begins first steps: a finished household reopening one step does not", async () => {
@@ -187,12 +203,60 @@ test("the About tab shows the app name, version, and source link", async () => {
   expect(source.getAttribute("target")).toBe("_blank");
 });
 
+test("an unfinished household upgraded mid-interview resumes at Features", async () => {
+  household = demoHousehold(); progress = { household: "done", pay: "done" };
+  render(<AppShell />);
+  await screen.findByRole("heading", { name: "What do you want to use?" });
+  expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
+});
+
+test("disabled steps are absent from resume and the interview step list", async () => {
+  household = demoHousehold(); progress = { features: "done", household: "done", pay: "done", charity: "skipped" };
+  featureChoices = { ...ON, taxEstimate: false, charityPot: false, holidays: false };
+  render(<AppShell />);
+  await screen.findByRole("heading", { name: "Link your banks" });
+  const list = screen.getByRole("list", { name: "Set-up steps" });
+  expect(list.textContent).not.toContain("Your tax estimate");
+  expect(list.textContent).not.toContain("Charity");
+  expect(list.textContent).not.toContain("Holidays");
+  expect(progress.charity).toBe("skipped");
+});
+
+test("a direct disabled setup bookmark explains restoration without mounting its form", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  featureChoices.taxEstimate = false; window.location.hash = "#/setup/tax";
+  render(<AppShell />);
+  expect((await screen.findByRole("link", { name: /Turn it on in Settings/ })).getAttribute("href")).toBe("#/settings/layout");
+  expect(screen.queryByRole("radio", { name: "Married filing jointly" })).toBeNull();
+  expect(screen.queryByText("What do you want to use?")).toBeNull();
+});
+
+test("yearly-off hides its tab and retains Charges and the old yearly bookmark", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  featureChoices.yearlyBills = false; window.location.hash = "#/budget/yearly";
+  render(<AppShell />);
+  await screen.findByText("Saved yearly bills");
+  expect(screen.getByRole("tab", { name: "Charges" })).toBeTruthy();
+  expect(screen.queryByRole("tab", { name: "Yearly bills" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Recurring" })).toBeTruthy();
+});
+
+test("hidden Goals keeps a wish-list bookmark while omitting both tab discovery links", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  hiddenPages = ["goals"]; window.location.hash = "#/goals/wishlist";
+  render(<AppShell />);
+  await screen.findByText("Saved wishes");
+  expect(screen.queryByRole("link", { name: "Goals" })).toBeNull();
+  expect(screen.queryByRole("tab", { name: "Goals" })).toBeNull();
+  expect(screen.queryByRole("tab", { name: "Wish List" })).toBeNull();
+});
+
 test("a tab left on the interview is blocked once the sample is started again", async () => {
   let build = "first";
   const stop = startHeartbeat((async () => json({ ok: true, build })) as unknown as typeof fetch);
   try {
     render(<AppShell />);
-    await screen.findByLabelText(/your name/i);
+    await screen.findByRole("heading", { name: "What do you want to use?" });
     expect(screen.queryByRole("alertdialog")).toBeNull();
     build = "second";
     // Coming back to the window asks the server at once.

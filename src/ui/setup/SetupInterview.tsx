@@ -1,5 +1,5 @@
 // src/ui/setup/SetupInterview.tsx -- the first-run interview.
-// One step at a time down the left-hand list; only the household is required, every other step
+// One step at a time down the left-hand list; feature confirmation and the household are required; every other step
 // has Skip. Each answer is saved as it is given, so a reload picks up where it stopped. The end
 // makes this year's budget and opens Set up budget on it.
 //
@@ -16,44 +16,53 @@ import { finishSetupUI, getSetupProgressUI, setSetupStepUI } from "../lib/db-set
 import { beginFirstStepsUI } from "../lib/db-layout";
 import { navigate } from "../shell/router";
 import { registeredSteps, SETUP_REGISTRY } from "./steps";
+import { householdExtras } from "../../domain/household-features";
+import { getHouseholdFeaturesUI, getPageLayoutUI } from "../lib/db-layout";
+import { useHouseholdExtras } from "../lib/household-features-store";
 
 type Where = SetupStepId | "finish";
 
 export default function SetupInterview({ startAt, onFinished, firstRun = false }: { startAt?: SetupStepId; onFinished?: () => void; firstRun?: boolean }): JSX.Element {
+  const extras = useHouseholdExtras();
   const [progress, setProgress] = useState<SetupProgress | null>(null);
   const [where, setWhere] = useState<Where | null>(null);
   // Opened from a "Set this up" link after the interview ended: one step, then back to the app.
   const [revisit, setRevisit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [enrollmentNote, setEnrollmentNote] = useState<string | null>(null);
 
   // A true first run (setup not finished) switches the Dashboard's first steps card on. A finished
   // household that reopens the interview at #/setup also arrives without a start step, so the start
   // step is not the signal: the shell says whether this is a first run. It is asked for at once; if
-  // that fails, every answer and the finish ask again and wait for it, so a failure is never silent.
+  // that fails, answers and the finish retry without blocking setup. An announced note explains recovery.
   // The server decides: it switches the card on only for a household with no data yet.
   const begun = useRef(false);
   const begin = async () => {
     if (!firstRun || begun.current) return;
-    await beginFirstStepsUI();
-    begun.current = true;
+    try {
+      await beginFirstStepsUI();
+      begun.current = true;
+      setEnrollmentNote(null);
+    } catch {
+      setEnrollmentNote("The first steps card could not be switched on. You can switch it on in Settings, Guide.");
+    }
   };
   useEffect(() => {
     begin().catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firstRun]);
-  const NOT_SAVED = "That step could not be saved. Check that the app is running, then try again.";
 
   useEffect(() => {
     let cancelled = false;
-    getSetupProgressUI()
-      .catch(() => ({}) as SetupProgress)
-      .then((p) => {
+    Promise.all([getSetupProgressUI(), getHouseholdFeaturesUI(), getPageLayoutUI()])
+      .then(([p, features, pages]) => {
         if (cancelled) return;
         setProgress(p);
         setRevisit(Boolean(p.finishedAt) && startAt !== undefined);
-        setWhere(startAt ?? resumeStep(p, registeredSteps()) ?? "finish");
-      });
+        const ids = registeredSteps(householdExtras(features, pages), p);
+        setWhere(!p.finishedAt && p.features !== "done" ? "features" : startAt === "features" && p.finishedAt ? resumeStep(p, ids) ?? "finish" : startAt ?? resumeStep(p, ids) ?? "finish");
+      }).catch(() => { if (!cancelled) setError("Could not read setup. Check that the app is running, then reload."); });
     return () => {
       cancelled = true;
     };
@@ -66,12 +75,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
 
   const answer = async (id: SetupStepId, state: "done" | "skipped") => {
     setError(null);
-    try {
-      await begin();
-    } catch {
-      setError(NOT_SAVED);
-      return;
-    }
+    void begin();
     try {
       setProgress(await setSetupStepUI(id, state));
     } catch (e) {
@@ -79,20 +83,14 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
       return;
     }
     if (revisit) return backToApp();
-    const ids = registeredSteps();
+    const ids = registeredSteps(extras, progress ?? {});
     setWhere(ids[ids.indexOf(id) + 1] ?? "finish");
   };
 
   const finish = async () => {
     setBusy(true);
     setError(null);
-    try {
-      await begin();
-    } catch {
-      setError(NOT_SAVED);
-      setBusy(false);
-      return;
-    }
+    void begin();
     try {
       await finishSetupUI();
       // Budget, Set up budget, on the budget just made.
@@ -104,10 +102,13 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
     }
   };
 
-  if (!progress || !where) return <div className="min-h-svh bg-background" />;
-  const householdDone = progress.household === "done";
+  if (!progress || !where) return <div className="min-h-svh bg-background">{error && <p role="alert">{error}</p>}</div>;
+  const activeIds = registeredSteps(extras, progress);
+  const visibleSteps = SETUP_REGISTRY.filter((s) => activeIds.includes(s.id));
+  const disabledStep = where !== "finish" && !activeIds.includes(where);
+  const requiredDone = Boolean(progress.finishedAt) || (progress.features === "done" && progress.household === "done");
   const step = where === "finish" ? null : SETUP_REGISTRY.find((s) => s.id === where) ?? null;
-  const skipped = SETUP_REGISTRY.filter((s) => progress[s.id] === "skipped");
+  const skipped = visibleSteps.filter((s) => progress[s.id] === "skipped");
 
   return (
     <div className="min-h-svh bg-background text-foreground">
@@ -115,10 +116,10 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
         <aside className="flex flex-col gap-4 md:w-60 md:shrink-0">
           <div>
             <h1 className="text-xl font-semibold">Set up your household</h1>
-            <p className="text-sm text-muted-foreground">Only your name is needed now. You can come back to any step later.</p>
+            <p className="text-sm text-muted-foreground">Confirm your features and save your name to begin. You can come back to any step later.</p>
           </div>
           <ol aria-label="Set-up steps" className="flex flex-col gap-1">
-            {SETUP_REGISTRY.map((s, i) => {
+            {visibleSteps.map((s, i) => {
               const state = progress[s.id];
               const current = s.id === where;
               return (
@@ -126,7 +127,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
                   <button
                     type="button"
                     aria-current={current ? "step" : undefined}
-                    disabled={!householdDone || revisit}
+                    disabled={!requiredDone || revisit}
                     onClick={() => setWhere(s.id)}
                     className={
                       "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-default " +
@@ -152,7 +153,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
               <button
                 type="button"
                 aria-current={where === "finish" ? "step" : undefined}
-                disabled={!householdDone || revisit}
+                disabled={!requiredDone || revisit}
                 onClick={() => setWhere("finish")}
                 className={
                   "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-default " +
@@ -160,7 +161,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
                 }
               >
                 <span aria-hidden="true" className="flex size-6 shrink-0 items-center justify-center rounded-full border border-border text-xs">
-                  {SETUP_REGISTRY.length + 1}
+                  {visibleSteps.length + 1}
                 </span>
                 <span className="flex-1">Your first budget</span>
               </button>
@@ -169,7 +170,8 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
         </aside>
 
         <main className="flex min-w-0 flex-1 flex-col gap-4">
-          {step ? (
+          {enrollmentNote && <p role="status" className="text-sm text-muted-foreground">{enrollmentNote}</p>}
+          {disabledStep ? <p className="text-sm">This feature is off. <a href="#/settings/layout" className="underline">Turn it on in Settings, Pages and layout.</a></p> : step ? (
             <>
               <h2 className="text-lg font-semibold">{step.title}</h2>
               <step.Component

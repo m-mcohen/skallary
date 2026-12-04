@@ -20,6 +20,8 @@ beforeEach(async () => {
   settings = await import("../../server/services/settingsService.js");
   starter = await import("../../server/services/starterService.js");
   repo = (await import("../../server/db/openDb.js")).openRepo();
+  settings.setSetupStep("features", "done");
+  settings.setSetupStep("household", "done");
 });
 
 test("finishing makes this year's budget once and saves the finish time once", () => {

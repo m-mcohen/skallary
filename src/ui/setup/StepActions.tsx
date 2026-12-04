@@ -1,5 +1,5 @@
 // src/ui/setup/StepActions.tsx -- the buttons at the foot of every interview step: the step's
-// own action (Next, or a save that moves on) and, on every step but the household, Skip.
+// own action (Next, or a save that moves on) and, on optional steps, Skip.
 // The app's own Button only.
 import type { JSX } from "react";
 import { Button } from "@/components/ui/button";

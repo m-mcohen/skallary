@@ -11,8 +11,9 @@ import { sideOf } from "../../src/domain/budget-income.js";
 import { priorMonths } from "../../src/domain/seed.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { STANDARD_CATEGORIES } from "../../src/domain/starter-set.js";
-import { getStarterFiling, markSetupFinished } from "./settingsService.js";
-import { applyStarterFiling } from "./starterService.js";
+import { getSetupProgress, getStarterFiling, markSetupFinished } from "./settingsService.js";
+import { applyStarterFiling, starterFeatureContext } from "./starterService.js";
+import { selectStarterFeatures } from "../../src/domain/starter-feature-selection.js";
 import { settleFirstStepsAtSetupEnd } from "./firstStepsService.js";
 import type { BudgetChange, Plan } from "../../src/domain/plan-types.js";
 
@@ -63,7 +64,8 @@ export function setupService(now: () => Date = () => new Date()) {
       const filedTo = new Set(Object.values(repo.getCategoryMappings()));
       for (const name of filedTo) if (sideOf(name) === "spending") names.add(name);
       const noChoiceYet = getStarterFiling() === null;
-      for (const c of STANDARD_CATEGORIES) if (c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
+      const selected = selectStarterFeatures(STANDARD_CATEGORIES.map((c) => c.name), [], starterFeatureContext()).categories;
+      for (const c of STANDARD_CATEGORIES) if (selected.includes(c.name) && c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
       const exclusion = yearlyCostsService(now).yearlyExclusionFor(prepared, getAccounts(), mapping);
       return [...names].sort().map((line) => suggestLine(line, fixed.has(line), rollups, series, thisMonth(), exclusion));
     },
@@ -82,6 +84,11 @@ export function setupService(now: () => Date = () => new Date()) {
      * covers the year is never touched.
      */
     finishSetup(): { planId: string; created: boolean } {
+      const progress = getSetupProgress();
+      if (!progress.finishedAt) {
+        if (progress.features !== "done") throw new Error("Confirm your features before finishing setup.");
+        if (progress.household !== "done") throw new Error("Save your name before finishing setup.");
+      }
       // The filing step may have been passed by (the step list lets a person jump ahead): a
       // finish with no filing choice saved is a skip, choice b, so the categories are there.
       if (getStarterFiling() === null) applyStarterFiling("categories-only");

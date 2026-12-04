@@ -1,3 +1,4 @@
+import { useHouseholdExtras } from "../lib/household-features-store";
 // src/ui/setup/FilingStep.tsx -- step 8: how to start filing. First a starting set (a starter pack;
 // the standard US household one comes first), then how much of it to use: (a) its categories with its
 // store rules, (b) the categories only, (c) the categories with its rules as a checklist. Skipping is
@@ -34,13 +35,14 @@ function standardSummary(): PackSummaryUI {
 }
 
 export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Element {
+  const extras = useHouseholdExtras();
   const descriptionId = useId();
   const countsId = useId();
   const choicesId = useId();
   const [packs, setPacks] = useState<PackSummaryUI[]>(() => [standardSummary()]);
   const [packId, setPackId] = useState(STANDARD_PACK_ID);
-  // The standard pack is in the app's own code, so it needs no read; any other is read when picked.
-  const [loaded, setLoaded] = useState<StarterPack | null>(() => standardPack());
+  // Read the household's selected offering, including any new-household Charity omission.
+  const [loaded, setLoaded] = useState<StarterPack | null>(null);
   const [choice, setChoice] = useState<StarterFiling>("standard-rules");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,11 +62,10 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
   }, []);
 
   useEffect(() => {
-    if (packId === STANDARD_PACK_ID) { setLoaded(standardPack()); return; }
     let live = true;
     setLoaded(null);
     setError(null);
-    getPackUI(packId)
+    getPackUI(packId, true)
       .then((p) => { if (live) setLoaded(p); })
       .catch((e) => { if (live) setError(e instanceof Error ? e.message : "Could not read that starting set."); });
     return () => { live = false; };
@@ -106,11 +107,11 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
           </label>
           <p id={descriptionId} className="text-sm text-muted-foreground">{summary.description}</p>
           <p id={countsId} className="text-sm text-muted-foreground">
-            {count(summary.categoryCount, "category", "categories")}, {count(summary.ruleCount, "store rule", "store rules")}
+            {loaded ? `${count(loaded.categories.length, "category", "categories")}, ${count(loaded.rules.length, "store rule", "store rules")}` : "Reading the choices for your household…"}
           </p>
-          <p className="text-sm text-muted-foreground">
+          {extras.whatif && <p className="text-sm text-muted-foreground">
             If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.
-          </p>
+          </p>}
         </CardContent>
       </Card>
       <Card size="sm">

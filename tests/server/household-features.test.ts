@@ -1,0 +1,102 @@
+import { beforeEach, expect, test, vi } from "vitest";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
+import { standardPack } from "../../src/domain/starter-pack";
+import { demoAccounts, demoTransactions } from "../demo";
+let repo: import("../../src/data/repo.node").NodeRepository;
+let features: typeof import("../../server/services/householdFeaturesService");
+let settings: typeof import("../../server/services/settingsService");
+beforeEach(async () => {
+  vi.resetModules();
+  process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "extras-test-"));
+  features = await import("../../server/services/householdFeaturesService");
+  settings = await import("../../server/services/settingsService");
+  repo = (await import("../../server/db/openDb")).openRepo();
+});
+const saved = () => repo.connection().prepare("SELECT * FROM app_settings ORDER BY key").all();
+test("legacy defaults are read without writes and invalid saves preserve the last choice", () => {
+  repo.setSetting("setup_progress", JSON.stringify({ finishedAt: "2026-10-15T12:00:00.000Z" }));
+  const before = saved();
+  expect(features.getHouseholdFeatures()).toEqual(ON);
+  expect(saved()).toEqual(before);
+  features.setHouseholdFeatures({ ...ON, holidays: false });
+  const after = saved();
+  expect(() => features.setHouseholdFeatures({ ...ON, yearlyBills: "off" })).toThrow(/on or off/);
+  expect(saved()).toEqual(after);
+});
+test("feature saves change only their setting and preserve effective accounts and transactions", async () => {
+  repo.upsertAccounts(demoAccounts());
+  repo.upsertTransactions(demoTransactions(), "simplefin");
+  repo.setSetting("include_partner_accounts", "false");
+  const read = await import("../../server/services/readService");
+  const before = { settings: saved(), accounts: read.getAccounts(), transactions: read.getTransactions() };
+  for (const key of Object.keys(ON)) {
+    features.setHouseholdFeatures({ ...ON, [key]: false });
+    expect(saved().filter((r: any) => r.key !== "household_features")).toEqual(before.settings);
+    expect(read.getAccounts()).toEqual(before.accounts);
+    expect(read.getTransactions()).toEqual(before.transactions);
+  }
+});
+test("new partner assignments are refused while existing owners are kept", async () => {
+  const accounts = demoAccounts().slice(0, 3).map((a, i) => ({ ...a, owner: (["me", "partner", "joint"] as const)[i] }));
+  repo.upsertAccounts(accounts);
+  for (const a of accounts) repo.setAccountOwner(a.id, a.owner);
+  const before = repo.getAccounts();
+  features.setHouseholdFeatures({ ...ON, partner: false });
+  const read = await import("../../server/services/readService");
+  for (const owner of ["partner", "joint"]) expect(() => read.setAccountOwner(accounts[0].id, owner)).toThrow(/Pages and layout/);
+  read.setAccountOwner(accounts[1].id, "partner");
+  expect(repo.getAccounts()).toEqual(before);
+});
+test.each(["standard-rules", "categories-only", "checklist"] as const)("charity-off %s selects categories and rules at the shared pack boundary", async (choice) => {
+  features.setHouseholdFeatures({ ...ON, charityPot: false });
+  const starter = await import("../../server/services/starterService");
+  const pack = standardPack();
+  pack.rules.push({ id: "helping-hands", name: "Helping Hands", match: "helping hands", category: "Charity", skips: "helping hands store" });
+  const ids = choice === "checklist" ? ["helping-hands"] : undefined;
+  const preview = starter.previewStarterFiling(choice, ids, pack);
+  const offered = starter.starterPackSelection(pack);
+  expect(offered.categories.some((c) => c.name === "Charity")).toBe(false);
+  expect(offered.rules.some((r) => r.category === "Charity")).toBe(false);
+  expect(starter.applyStarterFiling(choice, ids, pack)).toEqual(preview);
+  expect(Object.values(repo.getCategoryMappings())).not.toContain("Charity");
+  expect(repo.getCategorizationRules().filter((r) => r.toCategory === "Charity" || r.memoContains === "helping hands store")).toEqual([]);
+});
+
+test("feature routes validate before saving and answer the saved five booleans", async () => {
+  const { buildApp } = await import("../../server/app");
+  const server = buildApp().listen(0, "127.0.0.1");
+  await new Promise<void>((resolve) => server.once("listening", resolve));
+  try {
+    const base = `http://127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}/api/settings/household-features`;
+    expect(await (await fetch(base)).json()).toEqual(ON);
+    const put = (body: unknown) => fetch(base, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const good = await put({ ...ON, holidays: false });
+    expect(good.status).toBe(200); expect(await good.json()).toEqual({ ...ON, holidays: false });
+    const before = saved(); const bad = await put({ ...ON, yearlyBills: "off" });
+    expect(bad.status).toBe(400); expect(await bad.json()).toEqual({ error: "Choose on or off for each of the five household features." });
+    expect(saved()).toEqual(before);
+  } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
+test("existing Charity alias retains history and the automatic Charity mapping", async () => {
+  features.setHouseholdFeatures({ ...ON, charityPot: false });
+  repo.setCategoryMapping("Giving", "cHaRiTy");
+  const starter = await import("../../server/services/starterService");
+  starter.applyStarterFiling("categories-only");
+  expect(repo.getCategoryMappings()).toMatchObject({ Giving: "cHaRiTy", Charity: "Charity" });
+});
+test("unfinished setup cannot finish without feature confirmation and Household; finished legacy can", async () => {
+  const setup = (await import("../../server/services/setupService")).setupService(() => new Date(2026, 11, 3));
+  expect(() => setup.finishSetup()).toThrow(/features/i);
+  expect(repo.listPlans()).toEqual([]);
+  settings.setSetupStep("features", "done");
+  expect(() => setup.finishSetup()).toThrow(/name/i);
+  settings.setSetupStep("household", "done");
+  features.setHouseholdFeatures({ ...ON, charityPot: false });
+  expect(setup.finishSetup()).toEqual({ planId: "plan-2026", created: true });
+  expect(Object.values(repo.getCategoryMappings())).not.toContain("Charity");
+  repo.setSetting("setup_progress", JSON.stringify({ finishedAt: "2026-10-15T12:00:00.000Z" }));
+  expect(setup.finishSetup()).toEqual({ planId: "plan-2026", created: false });
+});

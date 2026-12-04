@@ -1,7 +1,9 @@
 // server/services/starterService.ts -- applies the starter set the household chose. Called only from the filing step; nothing runs it at start-up, so an existing
 // database is never touched unless its owner asks.
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
-import { setStarterFiling } from "./settingsService.js";
+import { getSetupProgress, setStarterFiling } from "./settingsService.js";
+import { getHouseholdFeatures } from "./householdFeaturesService.js";
+import { selectStarterFeatures } from "../../src/domain/starter-feature-selection.js";
 import {
   STANDARD_CATEGORIES, STARTER_RULES, STARTER_RULE_PRIORITY, starterRuleNote, type StarterRule,
 } from "../../src/domain/starter-set.js";
@@ -9,6 +11,18 @@ import { packRulesAsStarter, type StarterPack } from "../../src/domain/starter-p
 import { isStarterFiling, type StarterFiling } from "../../src/domain/setup-progress.js";
 
 const key = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
+
+export function starterFeatureContext() {
+  const repo = sqliteFinanceRepository();
+  const charity = (name: string | null | undefined) => key(name) === "charity";
+  const mappings = repo.getCategoryMappings();
+  const hasCharity = Object.entries(mappings).some(([from, to]) => charity(from) || charity(to))
+    || repo.getCategorizationRules().some((r) => charity(r.toCategory))
+    || repo.getTransactionAdjustments().some((a) => charity(a.toCategory))
+    || repo.listPlans().some((p) => repo.getBudgetLines(p.id).some((l) => charity(l.planningCategory)) || repo.listBudgetChanges(p.id).some((l) => charity(l.planningCategory)))
+    || repo.getTransactions().some((t) => charity(t.sourceCategory));
+  return { setupFinished: Boolean(getSetupProgress().finishedAt), charityPot: getHouseholdFeatures().charityPot, hasCharity };
+}
 
 /** The starter set a pack stands for: its categories by name and its rules. The standard set when no pack is given. */
 function setOf(pack?: StarterPack): { categories: string[]; rules: readonly StarterRule[] } {
@@ -24,11 +38,12 @@ const priorityOf = (rules: readonly StarterRule[], match: string) =>
 /** What applying a starter set would write. Reads the database and changes nothing. */
 function planStarterFiling(choice: StarterFiling, ruleIds: string[] | undefined, pack: StarterPack | undefined) {
   if (!isStarterFiling(choice)) throw new Error("Choose the standard rules, the categories only, or a checklist.");
-  const set = setOf(pack);
+  const candidate = setOf(pack);
+  const set = selectStarterFeatures(candidate.categories, candidate.rules, starterFeatureContext());
   let rules: StarterRule[] = choice === "standard-rules" ? [...set.rules] : [];
   if (choice === "checklist") {
     const ids = ruleIds ?? [];
-    if (!Array.isArray(ids) || ids.some((id) => !set.rules.some((r) => r.id === id))) {
+    if (!Array.isArray(ids) || ids.some((id) => !candidate.rules.some((r) => r.id === id))) {
       throw new Error("One of the ticked rules is not a starter rule.");
     }
     rules = set.rules.filter((r) => ids.includes(r.id));
@@ -70,6 +85,12 @@ export function previewStarterFiling(
 ): { categoriesAdded: number; rulesAdded: number } {
   const plan = planStarterFiling(choice, ruleIds, pack);
   return { categoriesAdded: plan.categories.length, rulesAdded: plan.fresh.length };
+}
+
+/** The choices this household would receive, planned at the same boundary as Apply. */
+export function starterPackSelection(pack: StarterPack): StarterPack {
+  const { set } = planStarterFiling("standard-rules", undefined, pack);
+  return { ...pack, categories: pack.categories.filter((c) => set.categories.includes(c.name)), rules: pack.rules.filter((r) => set.rules.some((kept) => kept.id === r.id)) };
 }
 
 /**

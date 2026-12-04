@@ -128,12 +128,11 @@ test("dashboard order of one section keeps cards in it", async () => {
   await expect(run("dashboard", "order", "Figures", "Income")).rejects.toThrow('"Income" is not in Figures.');
   expect(writes).toEqual([]);
 });
-test("dashboard show of a card whose page is hidden shows it anyway", async () => {
+test("dashboard show of disabled Goals explains restoration", async () => {
   pageLayout = { hidden: ["goals"], order: {} };
   dashLayout = { hidden: ["goals"], shownAnyway: [], sections: [], cards: {} };
-  await run("dashboard", "show", "Goals");
-  expect(writes[0].body).toEqual({ hidden: [], shownAnyway: ["goals"], sections: [], cards: {} });
-  expect(out).toEqual(["Goals is shown."]);
+  await expect(run("dashboard", "show", "Goals")).rejects.toThrow("Settings, Pages and layout");
+  expect(writes).toEqual([]);
 });
 test("dashboard order sections needs every section once, and saves the order", async () => {
   await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow("Name every section once: Spending chart,");

@@ -100,6 +100,8 @@ test("a what-if that is on stays reachable when the What if page is hidden", asy
     const { default: AppShell } = await import("../../src/ui/shell/AppShell");
     render(<AppShell />);
     const link = await screen.findByRole("link", { name: "Open What if" });
+    expect(screen.queryByTestId("overlay-trigger")).toBeNull();
+    expect(active).toBe("w1");
     expect(link.getAttribute("href")).toBe("#/whatif");
     expect(screen.queryByRole("link", { name: "What if" })).toBeNull();
     await userEvent.setup().click(link);

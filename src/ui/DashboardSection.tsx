@@ -47,6 +47,7 @@ import FirstStepsCard from "./dashboard/FirstStepsCard";
 import { Button } from "@/components/ui/button";
 import { saveDashboardLayout, useDashboardLayout } from "./lib/dashboard-layout-store";
 import { usePageLayout } from "./lib/page-layout-store";
+import { useHouseholdFeatures } from "./lib/household-features-store";
 import { useFirstSteps } from "./lib/first-steps-store";
 
 export interface DashboardSectionProps {
@@ -202,6 +203,8 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const { reading } = summary;
   const savedLayout = useDashboardLayout();
   const pageLayout = usePageLayout();
+  const features = useHouseholdFeatures();
+  const hiddenPages = features.yearlyBills ? pageLayout.hidden : [...pageLayout.hidden, "yearly"];
   const firstStepsShown = useFirstSteps().show;
   // Whether the cards below drew anything, read from the page itself (see slotsHaveContent).
   const slotsRef = useRef<HTMLDivElement>(null);
@@ -349,7 +352,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     ),
   };
 
-  const sections = resolveDashboard(layout, pageLayout.hidden);
+  const sections = resolveDashboard(layout, hiddenPages);
   // What actually draws: a card that is on in the layout but has nothing to show in this view (the
   // yearly heads-up in a past month) does not count.
   const drawn = sections
@@ -377,7 +380,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
       {draft && (
         <DashboardCustomize
           layout={draft}
-          hiddenPages={pageLayout.hidden}
+          hiddenPages={hiddenPages}
           onEdit={addEdit}
           onDone={finishCustomize}
           onCancel={closeCustomize}

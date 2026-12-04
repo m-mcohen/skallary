@@ -5,7 +5,8 @@
 // month bar is always first and the footer line always last; neither is in this list.
 //
 // A card whose page is hidden (the Goals card when Goals is hidden) is hidden with it, unless the
-// household chose to show it anyway (`shownAnyway`).
+// household chose to show it anyway (`shownAnyway`). Disabled Goals and Yearly bills cannot be
+// restored through that override; their extra must be restored first.
 //
 // Two readers of the same choice, as in page-layout.ts: dashboardLayoutFromSetting is lenient (the
 // app always opens), cleanDashboardLayout is strict (answers in plain words, saves nothing).
@@ -213,12 +214,13 @@ export function resolveDashboard(layout: DashboardLayout, hiddenPages: readonly 
     const cards = orderedCardIds(layout, section).map((cardId): ResolvedCard => {
       const card = section.cards.find((c) => c.id === cardId)!;
       const byChoice = layout.hidden.includes(card.id);
-      const byPage = !byChoice && card.page !== null && hiddenPages.includes(card.page) && !layout.shownAnyway.includes(card.id);
+      const extraOff = (card.id === "goals" || card.id === "yearly") && hiddenPages.includes(card.id);
+      const byPage = !byChoice && (extraOff || (card.page !== null && hiddenPages.includes(card.page) && !layout.shownAnyway.includes(card.id)));
       return {
         id: card.id,
         label: card.label,
         hidden: byChoice || byPage,
-        hiddenWithPage: byPage ? pageLabel(card.page!) : null,
+        hiddenWithPage: byPage ? extraOff ? card.id === "yearly" ? "Yearly bills" : "Goals" : pageLabel(card.page!) : null,
       };
     });
     return { id: section.id, label: section.label, cards, shown: cards.some((c) => !c.hidden) };
@@ -242,6 +244,7 @@ export function hideCard(layout: DashboardLayout, cardId: string): DashboardLayo
 export function showCard(layout: DashboardLayout, cardId: string, hiddenPages: readonly string[]): DashboardLayout | string {
   const found = cardById(cardId);
   if (!found) return noCard(cardId);
+  if ((cardId === "goals" || cardId === "yearly") && hiddenPages.includes(cardId)) return "Turn this feature on in Settings, Pages and layout before showing its Dashboard card.";
   const needsAnyway = found.card.page !== null && hiddenPages.includes(found.card.page);
   return {
     ...layout,
@@ -405,9 +408,13 @@ function listOrder(layout: DashboardLayout, list: string): string {
 export function addDashboardEdit(start: DashboardLayout, edits: readonly DashboardEdit[], edit: DashboardEdit): DashboardEdit[] {
   if (edit.kind === "reset") return [edit];
   if (edit.kind === "hide" || edit.kind === "show") {
-    const earlier = edits.findIndex((e) => (e.kind === "hide" || e.kind === "show") && e.card === edit.card);
-    if (earlier >= 0) return edits.filter((_, i) => i !== earlier);
-    return [...edits, edit];
+    const without = edits.filter((e) => !((e.kind === "hide" || e.kind === "show") && e.card === edit.card));
+    const base = applyDashboardEdits(start, without);
+    if (typeof base !== "string") {
+      const next = applyDashboardEdit(base, edit);
+      if (typeof next !== "string" && JSON.stringify(next) === JSON.stringify(base)) return without;
+    }
+    return [...without, edit];
   }
   const next = [...edits, edit];
   const list = moveList(edit)!;

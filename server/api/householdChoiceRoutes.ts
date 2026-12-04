@@ -2,6 +2,8 @@
 // (and, in later changes, Dashboard cards, first steps and starter packs). Mounted from app.ts
 // with one line, under /api, beside routes().
 import { Router, type Response } from "express";
+import { getHouseholdFeatures, setHouseholdFeatures } from "../services/householdFeaturesService.js";
+import { starterPackSelection } from "../services/starterService.js";
 import { beginFirstSteps, getFirstSteps, markLayoutOpened, setFirstSteps } from "../services/firstStepsService.js";
 import { applyPack, getPack, listPacks, previewPack } from "../services/packService.js";
 import { getDashboardLayout, getPageLayout, setDashboardLayout, setPageLayout } from "../services/layoutService.js";
@@ -28,6 +30,7 @@ export function householdChoiceRoutes(): Router {
   }
 
   getPut("/settings/page-layout", getPageLayout, setPageLayout);
+  getPut("/settings/household-features", getHouseholdFeatures, setHouseholdFeatures);
   getPut("/settings/dashboard-layout", getDashboardLayout, setDashboardLayout);
 
   // First steps: the view is worked out from the app's real state; the PUT is the household's own choice.
@@ -46,7 +49,8 @@ export function householdChoiceRoutes(): Router {
   r.get("/packs", (_req, res) => res.json(listPacks()));
   r.get("/packs/:id", (req, res) => {
     try {
-      res.json(getPack(req.params.id));
+      const pack = getPack(req.params.id);
+      res.json(req.query.forSetup === "1" ? starterPackSelection(pack) : pack);
     } catch (e) {
       refuse(res, e);
     }

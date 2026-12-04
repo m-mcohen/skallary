@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/shell/AppShell.tsx
 //
 // Layout, routing, scroll reset, and section dispatch.
@@ -193,7 +194,7 @@ function AppGate() {
   if (gate === "checking") return <div className="min-h-svh bg-background" />;
   const revisit = gate === "app" && route.section === "setup";
   if (gate === "interview" || revisit) {
-    const startAt = revisit && isSetupStepId(route.tab) ? route.tab : undefined;
+    const startAt = isSetupStepId(route.tab) ? route.tab : undefined;
     return (
       <Suspense fallback={<div className="min-h-svh bg-background" />}>
         <SetupInterview key={startAt ?? "all"} startAt={startAt} firstRun={gate === "interview"} onFinished={() => setGate("app")} />
@@ -208,6 +209,7 @@ function MainShell() {
   const { item, tab } = resolveRoute(route);
   const plan = usePlanState();
   const pageLayout = usePageLayout();
+  const features = useHouseholdFeatures();
   const sync = useSyncStatus();
   const banks = useBankProblems();
   const sample = useSampleInstance();
@@ -310,7 +312,7 @@ function MainShell() {
               role="tablist"
               className="flex flex-wrap gap-1 px-4 pt-3 md:px-section"
             >
-              {item.tabs.map((t) => {
+              {item.tabs.filter((t) => !(section === "goals" && pageLayout.hidden.includes("goals")) && (features.yearlyBills || section !== "recurring" || t.id !== "yearly")).map((t) => {
                 const selected = t.id === tabId;
                 return (
                   <a
@@ -422,8 +424,8 @@ function MainShell() {
                 <div className="flex flex-col gap-4">
                   {/* Real income first: the Forecast runs it; the assumptions below price it. */}
                   <CurrentSalaryCard onChanged={plan.refresh} />
-                  <SalaryAssumptionsCard onChanged={plan.refresh} />
-                  <CharityPotSettings onChanged={plan.refresh} />
+                  {features.taxEstimate && <SalaryAssumptionsCard onChanged={plan.refresh} />}
+                  {features.charityPot && <CharityPotSettings onChanged={plan.refresh} />}
                 </div>
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}

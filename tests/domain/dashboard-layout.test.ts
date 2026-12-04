@@ -28,12 +28,20 @@ test("a section with every card hidden takes no space", () => {
   expect(resolveDashboard(l, []).find((s) => s.id === "budget")!.shown).toBe(false);
 });
 
-test("a card is hidden with its page, says which, and can be shown anyway", () => {
+test("a disabled Goals extra cannot be shown anyway", () => {
   let l = STANDARD_DASHBOARD_LAYOUT;
   const goals = () => resolveDashboard(l, ["goals"]).find((s) => s.id === "goals")!.cards[0];
   expect(goals()).toMatchObject({ hidden: true, hiddenWithPage: "Goals" });
   l = showCard(l, "goals", ["goals"]) as DashboardLayout;
-  expect(goals()).toMatchObject({ hidden: false, hiddenWithPage: null });
+  expect(typeof l).toBe("string");
+});
+
+test("saved overrides cannot reveal disabled Goals or Yearly bills and restoration keeps preferences", () => {
+  const layout = L({ shownAnyway: ["goals", "yearly"] });
+  const cards = resolveDashboard(layout, ["goals", "yearly"]).flatMap((s) => s.cards);
+  expect(cards.filter((c) => c.id === "goals" || c.id === "yearly").map((c) => c.hidden)).toEqual([true, true]);
+  expect(resolveDashboard(layout, []).filter((s) => s.id === "goals" || s.id === "yearly").map((s) => s.shown)).toEqual([true, true]);
+  expect(typeof showCard(layout, "yearly", ["yearly"])).toBe("string");
 });
 
 test("stored junk reads as the standard layout, and unknown names are dropped", () => {
@@ -60,7 +68,7 @@ test("a save is checked and refused in plain words", () => {
 });
 
 test("hiding a card takes it off the shown-anyway list, and words find cards and sections", () => {
-  const shown = showCard(STANDARD_DASHBOARD_LAYOUT, "goals", ["goals"]) as DashboardLayout;
+  const shown = { ...STANDARD_DASHBOARD_LAYOUT, shownAnyway: ["goals"] };
   expect((hideCard(shown, "goals") as DashboardLayout).shownAnyway).toEqual([]);
   expect(findCard(" monthly BUDGET ")?.id).toBe("burn");
   expect(findSection("budget figures")?.id).toBe("budget");
@@ -128,4 +136,12 @@ test("switching a card back, or moving an item back, leaves nothing to save; Res
 test("a card switched on while its page is hidden is shown anyway", () => {
   const edits = addDashboardEdit(L({ hidden: [] }), [], visibilityEdit("goals", true, ["goals"]));
   expect(ok(applyDashboardEdits(L(), edits)).shownAnyway).toEqual(["goals"]);
+});
+
+test("a final switch uses the layout received while Customize was open", () => {
+  let edits = addDashboardEdit(L(), [], visibilityEdit("burn", false, []));
+  const received = L({ hidden: ["burn", "goals"] });
+  edits = addDashboardEdit(received, edits, visibilityEdit("burn", true, []));
+  expect(edits).toEqual([{ kind: "show", card: "burn", anyway: false }]);
+  expect(ok(applyDashboardEdits(received, edits)).hidden).toEqual(["goals"]);
 });

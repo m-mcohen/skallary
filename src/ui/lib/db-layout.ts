@@ -1,6 +1,9 @@
 // src/ui/lib/db-layout.ts -- client calls for the household's layout choices
 // (server/api/householdChoiceRoutes.ts). Same helpers as db-setup.ts.
 import { api } from "./db";
+import type { HouseholdFeatures } from "../../domain/household-features";
+export const getHouseholdFeaturesUI = () => api<HouseholdFeatures>("/settings/household-features");
+export const setHouseholdFeaturesUI = (next: HouseholdFeatures) => api<HouseholdFeatures>("/settings/household-features", { method: "PUT", body: JSON.stringify(next) });
 import type { PageLayout } from "../../domain/page-layout";
 import type { FirstStepsView } from "../../domain/first-steps";
 import type { StarterFiling } from "../../domain/setup-progress";
@@ -64,8 +67,8 @@ export async function listPacksUI(): Promise<PackSummaryUI[]> {
   return api<PackSummaryUI[]>("/packs");
 }
 
-export async function getPackUI(id: string): Promise<StarterPack> {
-  return api<StarterPack>(`/packs/${encodeURIComponent(id)}`);
+export async function getPackUI(id: string, forSetup = false): Promise<StarterPack> {
+  return api<StarterPack>(`/packs/${encodeURIComponent(id)}${forSetup ? "?forSetup=1" : ""}`);
 }
 
 /** Adds the pack's categories, and its rules as the choice says. Safe to repeat. */

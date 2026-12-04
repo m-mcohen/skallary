@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/budget/SetUpBudget.tsx -- Set up budget. Per line: a tick box, the basis, now, suggested, change. Every change
 // starts ticked and small ones carry "small"; lines set by the user start unticked with what a
 // tick would clear listed under them. Below, before and after as boxes change: Monthly
@@ -52,6 +53,7 @@ export default function SetUpBudget({ mode, data, db, deps, today, onDone, onCan
   onDone: () => void;
   onCancel: () => void;
 }) {
+  const features = useHouseholdFeatures();
   const year = String(Number(data.plan.startDate.slice(0, 4)) + (mode === "next-year" ? 1 : 0));
   const month = mode === "next-year" ? data.plan.endDate.slice(0, 7) : today.slice(0, 7);
   const through = addMonths(data.plan.endDate.slice(0, 7), 36);
@@ -264,11 +266,11 @@ export default function SetUpBudget({ mode, data, db, deps, today, onDone, onCan
             {figure("Monthly budget", "setup-monthly", totals?.before.monthlyCents, totals?.after.monthlyCents)}
             {figure("Left over a month", "setup-leftover", totals?.before.leftOverCents, totals?.after.leftOverCents)}
             {/* Salary needed estimates federal tax: until the tax step is set up, the card says so instead. */}
-            {taxSetUpNeeded(data.salary) ? (
+            {features.taxEstimate && (taxSetUpNeeded(data.salary) ? (
               <SetUpCard step="tax" what="Salary needed estimates federal tax, which needs your filing status and children." />
             ) : (
               figure("Salary needed (gross)", "setup-salary", totals?.before.salaryNeededCents, totals?.after.salaryNeededCents, true)
-            )}
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={apply} disabled={busy}>

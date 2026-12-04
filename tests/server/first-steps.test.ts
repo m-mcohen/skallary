@@ -53,6 +53,9 @@ const checking = {
 } as const;
 /** The end of the interview, as the app does it: the budget is made and the step list decided. */
 async function finishSetup() {
+  const settings = await import("../../server/services/settingsService.js");
+  settings.setSetupStep("features", "done");
+  settings.setSetupStep("household", "done");
   (await import("../../server/services/setupService.js")).setupService().finishSetup();
 }
 

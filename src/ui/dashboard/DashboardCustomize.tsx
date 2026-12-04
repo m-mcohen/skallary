@@ -95,7 +95,7 @@ function HiddenNote({ card }: { card: ResolvedCard }) {
   if (!card.hiddenWithPage) return null;
   return (
     <p className="pl-8 text-xs text-muted-foreground">
-      Hidden because the {card.hiddenWithPage} page is hidden. Switch it on to show it anyway.
+      {card.id === "goals" || card.id === "yearly" ? "Turn this feature on in Settings, Pages and layout to restore this card." : <>Hidden because the {card.hiddenWithPage} page is hidden. Switch it on to show it anyway.</>}
     </p>
   );
 }
@@ -115,7 +115,7 @@ function CardRow({
     <li ref={setNodeRef} style={rowStyle(transform, transition)} data-customize-card={card.id} className={"flex flex-col " + (isDragging ? "relative z-10 bg-muted" : "")}>
       <div className="flex items-center gap-2 py-2">
         <MoveControls label={card.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onMove} busy={busy} />
-        <Switch checked={!card.hidden} disabled={busy} onCheckedChange={onToggle} aria-label={`Show ${card.label}`} />
+        <Switch checked={!card.hidden} disabled={busy || ((card.id === "goals" || card.id === "yearly") && card.hiddenWithPage !== null)} onCheckedChange={onToggle} aria-label={`Show ${card.label}`} />
       </div>
       <HiddenNote card={card} />
     </li>
@@ -155,7 +155,7 @@ function SectionRow({
     <li ref={setNodeRef} style={rowStyle(transform, transition)} data-customize-section={section.id} className={"flex flex-col " + (isDragging ? "relative z-10 bg-muted" : "")}>
       <div className="flex items-center gap-2 py-2">
         <MoveControls label={section.label} index={index} count={count} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners} onMove={onSectionMove} busy={busy} />
-        {single && <Switch checked={!single.hidden} disabled={busy} onCheckedChange={(on) => toggle(single, on)} aria-label={`Show ${single.label}`} />}
+        {single && <Switch checked={!single.hidden} disabled={busy || ((single.id === "goals" || single.id === "yearly") && single.hiddenWithPage !== null)} onCheckedChange={(on) => toggle(single, on)} aria-label={`Show ${single.label}`} />}
       </div>
       {single && <HiddenNote card={single} />}
       {!single && (

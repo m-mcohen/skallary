@@ -195,17 +195,17 @@ test("Put everything back then Done saves the standard layout", async () => {
   await waitFor(() => expect(puts).toEqual([standard]));
 });
 
-test("a card hidden with its page says why and can be switched on", async () => {
+test("a disabled Goals card explains restoration and cannot be switched on", async () => {
   hiddenPages = ["goals"];
   const view = render(<DashboardSection {...props} summary={withCurves()} />);
   await waitFor(() => expect(view.container.querySelector('[data-dash-slot="goals"]')).toBeNull());
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Customize" }));
-  expect(screen.getByText("Hidden because the Goals page is hidden. Switch it on to show it anyway.")).toBeTruthy();
+  expect(screen.getByText("Turn this feature on in Settings, Pages and layout to restore this card.")).toBeTruthy();
+  expect(screen.getByRole("switch", { name: "Show Goals" }).getAttribute("aria-disabled")).toBe("true");
   await user.click(screen.getByRole("switch", { name: "Show Goals" }));
   await user.click(screen.getByRole("button", { name: "Done" }));
-  await waitFor(() => expect(puts).toHaveLength(1));
-  expect(puts[0].shownAnyway).toEqual(["goals"]);
+  expect(puts).toEqual([]);
 });
 
 test("a failed save keeps the panel open and says so", async () => {
@@ -330,6 +330,20 @@ test("two windows: a hide in each is kept", async () => {
   await done();
   await waitFor(() => expect(puts).toHaveLength(1));
   expect([...(puts[0].hidden as string[])].sort()).toEqual(["burn", "goals"]);
+});
+
+test("two windows: a final Show after a focus refresh overrides the other window's hide", async () => {
+  await openWith(standard);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  savedLayout = { ...standard, hidden: ["burn"] };
+  window.dispatchEvent(new Event("focus"));
+  await settle();
+  await user.click(screen.getByRole("switch", { name: "Show Monthly budget" }));
+  expect(screen.getByRole("switch", { name: "Show Monthly budget" }).getAttribute("aria-checked")).toBe("true");
+  await done();
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].hidden).toEqual([]);
 });
 
 test("two windows: switching a card back on, back to the standard layout, keeps the other window's hide", async () => {

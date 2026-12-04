@@ -4,6 +4,7 @@
 import { readFileSync, statSync } from "node:fs";
 import type { AppContext } from "./app-verbs.js";
 import { Refused } from "./sample-mode.js";
+import { EXTRA_LABELS, householdExtras, type ExtraId, type HouseholdFeatures } from "../src/domain/household-features.js";
 import {
   STANDARD_PAGE_LAYOUT, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
@@ -24,9 +25,14 @@ export interface VerbTools {
 }
 
 /** The first words this file answers to. */
-export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps", "pack"];
+export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps", "pack", "features"];
 
-export const LAYOUT_USAGE = `Pages
+export const LAYOUT_USAGE = `Features
+skl features list
+skl features on|off "<extra>" [--dry-run]
+Restore extras in Settings, Pages and layout, or with skl features on.
+
+Pages
 skl pages list
 skl pages hide|show "<page>"
 skl pages order record|plan|model "<page>" "<page>" ...
@@ -133,7 +139,11 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools)
   const [, sub, ...rest] = words;
   const read = () => tools.call<DashboardLayout>(ctx, "GET", DASHBOARD_LAYOUT_PATH);
   const write = (layout: DashboardLayout) => tools.call<DashboardLayout>(ctx, "PUT", DASHBOARD_LAYOUT_PATH, layout);
-  const hiddenPages = async () => (await tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH)).hidden;
+  const hiddenPages = async () => {
+    const pages = (await tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH)).hidden;
+    const features = await tools.call<HouseholdFeatures>(ctx, "GET", "/settings/household-features");
+    return features.yearlyBills === false ? [...pages, "yearly"] : pages;
+  };
   const checked = (result: DashboardLayout | string): DashboardLayout => {
     if (typeof result === "string") throw new Refused(result);
     return result;
@@ -288,6 +298,27 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
 /** Runs one layout verb. Returns false when the words are not one of ours. */
 export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: VerbTools): Promise<boolean> {
   const words = tools.positional(argv);
+  if (words[0] === "features") {
+    const [, action, word, ...rest] = words;
+    const features = await tools.call<HouseholdFeatures>(ctx, "GET", "/settings/household-features");
+    const pages = await tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH);
+    if (action === "list" && word === undefined) {
+      const extras = householdExtras(features, pages);
+      for (const id of Object.keys(EXTRA_LABELS) as ExtraId[]) ctx.out(`${EXTRA_LABELS[id]}: ${extras[id] ? "on" : "off"}`);
+      return true;
+    }
+    const normalize = (s: string) => s.trim().toLowerCase().replace(/[- ]/g, "");
+    const id = (Object.keys(EXTRA_LABELS) as ExtraId[]).find((id) => word && (normalize(id) === normalize(word) || normalize(EXTRA_LABELS[id]) === normalize(word) || id === "goals" && normalize(word) === "goals"));
+    if (!id || (action !== "on" && action !== "off") || rest.length) throw new Refused('Run skl features list, or skl features on|off "<extra>".');
+    const on = action === "on";
+    if (id === "goals" || id === "whatif") {
+      const next = on ? showPage(pages, id) : hidePage(pages, id);
+      if (typeof next === "string") throw new Refused(next);
+      await tools.call(ctx, "PUT", PAGE_LAYOUT_PATH, next);
+    } else await tools.call(ctx, "PUT", "/settings/household-features", { ...features, [id]: on });
+    tools.done(ctx, `${EXTRA_LABELS[id]} is ${on ? "on" : "off"}. Saved data and figures are kept.`);
+    return true;
+  }
   if (words[0] === "pages") {
     await pagesVerb(words, ctx, tools);
     return true;

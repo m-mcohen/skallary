@@ -15,10 +15,11 @@ export const LAYOUT_HELP: HelpScreen[] = [
       {
         title: "How to use this page",
         steps: [
+          "Under Features, switch Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, or Tax estimate back on. All seven switches stay here even when off. Their saved data and figures are kept.",
           "Switch a page off to hide it. The change saves at once and the sidebar follows.",
           "Press Move up or Move down beside a page, or drag its handle, to change its place. A page moves only inside its own group.",
           "Press Put everything back to show every page in the standard order. The app asks first.",
-          "To choose which cards show on the Dashboard, press Customize on the Dashboard.",
+
           "From the command line, skl pages list shows the order, and skl pages hide, show, order and reset change it. Each can preview a change without making it.",
         ],
       },
