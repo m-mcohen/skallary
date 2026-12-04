@@ -52,7 +52,7 @@ function fixture() {
     // Windows has no executable permission; this also makes the fixture runnable on Unix.
     if (process.platform !== "win32") execFileSync("chmod", ["+x", join(root, file)]);
   }
-  writeFileSync(join(tools, "node"), '#!/bin/sh\nif [ "$1" = "-p" ]; then echo "$TEST_PLATFORM"; exit 0; fi\nprintf "CWD=<%s>\\n" "$PWD"\nprintf "ARG=<%s>\\n" "$@"\nexit 23\n', { mode: 0o755 });
+  writeFileSync(join(tools, "node"), '#!/bin/sh\nif [ "$1" = "-p" ]; then if [ "$2" = "process.platform" ]; then echo "$TEST_PLATFORM"; else "$TEST_NODE_EXE" -e \'Object.defineProperty(process.versions, "node", {value: process.env.TEST_NODE_VERSION || "22.0.0"}); console.log(eval(process.argv[1]));\' "$2"; fi; exit 0; fi\nprintf "CWD=<%s>\\n" "$PWD"\nprintf "ARG=<%s>\\n" "$@"\nexit 23\n', { mode: 0o755 });
   writeFileSync(join(tools, "cmd.exe"), '#!/bin/sh\nprintf "WINDOWS=<%s>\\n" "$@"\nprintf "MSYS=<%s>\\n" "$MSYS2_ARG_CONV_EXCL"\nexit 23\n', { mode: 0o755 });
   return { root, tools };
 }
@@ -63,7 +63,7 @@ test.skipIf(!sh).each(["win32", "darwin", "linux"].flatMap((platform) => ["skl",
     for (const args of [[], ["help", "space & apostrophe's", "--dry-run"]]) {
       const result = spawnSync(sh!, [unix(join(root, file)), ...args], {
         cwd: tmpdir(), encoding: "utf8",
-        env: { ...process.env, PATH: `${unix(tools)}:/usr/bin:/bin`, TEST_PLATFORM: platform, SKALLARY_SAMPLE: sample },
+        env: { ...process.env, PATH: `${unix(tools)}:/usr/bin:/bin`, TEST_NODE_EXE: process.execPath, TEST_PLATFORM: platform, SKALLARY_SAMPLE: sample },
       });
       expect(result.status, `${file} ${platform} ${sample} ${result.stderr}`).toBe(23);
       if (!args.length && !sample && platform === "win32") {
@@ -82,7 +82,7 @@ test.skipIf(!sh).each(["win32", "darwin", "linux"].flatMap((platform) => ["skl",
 test.skipIf(!sh)("start wrappers forward options and explain a missing Node installation", () => {
   const { root, tools } = fixture();
   for (const [file, target] of [["start.sh", "start-app"], ["start-sample.sh", "start-sample"]]) {
-    const result = spawnSync(sh!, [unix(join(root, file)), "--filled"], { encoding: "utf8", env: { ...process.env, PATH: `${unix(tools)}:/usr/bin:/bin` } });
+    const result = spawnSync(sh!, [unix(join(root, file)), "--filled"], { encoding: "utf8", env: { ...process.env, PATH: `${unix(tools)}:/usr/bin:/bin`, TEST_NODE_EXE: process.execPath } });
     expect(result.status).toBe(23);
     expect(result.stdout).toContain(`ARG=<scripts/${target}.ts>\nARG=<--filled>`);
     const empty = join(root, "no-node");
@@ -91,5 +91,33 @@ test.skipIf(!sh)("start wrappers forward options and explain a missing Node inst
     const missing = spawnSync(sh!, [unix(join(root, file))], { encoding: "utf8", env: { ...process.env, PATH: unix(empty) } });
     expect(missing.status).toBe(1);
     expect(missing.stdout).toContain("Node.js was not found. Install Node.js 22 or newer, then run this again.");
+  }
+});
+
+
+test.skipIf(!sh).each(["start.sh", "start-sample.sh"])("%s requires Node 22 or newer before running a starter", file => {
+  const { root, tools } = fixture();
+  for (const version of ["18.20.0", "21.7.0", "22.0.0", "26.0.0"]) {
+    const result = spawnSync(sh!, [unix(join(root, file))], { encoding: "utf8", env: { ...process.env, PATH: `${unix(tools)}:/usr/bin:/bin`, TEST_NODE_EXE: process.execPath, TEST_NODE_VERSION: version } });
+    const supported = Number(version.split(".")[0]) >= 22;
+    expect(result.status, version).toBe(supported ? 23 : 1);
+    if (supported) expect(result.stdout).toContain("ARG=<--import>");
+    else {
+      expect(result.stdout).toContain("Skallary needs Node.js 22 or newer.");
+      expect(result.stdout).not.toContain("ARG=<--import>");
+    }
+  }
+});
+
+test.skipIf(!sh).each(["skl", "bin/skl", "bin/skallary"])("%s explains missing Node with or without words and in sample mode", file => {
+  const { root } = fixture();
+  const empty = join(root, "no-node");
+  mkdirSync(empty);
+  writeFileSync(join(empty, "dirname"), '#!/bin/sh\necho "${1%/*}"\n', { mode: 0o755 });
+  for (const sample of ["", "1"]) for (const args of [[], ["help"]]) {
+    const result = spawnSync(sh!, [unix(join(root, file)), ...args], { encoding: "utf8", env: { ...process.env, PATH: unix(empty), SKALLARY_SAMPLE: sample } });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("Node.js was not found. Install Node.js 22 or newer, then run this again.");
+    expect(result.stderr).toBe("");
   }
 });
