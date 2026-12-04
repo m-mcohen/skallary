@@ -4,13 +4,12 @@
 // account typing, and the categorization rules. Routes stay thin HTTP bindings;
 // the HTTP-to-SimpleFIN talking lives in simplefinService.ts and all the
 // decision logic is pure code in src/domain.
-import { readFileSync, existsSync, unlinkSync } from "node:fs";
-import { join } from "node:path";
-import { dataFolder } from "../../src/data/data-folder.node.js";
+import { setupTokenPath } from "../feeds/simplefinFeed.js";
+export { setupTokenPath } from "../feeds/simplefinFeed.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
-import { claimSetupToken, runSimpleFinSync, type SyncSummary } from "./simplefinService.js";
+import type { SyncSummary } from "../feeds/bankFeed.js";
+import { activeFeed, feedRepository } from "../feeds/registry.js";
 import { writeSnapshot } from "./snapshotService.js";
-import { autoSyncDue } from "../../src/domain/simplefin.js";
 import { accountsNeedingType, guessAccountType } from "../../src/domain/runway.js";
 import { SAVING_CATEGORIES } from "../../src/domain/savings.js";
 import { deriveRulesFromHistory, type CategorizationRule } from "../../src/domain/rules.js";
@@ -18,18 +17,6 @@ import { prepareTransactions } from "../../src/domain/pipeline.js";
 import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 import { currentPlan } from "../../src/domain/plan-choice.js";
 import { localDateIso } from "../../src/domain/period.js";
-
-/**
- * Where the one-time setup token is read from.
- *
- * A file rather than a request body or an environment variable: the token
- * decodes to credentials for every linked bank, so it stays on disk beside the
- * database in the app's data folder and never travels through a chat, a commit,
- * or a shell history.
- */
-export function setupTokenPath(): string {
-  return join(dataFolder(), "simplefin-token.txt");
-}
 
 /** Types the app understands. Anything else is rejected rather than stored. */
 export const ACCOUNT_TYPES = ["depository", "credit", "brokerage", "retirement", "loan"] as const;
@@ -58,9 +45,9 @@ export interface ConnectorStatus {
 
 export function getStatus(): ConnectorStatus {
   const repo = sqliteFinanceRepository();
-  const state = repo.getSimpleFinState();
+  const state = activeFeed().state(feedRepository());
   return {
-    connected: !!state?.accessUrl,
+    connected: state.linked,
     lastSyncedAt: state?.lastSyncedAt ?? null,
     earliestBackfilled: state?.earliestBackfilled ?? null,
     lastErrors: state?.lastErrors ?? [],
@@ -71,7 +58,7 @@ export function getStatus(): ConnectorStatus {
       suggestedType: guessAccountType(a.name),
     })),
     setupTokenPath: setupTokenPath(),
-    accessLost: !!state?.accessUrl && (state.lastErrors ?? []).some((e) => e.code === "gen.auth"),
+    accessLost: state.accessLost,
     syncing: inFlight !== null,
   };
 }
@@ -91,22 +78,8 @@ export function connect(fetchFn: typeof fetch = fetch): Promise<ConnectResult> {
 }
 
 async function connectNow(fetchFn: typeof fetch): Promise<ConnectResult> {
-  const repo = sqliteFinanceRepository();
-  const existing = repo.getSimpleFinState();
-  if (existing?.accessUrl) return { connected: true, alreadyConnected: true };
-
-  const path = setupTokenPath();
-  if (!existsSync(path)) {
-    throw new Error(
-      `No setup token found. Generate one on the SimpleFIN Bridge and save it to ${path} (the token is credentials for every linked bank, so it stays on disk rather than being pasted anywhere).`
-    );
-  }
-  const token = readFileSync(path, "utf8").trim();
-  if (!token) throw new Error(`${path} is empty -- paste the setup token from the SimpleFIN Bridge into it.`);
-
-  const accessUrl = await claimSetupToken(token, fetchFn);
-  repo.setSimpleFinState({ accessUrl, lastSyncedAt: null, earliestBackfilled: null, lastErrors: [] });
-  return { connected: true, alreadyConnected: false };
+  const result = await activeFeed().link(feedRepository(), { fetchFn, now: Date.now });
+  return { connected: true, alreadyConnected: result.alreadyLinked };
 }
 
 export async function disconnect(): Promise<void> {
@@ -114,18 +87,7 @@ export async function disconnect(): Promise<void> {
   let pending: Promise<unknown> | null;
   while ((pending = connecting ?? reconnecting ?? inFlight)) await pending.catch(() => undefined);
 
-  const repo = sqliteFinanceRepository();
-  repo.inTransaction(() => {
-    if (!repo.getSimpleFinState()?.accessUrl) return;
-    repo.setSimpleFinState({ accessUrl: null, lastSyncedAt: null, earliestBackfilled: null, lastErrors: [] });
-    try {
-      unlinkSync(setupTokenPath());
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "ENOENT") {
-        throw new Error("Skallary couldn't delete the token file. Check that you can delete it, then try again.");
-      }
-    }
-  });
+  activeFeed().unlink(feedRepository());
 }
 
 /**
@@ -138,22 +100,7 @@ export async function disconnect(): Promise<void> {
  * token leaves the old state exactly as it was.
  */
 async function reconnectNow(fetchFn: typeof fetch): Promise<{ reconnected: true }> {
-  const repo = sqliteFinanceRepository();
-  const state = repo.getSimpleFinState();
-  if (!state?.accessUrl) throw new Error("SimpleFIN is not connected yet. Use Connect.");
-  if (!getStatus().accessLost) throw new Error("SimpleFIN access still works, so there is nothing to reconnect. Use Sync now.");
-
-  const path = setupTokenPath();
-  if (!existsSync(path)) {
-    throw new Error(
-      `No setup token found. Generate a new one on the SimpleFIN Bridge and save it to ${path}, then press Reconnect. Your data is kept.`
-    );
-  }
-  const token = readFileSync(path, "utf8").trim();
-  if (!token) throw new Error(`${path} is empty -- paste the new setup token from the SimpleFIN Bridge into it.`);
-
-  const accessUrl = await claimSetupToken(token, fetchFn);
-  repo.setSimpleFinState({ accessUrl, lastSyncedAt: state.lastSyncedAt, earliestBackfilled: state.earliestBackfilled, lastErrors: [] });
+  await activeFeed().relink(feedRepository(), { fetchFn, now: Date.now });
   return { reconnected: true };
 }
 
@@ -186,7 +133,7 @@ let inFlight: Promise<SyncSummary> | null = null;
 export function sync(fetchFn: typeof fetch = fetch, now: () => number = Date.now): Promise<SyncSummary> {
   if (inFlight) return inFlight;
   // A Reconnect under way goes first, so this sync starts from the access it stores.
-  const start = () => runSimpleFinSync(sqliteFinanceRepository() as never, { fetchFn, now });
+  const start = () => activeFeed().sync(feedRepository(), { fetchFn, now });
   inFlight = (reconnecting ? reconnecting.then(start, start) : start())
     .then((summary) => {
       // One snapshot per sync so recorded net-worth history accumulates.
@@ -220,8 +167,7 @@ export function syncInProgress(): boolean {
  * to be.
  */
 export async function autoSyncIfStale(now: () => number = Date.now, fetchFn: typeof fetch = fetch): Promise<SyncSummary | null> {
-  const state = sqliteFinanceRepository().getSimpleFinState();
-  const due = autoSyncDue({ accessUrl: state?.accessUrl ?? null, lastSyncedAt: state?.lastSyncedAt ?? null }, now());
+  const due = activeFeed().autoSyncDue(feedRepository(), now());
   if (!due) return null;
   return sync(fetchFn, now);
 }
@@ -358,15 +304,5 @@ export function getUncategorized(): NormalizedTxn[] {
  * the point is to pull the 90 days back into the database.
  */
 export function resetBackfillBookmarks(days?: number): void {
-  const repo = sqliteFinanceRepository();
-  const state = repo.getSimpleFinState();
-  if (!state?.accessUrl) throw new Error("Not connected to SimpleFIN.");
-  // `days` bounds how far back the next sync walks. The Bridge disables the
-  // token past ~24 calls a day, and it only holds 90 days of history anyway,
-  // so re-fetching the whole reachable span burns the budget to request
-  // windows that are certain to come back empty.
-  const earliestBackfilled = days
-    ? new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
-    : null;
-  repo.setSimpleFinState({ ...state, lastSyncedAt: null, earliestBackfilled });
+  activeFeed().resetBackfill(feedRepository(), days, Date.now());
 }

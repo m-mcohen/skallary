@@ -57,6 +57,8 @@ release/
 /SESSION.md
 /docs/*
 !/docs/images/
+!/docs/bank-feeds.md
+!/docs/api.md
 !/docs/user-guide.md
 !/docs/data-dictionary.md
 !/docs/packs.md

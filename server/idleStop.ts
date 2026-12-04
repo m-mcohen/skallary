@@ -1,3 +1,4 @@
+import { sampleStartFile } from "./platform.js";
 // server/idleStop.ts
 //
 // The server stops itself once no app window has been open for a while, so closing the last
@@ -93,6 +94,6 @@ export function watchForIdle({ isBusy, onIdle, idleMs = IDLE_STOP_MS }: IdleWatc
 
 /** The line the server prints as it stops. */
 export function idleStopMessage(sample: boolean): string {
-  const reopen = sample ? "Open it again with Start-Sample.cmd." : "Open it again from the Start menu.";
+  const reopen = sample ? `Open it again with ${sampleStartFile()}.` : "Open it again from the Start menu.";
   return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${sample ? " sample" : ""} stopped. ${reopen}`;
 }

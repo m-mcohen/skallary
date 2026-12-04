@@ -1,3 +1,4 @@
+import { sampleStartFile } from "../platform.js";
 // server/services/sampleBankService.ts
 //
 // The walk-through sample's pretend bank: the bank step's "Use the sample bank" button loads
@@ -16,7 +17,7 @@ export { SampleBankAlreadyLoaded } from "../../demo/sample-bank.js";
 /** What the route answers on a real install. */
 export const SAMPLE_BANK_REFUSED = "Only the sample can load the sample bank.";
 /** What the route answers on the filled sample, which already has its year of data. */
-export const SAMPLE_BANK_FILLED = "The sample bank loads only at the start of a walk-through. Start one with Start-Sample.cmd.";
+export const SAMPLE_BANK_FILLED = `The sample bank loads only at the start of a walk-through. Start one with ${sampleStartFile()}.`;
 
 export class SampleBankRefused extends Error {
   constructor(message: string = SAMPLE_BANK_REFUSED) {

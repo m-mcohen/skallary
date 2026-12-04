@@ -1,0 +1,1833 @@
+{
+  "DELETE /recurring-choices": "null",
+  "GET /account-balance-readings": {
+    "array": {
+      "object": {
+        "accountId": "string",
+        "recordedOn": "string",
+        "balanceCents": "number",
+        "asOf": "string"
+      }
+    }
+  },
+  "GET /account-balances": {
+    "array": {
+      "object": {
+        "accountId": "string",
+        "balanceCents": "number",
+        "asOf": "string"
+      }
+    }
+  },
+  "GET /accounts": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": "string",
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": {
+              "nullable": "string"
+            },
+            "maaserPot": "boolean"
+          }
+        },
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": "string",
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": "string",
+            "maaserPot": "boolean"
+          }
+        },
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": {
+              "nullable": "string"
+            },
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": {
+              "nullable": "string"
+            },
+            "maaserPot": "boolean"
+          }
+        }
+      ]
+    }
+  },
+  "GET /accounts/manage": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": "string",
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": {
+              "nullable": "string"
+            },
+            "maaserPot": "boolean"
+          }
+        },
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": "string",
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": "string",
+            "maaserPot": "boolean"
+          }
+        },
+        {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": {
+              "nullable": "string"
+            },
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": {
+              "nullable": "string"
+            },
+            "maaserPot": "boolean"
+          }
+        }
+      ]
+    }
+  },
+  "GET /bank/status": {
+    "object": {
+      "connected": "boolean",
+      "lastSyncedAt": {
+        "nullable": "string"
+      },
+      "earliestBackfilled": {
+        "nullable": "string"
+      },
+      "lastErrors": {
+        "array": {
+          "object": {
+            "code": "string",
+            "message": "string",
+            "accountId": "string",
+            "connectionId": "string",
+            "connectionName": "string"
+          }
+        }
+      },
+      "accountsNeedingType": {
+        "array": {
+          "object": {
+            "id": "string",
+            "name": "string",
+            "type": {
+              "nullable": "string"
+            },
+            "institution": "string",
+            "currency": "string",
+            "isOwned": "boolean",
+            "includeInSpend": "boolean",
+            "owner": "string",
+            "typeSource": "string",
+            "balanceCents": {
+              "nullable": "number"
+            },
+            "availableBalanceCents": {
+              "nullable": "number"
+            },
+            "balanceDate": {
+              "nullable": "string"
+            },
+            "archived": "boolean",
+            "savingsDestination": {
+              "nullable": "string"
+            },
+            "maaserPot": "boolean",
+            "suggestedType": "string"
+          }
+        }
+      },
+      "accessLost": "boolean",
+      "syncing": "boolean",
+      "feed": {
+        "object": {
+          "id": "string",
+          "name": "string"
+        }
+      }
+    }
+  },
+  "GET /categorizations": {
+    "array": {
+      "object": {
+        "id": "number",
+        "createdAt": "string",
+        "sourceTransactionId": "string",
+        "label": "string",
+        "fromCategory": "string",
+        "toCategory": "string",
+        "ruleId": {
+          "nullable": "number"
+        },
+        "adjustmentId": {
+          "nullable": "number"
+        },
+        "recurringPayeeKey": {
+          "nullable": "string"
+        },
+        "recurringAccountId": {
+          "nullable": "string"
+        },
+        "priorRecurringChoice": {
+          "nullable": {
+            "object": {
+              "payeeKey": "string",
+              "accountId": "string",
+              "choice": "string",
+              "cadence": {
+                "nullable": "string"
+              },
+              "label": "string",
+              "createdAt": "string",
+              "amountCents": {
+                "nullable": "number"
+              }
+            },
+            "optional": [
+              "amountCents"
+            ]
+          }
+        },
+        "writtenRecurringChoice": {
+          "nullable": {
+            "object": {
+              "payeeKey": "string",
+              "accountId": "string",
+              "choice": "string",
+              "cadence": {
+                "nullable": "string"
+              },
+              "label": "string",
+              "createdAt": "string",
+              "amountCents": {
+                "nullable": "number"
+              }
+            },
+            "optional": [
+              "amountCents"
+            ]
+          }
+        },
+        "undoneAt": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
+  "GET /category-mappings": {
+    "map": "string"
+  },
+  "GET /category-settings": {
+    "array": {
+      "object": {
+        "planningCategory": "string",
+        "recurring": "boolean",
+        "recurringSource": "string",
+        "pinned": "boolean"
+      }
+    }
+  },
+  "GET /forecast": {
+    "object": {
+      "budgetYear": {
+        "object": {
+          "id": "string",
+          "name": "string"
+        }
+      },
+      "asOfDate": "string",
+      "whatIf": {
+        "nullable": {
+          "object": {
+            "id": "string",
+            "name": "string"
+          }
+        }
+      },
+      "horizonMonths": "number",
+      "drawableCents": "number",
+      "months": {
+        "array": {
+          "object": {
+            "period": "string",
+            "incomeCents": "number",
+            "costCents": "number",
+            "netCents": "number",
+            "drawableCents": "number"
+          }
+        }
+      },
+      "runway": {
+        "object": {
+          "runwayMonths": {
+            "nullable": "number"
+          },
+          "crossZeroPeriod": {
+            "nullable": "string"
+          }
+        }
+      },
+      "noIncomeRunwayMonths": "number",
+      "avgMonthlyNetCents": "number",
+      "income": {
+        "object": {
+          "none": "boolean",
+          "monthlyCents": "number",
+          "fromPeriod": "string",
+          "source": "string"
+        }
+      }
+    }
+  },
+  "GET /goal-links": {
+    "array": {
+      "object": {
+        "goalId": "string",
+        "accountId": "string",
+        "mode": "string",
+        "amountCents": "number"
+      }
+    }
+  },
+  "GET /goals": {
+    "array": {
+      "object": {
+        "id": "string",
+        "name": "string",
+        "goalType": "string",
+        "targetAmountCents": "number",
+        "targetDate": {
+          "nullable": "string"
+        },
+        "priority": "number",
+        "currentAmountCents": "number",
+        "plannedMonthlyCents": "number",
+        "notes": "string",
+        "archivedAt": {
+          "nullable": "string"
+        },
+        "ongoingMonthlyCents": "number",
+        "ongoingStartedPeriod": {
+          "nullable": "string"
+        },
+        "ongoingBudgetLine": {
+          "nullable": "string"
+        },
+        "completedAt": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
+  "GET /holiday-calendars": {
+    "array": {
+      "object": {
+        "id": "string",
+        "name": "string",
+        "source": "string",
+        "on": "boolean",
+        "importedAt": {
+          "nullable": "string"
+        },
+        "coversThrough": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
+  "GET /holidays": {
+    "array": {
+      "object": {
+        "calendarId": "string",
+        "key": "string",
+        "name": "string",
+        "start": "string",
+        "end": "string"
+      }
+    }
+  },
+  "GET /instance": {
+    "object": {
+      "apiVersion": "number",
+      "sample": "boolean",
+      "walkthrough": "boolean"
+    }
+  },
+  "GET /maaser-marks": {
+    "array": {
+      "object": {
+        "sourceTransactionId": "string",
+        "kind": "string",
+        "countedCents": {
+          "nullable": "number"
+        },
+        "updatedAt": "string"
+      }
+    }
+  },
+  "GET /merchant-renames": {
+    "array": {
+      "object": {
+        "sourceName": "string",
+        "displayName": "string",
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /merchant-suggestion-dismissals": {
+    "array": {
+      "object": {
+        "id": "string",
+        "kind": "string",
+        "fromName": "string",
+        "intoName": "string",
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /mortgage-rates": {
+    "object": {
+      "thirtyYear": {
+        "object": {
+          "ratePct": "number",
+          "weekOf": "string"
+        }
+      },
+      "fifteenYear": {
+        "object": {
+          "ratePct": "number",
+          "weekOf": "string"
+        }
+      }
+    }
+  },
+  "GET /plans": {
+    "array": {
+      "object": {
+        "id": "string",
+        "name": "string",
+        "startDate": "string",
+        "endDate": "string",
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /plans/:id": {
+    "object": {
+      "id": "string",
+      "name": "string",
+      "startDate": "string",
+      "endDate": "string",
+      "createdAt": "string"
+    }
+  },
+  "GET /plans/:planId/budget-extras": {
+    "object": {
+      "changes": {
+        "array": {
+          "object": {
+            "id": "number",
+            "planId": "string",
+            "planningCategory": "string",
+            "fromMonth": "string",
+            "amountCents": "number",
+            "reason": "string",
+            "goalId": {
+              "nullable": "string"
+            },
+            "createdAt": "string"
+          }
+        }
+      },
+      "bigMonths": {
+        "array": {
+          "oneOf": [
+            {
+              "object": {
+                "id": "number",
+                "planId": "string",
+                "planningCategory": "string",
+                "amountCents": "number",
+                "month": "string",
+                "label": "string",
+                "createdAt": "string",
+                "origin": "string",
+                "sourceId": "number",
+                "late": "boolean",
+                "obligationYear": "number"
+              }
+            },
+            {
+              "object": {
+                "id": "number",
+                "planId": "string",
+                "planningCategory": "string",
+                "amountCents": "number",
+                "month": "string",
+                "label": "string",
+                "createdAt": "string",
+                "origin": "string",
+                "sourceId": "number"
+              }
+            }
+          ]
+        }
+      },
+      "notes": {
+        "array": {
+          "object": {
+            "planId": "string",
+            "planningCategory": "string",
+            "month": "string",
+            "note": "string",
+            "updatedAt": "string"
+          }
+        }
+      },
+      "yearlyTxnIds": {
+        "array": "string"
+      }
+    }
+  },
+  "GET /plans/:planId/budget-lines": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "planId": "string",
+            "planningCategory": "string",
+            "period": {
+              "nullable": "string"
+            },
+            "amountCents": "number",
+            "source": "string"
+          }
+        },
+        {
+          "object": {
+            "planId": "string",
+            "planningCategory": "string",
+            "period": "string",
+            "amountCents": "number",
+            "origin": "string"
+          }
+        }
+      ]
+    }
+  },
+  "GET /plans/:planId/budget-notes": {
+    "array": {
+      "object": {
+        "id": "string",
+        "planId": "string",
+        "kind": "string",
+        "text": "string",
+        "status": {
+          "nullable": "string"
+        },
+        "monthlyCents": {
+          "nullable": "number"
+        },
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /plans/:planId/data-quality-flags": {
+    "array": {
+      "object": {
+        "id": "string",
+        "planId": "string",
+        "label": "string",
+        "detail": {
+          "nullable": "string"
+        },
+        "status": "string",
+        "resolution": {
+          "nullable": "string"
+        },
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /plans/:planId/lines/:line/suggestion": {
+    "object": {
+      "planningCategory": "string",
+      "amountCents": "number",
+      "basis": {
+        "object": {
+          "kind": "string",
+          "months": "number",
+          "emptyMonths": "number"
+        }
+      }
+    }
+  },
+  "GET /plans/:planId/scenarios": {
+    "array": {
+      "object": {
+        "id": "string",
+        "planId": "string",
+        "name": "string",
+        "isDefault": "boolean",
+        "income": {
+          "object": {
+            "kind": "string"
+          }
+        },
+        "expenseDeltas": {
+          "array": {
+            "object": {
+              "planningCategory": "string",
+              "period": {
+                "nullable": "string"
+              },
+              "deltaCents": "number",
+              "fromPeriod": "string"
+            }
+          }
+        },
+        "lineOverrides": {
+          "array": {
+            "object": {
+              "planningCategory": "string",
+              "amountCents": "number",
+              "cut": "boolean",
+              "note": "string",
+              "baseAmountCents": "number",
+              "updatedAt": "string"
+            }
+          }
+        },
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /plans/:planId/setup": {
+    "object": {
+      "suggestions": {
+        "array": {
+          "object": {
+            "planningCategory": "string",
+            "amountCents": "number",
+            "basis": {
+              "object": {
+                "kind": "string",
+                "months": "number",
+                "emptyMonths": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "GET /plans/:planId/snapshots": {
+    "array": {
+      "object": {
+        "id": "string",
+        "planId": "string",
+        "asOf": "string",
+        "drawableCents": "number",
+        "burn3moCents": "number",
+        "burn12moCents": "number",
+        "note": {
+          "nullable": "string"
+        },
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /plans/:planId/what-ifs": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "scenarioId": "string",
+            "salaryGrossAnnualCents": {
+              "nullable": "number"
+            },
+            "salaryFromPeriod": {
+              "nullable": "string"
+            },
+            "changes": {
+              "array": {
+                "object": {
+                  "id": "string",
+                  "position": "number",
+                  "kind": "string",
+                  "label": "string",
+                  "planningCategory": "string",
+                  "amountCents": "number",
+                  "fromPeriod": "string",
+                  "untilPeriod": {
+                    "nullable": "string"
+                  },
+                  "loan": {
+                    "nullable": {
+                      "object": {
+                        "priceCents": "number",
+                        "downPaymentCents": "number",
+                        "annualRate": "number",
+                        "years": "number",
+                        "propertyTaxYearCents": "number",
+                        "insuranceYearCents": "number"
+                      },
+                      "optional": [
+                        "propertyTaxYearCents",
+                        "insuranceYearCents"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "rows": {
+              "array": {
+                "object": {
+                  "kind": "string",
+                  "refId": "string",
+                  "position": "number",
+                  "on": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "object": {
+            "scenarioId": "string",
+            "salaryGrossAnnualCents": {
+              "nullable": "number"
+            },
+            "salaryFromPeriod": {
+              "nullable": "string"
+            },
+            "additionalSalary": {
+              "object": {
+                "kind": "string",
+                "grossAnnualCents": "number",
+                "fromPeriod": "string"
+              }
+            },
+            "changes": {
+              "array": {
+                "object": {
+                  "id": "string",
+                  "position": "number",
+                  "kind": "string",
+                  "label": "string",
+                  "planningCategory": "string",
+                  "amountCents": "number",
+                  "fromPeriod": "string",
+                  "untilPeriod": {
+                    "nullable": "string"
+                  },
+                  "loan": {
+                    "nullable": {
+                      "object": {
+                        "priceCents": "number",
+                        "downPaymentCents": "number",
+                        "annualRate": "number",
+                        "years": "number",
+                        "propertyTaxYearCents": "number",
+                        "insuranceYearCents": "number"
+                      },
+                      "optional": [
+                        "propertyTaxYearCents",
+                        "insuranceYearCents"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "rows": {
+              "array": {
+                "object": {
+                  "kind": "string",
+                  "refId": "string",
+                  "position": "number",
+                  "on": "boolean"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "GET /recurring-choices": {
+    "array": {
+      "object": {
+        "payeeKey": "string",
+        "accountId": "string",
+        "choice": "string",
+        "cadence": "string",
+        "amountCents": {
+          "nullable": "number"
+        },
+        "label": "string",
+        "createdAt": "string"
+      }
+    }
+  },
+  "GET /rules": {
+    "array": {
+      "object": {
+        "id": "number",
+        "priority": "number",
+        "memoContains": {
+          "nullable": "string"
+        },
+        "payeeContains": "string",
+        "descriptionContains": {
+          "nullable": "string"
+        },
+        "mcc": {
+          "nullable": "string"
+        },
+        "accountId": {
+          "nullable": "string"
+        },
+        "amountCents": {
+          "nullable": "number"
+        },
+        "amountMinCents": {
+          "nullable": "number"
+        },
+        "amountMaxCents": {
+          "nullable": "number"
+        },
+        "action": "string",
+        "toCategory": "string",
+        "note": "string"
+      }
+    }
+  },
+  "GET /scenarios/:id": {
+    "object": {
+      "id": "string",
+      "planId": "string",
+      "name": "string",
+      "isDefault": "boolean",
+      "income": {
+        "object": {
+          "kind": "string"
+        }
+      },
+      "expenseDeltas": {
+        "array": {
+          "object": {
+            "planningCategory": "string",
+            "period": {
+              "nullable": "string"
+            },
+            "deltaCents": "number",
+            "fromPeriod": "string"
+          }
+        }
+      },
+      "lineOverrides": {
+        "array": {
+          "object": {
+            "planningCategory": "string",
+            "amountCents": "number",
+            "cut": "boolean",
+            "note": "string",
+            "baseAmountCents": "number",
+            "updatedAt": "string"
+          }
+        }
+      },
+      "createdAt": "string"
+    }
+  },
+  "GET /scenarios/:id/what-if": {
+    "object": {
+      "scenarioId": "string",
+      "salaryGrossAnnualCents": {
+        "nullable": "number"
+      },
+      "salaryFromPeriod": {
+        "nullable": "string"
+      },
+      "changes": {
+        "array": {
+          "object": {
+            "id": "string",
+            "position": "number",
+            "kind": "string",
+            "label": "string",
+            "planningCategory": "string",
+            "amountCents": "number",
+            "fromPeriod": "string",
+            "untilPeriod": {
+              "nullable": "string"
+            },
+            "loan": {
+              "nullable": {
+                "object": {
+                  "priceCents": "number",
+                  "downPaymentCents": "number",
+                  "annualRate": "number",
+                  "years": "number",
+                  "propertyTaxYearCents": "number",
+                  "insuranceYearCents": "number"
+                },
+                "optional": [
+                  "propertyTaxYearCents",
+                  "insuranceYearCents"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "rows": {
+        "array": {
+          "object": {
+            "kind": "string",
+            "refId": "string",
+            "position": "number",
+            "on": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "GET /settings/backups": {
+    "object": {
+      "count": "number",
+      "lastMadeAt": {
+        "nullable": "string"
+      },
+      "copyStatus": {
+        "nullable": {
+          "object": {
+            "day": "string"
+          }
+        }
+      }
+    }
+  },
+  "GET /settings/bank-grace": {
+    "map": "number"
+  },
+  "GET /settings/charity-pot": {
+    "object": {
+      "on": "boolean",
+      "name": "string",
+      "kind": "string",
+      "fixedCents": {
+        "nullable": "number"
+      },
+      "fixedFrom": {
+        "nullable": "string"
+      },
+      "counts": {
+        "object": {
+          "me": "boolean",
+          "partner": "boolean",
+          "joint": "boolean"
+        }
+      },
+      "rateBps": "number"
+    }
+  },
+  "GET /settings/guide": {
+    "object": {
+      "show": "boolean"
+    }
+  },
+  "GET /settings/household": {
+    "object": {
+      "youName": "string",
+      "partnerName": "string"
+    }
+  },
+  "GET /settings/include-partner": {
+    "object": {
+      "includePartner": "boolean"
+    }
+  },
+  "GET /settings/launch-browser": {
+    "object": {
+      "browser": "string",
+      "profile": {
+        "nullable": "string"
+      }
+    }
+  },
+  "GET /settings/lifestyle-groups": {
+    "array": {
+      "object": {
+        "id": "number",
+        "name": "string",
+        "categories": {
+          "array": "string"
+        }
+      }
+    }
+  },
+  "GET /settings/maaser-floor": {
+    "object": {
+      "floorCents": "number"
+    }
+  },
+  "GET /settings/salary": {
+    "object": {
+      "premiumMonthlyCents": "number",
+      "premiumFromSettings": "boolean",
+      "afterTaxBenefitsMonthlyCents": "number",
+      "benefits": {
+        "array": {
+          "object": {
+            "name": "string",
+            "amountCents": "number",
+            "every": "string",
+            "beforeTax": "boolean"
+          }
+        }
+      },
+      "firmTaxes": {
+        "nullable": {
+          "object": {
+            "federalAnnualCents": {
+              "nullable": "number"
+            },
+            "payrollAnnualCents": {
+              "nullable": "number"
+            },
+            "otherAnnualCents": {
+              "nullable": "number"
+            }
+          },
+          "optional": [
+            "otherAnnualCents"
+          ]
+        }
+      },
+      "paySchedule": "string",
+      "paycheck": {
+        "nullable": {
+          "object": {
+            "federalCents": {
+              "nullable": "number"
+            },
+            "payrollCents": {
+              "nullable": "number"
+            },
+            "premiumCents": {
+              "nullable": "number"
+            },
+            "otherTaxesCents": {
+              "nullable": "number"
+            }
+          },
+          "optional": [
+            "otherTaxesCents"
+          ]
+        }
+      },
+      "yearlyBillsAnnualCents": "number",
+      "maaserRate": "number",
+      "pot": {
+        "object": {
+          "on": "boolean",
+          "name": "string",
+          "kind": "string",
+          "fixedCents": {
+            "nullable": "number"
+          },
+          "fixedFrom": {
+            "nullable": "string"
+          },
+          "counts": {
+            "object": {
+              "me": "boolean",
+              "partner": "boolean",
+              "joint": "boolean"
+            }
+          },
+          "rateBps": "number",
+          "floorCents": "number"
+        }
+      },
+      "tax": {
+        "object": {
+          "filingStatus": "string",
+          "children": "number"
+        }
+      },
+      "children": "number",
+      "currentSalary": {
+        "object": {
+          "kind": "string",
+          "grossAnnualCents": "number",
+          "fromPeriod": "string"
+        }
+      },
+      "additionalSalary": {
+        "nullable": {
+          "oneOf": [
+            {
+              "object": {
+                "kind": "string",
+                "grossAnnualCents": "number",
+                "fromPeriod": "string"
+              }
+            },
+            {
+              "object": {
+                "kind": "string",
+                "monthlyCents": "number",
+                "fromPeriod": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "GET /settings/seed": {
+    "object": {
+      "lastSeedAt": "string",
+      "windowMonths": {
+        "nullable": "number"
+      },
+      "reseedDueAt": "string",
+      "reseedDue": "boolean"
+    }
+  },
+  "GET /settings/setup-progress": {
+    "object": {
+      "household": "string"
+    }
+  },
+  "GET /settings/starter-filing": {
+    "object": {
+      "filing": {
+        "nullable": "string"
+      }
+    }
+  },
+  "GET /settings/tax": {
+    "object": {
+      "filingStatus": "string",
+      "children": "number"
+    }
+  },
+  "GET /settings/theme": {
+    "object": {
+      "theme": "string"
+    }
+  },
+  "GET /settings/zelle-names": {
+    "object": {
+      "on": "boolean"
+    }
+  },
+  "GET /spending": {
+    "object": {
+      "year": "string",
+      "today": "string",
+      "budgetYear": {
+        "object": {
+          "id": "string",
+          "name": "string"
+        }
+      },
+      "months": {
+        "array": "string"
+      },
+      "lastFullMonth": "string",
+      "partMonth": {
+        "object": {
+          "month": "string",
+          "throughDay": "number"
+        }
+      },
+      "lines": {
+        "array": {
+          "oneOf": [
+            {
+              "object": {
+                "line": "string",
+                "spentCents": "number",
+                "budgetCents": "number",
+                "differenceCents": "number",
+                "lastYearCents": "number"
+              }
+            },
+            {
+              "object": {
+                "line": "string",
+                "spentCents": "number",
+                "budgetCents": {
+                  "nullable": "number"
+                },
+                "differenceCents": {
+                  "nullable": "number"
+                },
+                "lastYearCents": "number"
+              }
+            }
+          ]
+        }
+      },
+      "totals": {
+        "object": {
+          "spentCents": "number",
+          "budgetCents": "number",
+          "differenceCents": "number",
+          "lastYearCents": "number"
+        }
+      }
+    }
+  },
+  "GET /trailing": {
+    "object": {
+      "months": "number",
+      "window": {
+        "array": "string"
+      },
+      "totalCents": "number",
+      "monthlyAverageCents": "number"
+    }
+  },
+  "GET /transaction-adjustments": {
+    "array": {
+      "object": {
+        "matchKind": "string",
+        "sourceTransactionId": "string",
+        "matchCategory": {
+          "nullable": "string"
+        },
+        "matchAmountCents": {
+          "nullable": "number"
+        },
+        "action": "string",
+        "toCategory": "string",
+        "note": "string"
+      }
+    }
+  },
+  "GET /transaction-notes": {
+    "array": {
+      "object": {
+        "sourceTransactionId": "string",
+        "note": "string",
+        "updatedAt": "string"
+      }
+    }
+  },
+  "GET /transactions": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "sourceTransactionId": "string",
+            "accountId": "string",
+            "date": "string",
+            "amountCents": "number",
+            "sourceCategory": "string",
+            "merchant": "string",
+            "isTransfer": "boolean",
+            "sourceUpdatedAt": {
+              "nullable": "string"
+            },
+            "description": "string",
+            "memo": "string",
+            "payee": "string",
+            "mcc": {
+              "nullable": "string"
+            },
+            "pending": "boolean"
+          }
+        },
+        {
+          "object": {
+            "sourceTransactionId": "string",
+            "accountId": "string",
+            "date": "string",
+            "amountCents": "number",
+            "sourceCategory": {
+              "nullable": "string"
+            },
+            "merchant": "string",
+            "isTransfer": "boolean",
+            "sourceUpdatedAt": {
+              "nullable": "string"
+            },
+            "description": "string",
+            "memo": "string",
+            "payee": "string",
+            "mcc": {
+              "nullable": "string"
+            },
+            "pending": "boolean"
+          }
+        },
+        {
+          "object": {
+            "sourceTransactionId": "string",
+            "accountId": "string",
+            "date": "string",
+            "amountCents": "number",
+            "sourceCategory": "string",
+            "merchant": "string",
+            "isTransfer": "boolean",
+            "sourceUpdatedAt": {
+              "nullable": "string"
+            },
+            "description": "string",
+            "memo": "string",
+            "payee": "string",
+            "mcc": {
+              "nullable": "string"
+            },
+            "pending": "boolean",
+            "transferPartnerAccountId": "string"
+          }
+        }
+      ]
+    }
+  },
+  "GET /transactions/uncategorized": {
+    "array": {
+      "object": {
+        "sourceTransactionId": "string",
+        "accountId": "string",
+        "date": "string",
+        "amountCents": "number",
+        "sourceCategory": {
+          "nullable": "string"
+        },
+        "merchant": "string",
+        "isTransfer": "boolean",
+        "sourceUpdatedAt": {
+          "nullable": "string"
+        },
+        "description": "string",
+        "memo": "string",
+        "payee": "string",
+        "mcc": {
+          "nullable": "string"
+        },
+        "pending": "boolean"
+      }
+    }
+  },
+  "GET /what-if-check": {
+    "object": {
+      "budgetYear": {
+        "object": {
+          "id": "string",
+          "name": "string"
+        }
+      },
+      "asOfDate": "string",
+      "whatIf": {
+        "object": {
+          "id": "string",
+          "name": "string"
+        }
+      },
+      "pricedMonth": "string",
+      "taxSetUpNeeded": "boolean",
+      "verdict": {
+        "object": {
+          "text": "string",
+          "covered": "boolean",
+          "salaryCents": "number",
+          "whose": "string",
+          "leftOverMonthlyCents": "number",
+          "shortMonthlyCents": "number",
+          "notCovered": {
+            "array": "string",
+            "allowEmpty": true
+          }
+        }
+      },
+      "salaryNeeded": {
+        "object": {
+          "toLiveCents": "number",
+          "takeHomeToLiveCents": "number",
+          "toLiveAndHitGoalsCents": "number",
+          "takeHomeToLiveAndHitGoalsCents": "number"
+        }
+      },
+      "ladder": {
+        "array": {
+          "object": {
+            "label": "string",
+            "monthlyCents": "number",
+            "salaryAfterCents": "number",
+            "salaryAddedCents": "number",
+            "takeHomeAfterCents": "number"
+          }
+        }
+      },
+      "rows": {
+        "array": {
+          "object": {
+            "position": "number",
+            "on": "boolean",
+            "kind": "string",
+            "label": "string",
+            "monthlyCents": "number"
+          }
+        }
+      },
+      "budgetBeforeCents": "number",
+      "runway": {
+        "object": {
+          "runwayMonths": {
+            "nullable": "number"
+          },
+          "crossZeroPeriod": {
+            "nullable": "string"
+          }
+        }
+      },
+      "horizonMonths": "number"
+    }
+  },
+  "GET /wishlist": {
+    "array": {
+      "object": {
+        "id": "string",
+        "name": "string",
+        "costCents": "number",
+        "kind": "string",
+        "targetDate": {
+          "nullable": "string"
+        },
+        "priority": "number",
+        "planningCategory": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
+  "GET /yearly/bills": {
+    "array": {
+      "oneOf": [
+        {
+          "object": {
+            "id": "number",
+            "planningCategory": "string",
+            "label": "string",
+            "payeeKey": "string",
+            "accountId": {
+              "nullable": "string"
+            },
+            "amountCents": "number",
+            "months": {
+              "array": "string"
+            },
+            "createdAt": "string",
+            "archivedAt": {
+              "nullable": "string"
+            }
+          }
+        },
+        {
+          "object": {
+            "id": "number",
+            "planningCategory": "string",
+            "label": "string",
+            "payeeKey": "string",
+            "accountId": "string",
+            "amountCents": "number",
+            "months": {
+              "array": "string"
+            },
+            "createdAt": "string",
+            "archivedAt": {
+              "nullable": "string"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "GET /yearly/bills/:id/charges": {
+    "array": {
+      "object": {
+        "id": "string",
+        "date": "string",
+        "amountCents": "number",
+        "label": "string"
+      }
+    }
+  },
+  "GET /yearly/heads-up": {
+    "array": {
+      "object": {
+        "kind": "string",
+        "month": "string",
+        "billId": "number",
+        "cents": "number",
+        "label": "string"
+      }
+    }
+  },
+  "GET /yearly/occurrences": {
+    "object": {
+      "bigMonths": {
+        "array": {
+          "object": {
+            "id": "number",
+            "planId": "string",
+            "planningCategory": "string",
+            "amountCents": "number",
+            "month": "string",
+            "label": "string",
+            "createdAt": "string",
+            "origin": "string",
+            "sourceId": "number",
+            "late": "boolean",
+            "obligationYear": "number"
+          }
+        }
+      },
+      "yearlyTxnIds": {
+        "array": "string"
+      },
+      "occurrences": {
+        "array": {
+          "oneOf": [
+            {
+              "object": {
+                "billId": "number",
+                "obligationYear": "number",
+                "dueMonth": "string",
+                "status": "string",
+                "paymentMonth": "string",
+                "late": "boolean",
+                "paidCents": "number",
+                "expectedCents": "number",
+                "matchedTxnIds": {
+                  "array": "string",
+                  "allowEmpty": true
+                },
+                "placedMonths": {
+                  "array": "string"
+                }
+              }
+            },
+            {
+              "object": {
+                "billId": "number",
+                "obligationYear": "number",
+                "dueMonth": "string",
+                "status": "string",
+                "paymentMonth": "string",
+                "late": "boolean",
+                "paidCents": "number",
+                "expectedCents": "number",
+                "matchedTxnIds": {
+                  "array": "string",
+                  "allowEmpty": true
+                },
+                "placedMonths": {
+                  "array": "string"
+                }
+              }
+            },
+            {
+              "object": {
+                "billId": "number",
+                "obligationYear": "number",
+                "dueMonth": "string",
+                "status": "string",
+                "paymentMonth": "string",
+                "late": "boolean",
+                "paidCents": "number",
+                "expectedCents": "number",
+                "matchedTxnIds": {
+                  "array": "string",
+                  "allowEmpty": true
+                },
+                "placedMonths": {
+                  "array": "string"
+                },
+                "askReason": "string",
+                "candidateTxnIds": {
+                  "array": "string",
+                  "allowEmpty": true
+                }
+              }
+            }
+          ]
+        }
+      },
+      "notices": {
+        "array": {
+          "object": {
+            "billId": "number",
+            "obligationYear": "number",
+            "dueMonth": "string",
+            "kind": "string",
+            "reason": "string",
+            "candidateTxnIds": {
+              "array": "string",
+              "allowEmpty": true
+            }
+          }
+        }
+      }
+    }
+  },
+  "GET /yearly/proposals": {
+    "object": {
+      "bills": {
+        "array": {
+          "object": {
+            "payeeKey": "string",
+            "accountId": "string",
+            "label": "string",
+            "planningCategory": "string",
+            "amountCents": "number",
+            "months": {
+              "array": "string"
+            },
+            "lastPaid": "string",
+            "shareCents": "number"
+          }
+        }
+      },
+      "raises": {
+        "array": {
+          "object": {
+            "planningCategory": "string",
+            "label": "string",
+            "amountCents": "number",
+            "when": {
+              "object": {
+                "kind": "string",
+                "monthOfYear": "string"
+              }
+            },
+            "basis": {
+              "array": {
+                "object": {
+                  "month": "string",
+                  "excessCents": "number"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "GET /yearly/raises": {
+    "array": {
+      "object": {
+        "id": "number",
+        "planningCategory": "string",
+        "label": "string",
+        "amountCents": "number",
+        "createdAt": "string",
+        "archivedAt": {
+          "nullable": "string"
+        },
+        "when": {
+          "object": {
+            "kind": "string",
+            "calendarId": "string",
+            "holidayKey": "string",
+            "countIn": "string"
+          }
+        }
+      }
+    }
+  },
+  "POST /accounts/:id/maaser-pot": "null",
+  "POST /bank/sync": {
+    "object": {
+      "ok": "boolean",
+      "summary": {
+        "object": {
+          "inserted": "number",
+          "updated": "number",
+          "accounts": "number",
+          "holdings": "number",
+          "errors": {
+            "array": {
+              "object": {
+                "code": "string",
+                "message": "string",
+                "accountId": "string",
+                "connectionId": "string",
+                "connectionName": "string"
+              }
+            }
+          },
+          "needsReconnect": "boolean",
+          "signInNeeded": {
+            "array": "string"
+          },
+          "skipped": "number",
+          "retiredPending": "number"
+        }
+      }
+    }
+  },
+  "POST /categorizations": {
+    "object": {
+      "id": "number"
+    }
+  },
+  "POST /plans/:planId/lines/:line/change": {
+    "object": {
+      "replaced": {
+        "array": {
+          "object": {
+            "id": "number",
+            "planId": "string",
+            "planningCategory": "string",
+            "fromMonth": "string",
+            "amountCents": "number",
+            "reason": "string",
+            "goalId": {
+              "nullable": "string"
+            },
+            "createdAt": "string"
+          }
+        }
+      }
+    }
+  },
+  "POST /plans/:planId/what-ifs": {
+    "object": {
+      "scenarioId": "string",
+      "salaryGrossAnnualCents": {
+        "nullable": "number"
+      },
+      "salaryFromPeriod": {
+        "nullable": "string"
+      },
+      "changes": {
+        "array": "empty"
+      },
+      "rows": {
+        "array": "empty"
+      }
+    }
+  },
+  "POST /settings/maaser-floor": "null",
+  "POST /wishlist": "null",
+  "PUT /recurring-choices": "null",
+  "PUT /scenarios/:id/what-if": "null"
+}

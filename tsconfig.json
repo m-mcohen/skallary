@@ -24,6 +24,6 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server", "cli", "parity", "demo"],
+  "include": ["src", "server", "cli", "parity", "demo", "scripts/start-app.ts", "scripts/start-sample.ts", "tests/server/api-contract.examples.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

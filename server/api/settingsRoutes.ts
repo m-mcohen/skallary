@@ -12,7 +12,7 @@ import { applyStarterFiling } from "../services/starterService.js";
 import { setupService } from "../services/setupService.js";
 import { setupTokenPath } from "../services/connectorService.js";
 import { isSampleInstance, SAMPLE_NO_BANK } from "../instance.js";
-import { spawn } from "node:child_process";
+import { openFolder } from "../platform.js";
 import { dirname } from "node:path";
 import { mkdirSync } from "node:fs";
 import { openAppWindow } from "../launch.js";
@@ -105,22 +105,16 @@ export function settingsRoutes(): Router {
   });
 
   // The banks step: opens the folder the setup token is read from, so the
-  // person can save it there. Only that folder, only on Windows, never on sample data.
-  r.post("/setup/open-token-folder", (_req, res) => {
+  // person can save it there. Only that folder, never on sample data.
+  r.post("/setup/open-token-folder", async (_req, res) => {
     if (isSampleInstance()) {
       res.status(403).json({ error: SAMPLE_NO_BANK });
-      return;
-    }
-    if (process.platform !== "win32") {
-      res.status(400).json({ error: "Opening the folder works on Windows only. The path is shown on this screen." });
       return;
     }
     const folder = dirname(setupTokenPath());
     try {
       mkdirSync(folder, { recursive: true });
-      const child = spawn("explorer.exe", [folder], { detached: true, stdio: "ignore" });
-      child.on("error", () => {});
-      child.unref();
+      await openFolder(folder);
       res.status(204).end();
     } catch (e) {
       refuse(res, e);

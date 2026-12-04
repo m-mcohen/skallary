@@ -6,7 +6,7 @@
 import { spawn } from "node:child_process";
 import { isSafeProfileName } from "../src/domain/setup-progress.js";
 
-type Command = { command: string; args: string[] };
+import { openUrlCommand, type Command } from "./platform.js";
 
 /**
  * The browsers to try, first to last, for the saved setting (null: the usual chain, with no
@@ -14,14 +14,19 @@ type Command = { command: string; args: string[] };
  * computer's own default browser, tried alone. A profile flag appears only when a safe profile is set (checked again here: it reaches a command line).
  * Pure.
  */
-export function browserCommands(setting: { browser: "edge" | "chrome" | "default"; profile: string | null } | null, url: string): Command[] {
+export function browserCommands(setting: { browser: "edge" | "chrome" | "default"; profile: string | null } | null, url: string, platform: NodeJS.Platform = process.platform): Command[] {
   const profile = (name: string | null): string[] => (name && isSafeProfileName(name) ? [`--profile-directory=${name}`] : []);
   // Through `start`, which finds the browser by its registered name (App Paths); a bare spawn of
   // "msedge" or "chrome" only works when the browser's folder is on PATH, which it usually is not.
   const viaStart = (exe: string, name: string | null): Command => ({ command: "cmd", args: ["/c", "start", "", exe, ...profile(name), `--app=${url}`] });
-  const edge = (name: string | null): Command => viaStart("msedge", name);
-  const chrome = (name: string | null): Command => viaStart("chrome", name);
-  const standard: Command = { command: "cmd", args: ["/c", "start", "", url] };
+  const browser = (windows: string, mac: string, linux: string, name: string | null): Command => {
+    if (platform === "win32") return viaStart(windows, name);
+    if (platform === "darwin") return { command: "open", args: ["-na", mac, "--args", ...profile(name), `--app=${url}`] };
+    return { command: linux, args: [...profile(name), `--app=${url}`] };
+  };
+  const edge = (name: string | null): Command => browser("msedge", "Microsoft Edge", "microsoft-edge", name);
+  const chrome = (name: string | null): Command => browser("chrome", "Google Chrome", "google-chrome", name);
+  const standard = openUrlCommand(url, platform);
   if (!setting) return [edge(null), chrome(null), standard];
   if (setting.browser === "default") return [standard];
   return setting.browser === "chrome" ? [chrome(setting.profile), edge(null), standard] : [edge(setting.profile), chrome(null), standard];
@@ -32,7 +37,7 @@ export function browserCommands(setting: { browser: "edge" | "chrome" | "default
  * unconditionally from start.ts after listen() fires -- it no-ops under
  * test/CI and never throws or crashes the server if no browser is found.
  */
-export function openAppWindow(port: number, setting: Parameters<typeof browserCommands>[0] = null): void {
+export function openAppWindow(port: number, setting: Parameters<typeof browserCommands>[0] = null, platform: NodeJS.Platform = process.platform): void {
   if (process.env.NODE_ENV === "test" || process.env.FINANCE_NO_OPEN) {
     return;
   }
@@ -42,7 +47,7 @@ export function openAppWindow(port: number, setting: Parameters<typeof browserCo
   // A missing binary fails ASYNCHRONOUSLY on Windows (spawn() itself doesn't
   // throw for ENOENT -- the child emits an 'error' event), so the chain
   // advances from that 'error' handler.
-  tryNext(browserCommands(setting, url), 0, url);
+  tryNext(browserCommands(setting, url, platform), 0, url);
 }
 
 function tryNext(
@@ -72,7 +77,7 @@ function tryNext(
     });
     // `start` reports a browser it cannot find by a failing exit code, not a spawn error.
     child.once("exit", (code) => {
-      if (code !== 0 && code !== null) tryNext(candidates, index + 1, url);
+      if ((!spawned || candidate.command === "cmd" || candidate.command === "open") && code !== 0 && code !== null) tryNext(candidates, index + 1, url);
     });
     child.on("error", () => {
       if (!spawned) {

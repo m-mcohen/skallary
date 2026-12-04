@@ -553,7 +553,7 @@ export const SHORT_HELP: HelpScreen[] = [
         title: "How to use this page",
         steps: [
           "Read when the last backup was made. The app makes one the first time you use it each day.",
-          "Press Open the folder to see the backups in File Explorer.",
+          "Press Open the folder to see the backups in your file manager.",
           "To keep a second copy, type or paste a folder's full path under Also copy backups to, such as a USB drive, and press Save.",
           "To restore a backup, close the app. In the app's data folder, move finance.db somewhere safe, along with finance.db-wal and finance.db-shm if they are there. Copy the backup into the data folder, rename it finance.db, and start the app.",
         ],
