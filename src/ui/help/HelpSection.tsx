@@ -7,7 +7,10 @@
 // Plain anchors, like the tab strip, for the reason AppShell records: a
 // controlled control that writes the URL while the URL writes it back fights
 // the Back button.
-import { GROUP_LABELS, NAV, SUB_PAGES, type NavGroup } from "../shell/nav";
+import { applyPageLayout } from "../../domain/page-layout";
+import { usePageLayout } from "../lib/page-layout-store";
+import { useHouseholdFeatures } from "../lib/household-features-store";
+import { GROUP_LABELS, NAV, SUB_PAGES, type NavGroup, type NavItem } from "../shell/nav";
 import { GETTING_STARTED_KEY, HELP_SCREENS, helpByKey, helpKey } from "../../help";
 import { GLOSSARY, termShown } from "../../help/glossary";
 import HelpArticle from "./HelpArticle";
@@ -20,13 +23,13 @@ interface Entry {
   label: string;
 }
 
-function entriesByGroup(): { group: NavGroup; label: string | null; entries: Entry[] }[] {
+function entriesByGroup(items: readonly NavItem[]): { group: NavGroup; label: string | null; entries: Entry[] }[] {
   const groups: NavGroup[] = [];
-  for (const item of NAV) if (item.id !== "help" && !groups.includes(item.group)) groups.push(item.group);
+  for (const item of items) if (item.id !== "help" && !groups.includes(item.group)) groups.push(item.group);
   return groups.map((group) => ({
     group,
     label: GROUP_LABELS[group],
-    entries: NAV.filter((i) => i.group === group && i.id !== "help").flatMap((i) => [
+    entries: items.filter((i) => i.group === group && i.id !== "help").flatMap((i) => [
       ...(i.tabs && i.tabs.length > 0
         ? i.tabs.map((t) => ({ key: helpKey(i.id, t.id), label: `${i.label}: ${t.label}` }))
         : [{ key: helpKey(i.id, null), label: i.label }]),
@@ -52,7 +55,10 @@ function HelpLink({ entry, selected }: { entry: Entry; selected: boolean }) {
 }
 
 export default function HelpSection({ selectedKey }: { selectedKey: string | null }) {
+  const features = useHouseholdFeatures();
   const isGlossary = selectedKey === GLOSSARY_KEY;
+  // Hidden pages have no article in the list (the article still opens from a direct link).
+  const shownPages = applyPageLayout(NAV, usePageLayout()).shown.map((item) => ({ ...item, tabs: item.tabs?.filter((tab) => features.yearlyBills || item.id !== "recurring" || tab.id !== "yearly") }));
   // An unknown or missing key opens on getting started rather than a blank body.
   // Old bookmarks to the articles that moved still open the right one.
   const MOVED: Record<string, string> = { "budget.yearly": "recurring.yearly", recurring: "recurring.charges" };
@@ -70,7 +76,7 @@ export default function HelpSection({ selectedKey }: { selectedKey: string | nul
         <div className="flex flex-col">
           <HelpLink entry={{ key: GETTING_STARTED_KEY, label: "Getting started" }} selected={activeKey === GETTING_STARTED_KEY} />
         </div>
-        {entriesByGroup().map(({ group, label, entries }) => (
+        {entriesByGroup(shownPages).map(({ group, label, entries }) => (
           <div key={group} className="flex flex-col">
             {label && <div className={`${EYEBROW} px-2 pb-1`}>{label}</div>}
             {entries.map((e) => (

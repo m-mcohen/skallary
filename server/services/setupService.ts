@@ -11,8 +11,10 @@ import { sideOf } from "../../src/domain/budget-income.js";
 import { priorMonths } from "../../src/domain/seed.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { STANDARD_CATEGORIES } from "../../src/domain/starter-set.js";
-import { getStarterFiling, markSetupFinished } from "./settingsService.js";
-import { applyStarterFiling } from "./starterService.js";
+import { getSetupProgress, getStarterFiling, markSetupFinished } from "./settingsService.js";
+import { applyStarterFiling, starterFeatureContext } from "./starterService.js";
+import { selectStarterFeatures } from "../../src/domain/starter-feature-selection.js";
+import { settleFirstStepsAtSetupEnd } from "./firstStepsService.js";
 import type { BudgetChange, Plan } from "../../src/domain/plan-types.js";
 
 type Pick = { line: string; amountCents: number };
@@ -41,7 +43,7 @@ export function setupService(now: () => Date = () => new Date()) {
   return {
     /**
      * Every spending line with a budget or any spending in the last 12 finished months, with its
-     * suggestion; plus every standard spending category the household files to,
+     * suggestion; plus every installed spending category the household files to,
      * so Set up budget is useful with little or no history. Before any filing choice is saved (a
      * new household part way through the interview) every one is offered; after it, a standard
      * category the household never took on (its category list has no such name) is left out.
@@ -60,8 +62,10 @@ export function setupService(now: () => Date = () => new Date()) {
         if (r.kind === "expense" && window.has(r.period) && r.amountCents !== 0 && sideOf(r.planningCategory) === "spending") names.add(r.planningCategory);
       }
       const filedTo = new Set(Object.values(repo.getCategoryMappings()));
+      for (const name of filedTo) if (sideOf(name) === "spending") names.add(name);
       const noChoiceYet = getStarterFiling() === null;
-      for (const c of STANDARD_CATEGORIES) if (c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
+      const selected = selectStarterFeatures(STANDARD_CATEGORIES.map((c) => c.name), [], starterFeatureContext()).categories;
+      for (const c of STANDARD_CATEGORIES) if (selected.includes(c.name) && c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
       const exclusion = yearlyCostsService(now).yearlyExclusionFor(prepared, getAccounts(), mapping);
       return [...names].sort().map((line) => suggestLine(line, fixed.has(line), rollups, series, thisMonth(), exclusion));
     },
@@ -80,6 +84,11 @@ export function setupService(now: () => Date = () => new Date()) {
      * covers the year is never touched.
      */
     finishSetup(): { planId: string; created: boolean } {
+      const progress = getSetupProgress();
+      if (!progress.finishedAt) {
+        if (progress.features !== "done") throw new Error("Confirm your features before finishing setup.");
+        if (progress.household !== "done") throw new Error("Save your name before finishing setup.");
+      }
       // The filing step may have been passed by (the step list lets a person jump ahead): a
       // finish with no filing choice saved is a skip, choice b, so the categories are there.
       if (getStarterFiling() === null) applyStarterFiling("categories-only");
@@ -87,6 +96,7 @@ export function setupService(now: () => Date = () => new Date()) {
       const existing = repo.getPlan(`plan-${year}`) ?? repo.listPlans().find((p) => p.startDate.startsWith(year)) ?? null;
       const planId = existing?.id ?? repo.createPlan({ id: `plan-${year}`, name: year, startDate: `${year}-01-01`, endDate: `${year}-12-31` }).id;
       markSetupFinished(now().toISOString());
+      settleFirstStepsAtSetupEnd();
       return { planId, created: existing === null };
     },
 

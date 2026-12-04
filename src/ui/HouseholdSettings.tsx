@@ -1,6 +1,6 @@
 // src/ui/HouseholdSettings.tsx -- Settings, Household: the household's names,
 // editable, and the "Still to set up" list, each item a link back into the interview at its step.
-// The names form is also the interview's first step. The app's own Card, Input, Checkbox and
+// The names form is also used in the interview. The app's own Card, Input, Checkbox and
 // Button only.
 import { useEffect, useState, type JSX } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,10 +9,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { stillToSetUp, type SetupProgress } from "../domain/setup-progress";
 import { getHouseholdUI, getIncludePartnerUI, getSetupProgressUI, setHouseholdUI, setIncludePartnerUI } from "./lib/db-setup";
-import { SETUP_REGISTRY } from "./setup/steps";
+import { SETUP_REGISTRY, registeredSteps } from "./setup/steps";
+import { useHouseholdFeatures, useHouseholdExtras } from "./lib/household-features-store";
 
 /** Your name and a partner's name (blank for none); with a partner, whether their own accounts count. */
-export function HouseholdForm({ saveLabel = "Save", onSaved }: { saveLabel?: string; onSaved?: () => void }): JSX.Element {
+export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled }: { saveLabel?: string; onSaved?: () => void; partnerEnabled?: boolean }): JSX.Element {
+  const features = useHouseholdFeatures();
+  const showPartner = partnerEnabled ?? features.partner;
   const [you, setYou] = useState("");
   const [partner, setPartner] = useState("");
   const [includePartner, setIncludePartner] = useState(true);
@@ -51,7 +54,7 @@ export function HouseholdForm({ saveLabel = "Save", onSaved }: { saveLabel?: str
       const partnerName = partner.trim() === "" ? null : partner.trim();
       await setHouseholdUI({ youName: you.trim(), partnerName });
       // Written every time, so the setting is never left to its default.
-      await setIncludePartnerUI(partnerName === null ? true : includePartner);
+      if (showPartner) await setIncludePartnerUI(partnerName === null ? true : includePartner);
       setSaved(true);
       setBusy(false);
       onSaved?.();
@@ -69,12 +72,12 @@ export function HouseholdForm({ saveLabel = "Save", onSaved }: { saveLabel?: str
           Your name
           <Input className="max-w-xs" autoComplete="given-name" value={you} onChange={(e) => setYou(e.target.value)} />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-medium">
+        {showPartner && <label className="flex flex-col gap-1 text-sm font-medium">
           Your partner's name
           <Input className="max-w-xs" value={partner} onChange={(e) => setPartner(e.target.value)} />
           <span className="text-xs font-normal text-muted-foreground">Leave this blank if it is just you.</span>
-        </label>
-        {partnerName !== "" && (
+        </label>}
+        {showPartner && partnerName !== "" && (
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={includePartner} onCheckedChange={(c: boolean) => setIncludePartner(c)} />
             Count {partnerName}'s own accounts in the household's money
@@ -91,14 +94,14 @@ export function HouseholdForm({ saveLabel = "Save", onSaved }: { saveLabel?: str
 }
 
 export default function HouseholdSettings(): JSX.Element {
+  const extras = useHouseholdExtras();
   const [progress, setProgress] = useState<SetupProgress | null>(null);
 
   useEffect(() => {
     getSetupProgressUI().then(setProgress).catch(() => setProgress(null));
   }, []);
 
-  const registered = new Set(SETUP_REGISTRY.map((s) => s.id));
-  const left = progress ? stillToSetUp(progress).filter((id) => registered.has(id)) : [];
+  const left = progress ? stillToSetUp(progress, registeredSteps(extras, progress)) : [];
   return (
     <div className="flex flex-col gap-4">
       <HouseholdForm />

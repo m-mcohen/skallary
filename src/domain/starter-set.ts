@@ -56,10 +56,11 @@ export interface StarterRule {
  */
 export const STARTER_RULES: readonly StarterRule[] = [
   // Groceries
-  { id: "walmart", name: "Walmart", match: "walmart", planningCategory: "Groceries" },
+  { id: "walmart", name: "Walmart", match: "walmart", planningCategory: "Shopping" },
   { id: "costco", name: "Costco", match: "costco", planningCategory: "Groceries" },
   { id: "whole-foods", name: "Whole Foods Market", match: "whole foods", planningCategory: "Groceries" },
-  { id: "trader-joes", name: "Trader Joe's", match: "trader joe", planningCategory: "Groceries" },
+  { id: "trader-joes", name: "Trader Joe's", match: "trader joe's", planningCategory: "Groceries" },
+  { id: "trader-joes-no-apostrophe", name: "Trader Joe's", match: "trader joes", planningCategory: "Groceries" },
   { id: "aldi", name: "Aldi", match: "aldi", planningCategory: "Groceries" },
   { id: "instacart", name: "Instacart", match: "instacart", planningCategory: "Groceries" },
   // Coffee shops
@@ -71,7 +72,7 @@ export const STARTER_RULES: readonly StarterRule[] = [
   { id: "grubhub", name: "Grubhub", match: "grubhub", planningCategory: "Restaurants & Bars" },
   { id: "mcdonalds", name: "McDonald's", match: "mcdonald's", planningCategory: "Restaurants & Bars" },
   { id: "chipotle", name: "Chipotle", match: "chipotle", planningCategory: "Restaurants & Bars" },
-  { id: "subway", name: "Subway", match: "subway", planningCategory: "Restaurants & Bars" },
+  { id: "subway", name: "Subway", match: "subway restaurant", planningCategory: "Restaurants & Bars" },
   { id: "taco-bell", name: "Taco Bell", match: "taco bell", planningCategory: "Restaurants & Bars" },
   { id: "burger-king", name: "Burger King", match: "burger king", planningCategory: "Restaurants & Bars" },
   { id: "chick-fil-a", name: "Chick-fil-A", match: "chick-fil-a", planningCategory: "Restaurants & Bars" },

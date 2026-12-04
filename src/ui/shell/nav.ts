@@ -136,6 +136,8 @@ export const NAV: NavItem[] = [
       // The guide line's on/off switch.
       { id: "guide", label: "Guide" },
       { id: "appearance", label: "Appearance" },
+      // Which pages the sidebar shows, and in what order.
+      { id: "layout", label: "Pages and layout" },
       // Where the daily backups are kept, and a second folder to copy them to.
       { id: "backups", label: "Backups" },
       // The household's names and what is still to set up.

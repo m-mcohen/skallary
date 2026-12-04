@@ -59,6 +59,7 @@ release/
 !/docs/images/
 !/docs/user-guide.md
 !/docs/data-dictionary.md
+!/docs/packs.md
 /parity/
 /.dbcopy/
 /.playwright-mcp/

@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/AccountsSection.tsx
 //
 // Account ownership management. Accounts carry an owner slot (me, partner,
@@ -182,6 +183,7 @@ function MaaserFloorBox({ accountName, floorCents, onSave }: { accountName: stri
 const bankName = (name: string) => name.replace(/\)\)/g, ")");
 
 export default function AccountsSection({ dataLayer, period: pinned }: AccountsSectionProps) {
+  const features = useHouseholdFeatures();
   // The period last chosen on the history screens: an account's activity opens over the same dates.
   const period = pinned ?? getRememberedPeriod();
   const deps = useMemo<AccountsDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
@@ -198,7 +200,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   const [floorCents, setFloorCents] = useState(0);
   // The charity pot; undefined until read (or when it cannot be read: the column shows as it always has).
   const [charityPot, setCharityPot] = useState<Pick<CharityPot, "on" | "name"> | null | undefined>(undefined);
-  const potShown = charityPot === undefined || (charityPot !== null && charityPot.on);
+  const potShown = features.charityPot && (charityPot === undefined || (charityPot !== null && charityPot.on));
   const potName = potLabel(charityPot);
 
   const refresh = useCallback(
@@ -446,7 +448,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   } else {
     body = (
       <div className="flex flex-col gap-4">
-        {partnerName && (
+        {features.partner && partnerName && (
           <Card>
             <CardHeader>
               <div className="flex items-start justify-between gap-4">
@@ -575,6 +577,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
                           </TableCell>
                           <TableCell className="text-muted-foreground">{accountTypeLabel(acct.type)}</TableCell>
                           <TableCell>
+                            {!features.partner && acct.owner !== "me" && <span className="mr-2 text-sm">{ownerLabel(acct.owner, household)}</span>}
                             <ToggleGroup
                               value={[acct.owner]}
                               onValueChange={(v: string[]) => {
@@ -585,7 +588,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
                               variant="outline"
                               size="sm"
                             >
-                              {ownerChoices(household).map((slot) => (
+                              {(features.partner ? ownerChoices(household) : ["me"] as const).map((slot) => (
                                 <ToggleGroupItem
                                   key={slot}
                                   value={slot}

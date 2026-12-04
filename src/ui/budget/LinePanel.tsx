@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/budget/LinePanel.tsx -- one line's panel: 12 months of bars, the figures, Change budget, See transactions, Go back to
 // suggested, the note for the open month, this line's changes, and the fixed-cost switch.
 // On a month before this month the budget is locked: history and the note only.
@@ -47,6 +48,7 @@ export interface LinePanelProps {
 }
 
 export default function LinePanel({ row, month, today, data, db, deps, onChanged, onClose, onAddBig, startFrom }: LinePanelProps) {
+  const features = useHouseholdFeatures();
   const thisMonth = today.slice(0, 7);
   // Locked: a month before this month, or any month of a budget year that is over (the server refuses both).
   const locked = month < thisMonth || data.plan.endDate.slice(0, 7) < thisMonth;
@@ -165,7 +167,7 @@ export default function LinePanel({ row, month, today, data, db, deps, onChanged
         </dl>
       </div>
 
-      {isCharity && pot && <MaaserLedgerGroup pot={pot} name={potName} fixed={!!data.salary.pot && data.salary.pot.kind !== "percent"} today={today} since={ledgerSpan.from} drill={drill} accountHref={pot.account ? ledgerHref({ label: `The ${potName} account: ${displayAccountName(pot.account.name)}`, back: "#/budget/month", accountIds: [...potAccountIds(data.accounts)], transfers: "include", countedAccountsOnly: false, view: "account" }) : null} />}
+      {features.charityPot && isCharity && pot && <MaaserLedgerGroup pot={pot} name={potName} fixed={!!data.salary.pot && data.salary.pot.kind !== "percent"} today={today} since={ledgerSpan.from} drill={drill} accountHref={pot.account ? ledgerHref({ label: `The ${potName} account: ${displayAccountName(pot.account.name)}`, back: "#/budget/month", accountIds: [...potAccountIds(data.accounts)], transfers: "include", countedAccountsOnly: false, view: "account" }) : null} />}
 
       <div className="flex flex-wrap gap-2">
         {!locked && !isPaychecks && !editing && (

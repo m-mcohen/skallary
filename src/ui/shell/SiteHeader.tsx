@@ -12,6 +12,7 @@
 // the cutover. The Monarch "Sync" / "Full re-sync" menu that lived here was
 // retired.
 import { useState } from "react";
+import { usePageLayout } from "../lib/page-layout-store";
 import { ChevronDownIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -145,6 +146,8 @@ export default function SiteHeader({
   scenarioId,
   onPickScenario,
 }: SiteHeaderProps) {
+  const featuresLayout = usePageLayout();
+  const whatifEnabled = !featuresLayout.hidden.includes("whatif");
   const active = scenarios.find((s) => s.id === scenarioId) ?? null;
 
   return (
@@ -177,7 +180,7 @@ export default function SiteHeader({
         {item.id === "reports" && <ComparePicker />}
 
         {/* Global, not per-mode: an overlay changes every figure everywhere. */}
-        <DropdownMenu>
+        {whatifEnabled && <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button variant="outline" size="sm" data-testid="overlay-trigger" />}
           >
@@ -192,7 +195,7 @@ export default function SiteHeader({
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
-        </DropdownMenu>
+        </DropdownMenu>}
 
         <SyncButton />
 

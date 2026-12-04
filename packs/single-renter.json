@@ -1,0 +1,674 @@
+{
+  "format": 1,
+  "id": "single-renter",
+  "name": "Single renter",
+  "description": "One person renting: no child care, mortgage or car loan categories.",
+  "categories": [
+    {
+      "name": "Paychecks",
+      "side": "income"
+    },
+    {
+      "name": "Interest",
+      "side": "income"
+    },
+    {
+      "name": "Dividends",
+      "side": "income"
+    },
+    {
+      "name": "Other Income",
+      "side": "income"
+    },
+    {
+      "name": "Rent",
+      "side": "spending"
+    },
+    {
+      "name": "Gas & Electric",
+      "side": "spending"
+    },
+    {
+      "name": "Water",
+      "side": "spending"
+    },
+    {
+      "name": "Renter's Insurance",
+      "side": "spending"
+    },
+    {
+      "name": "Furniture & Housewares",
+      "side": "spending"
+    },
+    {
+      "name": "Internet & Cable",
+      "side": "spending"
+    },
+    {
+      "name": "Phone",
+      "side": "spending"
+    },
+    {
+      "name": "Pets",
+      "side": "spending"
+    },
+    {
+      "name": "Groceries",
+      "side": "spending"
+    },
+    {
+      "name": "Restaurants & Bars",
+      "side": "spending"
+    },
+    {
+      "name": "Coffee Shops",
+      "side": "spending"
+    },
+    {
+      "name": "Gas",
+      "side": "spending"
+    },
+    {
+      "name": "Parking & Tolls",
+      "side": "spending"
+    },
+    {
+      "name": "Taxi & Ride Shares",
+      "side": "spending"
+    },
+    {
+      "name": "Auto Maintenance",
+      "side": "spending"
+    },
+    {
+      "name": "Public Transit",
+      "side": "spending"
+    },
+    {
+      "name": "Shopping",
+      "side": "spending"
+    },
+    {
+      "name": "Gifts",
+      "side": "spending"
+    },
+    {
+      "name": "Electronics",
+      "side": "spending"
+    },
+    {
+      "name": "Personal",
+      "side": "spending"
+    },
+    {
+      "name": "Clothing",
+      "side": "spending"
+    },
+    {
+      "name": "Laundry",
+      "side": "spending"
+    },
+    {
+      "name": "Dry cleaning",
+      "side": "spending"
+    },
+    {
+      "name": "Returns",
+      "side": "spending"
+    },
+    {
+      "name": "Medical",
+      "side": "spending"
+    },
+    {
+      "name": "Dental",
+      "side": "spending"
+    },
+    {
+      "name": "Fitness",
+      "side": "spending"
+    },
+    {
+      "name": "Health Insurance",
+      "side": "spending"
+    },
+    {
+      "name": "Financial & Legal Services",
+      "side": "spending"
+    },
+    {
+      "name": "Financial Fees",
+      "side": "spending"
+    },
+    {
+      "name": "Miscellaneous",
+      "side": "spending"
+    },
+    {
+      "name": "Cash & ATM",
+      "side": "spending"
+    },
+    {
+      "name": "Uncategorized",
+      "side": "spending"
+    },
+    {
+      "name": "Taxes",
+      "side": "spending"
+    },
+    {
+      "name": "Entertainment & Recreation",
+      "side": "spending"
+    },
+    {
+      "name": "Travel & Vacation",
+      "side": "spending"
+    },
+    {
+      "name": "One-off purchase",
+      "side": "spending"
+    },
+    {
+      "name": "Charity",
+      "side": "spending"
+    },
+    {
+      "name": "Investing",
+      "side": "saving"
+    },
+    {
+      "name": "Retirement",
+      "side": "saving"
+    }
+  ],
+  "groups": [
+    {
+      "name": "Housing",
+      "categories": [
+        "Rent",
+        "Gas & Electric",
+        "Water",
+        "Renter's Insurance",
+        "Furniture & Housewares",
+        "Internet & Cable",
+        "Phone"
+      ]
+    },
+    {
+      "name": "Family and care",
+      "categories": [
+        "Pets"
+      ]
+    },
+    {
+      "name": "Food",
+      "categories": [
+        "Groceries",
+        "Restaurants & Bars",
+        "Coffee Shops"
+      ]
+    },
+    {
+      "name": "Transportation",
+      "categories": [
+        "Gas",
+        "Parking & Tolls",
+        "Taxi & Ride Shares",
+        "Auto Maintenance",
+        "Public Transit"
+      ]
+    },
+    {
+      "name": "Shopping and personal",
+      "categories": [
+        "Shopping",
+        "Gifts",
+        "Electronics",
+        "Personal",
+        "Clothing",
+        "Laundry",
+        "Dry cleaning",
+        "Returns"
+      ]
+    },
+    {
+      "name": "Health and fitness",
+      "categories": [
+        "Medical",
+        "Dental",
+        "Fitness",
+        "Health Insurance"
+      ]
+    },
+    {
+      "name": "Money and admin",
+      "categories": [
+        "Financial & Legal Services",
+        "Financial Fees",
+        "Miscellaneous",
+        "Cash & ATM",
+        "Uncategorized",
+        "Taxes"
+      ]
+    },
+    {
+      "name": "Fun and travel",
+      "categories": [
+        "Entertainment & Recreation",
+        "Travel & Vacation",
+        "One-off purchase"
+      ]
+    },
+    {
+      "name": "Charity",
+      "categories": [
+        "Charity"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "walmart",
+      "name": "Walmart",
+      "match": "walmart",
+      "category": "Shopping"
+    },
+    {
+      "id": "costco",
+      "name": "Costco",
+      "match": "costco",
+      "category": "Groceries"
+    },
+    {
+      "id": "whole-foods",
+      "name": "Whole Foods Market",
+      "match": "whole foods",
+      "category": "Groceries"
+    },
+    {
+      "id": "trader-joes",
+      "name": "Trader Joe's",
+      "match": "trader joe's",
+      "category": "Groceries"
+    },
+    {
+      "id": "trader-joes-no-apostrophe",
+      "name": "Trader Joe's",
+      "match": "trader joes",
+      "category": "Groceries"
+    },
+    {
+      "id": "aldi",
+      "name": "Aldi",
+      "match": "aldi",
+      "category": "Groceries"
+    },
+    {
+      "id": "instacart",
+      "name": "Instacart",
+      "match": "instacart",
+      "category": "Groceries"
+    },
+    {
+      "id": "starbucks",
+      "name": "Starbucks",
+      "match": "starbucks",
+      "category": "Coffee Shops"
+    },
+    {
+      "id": "dunkin",
+      "name": "Dunkin'",
+      "match": "dunkin",
+      "category": "Coffee Shops"
+    },
+    {
+      "id": "uber-eats",
+      "name": "Uber Eats",
+      "match": "uber eats",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "doordash",
+      "name": "DoorDash",
+      "match": "doordash",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "grubhub",
+      "name": "Grubhub",
+      "match": "grubhub",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "mcdonalds",
+      "name": "McDonald's",
+      "match": "mcdonald's",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "chipotle",
+      "name": "Chipotle",
+      "match": "chipotle",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "subway",
+      "name": "Subway",
+      "match": "subway restaurant",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "taco-bell",
+      "name": "Taco Bell",
+      "match": "taco bell",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "burger-king",
+      "name": "Burger King",
+      "match": "burger king",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "chick-fil-a",
+      "name": "Chick-fil-A",
+      "match": "chick-fil-a",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "pizza-hut",
+      "name": "Pizza Hut",
+      "match": "pizza hut",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "panera",
+      "name": "Panera Bread",
+      "match": "panera",
+      "category": "Restaurants & Bars"
+    },
+    {
+      "id": "uber",
+      "name": "Uber",
+      "match": "uber",
+      "category": "Taxi & Ride Shares",
+      "skips": "uber eats"
+    },
+    {
+      "id": "lyft",
+      "name": "Lyft",
+      "match": "lyft",
+      "category": "Taxi & Ride Shares"
+    },
+    {
+      "id": "shell",
+      "name": "Shell",
+      "match": "shell",
+      "category": "Gas"
+    },
+    {
+      "id": "chevron",
+      "name": "Chevron",
+      "match": "chevron",
+      "category": "Gas"
+    },
+    {
+      "id": "exxonmobil",
+      "name": "ExxonMobil",
+      "match": "exxonmobil",
+      "category": "Gas"
+    },
+    {
+      "id": "bp",
+      "name": "BP",
+      "match": "bp",
+      "category": "Gas"
+    },
+    {
+      "id": "jiffy-lube",
+      "name": "Jiffy Lube",
+      "match": "jiffy lube",
+      "category": "Auto Maintenance"
+    },
+    {
+      "id": "autozone",
+      "name": "AutoZone",
+      "match": "autozone",
+      "category": "Auto Maintenance"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "match": "amazon",
+      "category": "Shopping"
+    },
+    {
+      "id": "amzn",
+      "name": "Amazon",
+      "match": "amzn",
+      "category": "Shopping"
+    },
+    {
+      "id": "target",
+      "name": "Target",
+      "match": "target",
+      "category": "Shopping"
+    },
+    {
+      "id": "ebay",
+      "name": "eBay",
+      "match": "ebay",
+      "category": "Shopping"
+    },
+    {
+      "id": "etsy",
+      "name": "Etsy",
+      "match": "etsy",
+      "category": "Shopping"
+    },
+    {
+      "id": "best-buy",
+      "name": "Best Buy",
+      "match": "best buy",
+      "category": "Electronics"
+    },
+    {
+      "id": "ikea",
+      "name": "IKEA",
+      "match": "ikea",
+      "category": "Furniture & Housewares"
+    },
+    {
+      "id": "wayfair",
+      "name": "Wayfair",
+      "match": "wayfair",
+      "category": "Furniture & Housewares"
+    },
+    {
+      "id": "tj-maxx",
+      "name": "TJ Maxx",
+      "match": "tj maxx",
+      "category": "Clothing"
+    },
+    {
+      "id": "old-navy",
+      "name": "Old Navy",
+      "match": "old navy",
+      "category": "Clothing"
+    },
+    {
+      "id": "macys",
+      "name": "Macy's",
+      "match": "macy's",
+      "category": "Clothing"
+    },
+    {
+      "id": "nike",
+      "name": "Nike",
+      "match": "nike",
+      "category": "Clothing"
+    },
+    {
+      "id": "netflix",
+      "name": "Netflix",
+      "match": "netflix",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "match": "spotify",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "hulu",
+      "name": "Hulu",
+      "match": "hulu",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "disney-plus",
+      "name": "Disney+",
+      "match": "disney+",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "amc-theatres",
+      "name": "AMC Theatres",
+      "match": "amc",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "ticketmaster",
+      "name": "Ticketmaster",
+      "match": "ticketmaster",
+      "category": "Entertainment & Recreation"
+    },
+    {
+      "id": "verizon",
+      "name": "Verizon",
+      "match": "verizon",
+      "category": "Phone"
+    },
+    {
+      "id": "att",
+      "name": "AT&T",
+      "match": "at&t",
+      "category": "Phone"
+    },
+    {
+      "id": "t-mobile",
+      "name": "T-Mobile",
+      "match": "t-mobile",
+      "category": "Phone"
+    },
+    {
+      "id": "comcast",
+      "name": "Comcast",
+      "match": "comcast",
+      "category": "Internet & Cable"
+    },
+    {
+      "id": "xfinity",
+      "name": "Xfinity",
+      "match": "xfinity",
+      "category": "Internet & Cable"
+    },
+    {
+      "id": "spectrum",
+      "name": "Spectrum",
+      "match": "spectrum",
+      "category": "Internet & Cable"
+    },
+    {
+      "id": "cvs",
+      "name": "CVS",
+      "match": "cvs",
+      "category": "Medical"
+    },
+    {
+      "id": "walgreens",
+      "name": "Walgreens",
+      "match": "walgreens",
+      "category": "Medical"
+    },
+    {
+      "id": "planet-fitness",
+      "name": "Planet Fitness",
+      "match": "planet fitness",
+      "category": "Fitness"
+    },
+    {
+      "id": "peloton",
+      "name": "Peloton",
+      "match": "peloton",
+      "category": "Fitness"
+    },
+    {
+      "id": "petco",
+      "name": "Petco",
+      "match": "petco",
+      "category": "Pets"
+    },
+    {
+      "id": "petsmart",
+      "name": "PetSmart",
+      "match": "petsmart",
+      "category": "Pets"
+    },
+    {
+      "id": "chewy",
+      "name": "Chewy",
+      "match": "chewy",
+      "category": "Pets"
+    },
+    {
+      "id": "delta",
+      "name": "Delta Air Lines",
+      "match": "delta air",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "united-airlines",
+      "name": "United Airlines",
+      "match": "united airlines",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "american-airlines",
+      "name": "American Airlines",
+      "match": "american airlines",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "southwest-airlines",
+      "name": "Southwest Airlines",
+      "match": "southwest airlines",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "airbnb",
+      "name": "Airbnb",
+      "match": "airbnb",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "marriott",
+      "name": "Marriott",
+      "match": "marriott",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "hilton",
+      "name": "Hilton",
+      "match": "hilton",
+      "category": "Travel & Vacation"
+    },
+    {
+      "id": "expedia",
+      "name": "Expedia",
+      "match": "expedia",
+      "category": "Travel & Vacation"
+    }
+  ]
+}

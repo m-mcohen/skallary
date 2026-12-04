@@ -17,8 +17,11 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
+import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
+import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
+import type { PageLayout } from "../src/domain/page-layout.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -73,9 +76,46 @@ skl runway [--what-if "<name>"]
 The Forecast screen's 24 months. --what-if counts one what-if, as picking it in the top bar does.
 
 Bank
-skl sync`;
+skl sync
+
+${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
+
+export function renderHouseholdUsage(extras: HouseholdExtras): string {
+  return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
+    .map((block) => block.split("\n").filter((line) => extras.charityPot || !line.startsWith("skl pot "))
+      .map((line) => !extras.whatif && /^skl (forecast|runway) /.test(line) ? line.split(" [")[0] : !extras.whatif && line.startsWith("The Forecast screen's 24 months.") ? "The Forecast screen's 24 months." : line).join("\n"))
+    .join("\n\n");
+}
+
+export async function printHouseholdHelp(ctx: AppContext, readHousehold = true): Promise<void> {
+  // The sample's own refusals (not running, not the sample) are passed on in their own words.
+  if (readHousehold && ctx.sample) await assertSampleServer(ctx.base);
+  let extras: HouseholdExtras | null = null;
+  let sample = false;
+  if (readHousehold) {
+    try {
+      sample = ctx.sample || await appIsSample(ctx.base);
+      const [features, pages] = await Promise.all([call<HouseholdFeatures>(ctx, "GET", "/settings/household-features"), call<PageLayout>(ctx, "GET", "/settings/page-layout")]);
+      extras = householdExtras(features, pages);
+    } catch (error) {
+      if (ctx.sample) throw error;
+    }
+  }
+  if (extras) {
+    if (sample) ctx.out(SAMPLE_BANNER);
+    ctx.out(renderHouseholdUsage(extras));
+    return;
+  }
+  ctx.out(readHousehold
+    ? "This list could not be filtered for your household because the app did not answer,"
+    : "This list could not be filtered for your household,");
+  ctx.out(readHousehold
+    ? "so every command is shown. Open the app and run skl help again to see only the ones that apply."
+    : "so every command is shown. Run skl help without --db, with the app open, to see only the ones that apply.");
+  ctx.out(renderHouseholdUsage({ partner: true, charityPot: true, holidays: true, yearlyBills: true, taxEstimate: true, goals: true, whatif: true }));
+}
 
 
 function flag(argv: string[], name: string): string | undefined {
@@ -221,7 +261,7 @@ async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
     // While the setup interview is under way (a step answered or skipped, not finished), its last
     // step is where the budget year is made.
     const progress = await call<Record<string, unknown>>(ctx, "GET", "/settings/setup-progress").catch(() => null);
-    const started = !!progress && SETUP_STEPS.some((step) => progress[step] !== undefined);
+    const started = !!progress && SETUP_STEPS.some((step) => step !== "features" && progress[step] !== undefined);
     if (started && !progress?.finishedAt) {
       throw new Refused("No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
     }
@@ -477,7 +517,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
@@ -486,6 +526,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const out = ctx.out;
     ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
   }
+  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional })) return true;
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);

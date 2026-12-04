@@ -71,7 +71,7 @@ test("marking one interview step keeps the others; skipped steps are still to se
   settings.setSetupStep("pay", "skipped");
   const p = settings.getSetupProgress();
   expect(p).toEqual({ household: "done", pay: "skipped" });
-  expect(progress.stillToSetUp(p)).toEqual(["pay", "tax", "charity", "holidays", "banks", "accounts", "filing"]);
+  expect(progress.stillToSetUp(p)).toEqual(["features", "pay", "tax", "charity", "holidays", "banks", "accounts", "filing"]);
 });
 
 test("one bad entry in the stored progress is dropped; the good ones survive the next step", async () => {

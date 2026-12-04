@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/Charts.tsx
 //
 // Monthly cash-flow and cumulative-projected-surplus charts derived from `buildForecast`'s
@@ -174,6 +175,7 @@ function paycheckOf(salary: SalaryAssumptions | null): { breakdown: SalaryBreakd
 type Phase = "loading" | "unavailable" | "no-data" | "ready" | "error";
 
 export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
+  const features = useHouseholdFeatures();
   const deps = useMemo<ChartsDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
   const effectiveAsOfDate = asOfDate ?? localDateIso();
   const effectivePlanId = planId ?? null;
@@ -280,7 +282,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
   const asOfMonth = effectiveAsOfDate.slice(0, 7);
   const from = span === "month" ? asOfMonth : `${asOfMonth.slice(0, 4)}-01`;
   const paycheck = useMemo(() => paycheckOf(sankeyData?.salary ?? null), [sankeyData]);
-  const showPaycheck = flowView === "paycheck" && paycheck.breakdown !== null;
+  const showPaycheck = features.taxEstimate && flowView === "paycheck" && paycheck.breakdown !== null;
   const builtFlow = useMemo(() => {
     if (!sankeyData) return null;
     const { prepared, accounts, mapping, salary, marks } = sankeyData;
@@ -387,7 +389,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
         </CardContent>
       </Card>
 
-      <Card className="md:col-span-2">
+      {features.charityPot && <Card className="md:col-span-2">
         <CardHeader>
           <CardTitle>Where pay goes</CardTitle>
           <CardDescription>
@@ -410,9 +412,9 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
               aria-label="What to draw"
             >
               <ToggleGroupItem value="bank">Bank money</ToggleGroupItem>
-              <ToggleGroupItem value="paycheck" disabled={paycheck.breakdown === null}>Full paycheck</ToggleGroupItem>
+              {features.taxEstimate && <ToggleGroupItem value="paycheck" disabled={paycheck.breakdown === null}>Full paycheck</ToggleGroupItem>}
             </ToggleGroup>
-            {paycheck.note && <span className="text-xs text-muted-foreground">{paycheck.note}</span>}
+            {features.taxEstimate && paycheck.note && <span className="text-xs text-muted-foreground">{paycheck.note}</span>}
           </div>
           {flow && flow.links.length > 0 ? (
             <SankeyChart flow={flow} view={showPaycheck ? "paycheck" : "bank"} onNodeClick={openBand} />
@@ -420,7 +422,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
             <p className="text-sm text-muted-foreground">No money moved in this period.</p>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

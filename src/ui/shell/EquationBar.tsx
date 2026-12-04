@@ -9,6 +9,7 @@
 //
 // Presentational only: it takes the summary's statement and renders it.
 import { useState } from "react";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { formatCents, formatWholeDollars } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
@@ -167,6 +168,7 @@ export default function EquationBar({
   collapsed = false,
   onCollapsedChange,
 }: EquationBarProps) {
+  const features = useHouseholdFeatures();
   const compact = useIsMobile(1000);
   const [view, setView] = useState<View>(() => (readStored(VIEW_KEY) === "year" ? "year" : "month"));
   const [open, setOpen] = useState<boolean>(() => readStored(OPEN_KEY) === "true");
@@ -191,9 +193,11 @@ export default function EquationBar({
   }
 
   const year = equation.year;
-  // The pot's term shows only while the pot is on (null: off).
-  const potShown = equation.potName !== null;
   const shown: View = view === "year" && year ? "year" : "month";
+  // The pot's term shows while the pot is on. With it switched off it stays only while an amount is still
+  // put away, so the figures shown always add up (null: the household has no pot at all).
+  const kept = (shown === "year" && year ? year : equation.month).maaserCents;
+  const potShown = equation.potName !== null && (features.charityPot || (kept !== null && kept !== 0));
   const other: View | null = year ? (shown === "year" ? "month" : "year") : null;
   const m = equation.month;
   const pick = (v: View) => {
@@ -276,7 +280,7 @@ export default function EquationBar({
           <span data-testid={id("bank")} className="whitespace-nowrap">
             {fig(1, FIGURE, formatCents(t.bankCents))}{" "}
             <InfoPoint termId="into-the-bank">
-              <PaySteps lines={steps} estimated={estimated} taxSetUpNeeded={equation!.taxSetUpNeeded} />
+              {features.taxEstimate && features.charityPot && <PaySteps lines={steps} estimated={estimated} taxSetUpNeeded={equation!.taxSetUpNeeded} />}
             </InfoPoint>
             <span className={LABEL}>
               into the bank

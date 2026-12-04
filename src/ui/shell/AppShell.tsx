@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/shell/AppShell.tsx
 //
 // Layout, routing, scroll reset, and section dispatch.
@@ -14,6 +15,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 import { getTransactionsUI, loadDb, type Db } from "../lib/db";
 import { usePlanState } from "../lib/usePlanState";
+import { usePageLayout } from "../lib/page-layout-store";
 import { parseLedgerQuery } from "../lib/ledger-link";
 import AppSidebar, { readSidebarCookie } from "./AppSidebar";
 import SiteHeader from "./SiteHeader";
@@ -57,6 +59,7 @@ const CharityPotSettings = lazy(() => import("../CharityPotSettings"));
 const CurrentSalaryCard = lazy(() => import("../CurrentSalaryCard"));
 const GuideSettings = lazy(() => import("../GuideSettings"));
 const AppearanceSettings = lazy(() => import("../AppearanceSettings"));
+const PagesLayoutSettings = lazy(() => import("../PagesLayoutSettings"));
 const BackupSettings = lazy(() => import("../BackupSettings"));
 const AboutSettings = lazy(() => import("../AboutSettings"));
 const LifestyleGroupsCard = lazy(() => import("../LifestyleGroupsCard"));
@@ -191,10 +194,10 @@ function AppGate() {
   if (gate === "checking") return <div className="min-h-svh bg-background" />;
   const revisit = gate === "app" && route.section === "setup";
   if (gate === "interview" || revisit) {
-    const startAt = revisit && isSetupStepId(route.tab) ? route.tab : undefined;
+    const startAt = isSetupStepId(route.tab) ? route.tab : undefined;
     return (
       <Suspense fallback={<div className="min-h-svh bg-background" />}>
-        <SetupInterview key={startAt ?? "all"} startAt={startAt} onFinished={() => setGate("app")} />
+        <SetupInterview key={startAt ?? "all"} startAt={startAt} firstRun={gate === "interview"} onFinished={() => setGate("app")} />
       </Suspense>
     );
   }
@@ -205,6 +208,8 @@ function MainShell() {
   const route = useRoute();
   const { item, tab } = resolveRoute(route);
   const plan = usePlanState();
+  const pageLayout = usePageLayout();
+  const features = useHouseholdFeatures();
   const sync = useSyncStatus();
   const banks = useBankProblems();
   const sample = useSampleInstance();
@@ -285,6 +290,7 @@ function MainShell() {
               name={plan.activeWhatIf ? (plan.whatIfScenarios.find((s) => s.id === plan.activeWhatIf!.scenarioId)?.name ?? null) : null}
               goalCostsMissing={plan.goalCostsMissing}
               usesWhatIf={item.usesWhatIf === true}
+              whatIfLink={pageLayout.hidden.includes("whatif") && item.id !== "whatif"}
               onTurnOff={() => plan.setScenarioId(null)}
             />
           </div>
@@ -306,7 +312,7 @@ function MainShell() {
               role="tablist"
               className="flex flex-wrap gap-1 px-4 pt-3 md:px-section"
             >
-              {item.tabs.map((t) => {
+              {item.tabs.filter((t) => !(section === "goals" && pageLayout.hidden.includes("goals")) && (features.yearlyBills || section !== "recurring" || t.id !== "yearly")).map((t) => {
                 const selected = t.id === tabId;
                 return (
                   <a
@@ -336,6 +342,18 @@ function MainShell() {
           <div ref={mainRef} className="flex min-w-0 flex-col gap-section overflow-x-auto p-4 md:p-section">
             {/* "This page answers": one line, every
                 screen, from the same help data the "?" panel reads. */}
+            {(() => {
+              // A bookmark to a part that is switched off still opens it; this says why its tabs are missing.
+              const off = section === "goals" && pageLayout.hidden.includes("goals") ? "Goals and wish list is"
+                : section === "whatif" && pageLayout.hidden.includes("whatif") ? "What-ifs are"
+                : section === "recurring" && tabId === "yearly" && !features.yearlyBills ? "Yearly bills are" : null;
+              return off && (
+                <p className="text-sm text-muted-foreground">
+                  {off} switched off, so this part is not in the menus. What you saved here is kept.{" "}
+                  <a href="#/settings/layout" className="underline underline-offset-4">Turn it on in Settings</a>
+                </p>
+              );
+            })()}
             <PageAnswers sectionId={section} tabId={subPage ? subPage.page : tabId} />
             <SyncStatusBanner sync={sync} />
 
@@ -418,12 +436,13 @@ function MainShell() {
                 <div className="flex flex-col gap-4">
                   {/* Real income first: the Forecast runs it; the assumptions below price it. */}
                   <CurrentSalaryCard onChanged={plan.refresh} />
-                  <SalaryAssumptionsCard onChanged={plan.refresh} />
-                  <CharityPotSettings onChanged={plan.refresh} />
+                  {features.taxEstimate && <SalaryAssumptionsCard onChanged={plan.refresh} />}
+                  {features.charityPot && <CharityPotSettings onChanged={plan.refresh} />}
                 </div>
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}
               {section === "settings" && tabId === "appearance" && <AppearanceSettings />}
+              {section === "settings" && tabId === "layout" && <PagesLayoutSettings />}
               {section === "settings" && tabId === "backups" && <BackupSettings />}
               {section === "settings" && tabId === "about" && <AboutSettings />}
               {section === "help" && <HelpSection selectedKey={route.tab} />}

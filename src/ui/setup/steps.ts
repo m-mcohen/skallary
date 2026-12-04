@@ -1,7 +1,9 @@
-// src/ui/setup/steps.ts -- the first-run interview's steps. One entry per step, in SETUP_STEPS order. Only the household is required.
+// src/ui/setup/steps.ts -- the first-run interview's steps. One entry per step, in SETUP_STEPS order. Feature confirmation and the household are required.
 // The holidays step sits after charity.
 import type { ComponentType } from "react";
-import type { SetupStepId } from "../../domain/setup-progress";
+import { activeSetupStepIds, type SetupProgress, type SetupStepId } from "../../domain/setup-progress";
+import type { HouseholdExtras } from "../../domain/household-features";
+import FeaturesStep from "./FeaturesStep";
 import HouseholdStep from "./HouseholdStep";
 import PayStep from "./PayStep";
 import TaxStep from "./TaxStep";
@@ -24,6 +26,7 @@ export interface SetupStep {
 }
 
 export const SETUP_REGISTRY: SetupStep[] = [
+  { id: "features", title: "What do you want to use?", required: true, Component: FeaturesStep },
   { id: "household", title: "Who is in your household", required: true, Component: HouseholdStep },
   { id: "pay", title: "How you are paid", required: false, Component: PayStep },
   { id: "tax", title: "Your tax estimate", required: false, Component: TaxStep },
@@ -35,4 +38,4 @@ export const SETUP_REGISTRY: SetupStep[] = [
 ];
 
 /** The registered steps' ids, in interview order. */
-export const registeredSteps = (): SetupStepId[] => SETUP_REGISTRY.map((s) => s.id);
+export const registeredSteps = (extras: HouseholdExtras, progress: SetupProgress = {}): SetupStepId[] => activeSetupStepIds(extras, progress);

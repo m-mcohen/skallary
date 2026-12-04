@@ -19,7 +19,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     purpose:
       "How is this month going, how did an earlier month end, and how close am I to my goals? Spending so far this month against last month, what is left over, where the money went, what came in and from whom, each goal's progress, anything waiting on a decision from you, and the figures the budget rests on. The month bar at the top switches to an earlier month to see how it ended, with its budget against what you spent. How long the money lasts is on the Forecast screen.",
     answers: "How is this month going, how did an earlier month end, and how close am I to my goals?",
-    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data"],
+    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data", "first-steps"],
     numbers: [
       {
         label: "Month bar",
@@ -134,6 +134,24 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         ],
       },
       {
+        title: "Follow the first steps",
+        steps: [
+          "After setup, a First steps card sits under the month bar. It says how many steps are done.",
+          "Press a step to go where it is done. Each step ticks by itself when the app sees it is done, so there is nothing to tick.",
+          "Press Hide this to put the card away. Settings, Guide has a switch to bring it back, and skl first-steps lists the steps from the command line.",
+        ],
+      },
+      {
+        title: "Choose which cards show",
+        steps: [
+          "Press Customize, at the right end of the month bar. A panel opens above the cards.",
+          "Switch a card off to hide it. The cards below change as you go, so you see the result before you save.",
+          "Press Move up or Move down beside a section or a card, or drag its handle, to change its place. A card moves only inside its own section.",
+          "Press Done to save, Cancel to leave things as they were, or Put everything back for the standard layout and then Done. A card that belongs to a hidden page stays hidden with that page.",
+          "From the command line, skl dashboard list shows the cards, and skl dashboard hide, show, order and reset change them. Each can preview a change without making it.",
+        ],
+      },
+      {
         title: "Check the month",
         steps: [
           "Read Spending by day: this month against last month and the average month, day by day; Compare with adds last year or the 3-month average.",
@@ -173,6 +191,8 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     dataFrom:
       "Balances come from the SimpleFIN bank sync. It runs by itself when you open the app if the last sync is more than 12 hours old, and whenever you press Sync. A bank that needs a sign-in or has sent no new data for more than 3 days is named in red beside Synced at the bottom. Older transaction history comes from an earlier import, and recent history from the SimpleFIN bank sync. The budget is the first plan in the app. Goals come from the Goals screen. Everything on this screen is read fresh when the screen opens and after each action you take on it.",
     limits: [
+      "The month bar always shows, and the footer line stays last. Customize cannot hide or move either.",
+      "A card whose page is hidden is hidden with it. Customize says so, and you can switch the card on to show it anyway.",
       "Top categories counts spending only; income, saving and transfers are left out.",
       "Goals are for tracking. Nothing on the Goals card changes the budget or the runway.",
       "While a what-if is on, only Monthly budget includes it; Fixed costs and Variable costs stay the budget before the what-if, and every other figure reads the real numbers.",

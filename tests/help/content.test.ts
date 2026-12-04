@@ -12,6 +12,11 @@ import { GLOSSARY, findTerm } from "../../src/help/glossary";
 import { FULL_DEPTH_KEYS, HELP_SCREENS, GETTING_STARTED_KEY, helpByKey, helpFor, helpKey } from "../../src/help";
 import type { HelpScreen } from "../../src/help/types";
 import { rememberHouseholdForHelp } from "../../src/help/household-words";
+import { LAYOUT_HELP } from "../../src/help/screens/layout";
+
+test("layout help explains where Dashboard cards are chosen", () => {
+  expect(LAYOUT_HELP[0].howTo?.flatMap((h) => h.steps)).toContain("To choose which cards show on the Dashboard, press Customize on the Dashboard.");
+});
 
 /** Every screen the navigation can land on: one per tab, or one per tabless section. */
 function navScreenKeys(): string[] {
@@ -44,9 +49,10 @@ describe("help coverage", () => {
   // A6: Settings gained a Household tab, so 21 screens became 22.
   // Budget gained a Yearly costs tab, so 22 screens became 23. It then moved to Recurring, so the count stays.
   // Settings gained a Backups tab, so 24 screens became 25.
-  test("the app has 25 screens and every one has a help article", () => {
+  // Settings gained a Pages and layout tab, so 25 screens became 26.
+  test("the app has 26 screens and every one has a help article", () => {
     const keys = navScreenKeys();
-    expect(keys).toHaveLength(25);
+    expect(keys).toHaveLength(26);
     const missing = keys.filter((k) => !HELP_SCREENS.some((s) => s.key === k));
     expect(missing).toEqual([]);
   });
@@ -443,4 +449,10 @@ describe("Dashboard help after month switching", () => {
 test("the Budget month article says Set up budget and Go back to suggested also reach finished months", () => {
   const month = JSON.stringify(helpByKey("budget.month"));
   expect(month).toMatch(/Months before this month are locked[^"]*Set up budget[^"]*Go back to suggested/);
+});
+
+test("the Dashboard article says how to choose which cards show, and that the month bar always shows", () => {
+  const dash = helpByKey("dashboard")!;
+  expect(dash.howTo?.some((h) => h.title === "Choose which cards show")).toBe(true);
+  expect(JSON.stringify(dash.limits)).toContain("The month bar always shows");
 });

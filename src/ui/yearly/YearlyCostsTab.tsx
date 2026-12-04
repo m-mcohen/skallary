@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/yearly/YearlyCostsTab.tsx -- Recurring, Yearly bills: the bills that come once or a few times a year, what is
 // raised for a month or a holiday, and the holiday calendars. Each bill shows this year's due dates with where it
 // stands in words, and the things you can do about it. Nothing here changes your budget until you press a button.
@@ -83,6 +84,7 @@ function PickPayment({ bill, occurrence, taken, onClose, onPicked }: { bill: Yea
 }
 
 export default function YearlyCostsTab({ planId, onChanged }: { planId: string | null; onChanged?: () => void }) {
+  const features = useHouseholdFeatures();
   const year = Number(localDateIso().slice(0, 4));
   const [bills, setBills] = useState<YearlyBill[] | null>(null);
   const [raises, setRaises] = useState<Raise[]>([]);
@@ -255,7 +257,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       <Card>
         <CardHeader>
           <CardTitle>Raises</CardTitle>
-          <CardDescription>Extra money a line needs in a month, once, every year, or around a holiday.</CardDescription>
+          <CardDescription>{features.holidays ? "Extra money a line needs in a month, once, every year, or around a holiday." : "Extra money a line needs in a month, once or every year."}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {raises.length === 0 && <p className="text-sm text-muted-foreground">No raises yet.</p>}
@@ -292,7 +294,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
         </CardContent>
       </Card>
 
-      <Card id="yearly-calendars" className={cn(focus.get("calendar") && "ring-2 ring-ring")}>
+      {features.holidays && <Card id="yearly-calendars" className={cn(focus.get("calendar") && "ring-2 ring-ring")}>
         <CardHeader>
           <CardTitle>Holiday calendars</CardTitle>
           <CardDescription>Which holidays a raise can follow.</CardDescription>
@@ -300,9 +302,9 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
         <CardContent>
           <HolidayCalendars onChanged={changed} />
         </CardContent>
-      </Card>
+      </Card>}
 
-      {notices.some((n) => n.kind === "calendar-runs-out") && (
+      {features.holidays && notices.some((n) => n.kind === "calendar-runs-out") && (
         <Alert>
           <AlertTitle>A holiday calendar is running out</AlertTitle>
           <AlertDescription>A raise tied to a holiday keeps its last known month after the calendar's last date. Import a newer file under Holiday calendars to place it exactly.</AlertDescription>

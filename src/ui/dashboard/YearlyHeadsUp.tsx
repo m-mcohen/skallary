@@ -8,6 +8,8 @@ import { formatCents } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
 import type { HeadsUpItem } from "../../domain/yearly-heads-up";
 import { getHeadsUpUI } from "../lib/db-yearly";
+import { listRaisesUI } from "../lib/db-yearly";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 
 export function headsUpHref(i: HeadsUpItem): string {
   if (i.billId !== undefined) return `#/recurring/yearly?bill=${i.billId}`;
@@ -16,12 +18,16 @@ export function headsUpHref(i: HeadsUpItem): string {
 }
 
 export default function YearlyHeadsUp() {
+  const features = useHouseholdFeatures();
   const [items, setItems] = useState<HeadsUpItem[]>([]);
   useEffect(() => {
     let cancelled = false;
-    getHeadsUpUI().then((rows) => { if (!cancelled) setItems(rows); }).catch(() => { /* nothing to show */ });
+    Promise.all([getHeadsUpUI(), features.holidays ? Promise.resolve([]) : listRaisesUI().catch(() => [])]).then(([rows, raises]) => {
+      const ordinaryRaises = new Set(raises.filter((r) => r.when.kind !== "holiday").map((r) => r.id));
+      if (!cancelled) setItems(features.holidays ? rows : rows.filter((row) => row.kind !== "calendar-runs-out" && (row.raiseId === undefined || ordinaryRaises.has(row.raiseId))));
+    }).catch(() => { /* nothing to show */ });
     return () => { cancelled = true; };
-  }, []);
+  }, [features.holidays]);
   if (items.length === 0) return null;
   return (
     <Card data-testid="yearly-heads-up">

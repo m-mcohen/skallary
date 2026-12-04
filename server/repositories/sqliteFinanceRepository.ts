@@ -11,3 +11,8 @@ import type { FinanceRepository } from "./financeRepository.js";
 export function sqliteFinanceRepository(): FinanceRepository {
   return openRepo();
 }
+
+/** Synchronous service writes share the singleton connection and roll back together. */
+export function inFinanceTransaction<T>(write: () => T): T {
+  return openRepo().connection().transaction(write)();
+}

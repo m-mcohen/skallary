@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/TransactionsSection.tsx
 //
 // Every transaction, listed. The largest gap this app had: thousands of rows, and the
@@ -236,6 +237,7 @@ export default function TransactionsSection({
   period: pinned,
   asOfDate,
 }: TransactionsSectionProps) {
+  const features = useHouseholdFeatures();
   // The dates belong to the period in the top bar, shared with Reports and Net
   // worth. While a click-through ledger is open, the period IS that ledger's
   // dates (see period-store), so one rule covers both.
@@ -387,7 +389,7 @@ export default function TransactionsSection({
 
   // The pot column shows while the pot is on (or, when it could not be read, as it always has).
   const pot = loaded?.pot;
-  const potOn = pot === undefined || (pot !== null && pot.on);
+  const potOn = features.charityPot && (pot === undefined || (pot !== null && pot.on));
   const columns = useMemo<ColDef<TxnRow>[]>(
     () => [
       // "Sep 30", the year only outside this year; the ISO value still sorts.
