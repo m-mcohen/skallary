@@ -247,3 +247,19 @@ test("pack apply refuses an unknown pack, a pack with a problem, and a bad --rul
   await expect(run("pack", "apply", "single-renter", "--rules", "some")).rejects.toThrow("--rules is all or none.");
   expect(writes).toEqual([]);
 });
+
+test("pack apply selects an exact id before a matching name", async () => {
+  packList = [
+    { id: "alpha", name: "student-flat", problem: null },
+    { id: "student-flat", name: "Student", problem: null },
+  ];
+  await run("pack", "apply", "student-flat");
+  expect(writes).toEqual([{ path: "/api/packs/student-flat/apply", body: { choice: "standard-rules" } }]);
+});
+
+test("pack apply refuses an ambiguous name before preview or writing", async () => {
+  packList = [{ id: "alpha", name: "Student", problem: null }, { id: "beta", name: "student", problem: null }];
+  await expect(run("pack", "apply", " Student ")).rejects.toThrow('More than one starter pack is called " Student ". Use its id from skl pack list.');
+  expect(writes).toEqual([]);
+  expect(previewPath).toBeNull();
+});

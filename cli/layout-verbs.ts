@@ -255,7 +255,11 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     if (rules !== "all" && rules !== "none") throw new Refused("--rules is all or none.");
     const choice = rules === "all" ? "standard-rules" : "categories-only";
     if (!isStarterFiling(choice)) throw new Refused(LAYOUT_USAGE);
-    const pack = (await tools.call<PackSummary[]>(ctx, "GET", "/packs")).find((p) => same(p.id, rest[0]) || same(p.name, rest[0]));
+    const packs = await tools.call<PackSummary[]>(ctx, "GET", "/packs");
+    const exact = packs.find((p) => p.id === rest[0]);
+    const named = exact ? [] : packs.filter((p) => same(p.name, rest[0]));
+    if (named.length > 1) throw new Refused(`More than one starter pack is called "${rest[0]}". Use its id from skl pack list.`);
+    const pack = exact ?? named[0];
     if (!pack) throw new Refused(`There is no starter pack called "${rest[0]}". Run skl pack list.`);
     if (pack.problem) throw new Refused(pack.problem);
     const base = `/packs/${encodeURIComponent(pack.id)}`;
