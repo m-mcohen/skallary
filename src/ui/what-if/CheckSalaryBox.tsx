@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCents, parseLooseDollarsToCents } from "../../domain/money";
+import { formatCents, formatWholeDollarsNoSymbol, parseLooseDollarsToCents } from "../../domain/money";
 import { hasFirmTaxes, type SalaryAssumptions } from "../../domain/salary";
 import { checkSalary, type SalaryCheckContext, type WhatIfLadder } from "../../domain/what-if";
 import { taxSetUpNeeded } from "../../domain/tax";
@@ -29,7 +29,7 @@ export interface CheckSalaryBoxProps {
   currentSalaryCents?: number | null;
 }
 
-const wholeDollarsText = (cents: number) => Math.round(cents / 100).toLocaleString("en-US");
+const wholeDollarsText = (cents: number) => formatWholeDollarsNoSymbol(cents);
 
 export default function CheckSalaryBox({ ladder, assumptions, initialSalaryCents, context, currentSalaryCents = null }: CheckSalaryBoxProps) {
   const [text, setText] = useState(initialSalaryCents !== null ? wholeDollarsText(initialSalaryCents) : "");

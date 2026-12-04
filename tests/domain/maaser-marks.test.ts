@@ -13,7 +13,7 @@ describe("cleanMaaserMark", () => {
   test("refusals are plain words", () => {
     expect(cleanMaaserMark("", { kind: "income" })).toBe("Unknown transaction.");
     expect(cleanMaaserMark("t3", null)).toBe("Unknown mark.");
-    expect(cleanMaaserMark("t3", { kind: "gift" })).toBe("A mark is either not maaser or income for maaser.");
+    expect(cleanMaaserMark("t3", { kind: "gift" })).toBe("A mark either leaves a row out or names the income that counts.");
     expect(cleanMaaserMark("t3", { kind: "not_maaser", countedCents: 500 })).toBe("Only an income mark can count part of the amount.");
     for (const bad of [0, -1, 12.5, "1600"]) expect(cleanMaaserMark("t3", { kind: "income", countedCents: bad })).toBe("The part that counts is whole dollars and cents, above zero.");
   });

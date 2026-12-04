@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
 import { addMonths } from "../../domain/scenario";
 import { PAYMENTS_A_YEAR, type BillBasis } from "../../domain/suggest";
@@ -46,7 +46,7 @@ export default function ChangeBudget({ row, today, startFrom, data, db, deps, bi
     data.changes.filter((c) => c.planningCategory === row.line && c.reason === "goal" && c.fromMonth <= m).reduce((s, c) => s + c.amountCents, 0);
   const [text, setText] = useState(() => {
     const own = ownCents(months.includes(startFrom) ? startFrom : months[0] ?? thisMonth);
-    return own === null ? "" : (own / 100).toFixed(2);
+    return own === null ? "" : formatCentsPlain(own);
   });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -99,7 +99,7 @@ export default function ChangeBudget({ row, today, startFrom, data, db, deps, bi
         {fills
           .filter((f): f is [string, number] => f[1] !== null)
           .map(([label, v]) => (
-            <Button key={label} size="sm" variant="outline" onClick={() => setText((v / 100).toFixed(2))}>
+            <Button key={label} size="sm" variant="outline" onClick={() => setText(formatCentsPlain(v))}>
               {label} {formatCents(v)}
             </Button>
           ))}

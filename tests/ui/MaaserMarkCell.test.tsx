@@ -62,6 +62,19 @@ describe("an income row", () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  // The box shows the saved part as short as it goes: no trailing zeros, no symbol, no minus.
+  test.each([
+    [160000, "1600"],
+    [160050, "1600.5"],
+    [-1234, "12.34"],
+    [7, "0.07"],
+  ])("a saved part of %i cents opens the box at %s", async (countedCents, text) => {
+    const user = userEvent.setup();
+    render(<MaaserMarkCell role="income" mark={{ sourceTransactionId: "i", kind: "income", countedCents, updatedAt: "" }} amountCents={200000} onSave={vi.fn(async () => {})} />);
+    await user.click(screen.getByRole("button", { name: "Change the part that counts" }));
+    expect((screen.getByRole("textbox", { name: "Part that counts" }) as HTMLInputElement).value).toBe(text);
+  });
+
   test("a marked row shows its tag; a save error shows in plain words", async () => {
     const user = userEvent.setup();
     render(

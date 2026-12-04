@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { parseDollarsToCents } from "../../domain/money";
+import { formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
 import { addMonths } from "../../domain/scenario";
 import type { BigMonth, Plan } from "../../domain/plan-types";
@@ -45,7 +45,7 @@ export default function BigMonthDialog({ plan, today, lines, initial, presetLine
   const [label, setLabel] = useState(initial?.label ?? "");
   const [line, setLine] = useState(initial?.planningCategory ?? presetLine ?? "");
   const [month, setMonth] = useState(initial?.month ?? months[0] ?? "");
-  const [amount, setAmount] = useState(initial ? (initial.amountCents / 100).toFixed(2) : "");
+  const [amount, setAmount] = useState(initial ? formatCentsPlain(initial.amountCents) : "");
   const [error, setError] = useState<string | null>(null);
   // One save at a time: a double-click must not add the big month twice (the ref holds
   // before the re-render that disables the button).

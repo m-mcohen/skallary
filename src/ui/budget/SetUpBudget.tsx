@@ -16,7 +16,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { formatCents, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsNoSymbol, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
 import { addMonths } from "../../domain/scenario";
 import { applyTicked, basisLabel, setupLines, setupTotals, withTypedAmount, type SetupLine } from "../../domain/setup";
@@ -32,7 +32,7 @@ import type { Db } from "../lib/db";
 import type { BudgetData, BudgetDataLayer } from "./useBudgetData";
 
 const signed = (c: number) => (c > 0 ? `+${formatCents(c)}` : formatCents(c));
-const boxText = (c: number) => formatCents(c).replace("$", "");
+const boxText = (c: number) => formatCentsNoSymbol(c);
 
 /** The typed text as cents, or null when it is blank or not an amount (the suggestion then stands). */
 function typedCents(text: string | undefined): number | null {

@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { CURRENCY_SYMBOL, formatCents, formatCentsNoSymbol, formatWholeDollarsNoSymbol, parseDollarsToCents } from "../../domain/money";
 import { formatMonthShort } from "../../domain/period";
 import { additionalSalaryProblem, type AdditionalSalary, type CurrentSalary } from "../../domain/income";
 import type { WhatIf } from "../../domain/what-if";
@@ -40,13 +40,13 @@ export interface IncomeCardProps {
 }
 
 /** "150,000" for 15,000,000 cents: whole dollars with commas, for the salary box. */
-const wholeDollarsText = (cents: number) => Math.round(cents / 100).toLocaleString("en-US");
+const wholeDollarsText = (cents: number) => formatWholeDollarsNoSymbol(cents);
 
 type OtherChoice = "same" | "none" | "w2" | "monthly";
 
 function describeCurrent(c: CurrentSalary | null | undefined): string {
   if (!c) return "No current salary is set in Settings, Salary.";
-  const amount = c.kind === "gross" ? `$${wholeDollarsText(c.grossAnnualCents)} a year` : `${formatCents(c.monthlyCents)} a month after tax`;
+  const amount = c.kind === "gross" ? `${CURRENCY_SYMBOL}${wholeDollarsText(c.grossAnnualCents)} a year` : `${formatCents(c.monthlyCents)} a month after tax`;
   return `Settings, Salary: ${amount}, from ${formatMonthShort(c.fromPeriod)}.`;
 }
 
@@ -57,7 +57,7 @@ export default function IncomeCard({ whatIf, busy, currentSalary = null, onSave 
   const saved = whatIf.additionalSalary ?? null;
   const [other, setOther] = useState<OtherChoice>(saved === null ? "same" : saved === "none" ? "none" : saved.kind);
   const [otherText, setOtherText] = useState(
-    saved && saved !== "none" ? (saved.kind === "w2" ? wholeDollarsText(saved.grossAnnualCents) : formatCents(saved.monthlyCents).replace("$", "")) : ""
+    saved && saved !== "none" ? (saved.kind === "w2" ? wholeDollarsText(saved.grossAnnualCents) : formatCentsNoSymbol(saved.monthlyCents)) : ""
   );
   const [otherFrom, setOtherFrom] = useState(saved && saved !== "none" ? saved.fromPeriod : "");
   const [problem, setProblem] = useState<string | null>(null);
@@ -128,7 +128,7 @@ export default function IncomeCard({ whatIf, busy, currentSalary = null, onSave 
           <CardDescription data-testid="income-shut-summary">
             {whatIf.salaryGrossAnnualCents === null
               ? `Current salary. ${describeCurrent(currentSalary)}`
-              : `A different salary: $${wholeDollarsText(whatIf.salaryGrossAnnualCents)} a year${whatIf.salaryFromPeriod ? `, from ${formatMonthShort(whatIf.salaryFromPeriod)}` : ""}.`}
+              : `A different salary: ${CURRENCY_SYMBOL}${wholeDollarsText(whatIf.salaryGrossAnnualCents)} a year${whatIf.salaryFromPeriod ? `, from ${formatMonthShort(whatIf.salaryFromPeriod)}` : ""}.`}
           </CardDescription>
         )}
       </CardHeader>

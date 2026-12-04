@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { cn } from "@/lib/utils";
 import { holidayMonths, type Holiday } from "../../domain/holidays";
-import { parseDollarsToCents } from "../../domain/money";
+import { formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { formatPeriodLabel, localDateIso } from "../../domain/period";
 import { addMonths } from "../../domain/scenario";
 import type { Raise, RaiseWhen } from "../../domain/yearly-costs";
@@ -39,7 +39,7 @@ function RaiseEditor({ initial, lines, onClose, onSaved }: {
   const thisMonth = localDateIso().slice(0, 7);
   const [label, setLabel] = useState(initial?.label ?? "");
   const [line, setLine] = useState(initial?.planningCategory ?? "");
-  const [amount, setAmount] = useState(initial ? (initial.amountCents / 100).toFixed(2) : "");
+  const [amount, setAmount] = useState(initial ? formatCentsPlain(initial.amountCents) : "");
   const [kind, setKind] = useState<Kind>(initial?.when.kind ?? "once");
   const [month, setMonth] = useState(initial?.when.kind === "once" ? initial.when.month : thisMonth);
   const [monthOfYear, setMonthOfYear] = useState(initial?.when.kind === "every-year" ? initial.when.monthOfYear : thisMonth.slice(5));

@@ -8,7 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { monthlyShareCents, type YearlyBill } from "../../domain/yearly-costs";
 import { addBillUI, updateBillUI, type BillInput } from "../lib/db-yearly";
 import { MONTH_NAMES } from "./words";
@@ -25,7 +25,7 @@ export default function BillDialog({ initial, lines, lineMonthly, onClose, onSav
   const [payee, setPayee] = useState(initial?.payeeKey ?? "");
   const [line, setLine] = useState(initial?.planningCategory ?? "");
   const [months, setMonths] = useState<string[]>(initial?.months ?? []);
-  const [amount, setAmount] = useState(initial?.amountCents ? (initial.amountCents / 100).toFixed(2) : "");
+  const [amount, setAmount] = useState(initial?.amountCents ? formatCentsPlain(initial.amountCents) : "");
   const [takeOut, setTakeOut] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);

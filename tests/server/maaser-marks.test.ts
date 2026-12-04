@@ -80,7 +80,7 @@ test("PUT saves a mark, GET lists it, PUT again replaces it, DELETE removes it",
 
 test("a refusal is plain words and writes nothing", async () => {
   for (const [body, words] of [
-    [{ kind: "gift" }, "A mark is either not maaser or income for maaser."],
+    [{ kind: "gift" }, "A mark either leaves a row out or names the income that counts."],
     [{ kind: "not_maaser", countedCents: 5 }, "Only an income mark can count part of the amount."],
     [{ kind: "income", countedCents: 12.5 }, "The part that counts is whole dollars and cents, above zero."],
     [{ kind: "income", countedCents: 200001 }, "The part that counts can be at most the row's amount."],

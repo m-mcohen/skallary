@@ -35,6 +35,66 @@ test("a percent typed with a decimal saves as whole basis points", async () => {
   await waitFor(() => expect(l.setPot).toHaveBeenCalledWith({ ...stored, rateBps: 250 }), { timeout: 5000 });
 });
 
+// The presets and the name suggestions only fill in boxes a person can type; Save still saves.
+async function opened() {
+  const l = layer();
+  const r = render(<CharityPotSettings dataLayer={l} />);
+  const box = (await r.findByLabelText("Percent of pay into the bank")) as HTMLInputElement;
+  await waitFor(() => expect(box.value).toBe("5"), { timeout: 5000 });
+  return { l, r };
+}
+
+test("choosing A tenth of pay fills the share and saves 10 percent", async () => {
+  const { l, r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "A tenth of pay" }));
+  expect((r.getByLabelText("Percent of pay into the bank") as HTMLInputElement).value).toBe("10");
+  fireEvent.click(r.getByText("Save"));
+  await waitFor(() => expect(l.setPot).toHaveBeenCalledTimes(1), { timeout: 5000 });
+  expect(l.setPot).toHaveBeenCalledWith(expect.objectContaining({ kind: "percent", rateBps: 1000 }));
+});
+
+test("a preset saves nothing by itself", async () => {
+  const { l, r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "A set amount a month" }));
+  expect(r.getByRole("radio", { name: "A set amount each month" }).getAttribute("aria-checked")).toBe("true");
+  expect(r.getByLabelText("Amount each month")).toBeTruthy();
+  // A save runs after the data layer loads, so let anything started settle before checking.
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(l.setPot).not.toHaveBeenCalled();
+  expect(l.setFloor).not.toHaveBeenCalled();
+});
+
+test("A set amount a year picks the yearly kind", async () => {
+  const { r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "A set amount a year" }));
+  expect(r.getByRole("radio", { name: "A set amount each year" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("My own percent empties the share box", async () => {
+  const { r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "A tenth of pay" }));
+  fireEvent.click(r.getByRole("button", { name: "My own percent" }));
+  expect((r.getByLabelText("Percent of pay into the bank") as HTMLInputElement).value).toBe("");
+  expect(r.getByRole("radio", { name: "A share of the pay that lands in the bank" }).getAttribute("aria-checked")).toBe("true");
+});
+
+test("a name suggestion fills the name", async () => {
+  const { l, r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "Tithe" }));
+  expect((r.getByLabelText("The pot's name") as HTMLInputElement).value).toBe("Tithe");
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  expect(l.setPot).not.toHaveBeenCalled();
+});
+
+test("a preset sends only fields a person can type", async () => {
+  const { l, r } = await opened();
+  fireEvent.click(r.getByRole("button", { name: "A tenth of pay" }));
+  fireEvent.click(r.getByText("Save"));
+  await waitFor(() => expect(l.setPot).toHaveBeenCalledTimes(1), { timeout: 5000 });
+  const saved = (l.setPot.mock.calls as unknown as [Record<string, unknown>][])[0][0];
+  expect(Object.keys(saved).sort()).toEqual(["counts", "fixedCents", "fixedFrom", "kind", "name", "on", "rateBps"]);
+});
+
 test("a percent sign in the percent box is caught before the data layer, no save", async () => {
   const l = layer();
   const r = render(<CharityPotSettings dataLayer={l} />);

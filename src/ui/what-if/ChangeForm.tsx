@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { formatCents, formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { ONE_TIME_LINE, changeProblem, type ChangeKind, type WhatIfChange } from "../../domain/what-if";
 
 export type FormKind = Extract<ChangeKind, "add" | "change" | "cut" | "one-time">;
@@ -49,7 +49,7 @@ export interface ChangeFormProps {
   saveError?: string | null;
 }
 
-const centsText = (cents: number) => (cents / 100).toFixed(2);
+const centsText = (cents: number) => formatCentsPlain(cents);
 
 export default function ChangeForm({ open, onOpenChange, kind, editing, lines, lineTodayCents, defaultFrom, onSave, busy = false, saveError = null }: ChangeFormProps) {
   const [label, setLabel] = useState("");
