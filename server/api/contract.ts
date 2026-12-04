@@ -117,7 +117,7 @@ export function registeredRoutes(app: Express): ApiRoute[] {
 }
 export function routeShape(path: string): string { return path.replace(/:[^/]+/g, ":*"); }
 export type Shape = "string" | "number" | "boolean" | "null"
-  | { array: Shape | "empty" } | { object: Record<string, Shape> }
+  | { array: Shape | "empty"; allowEmpty?: boolean } | { object: Record<string, Shape>; optional?: string[] }
   | { nullable: Shape } | { oneOf: Shape[] } | { map: Shape };
 export function shapeOf(value: unknown): Shape {
   if (Array.isArray(value)) {
@@ -131,6 +131,7 @@ export function shapeOf(value: unknown): Shape {
 }
 export function lostFields(promised: Shape, actual: Shape): string[] {
   const walk = (p: Shape, a: Shape, path: string): string[] => {
+    if (typeof a !== "string" && "nullable" in a) return [...new Set([...walk(p, a.nullable, path), ...walk(p, "null", path)])];
     if (typeof p !== "string" && "nullable" in p) return a === "null" ? [] : walk(p.nullable, a, path);
     if (typeof a !== "string" && "oneOf" in a) return [...new Set(a.oneOf.flatMap(v => walk(p, v, path)))];
     if (typeof p !== "string" && "oneOf" in p) return p.oneOf.some(v => walk(v, a, path).length === 0) ? [] : [path];
@@ -140,13 +141,14 @@ export function lostFields(promised: Shape, actual: Shape): string[] {
     if ("map" in p) return "object" in a ? Object.entries(a.object).flatMap(([key, v]) => walk(p.map, v, path + "." + key)) : [path];
     if ("array" in p) {
       if (!("array" in a)) return [path];
-      if (p.array === "empty" || a.array === "empty") return [];
+      if (p.array === "empty") return [];
+      if (a.array === "empty") return p.allowEmpty ? [] : [path];
       return walk(p.array, a.array, `${path}[]`);
     }
     if (!("object" in a)) return [path];
     return Object.entries(p.object).flatMap(([key, value]) => {
       const child = path ? `${path}.${key}` : key;
-      return Object.prototype.hasOwnProperty.call(a.object, key) ? walk(value, a.object[key], child) : [child];
+      return Object.prototype.hasOwnProperty.call(a.object, key) ? walk(value, a.object[key], child) : p.optional?.includes(key) ? [] : [child];
     });
   };
   return walk(promised, actual, "");
@@ -160,6 +162,14 @@ export const COMPUTER_FIELDS: Record<string, string[]> = {
 /** Normalize only explicitly declared maps and excluded computer-specific fields. */
 export function promisedShape(route: string, value: unknown): Shape {
   const shape = shapeOf(value);
+  if (route === "GET /settings/backups" && typeof shape !== "string" && "object" in shape) {
+    delete shape.object.error;
+    const copy = shape.object.copyStatus;
+    if (copy && typeof copy !== "string" && "object" in copy) {
+      delete copy.object.folder;
+      delete copy.object.error;
+    }
+  }
   if (route === "GET /category-mappings" || route === "GET /settings/bank-grace") {
     const promised: Shape = { map: route === "GET /category-mappings" ? "string" : "number" };
     if (lostFields(promised, shape).length) throw new Error(`Map values changed: ${route}`);

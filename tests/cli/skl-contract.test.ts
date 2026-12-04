@@ -27,3 +27,10 @@ test("docs/api.md states the version the app reports", () => {
 test("the version rule covers field types and status codes", () => {
   expect(doc()).toContain("changes a field's type or a status code");
 });
+
+
+test("the guide has no stale stable route or command rows", () => {
+  const rows = [...doc().matchAll(/^\| `((?:GET|POST|PUT|DELETE) \/api[^`]*|skl [^`]*)` \|/gm)].map(m => m[1]);
+  const promised = [...STABLE_ROUTES.map(r => `${r.method} /api${r.path}`), ...STABLE_COMMANDS];
+  expect(rows.sort()).toEqual(promised.sort());
+});

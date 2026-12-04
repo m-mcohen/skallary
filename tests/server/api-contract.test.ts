@@ -1,18 +1,22 @@
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import express, { Router } from "express";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { API_VERSION, STABLE_ROUTES, INTERNAL_READ_ROUTES, registeredRoutes, routeShape, shapeOf, lostFields, promisedShape, type Shape } from "../../server/api/contract.js";
 import ts from "typescript";
+import { declaredShape, nullableExamples } from "./api-contract.examples.js";
 import type { BankFeed } from "../../server/feeds/bankFeed.js";
 
 const shapesFile = new URL("./api-contract.shapes.json", import.meta.url);
 const savedLocal = process.env.LOCALAPPDATA;
 const realFetch = globalThis.fetch;
 const FRED = "https://fred.stlouisfed.org/graph/fredgraph.csv?id=";
+let fixtureRoot: string;
 let server: Server;
 let base: string;
 let app: express.Express;
@@ -31,7 +35,8 @@ function pretendFeed(): BankFeed {
 beforeAll(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-01T12:00:00.000Z"));
-  process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "skl-api-contract-"));
+  fixtureRoot = mkdtempSync(join(tmpdir(), "skl-api-contract-"));
+  process.env.LOCALAPPDATA = fixtureRoot;
   vi.stubGlobal("fetch", async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
     const address = input instanceof Request ? input.url : String(input);
     if (new URL(address).hostname === "127.0.0.1") return realFetch(input, init);
@@ -113,8 +118,12 @@ afterAll(async () => {
 async function request(path: string, method = "GET", body?: unknown): Promise<unknown> {
   const response = await fetch(base + path, { method, headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const text = await response.text();
-  expect(response.status, `${method} ${path}: ${response.status} ${text}`).toBeGreaterThanOrEqual(200);
-  expect(response.status, `${method} ${path}: ${response.status} ${text}`).toBeLessThan(300);
+  const route = STABLE_ROUTES.find(r => r.method === method && new RegExp("^" + r.path.replace(/:[^/]+/g, "[^/]+") + "$").test(path.split("?")[0]));
+  const status: Record<string, number> = {
+    "POST /categorizations": 200, "POST /bank/sync": 200,
+    "POST /plans/:planId/lines/:line/change": 200, "POST /plans/:planId/what-ifs": 201,
+  };
+  expect(response.status, `${method} ${path}: ${text}`).toBe(method === "GET" ? 200 : status[`${method} ${route?.path}`] ?? 204);
   return text ? JSON.parse(text) : null;
 }
 const get = (path: string): Promise<any> => request(path);
@@ -210,7 +219,8 @@ test("the shape rule", () => {
   expect(lostFields(promised, shapeOf({ a: 1, b: { c: [{}] }, e: [] }))).toEqual(["b.c[].d"]);
   expect(lostFields(promised, shapeOf({ a: 1, b: 2, e: [], extra: true }))).toEqual(["b"]);
   expect(lostFields(promised, shapeOf(value))).toEqual([]);
-  expect(lostFields(shapeOf([{ d: 1 }]), shapeOf([]))).toEqual([]);
+  expect(lostFields(shapeOf([{ d: 1 }]), shapeOf([]))).toEqual([""]);
+  expect(lostFields({ array: "number", allowEmpty: true }, shapeOf([]))).toEqual([]);
   expect(lostFields(shapeOf([]), shapeOf([{}]))).toEqual([]);
 });
 test("no stable route has lost a field", async () => {
@@ -247,13 +257,15 @@ test("no stable route has lost a field", async () => {
     }
   }
   registry.useFeedForTests(null);
-  const sorted = Object.fromEntries(Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)));
+  const sorted = Object.fromEntries(Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key, declaredShape(value)]));
   if (process.env.UPDATE_API_SHAPES === "1") {
     const previous: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
     // Updating is explicit, but never quietly erases a breaking change.
     for (const [key, prior] of Object.entries(previous)) {
       const losses = actual[key] === undefined ? ["route removed"] : lostFields(prior, actual[key]);
-      if (losses.length) console.warn(`API shape update: ${key}: lost or changed ${JSON.stringify(losses)}. Review the version rule before publishing.`);
+      expect(losses, `API shape update refused: ${key}`).toEqual([]);
+      expect(lostFields(prior, sorted[key]), `API declaration update refused: ${key}`).toEqual([]);
+      expect(lostFields(shapeOf(prior), shapeOf(sorted[key])), `API declaration fields lost: ${key}`).toEqual([]);
     }
     writeFileSync(shapesFile, JSON.stringify(sorted, null, 2) + "\n");
   }
@@ -283,7 +295,7 @@ test("scalar types, structural changes and explicit nullability are protected", 
 
 test("computer paths are excluded and household maps protect values rather than invented keys", () => {
   expect(promisedShape("GET /bank/status", { setupTokenPath: "invented", connected: true })).toEqual({ object: { connected: "boolean" } });
-  expect(promisedShape("GET /settings/backups", { folder: "invented", copyFolder: null, count: 2 })).toEqual({ object: { count: "number" } });
+  expect(promisedShape("GET /settings/backups", { folder: "invented", copyFolder: null, copyStatus: { folder: "private/path", day: "2026-12-01", error: "private/path failed" }, error: "private/path failed", count: 2 })).toEqual({ object: { copyStatus: { object: { day: "string" } }, count: "number" } });
   expect(lostFields(promisedShape("GET /category-mappings", {}), shapeOf({ Other: "Groceries" }))).toEqual([]);
   expect(() => promisedShape("GET /category-mappings", { Other: 3 })).toThrow("Map values changed");
   expect(() => promisedShape("GET /settings/bank-grace", { Other: "wrong" })).toThrow("Map values changed");
@@ -298,4 +310,130 @@ test("sample identity tests follow the shared API version", () => {
   for (const file of ["sample-instance.test.ts", "sample-bank-route.test.ts"]) {
     expect(readFileSync(new URL(file, import.meta.url), "utf8")).not.toMatch(/apiVersion:\s*\d/);
   }
+});
+
+
+test("each documented query argument selects or validates its value", async () => {
+  const scenarios = await get(`/plans/${await planId()}/scenarios`);
+  const name = scenarios.find((s: { isDefault: boolean }) => !s.isDefault).name;
+  expect((await get("/spending?year=2025")).year).toBe("2025");
+  expect((await get("/spending?line=Groceries")).detail.line).toBe("Groceries");
+  const plan = (await get("/plans"))[0];
+  expect((await get(`/spending?plan=${encodeURIComponent(plan.name)}`)).budgetYear.id).toBe(plan.id);
+  expect((await get(`/forecast?whatIf=${encodeURIComponent(name)}`)).whatIf.name).toBe(name);
+  expect((await get(`/what-if-check?name=${encodeURIComponent(name)}`)).whatIf.name).toBe(name);
+  expect((await get("/trailing?months=2")).months).toBe(2);
+  for (const [route, query, status] of [
+    ["/spending", "year=bad", 400], ["/spending", "line=Invented-missing-line", 404],
+    ["/spending", "plan=Invented-missing-plan", 400], ["/forecast", "whatIf=Invented-missing", 404],
+    ["/what-if-check", "name=Invented-missing", 404],
+    ["/holidays", "from=bad&to=2026-12", 400], ["/holidays", "from=2026-01&to=bad", 400],
+    ["/yearly/occurrences", "from=bad&to=2026-12", 400], ["/yearly/occurrences", "from=2026-01&to=bad", 400],
+  ] as const) expect((await fetch(base + route + "?" + query)).status, route + query).toBe(status);
+  // Both range endpoints must actually restrict the dates returned.
+  const holidays = await get("/holidays?from=2026-07&to=2026-07");
+  expect(holidays.length).toBeGreaterThan(0);
+  expect(holidays.every((h: { start: string; end: string }) => h.start <= "2026-07-31" && h.end >= "2026-07-01")).toBe(true);
+  const yearly = await get("/yearly/occurrences?from=2026-03&to=2026-03");
+  expect(yearly.occurrences.length).toBeGreaterThan(0);
+  expect(yearly.occurrences.every((o: { dueMonth: string }) => o.dueMonth === "2026-03")).toBe(true);
+  const accountId = (await get("/accounts"))[0].id;
+  const choice = { payeeKey: "contract-query", accountId, choice: "recurring", cadence: "monthly", label: "Invented" };
+  for (const amountCents of [100, 200]) await request("/recurring-choices", "PUT", { ...choice, amountCents });
+  await request(`/recurring-choices?payeeKey=contract-query&accountId=${encodeURIComponent(accountId)}&amountCents=100`, "DELETE");
+  expect((await get("/recurring-choices")).filter((c: { payeeKey: string }) => c.payeeKey === "contract-query").map((c: { amountCents: number }) => c.amountCents)).toEqual([200]);
+});
+
+test("the CLI honors --json on all promised app reads and --dry-run on writes", async () => {
+  const run = async (...args: string[]) => (await promisify(execFile)(process.execPath, ["--import", "tsx", "cli/finance.ts", ...args, "--port", new URL(base).port], { env: process.env })).stdout;
+  const name = (await get(`/plans/${await planId()}/scenarios`)).find((s: { isDefault: boolean }) => !s.isDefault).name;
+  for (const [args, path] of [
+    [["spending"], "/spending"], [["forecast"], "/forecast"], [["runway"], "/forecast"],
+    [["what-if", "check", name], `/what-if-check?name=${encodeURIComponent(name)}`],
+  ] as [string[], string][]) expect(JSON.parse(await run(...args, "--json"))).toEqual(await get(path));
+  const before = await get("/settings/maaser-floor");
+  expect(await run("pot", "floor", "123.45", "--dry-run")).toContain("dry run");
+  expect(await get("/settings/maaser-floor")).toEqual(before);
+});
+
+test("populated examples satisfy the checked-in promises for previously null fields", () => {
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  let checked = 0;
+  const walk = (shape: Shape, field = ""): void => {
+    if (typeof shape === "string") return;
+    if ("nullable" in shape) {
+      const value = nullableExamples[field];
+      expect(value, field).toBeDefined();
+      expect(lostFields(shape, shapeOf(value)), field).toEqual([]);
+      checked++;
+    } else if ("object" in shape) for (const [key, value] of Object.entries(shape.object)) walk(value, key);
+    else if ("array" in shape && shape.array !== "empty") walk(shape.array, field);
+    else if ("oneOf" in shape) for (const value of shape.oneOf) walk(value, field);
+  };
+  for (const shape of Object.values(promises)) walk(shape);
+  expect(checked).toBeGreaterThan(100);
+  expect(lostFields(declaredShape(shapeOf([]), "candidateTxnIds"), shapeOf([7]))).toEqual(["[]"]);
+});
+
+
+test("salary, loan, forecast and backup answers keep their promised fields when populated", async () => {
+  // Refuse any test setup that did not select this suite's invented temporary database.
+  expect(process.env.LOCALAPPDATA).toBe(fixtureRoot);
+  expect(fixtureRoot.startsWith(join(tmpdir(), "skl-api-contract-"))).toBe(true);
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  const check = async (route: string, path = route.slice(4)) => expect(lostFields(promises[route], promisedShape(route, await get(path))), route).toEqual([]);
+  const { setIncomeSettings } = await import("../../server/services/salarySettingsService.js");
+  setIncomeSettings({ currentSalary: { kind: "gross", grossAnnualCents: 10000000, fromPeriod: "2026-01" }, additionalSalary: { kind: "monthly", monthlyCents: 10000, fromPeriod: "2026-01" }, paySchedule: "monthly", paycheck: { federalCents: 100, payrollCents: 100, premiumCents: 100, otherTaxesCents: 100 } });
+  await check("GET /settings/salary");
+  const { openRepo } = await import("../../server/db/openDb.js");
+  const repo = openRepo();
+  const plan = (await get("/plans"))[0];
+  const saved = (await get(`/plans/${encodeURIComponent(plan.id)}/what-ifs`)).find((w: { changes: unknown[] }) => w.changes.length > 0);
+  const scenario = (await get(`/plans/${encodeURIComponent(plan.id)}/scenarios`)).find((s: { id: string }) => s.id === saved.scenarioId);
+  const whatIf = await get(`/scenarios/${encodeURIComponent(scenario.id)}/what-if`);
+  const loan = { priceCents: 1000000, downPaymentCents: 100000, annualRate: 0.05, years: 3 };
+  repo.saveWhatIf({ ...whatIf, changes: whatIf.changes.map((c: object, index: number) => index === 0 ? { ...c, loan } : c) });
+  await check("GET /scenarios/:id/what-if", `/scenarios/${encodeURIComponent(scenario.id)}/what-if`);
+  await check("GET /forecast", `/forecast?whatIf=${encodeURIComponent(scenario.name)}`);
+  const folder = join(fixtureRoot, "invented-copy");
+  mkdirSync(folder);
+  repo.setSetting("backup_copy_folder", folder);
+  repo.setSetting("backup_copy_status", JSON.stringify({ folder, day: "2026-12-01", error: "Invented copy error " + folder }));
+  const status = await get("/settings/backups");
+  expect(status.copyStatus).not.toBeNull();
+  await check("GET /settings/backups");
+});
+
+
+test("guide query arguments and route handlers agree in both directions", () => {
+  const declared = new Map<string, string[]>();
+  const doc = readFileSync(new URL("../../docs/api.md", import.meta.url), "utf8");
+  for (const row of doc.split("\n")) {
+    const match = row.match(/^\| `((?:GET|POST|PUT|DELETE) )\/api([^`]*)` \| ([^|]*)\|/);
+    if (!match) continue;
+    const args = match[3].match(/(?:Optional query:|Required query:|Query:)(.*)/)?.[1] ?? "";
+    declared.set(match[1] + match[2], [...args.matchAll(/`([^`]+)`/g)].map(m => m[1]).sort());
+  }
+  const actual = new Map<string, string[]>(registeredRoutes(app).filter(r => declared.has(`${r.method} ${r.path}`)).map(r => [`${r.method} ${r.path}`, []]));
+  const folder = new URL("../../server/api/", import.meta.url);
+  for (const filename of readdirSync(folder).filter(f => f.endsWith(".ts"))) {
+    const file = ts.createSourceFile(filename, readFileSync(new URL(filename, folder), "utf8"), ts.ScriptTarget.Latest, true);
+    const visit = (node: ts.Node): void => {
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.arguments[0] && ts.isStringLiteral(node.arguments[0])) {
+        const key = node.expression.name.text.toUpperCase() + " " + node.arguments[0].text;
+        if (declared.has(key)) {
+          const names = new Set<string>();
+          const query = (child: ts.Node): void => {
+            if (ts.isPropertyAccessExpression(child) && ts.isPropertyAccessExpression(child.expression) && child.expression.name.text === "query") names.add(child.name.text);
+            ts.forEachChild(child, query);
+          };
+          for (const handler of node.arguments.slice(1)) query(handler);
+          actual.set(key, [...names].sort());
+        }
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(file);
+  }
+  expect([...actual].sort()).toEqual([...declared].sort());
 });
