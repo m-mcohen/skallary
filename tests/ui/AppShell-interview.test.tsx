@@ -148,6 +148,34 @@ test("a set-up link opens one step, and finishing it goes back to Settings, Hous
 // arrives without a start step too, so the start step is not the signal).
 const begun = () => calls.filter((c) => c.url === "/api/first-steps/begin" && c.method === "POST").length;
 
+test("the first-steps retry settles before finish starts, and never runs after it", async () => {
+  household = demoHousehold();
+  progress = Object.fromEntries(SETUP_STEPS.map((s) => [s, "done"]));
+  beginStatus = 500;
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => { release = resolve; });
+  let holdBegin = false;
+  const seen: string[] = [];
+  const original = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+    const url = String(input);
+    if (holdBegin && (url === "/api/first-steps/begin" || url === "/api/setup/finish")) seen.push(url);
+    if (url === "/api/first-steps/begin" && holdBegin) await gate;
+    return original(input, init);
+  }));
+  render(<AppShell />);
+  await screen.findByText(/The first steps card could not be switched on/);
+  beginStatus = 204; holdBegin = true;
+  await userEvent.setup().click(await screen.findByRole("button", { name: /make this year's budget/i }));
+  await waitFor(() => expect(seen).toEqual(["/api/first-steps/begin"]));
+  // The retry is still waiting: finish must not have been asked yet.
+  await new Promise((r) => setTimeout(r, 50));
+  expect(seen).toEqual(["/api/first-steps/begin"]);
+  release();
+  await screen.findByRole("link", { name: "Dashboard" });
+  expect(seen).toEqual(["/api/first-steps/begin", "/api/setup/finish"]);
+});
+
 test("only an unfinished setup begins first steps: a true first run does", async () => {
   render(<AppShell />);
   await screen.findByRole("heading", { name: "What do you want to use?" });
@@ -236,6 +264,8 @@ test("yearly-off hides its tab and retains Charges and the old yearly bookmark",
   featureChoices.yearlyBills = false; window.location.hash = "#/budget/yearly";
   render(<AppShell />);
   await screen.findByText("Saved yearly bills");
+  expect(screen.getByText(/Yearly bills are switched off/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
   expect(screen.getByRole("tab", { name: "Charges" })).toBeTruthy();
   expect(screen.queryByRole("tab", { name: "Yearly bills" })).toBeNull();
   expect(screen.getByRole("link", { name: "Recurring" })).toBeTruthy();
@@ -246,9 +276,23 @@ test("hidden Goals keeps a wish-list bookmark while omitting both tab discovery 
   hiddenPages = ["goals"]; window.location.hash = "#/goals/wishlist";
   render(<AppShell />);
   await screen.findByText("Saved wishes");
+  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
   expect(screen.queryByRole("link", { name: "Goals" })).toBeNull();
   expect(screen.queryByRole("tab", { name: "Goals" })).toBeNull();
   expect(screen.queryByRole("tab", { name: "Wish List" })).toBeNull();
+});
+
+test("a direct link to a What if page that is switched off explains it, and an ordinary page says nothing", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  hiddenPages = ["whatif"]; window.location.hash = "#/whatif";
+  const first = render(<AppShell />);
+  await screen.findByText(/What-ifs are switched off/);
+  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+  first.unmount();
+  hiddenPages = []; window.location.hash = "#/goals/wishlist";
+  render(<AppShell />);
+  await screen.findByText("Saved wishes");
+  expect(screen.queryByText(/switched off/)).toBeNull();
 });
 
 test("a tab left on the interview is blocked once the sample is started again", async () => {

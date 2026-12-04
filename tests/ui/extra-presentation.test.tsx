@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { householdExtras, STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
 import HouseholdSettings from "../../src/ui/HouseholdSettings";
 import EquationBar from "../../src/ui/shell/EquationBar";
@@ -38,14 +38,16 @@ test("legacy finished reminders never offer Features and hidden setup steps disa
   expect(screen.queryByText("Your tax estimate")).toBeNull();
   expect(screen.queryByText("Holidays")).toBeNull();
 });
-test("hidden pot subtraction leaves separately labeled unchanged figures", () => {
+test.each([0, 20000])("pot-off equation keeps arithmetic and unchanged figures for retained amount %s", (maaserCents) => {
   features.charityPot = false;
-  render(<EquationBar equation={{ potName: "Giving", month: { kind: "month", month: "2026-12", day: 3, daysInMonth: 31, noSalaryMonth: null, bankCents: 420000, maaserCents: 20000, budgetCents: 300000, leftOverCents: 100000, spentSoFarCents: 0, spentAgainstCents: 300000, bigMonths: [] }, year: null, paySteps: { monthly: [], yearly: [], estimated: { monthly: false, yearly: false } } }} />);
+  render(<EquationBar equation={{ potName: "Giving", month: { kind: "month", month: "2026-12", day: 3, daysInMonth: 31, noSalaryMonth: null, bankCents: 420000, maaserCents, budgetCents: 300000, leftOverCents: 120000 - maaserCents, spentSoFarCents: 0, spentAgainstCents: 300000, bigMonths: [] }, year: null, paySteps: { monthly: [], yearly: [], estimated: { monthly: false, yearly: false } } }} />);
   expect(screen.getByTestId("eq-bank").textContent).toContain("$4,200.00");
   expect(screen.getByTestId("eq-budget").textContent).toContain("$3,000.00");
-  expect(screen.getByTestId("eq-left").textContent).toContain("$1,000.00");
-  expect(screen.queryByTestId("eq-maaser")).toBeNull();
-  expect(screen.queryByText("=")).toBeNull();
+  expect(screen.getByTestId("eq-left").textContent).toContain(maaserCents ? "$1,000.00" : "$1,200.00");
+  if (maaserCents) expect(screen.getByTestId("eq-maaser").textContent).toContain("$200.00");
+  else expect(screen.queryByTestId("eq-maaser")).toBeNull();
+  expect(screen.getAllByText("−")).toHaveLength(maaserCents ? 2 : 1);
+  expect(screen.getByText("=")).toBeTruthy();
 });
 test.each([false, true])("holiday prompts disappear while ordinary bill prompts keep their amounts; raises unavailable %s", async (unavailable) => {
   raisesUnavailable = unavailable;
@@ -71,6 +73,10 @@ test("partner-off ownership offers only you while keeping existing account rows 
   render(<AccountsSection dataLayer={{ loadDb: async () => ({} as any), getAccountsManage: async () => [account("Checking", "me"), account("Shared savings", "joint"), account("Taylor savings", "partner")], getAccountBalances: async () => [], getHousehold: async () => ({ youName: "Alex", partnerName: "Taylor" }), getIncludePartner: async () => false, getMaaserFloor: async () => 0, getCharityPot: async () => null, setAccountOwner: owners }} />);
   expect(await screen.findByText("Taylor savings")).toBeTruthy();
   expect(screen.getByText("Shared savings")).toBeTruthy();
-  expect(screen.getAllByRole("button", { name: /^Set .* owner to/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Set Checking owner to Alex"]);
+  expect(screen.getAllByRole("button", { name: /^Set .* owner to/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["Set Checking owner to Alex", "Set Shared savings owner to Alex", "Set Taylor savings owner to Alex"]);
   expect(owners).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Set Shared savings owner to Alex" }));
+  await waitFor(() => expect(owners).toHaveBeenCalledWith(expect.anything(), "Shared savings", "me"));
+  fireEvent.click(screen.getByRole("button", { name: "Set Taylor savings owner to Alex" }));
+  await waitFor(() => expect(owners).toHaveBeenCalledWith(expect.anything(), "Taylor savings", "me"));
 });

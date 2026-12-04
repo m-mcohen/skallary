@@ -577,7 +577,8 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
                           </TableCell>
                           <TableCell className="text-muted-foreground">{accountTypeLabel(acct.type)}</TableCell>
                           <TableCell>
-                            {!features.partner && acct.owner !== "me" ? <span>{ownerLabel(acct.owner, household)}</span> : <ToggleGroup
+                            {!features.partner && acct.owner !== "me" && <span className="mr-2 text-sm">{ownerLabel(acct.owner, household)}</span>}
+                            <ToggleGroup
                               value={[acct.owner]}
                               onValueChange={(v: string[]) => {
                                 const next = v[0] as Account["owner"] | undefined;
@@ -596,7 +597,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
                                   {ownerLabel(slot, household)}
                                 </ToggleGroupItem>
                               ))}
-                            </ToggleGroup>}
+                            </ToggleGroup>
                           </TableCell>
                           <TableCell>
                             <Switch

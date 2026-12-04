@@ -342,6 +342,18 @@ function MainShell() {
           <div ref={mainRef} className="flex min-w-0 flex-col gap-section overflow-x-auto p-4 md:p-section">
             {/* "This page answers": one line, every
                 screen, from the same help data the "?" panel reads. */}
+            {(() => {
+              // A bookmark to a part that is switched off still opens it; this says why its tabs are missing.
+              const off = section === "goals" && pageLayout.hidden.includes("goals") ? "Goals and wish list is"
+                : section === "whatif" && pageLayout.hidden.includes("whatif") ? "What-ifs are"
+                : section === "recurring" && tabId === "yearly" && !features.yearlyBills ? "Yearly bills are" : null;
+              return off && (
+                <p className="text-sm text-muted-foreground">
+                  {off} switched off, so this part is not in the menus. What you saved here is kept.{" "}
+                  <a href="#/settings/layout" className="underline underline-offset-4">Turn it on in Settings</a>
+                </p>
+              );
+            })()}
             <PageAnswers sectionId={section} tabId={subPage ? subPage.page : tabId} />
             <SyncStatusBanner sync={sync} />
 

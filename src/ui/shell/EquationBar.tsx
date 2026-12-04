@@ -193,9 +193,11 @@ export default function EquationBar({
   }
 
   const year = equation.year;
-  // The pot's term shows only while the pot is on (null: off).
-  const potShown = features.charityPot && equation.potName !== null;
   const shown: View = view === "year" && year ? "year" : "month";
+  // The pot's term shows while the pot is on. With it switched off it stays only while an amount is still
+  // put away, so the figures shown always add up (null: the household has no pot at all).
+  const kept = (shown === "year" && year ? year : equation.month).maaserCents;
+  const potShown = equation.potName !== null && (features.charityPot || (kept !== null && kept !== 0));
   const other: View | null = year ? (shown === "year" ? "month" : "year") : null;
   const m = equation.month;
   const pick = (v: View) => {
@@ -440,9 +442,9 @@ export default function EquationBar({
           {cell("bank")}
           {potShown && op("−")}
           {potShown && cell("maaser")}
-          {features.charityPot && op("−")}
+          {op("−")}
           {cell("budget")}
-          {features.charityPot && op("=")}
+          {op("=")}
           {cell("left")}
         </div>
           </>,

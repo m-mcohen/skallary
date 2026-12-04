@@ -90,7 +90,8 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
   const finish = async () => {
     setBusy(true);
     setError(null);
-    void begin();
+    // The retry settles first (it never throws), so it can never land after the budget is made.
+    await begin();
     try {
       await finishSetupUI();
       // Budget, Set up budget, on the budget just made.
