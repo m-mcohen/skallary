@@ -16,17 +16,18 @@ test("an address opens in the system's own browser", () => {
   expect(openUrlCommand("u", "linux")).toEqual({ command: "xdg-open", args: ["u"] });
   expect(openUrlCommand("u", "win32")).toEqual({ command: "cmd", args: ["/c", "start", "", "u"] });
 });
-test.each(["win32", "darwin", "linux"] as const)("folder opening reports failures on %s even with FINANCE_NO_OPEN", async platform => {
+test.each(["win32", "darwin", "linux"] as const)("folder opening follows system success and failure signals on %s even with FINANCE_NO_OPEN", async platform => {
   vi.stubEnv("FINANCE_NO_OPEN", "1");
   const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
   vi.mocked(spawn).mockReturnValue(child as ReturnType<typeof spawn>);
   const pending = openFolder(spaced, platform);
   expect(spawn).toHaveBeenCalledWith(openFolderCommand(spaced, platform).command, [spaced], { detached: true, stdio: "ignore" });
-  child.emit("exit", 0);
+  child.emit("spawn"); child.emit("exit", 0);
   await expect(pending).resolves.toBeUndefined();
   const failed = openFolder(spaced, platform);
-  child.emit("exit", 1);
-  await expect(failed).rejects.toThrow("the path is shown on this screen");
+  child.emit("spawn"); child.emit("exit", 1);
+  if (platform === "win32") await expect(failed).resolves.toBeUndefined();
+  else await expect(failed).rejects.toThrow("the path is shown on this screen");
   const missing = openFolder(spaced, platform);
   child.emit("error", new Error("missing"));
   await expect(missing).rejects.toThrow("the path is shown on this screen");
@@ -34,13 +35,16 @@ test.each(["win32", "darwin", "linux"] as const)("folder opening reports failure
   await expect(openFolder(spaced, platform)).rejects.toThrow("the path is shown on this screen");
 });
 
-test("a later browser exit does not start a second browser", () => {
+test.each([null, { browser: "default" as const, profile: null }])("a later browser exit does not retry or warn: %s", setting => {
   vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("FINANCE_NO_OPEN", "");
   const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
   vi.mocked(spawn).mockReturnValue(child as ReturnType<typeof spawn>);
-  openAppWindow(4399, null, "linux");
+  const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
+  openAppWindow(4399, setting, "linux");
   child.emit("spawn"); child.emit("exit", 1);
   expect(spawn).toHaveBeenCalledTimes(1);
+  expect(warning).not.toHaveBeenCalled();
+  warning.mockRestore();
 });
 
 test("a headless Linux launch prints its address after every browser opener fails", async () => {
@@ -67,5 +71,5 @@ test.each(["win32", "darwin", "linux"] as const)("the sample uses the system URL
   expect(spawn).toHaveBeenCalledWith(command.command, command.args, { stdio: "ignore", windowsHide: true });
   child.emit("exit", 2);
   await expect(pending).rejects.toThrow("Open http://127.0.0.1:4330 in your browser.");
-  expect(sampleStartFile(platform)).toBe(platform === "win32" ? "Start-Sample.cmd" : "Start-Sample.command");
+  expect(sampleStartFile(platform)).toBe(platform === "win32" ? "Start-Sample.cmd" : "start-sample.sh");
 });

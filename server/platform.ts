@@ -7,13 +7,15 @@ export function openFolderCommand(folder: string, platform: NodeJS.Platform = pr
 export function openUrlCommand(url: string, platform: NodeJS.Platform = process.platform): Command {
   return platform === "win32" ? { command: "cmd", args: ["/c", "start", "", url] } : openFolderCommand(url, platform);
 }
-/** Resolve only after the system opener succeeds. */
+/** Explorer can exit 1 after opening a folder; its spawn is the success signal. */
 function runOpener(command: Command, failure: string, options: SpawnOptions = { detached: true, stdio: "ignore" }): Promise<void> {
   return new Promise((resolve, reject) => {
     try {
       const child = spawn(command.command, command.args, options);
       child.once("error", () => reject(new Error(failure)));
-      child.once("exit", code => code === 0 ? resolve() : reject(new Error(failure)));
+      if (command.command === "explorer.exe") {
+        child.once("spawn", () => { child.unref(); resolve(); });
+      } else child.once("exit", code => code === 0 ? resolve() : reject(new Error(failure)));
     } catch { reject(new Error(failure)); }
   });
 }
@@ -25,5 +27,5 @@ export function openSampleUrl(platform: NodeJS.Platform = process.platform): Pro
 }
 
 export function sampleStartFile(platform: NodeJS.Platform = process.platform): string {
-  return platform === "win32" ? "Start-Sample.cmd" : "Start-Sample.command";
+  return platform === "win32" ? "Start-Sample.cmd" : "start-sample.sh";
 }

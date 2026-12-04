@@ -77,7 +77,7 @@ function tryNext(
     });
     // `start` reports a browser it cannot find by a failing exit code, not a spawn error.
     child.once("exit", (code) => {
-      if ((!spawned || candidate.command === "cmd" || candidate.command === "open" || candidate.command === "xdg-open") && code !== 0 && code !== null) tryNext(candidates, index + 1, url);
+      if ((!spawned || candidate.command === "cmd" || candidate.command === "open") && code !== 0 && code !== null) tryNext(candidates, index + 1, url);
     });
     child.on("error", () => {
       if (!spawned) {
