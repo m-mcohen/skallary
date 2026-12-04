@@ -25,11 +25,11 @@ export function backupRoutes(): Router {
   });
 
   // Opens the app's own backups folder with the system opener. Only that folder.
-  r.post("/settings/backups/open-folder", (_req, res) => {
+  r.post("/settings/backups/open-folder", async (_req, res) => {
     const folder = backupFolder(appDataDir());
     try {
       mkdirSync(folder, { recursive: true });
-      openFolder(folder);
+      await openFolder(folder);
       res.status(204).end();
     } catch (e) {
       res.status(400).json({ error: String(e instanceof Error ? e.message : e) });

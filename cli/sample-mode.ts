@@ -1,3 +1,4 @@
+import { sampleStartFile } from "../server/platform.js";
 import Database from "better-sqlite3";
 import { join, normalize } from "node:path";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
@@ -31,7 +32,7 @@ export async function assertSampleServer(base: string): Promise<void> {
     if (!response.ok) throw new Error("unavailable");
     instance = await response.json() as { sample?: boolean };
   } catch {
-    throw new Refused("The sample app is not running. Start it with Start-Sample.cmd, then try again.");
+    throw new Refused(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
   }
   if (instance?.sample !== true) throw new Refused("That is not the sample app, so nothing was done.");
 }

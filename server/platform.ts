@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, type SpawnOptions } from "node:child_process";
 export interface Command { command: string; args: string[] }
 /** Targets stay in one argument; no shell interprets folder names. */
 export function openFolderCommand(folder: string, platform: NodeJS.Platform = process.platform): Command {
@@ -7,15 +7,23 @@ export function openFolderCommand(folder: string, platform: NodeJS.Platform = pr
 export function openUrlCommand(url: string, platform: NodeJS.Platform = process.platform): Command {
   return platform === "win32" ? { command: "cmd", args: ["/c", "start", "", url] } : openFolderCommand(url, platform);
 }
-/** Best effort: a missing desktop opener must not interrupt the server. */
-export function openFolder(folder: string, platform: NodeJS.Platform = process.platform): void {
-  if (process.env.NODE_ENV === "test" || process.env.FINANCE_NO_OPEN) return;
-  const command = openFolderCommand(folder, platform);
-  try {
-    const child = spawn(command.command, command.args, { detached: true, stdio: "ignore" });
-    child.on("error", () => {});
-    child.unref();
-  } catch {
-    // The folder path remains on the screen for manual opening.
-  }
+/** Resolve only after the system opener succeeds. */
+function runOpener(command: Command, failure: string, options: SpawnOptions = { detached: true, stdio: "ignore" }): Promise<void> {
+  return new Promise((resolve, reject) => {
+    try {
+      const child = spawn(command.command, command.args, options);
+      child.once("error", () => reject(new Error(failure)));
+      child.once("exit", code => code === 0 ? resolve() : reject(new Error(failure)));
+    } catch { reject(new Error(failure)); }
+  });
+}
+export function openFolder(folder: string, platform: NodeJS.Platform = process.platform): Promise<void> {
+  return runOpener(openFolderCommand(folder, platform), "Could not open the folder; the path is shown on this screen.");
+}
+export function openSampleUrl(platform: NodeJS.Platform = process.platform): Promise<void> {
+  return runOpener(openUrlCommand("http://127.0.0.1:4330", platform), "Could not open the sample. Open http://127.0.0.1:4330 in your browser.", { stdio: "ignore", windowsHide: true });
+}
+
+export function sampleStartFile(platform: NodeJS.Platform = process.platform): string {
+  return platform === "win32" ? "Start-Sample.cmd" : "Start-Sample.command";
 }

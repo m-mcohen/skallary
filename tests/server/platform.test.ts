@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { EventEmitter } from "node:events";
 import { openAppWindow } from "../../server/launch.js";
 import { spawn } from "node:child_process";
-import { openFolderCommand, openUrlCommand, openFolder } from "../../server/platform.js";
+import { openFolderCommand, openUrlCommand, openFolder, openSampleUrl, sampleStartFile } from "../../server/platform.js";
 vi.mock("node:child_process", () => ({ spawn: vi.fn() }));
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 const spaced = "/Users/sam/Library/Application Support/skallary";
@@ -16,21 +16,31 @@ test("an address opens in the system's own browser", () => {
   expect(openUrlCommand("u", "linux")).toEqual({ command: "xdg-open", args: ["u"] });
   expect(openUrlCommand("u", "win32")).toEqual({ command: "cmd", args: ["/c", "start", "", "u"] });
 });
-test("opening a folder is detached, uses no shell, and tolerates a missing opener", () => {
+test.each(["win32", "darwin", "linux"] as const)("folder opening reports failures on %s even with FINANCE_NO_OPEN", async platform => {
+  vi.stubEnv("FINANCE_NO_OPEN", "1");
+  const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+  vi.mocked(spawn).mockReturnValue(child as ReturnType<typeof spawn>);
+  const pending = openFolder(spaced, platform);
+  expect(spawn).toHaveBeenCalledWith(openFolderCommand(spaced, platform).command, [spaced], { detached: true, stdio: "ignore" });
+  child.emit("exit", 0);
+  await expect(pending).resolves.toBeUndefined();
+  const failed = openFolder(spaced, platform);
+  child.emit("exit", 1);
+  await expect(failed).rejects.toThrow("the path is shown on this screen");
+  const missing = openFolder(spaced, platform);
+  child.emit("error", new Error("missing"));
+  await expect(missing).rejects.toThrow("the path is shown on this screen");
+  vi.mocked(spawn).mockImplementation(() => { throw new Error("missing"); });
+  await expect(openFolder(spaced, platform)).rejects.toThrow("the path is shown on this screen");
+});
+
+test("a later browser exit does not start a second browser", () => {
   vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("FINANCE_NO_OPEN", "");
   const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
   vi.mocked(spawn).mockReturnValue(child as ReturnType<typeof spawn>);
-  openFolder(spaced, "darwin");
-  expect(spawn).toHaveBeenCalledWith("open", [spaced], { detached: true, stdio: "ignore" });
-  expect(child.unref).toHaveBeenCalledOnce();
-  expect(() => child.emit("error", new Error("missing"))).not.toThrow();
-  vi.mocked(spawn).mockImplementation(() => { throw new Error("missing"); });
-  expect(() => openFolder(spaced, "linux")).not.toThrow();
-});
-test("tests and FINANCE_NO_OPEN never launch an opener", () => {
-  openFolder(spaced, "darwin"); expect(spawn).not.toHaveBeenCalled();
-  vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("FINANCE_NO_OPEN", "1");
-  openFolder(spaced, "linux"); expect(spawn).not.toHaveBeenCalled();
+  openAppWindow(4399, null, "linux");
+  child.emit("spawn"); child.emit("exit", 1);
+  expect(spawn).toHaveBeenCalledTimes(1);
 });
 
 test("a headless Linux launch prints its address after every browser opener fails", async () => {
@@ -46,4 +56,16 @@ test("a headless Linux launch prints its address after every browser opener fail
     await vi.waitFor(() => expect(warning).toHaveBeenCalledWith("Could not auto-open a browser. Open http://127.0.0.1:4399 manually."));
     expect(vi.mocked(spawn).mock.calls.map(call => call[0])).toEqual(["microsoft-edge", "google-chrome", "xdg-open"]);
   } finally { warning.mockRestore(); }
+});
+
+
+test.each(["win32", "darwin", "linux"] as const)("the sample uses the system URL opener and reports non-zero exits on %s", async platform => {
+  const child = Object.assign(new EventEmitter(), { unref: vi.fn() });
+  vi.mocked(spawn).mockReturnValue(child as ReturnType<typeof spawn>);
+  const pending = openSampleUrl(platform);
+  const command = openUrlCommand("http://127.0.0.1:4330", platform);
+  expect(spawn).toHaveBeenCalledWith(command.command, command.args, { stdio: "ignore", windowsHide: true });
+  child.emit("exit", 2);
+  await expect(pending).rejects.toThrow("Open http://127.0.0.1:4330 in your browser.");
+  expect(sampleStartFile(platform)).toBe(platform === "win32" ? "Start-Sample.cmd" : "Start-Sample.command");
 });

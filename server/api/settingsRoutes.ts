@@ -106,7 +106,7 @@ export function settingsRoutes(): Router {
 
   // The banks step: opens the folder the setup token is read from, so the
   // person can save it there. Only that folder, never on sample data.
-  r.post("/setup/open-token-folder", (_req, res) => {
+  r.post("/setup/open-token-folder", async (_req, res) => {
     if (isSampleInstance()) {
       res.status(403).json({ error: SAMPLE_NO_BANK });
       return;
@@ -114,7 +114,7 @@ export function settingsRoutes(): Router {
     const folder = dirname(setupTokenPath());
     try {
       mkdirSync(folder, { recursive: true });
-      openFolder(folder);
+      await openFolder(folder);
       res.status(204).end();
     } catch (e) {
       refuse(res, e);
