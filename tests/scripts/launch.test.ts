@@ -1,7 +1,7 @@
 // The Start menu launcher (scripts/launch.ps1): it starts the server with no window, keeps the
 // server's output in a log, and says so plainly when the server does not start.
 import { afterEach, expect, test } from "vitest";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createServer } from "node:net";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,12 +36,16 @@ function fakeRunBat(dir: string, lines: string[]): string {
   return file;
 }
 
-function launch(args: { port: number; runBat: string; logBase: string; wait: number }) {
-  // Without these options the launcher would ignore them and start (or open) the real app.
+/** Without these options the launcher would ignore them and start (or open) the real app. */
+function assertTestOptions(): void {
   for (const name of ["Quiet", "Port", "RunBat", "LogBase", "StartWaitSeconds"]) {
     if (!new RegExp(`\\$${name}\\b`).test(launcher)) throw new Error(`launch.ps1 has no -${name}; not run, so the real app is left alone`);
   }
   if (!/^\s*param\s*\(/im.test(launcher)) throw new Error("launch.ps1 has no param block; not run");
+}
+
+function launch(args: { port: number; runBat: string; logBase: string; wait: number }) {
+  assertTestOptions();
   const started = Date.now();
   const r = spawnSync("powershell", [
     "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launchScript,
@@ -96,6 +100,37 @@ test("no answer stops the process and reports", async () => {
   expect(r.pid).toBeGreaterThan(0);
   expect(alive(r.pid)).toBe(false);
 }, 60_000);
+
+test("a second start while the first is still starting waits for it instead of failing", async () => {
+  const base = tempBase();
+  const port = await freePort();
+  const code = `setTimeout(()=>require('http').createServer((q,r)=>r.end('{}')).listen(${port},'127.0.0.1'),5000)`;
+  const bat = fakeRunBat(base, ["echo first-instance", `"${process.execPath}" -e "${code}"`]);
+  const opts = ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", launchScript, "-Quiet", "-Port", String(port), "-RunBat", bat, "-LogBase", base, "-StartWaitSeconds", "30"];
+  assertTestOptions();
+  const first = spawn("powershell", opts, { stdio: ["ignore", "pipe", "ignore"] });
+  let firstOut = "";
+  first.stdout.on("data", (d) => { firstOut += String(d); });
+  const firstDone = new Promise<number | null>((ok) => first.on("exit", ok));
+  await new Promise((r) => setTimeout(r, 2500));
+  const second = spawnSync("powershell", opts, { encoding: "utf8", timeout: 60_000 });
+  expect(await firstDone).toBe(0);
+  const pid = Number(/started (\d+)/.exec(firstOut)?.[1] ?? NaN);
+  if (pid) cleanup.push(() => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"]));
+  expect(second.stdout).not.toContain("could not start");
+  expect(second.stdout).not.toMatch(/started \d+/);
+  expect(second.status).toBe(0);
+}, 90_000);
+
+test("the message shows accented letters from the log as they are", async () => {
+  const base = tempBase();
+  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, [`"${process.execPath}" -e "process.stderr.write('caf\\u00e9 failed\\n');process.exit(1)"`]), logBase: base, wait: 30 });
+  expect(r.out).toContain("café failed");
+}, 60_000);
+
+test("waits two minutes by default for a slow first start", () => {
+  expect(launcher).toMatch(/\[int\]\$StartWaitSeconds = 120/);
+});
 
 test("server answers: no message", async () => {
   const base = tempBase();

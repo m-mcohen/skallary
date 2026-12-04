@@ -10,11 +10,14 @@ param(
     [int]$Port = 4321,
     [string]$RunBat = "",
     [string]$LogBase = $env:LOCALAPPDATA,
-    [int]$StartWaitSeconds = 60,
+    # A first start can be slow (database updates, a virus scan of the app's files).
+    [int]$StartWaitSeconds = 120,
     # Write messages to the output instead of showing them in a box.
     [switch]$Quiet
 )
 $ErrorActionPreference = "SilentlyContinue"
+# The tests read the messages as UTF-8.
+if ($Quiet) { [Console]::OutputEncoding = [Text.Encoding]::UTF8 }
 if (-not $RunBat) { $RunBat = Join-Path (Split-Path -Parent $PSScriptRoot) "run.bat" }
 $url = "http://127.0.0.1:$Port"
 
@@ -60,19 +63,28 @@ if (Test-Answering) {
 $log = Get-LogFile
 # run.bat must not wait for a key press that nobody can see.
 $env:SKALLARY_HIDDEN = "1"
-$p = Start-Process -FilePath cmd -ArgumentList "/s /c `"`"$RunBat`" > `"$log`" 2>&1`"" -WindowStyle Hidden -PassThru
-if ($Quiet) { Write-Output "started $($p.Id)" }
+# A server that is still starting (from an earlier click) holds the log open. Then wait for it
+# instead of starting a second one that could only fail.
+$starting = $false
+try { ([IO.File]::Open($log, 'OpenOrCreate', 'ReadWrite', 'None')).Close() } catch { $starting = $true }
+$p = $null
+if (-not $starting) {
+    $p = Start-Process -FilePath cmd -ArgumentList "/s /c `"`"$RunBat`" > `"$log`" 2>&1`"" -WindowStyle Hidden -PassThru
+    if ($Quiet -and $p) { Write-Output "started $($p.Id)" }
+}
 
 $until = (Get-Date).AddSeconds($StartWaitSeconds)
 while ((Get-Date) -lt $until) {
     if (Test-Answering) { exit 0 }
-    if ($p.HasExited) { break }
+    if ((-not $starting) -and ((-not $p) -or $p.HasExited)) { break }
     Start-Sleep -Milliseconds 500
 }
 
-# Not answering: stop what was started, so nothing is left running out of sight.
-if (-not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
+# Not answering: stop what this launcher started, so nothing is left running out of sight.
+if ($p -and -not $p.HasExited) { taskkill /PID $p.Id /T /F | Out-Null }
 Start-Sleep -Milliseconds 300
-$tail = (Get-Content -LiteralPath $log -Tail 15) -join "`r`n"
+# Node writes the log as UTF-8.
+$tail = (Get-Content -LiteralPath $log -Tail 15 -Encoding UTF8) -join "`r`n"
+if (-not $tail.Trim()) { $tail = "No details were written." }
 Show-Note "Skallary could not start.`r`n`r`n$tail`r`n`r`nThe full details are in $log." 16
 exit 1
