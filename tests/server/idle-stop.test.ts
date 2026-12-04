@@ -96,7 +96,12 @@ describe("the idle stop", () => {
   });
 
   test("says in plain words why it stopped and how to open it again", () => {
-    expect(idleStopMessage(false)).toBe("No app window open for 10 minutes; Skallary stopped. Open it again from the Start menu.");
-    expect(idleStopMessage(true)).toBe("No app window open for 10 minutes; Skallary sample stopped. Open it again with Start-Sample.cmd.");
+    expect(idleStopMessage(false, "win32")).toBe("No app window open for 10 minutes; Skallary stopped. Open it again from the Start menu.");
+    expect(idleStopMessage(true, "win32")).toBe("No app window open for 10 minutes; Skallary sample stopped. Open it again with Start-Sample.cmd.");
+    // A Mac or Linux has no Start menu entry: the app starts from start.sh in a terminal.
+    for (const platform of ["darwin", "linux"] as const) {
+      expect(idleStopMessage(false, platform)).toBe("No app window open for 10 minutes; Skallary stopped. Open it again with start.sh.");
+      expect(idleStopMessage(true, platform)).toBe("No app window open for 10 minutes; Skallary sample stopped. Open it again with start-sample.sh.");
+    }
   });
 });

@@ -93,7 +93,9 @@ export function watchForIdle({ isBusy, onIdle, idleMs = IDLE_STOP_MS }: IdleWatc
 }
 
 /** The line the server prints as it stops. */
-export function idleStopMessage(sample: boolean): string {
-  const reopen = sample ? `Open it again with ${sampleStartFile()}.` : "Open it again from the Start menu.";
+export function idleStopMessage(sample: boolean, platform: NodeJS.Platform = process.platform): string {
+  // Windows installs a Start menu entry; a Mac or Linux starts the app with start.sh.
+  const reopen = sample ? `Open it again with ${sampleStartFile(platform)}.`
+    : platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
   return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${sample ? " sample" : ""} stopped. ${reopen}`;
 }
