@@ -100,3 +100,15 @@ it("follows the app's folder rule in the copy and refuses a live database in eit
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+it.each(["Library/Application Support", ".local/share", "xdg"])("refuses live data in %s even when LOCALAPPDATA points elsewhere", suffix => {
+  const root = mkdtempSync(join(tmpdir(), "guard-platform-"));
+  const live = join(root, suffix);
+  mkdirSync(join(live, "skallary"), { recursive: true });
+  writeFileSync(join(live, "skallary", "finance.db"), "invented");
+  vi.stubEnv("HOME", root); vi.stubEnv("USERPROFILE", root);
+  vi.stubEnv("XDG_DATA_HOME", join(root, "xdg")); vi.stubEnv("LOCALAPPDATA", join(root, "decoy"));
+  vi.spyOn(process, "exit").mockImplementation(() => { throw Error("refused"); });
+  try { expect(() => assertCopyFolder(live, "usage", suffix === "Library/Application Support" ? "darwin" : "linux")).toThrow("refused"); }
+  finally { vi.restoreAllMocks(); vi.unstubAllEnvs(); }
+});

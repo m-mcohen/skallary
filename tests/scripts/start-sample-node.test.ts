@@ -91,18 +91,18 @@ test("refusals never build, launch, open, or stop another process", async () => 
   for (const instance of ["other", "sample", "walkthrough"]) {
     const io = starter([instance]);
     vi.mocked(io.read).mockReturnValue(null);
-    await expect(startSample([], {}, "linux", io)).rejects.toThrow(instance === "other" ? "Something other" : instance === "sample" ? "The filled sample is running" : "but this file did not start it");
+    await expect(startSample([], { LOCALAPPDATA: "/invented" }, "linux", io)).rejects.toThrow(instance === "other" ? "Something other" : instance === "sample" ? "The filled sample is running" : "but this file did not start it");
     for (const call of [io.build, io.launch, io.open, io.kill]) expect(call).not.toHaveBeenCalled();
   }
 });
 
 test("a remembered walk-through stops before building, and a still-busy port prevents rebuilding", async () => {
   const io = starter(["walkthrough", "none", "sample"]);
-  await startSample(["--filled"], {}, "linux", io);
+  await startSample(["--filled"], { LOCALAPPDATA: "/invented" }, "linux", io);
   expect(io.kill).toHaveBeenCalledExactlyOnceWith(4242);
   expect(vi.mocked(io.kill).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(io.build).mock.invocationCallOrder[0]);
   const busy = starter(["walkthrough"]);
-  await expect(startSample([], {}, "linux", busy)).rejects.toThrow("did not stop in time");
+  await expect(startSample([], { LOCALAPPDATA: "/invented" }, "linux", busy)).rejects.toThrow("did not stop in time");
   expect(busy.kill).toHaveBeenCalledTimes(1);
   expect(busy.build).not.toHaveBeenCalled();
   expect(busy.delay).toHaveBeenCalledTimes(20);
@@ -122,10 +122,10 @@ test("a wrong answer or startup timeout stops only the child just launched", asy
     const io = starter(["none", instance]);
     const stop = vi.fn();
     vi.mocked(io.launch).mockResolvedValue({ pid: 4242, stop });
-    await expect(startSample([], {}, "linux", io)).rejects.toThrow(instance === "other" ? "not sample data" : "did not start");
+    await expect(startSample([], { LOCALAPPDATA: "/invented" }, "linux", io)).rejects.toThrow(instance === "other" ? "not sample data" : "did not start");
     expect(stop).toHaveBeenCalledTimes(1);
     expect(io.kill).not.toHaveBeenCalled();
-    expect(io.remove).toHaveBeenCalledWith(join(".", "skallary-walkthrough", "walkthrough.pid"));
+    expect(io.remove).toHaveBeenCalledWith(join("/invented", "skallary-walkthrough", "walkthrough.pid"));
     expect(io.open).not.toHaveBeenCalled();
     if (instance === "none") expect(io.delay).toHaveBeenCalledTimes(60);
   }

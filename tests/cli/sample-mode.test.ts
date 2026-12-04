@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
 import Database from "better-sqlite3";
 import { sampleMode, assertSampleServer, assertSampleDb } from "../../cli/sample-mode.js";
@@ -105,7 +105,7 @@ test("in sample mode, FINANCE_PORT and --port never reach another app", async ()
 }, 30_000);
 
 test("on a Mac and on Linux the sample folders sit in the system's data place, with no LOCALAPPDATA", () => {
-  const home = join("made-up", "home", "sam");
+  const home = resolve("made-up", "home", "sam");
   expect(sampleMode({ SKALLARY_SAMPLE: "1", HOME: home }, "darwin")).toEqual({ port: "4330", base: join(home, "Library", "Application Support", "skallary-sample") });
   expect(sampleMode({ SKALLARY_SAMPLE: "1", HOME: home }, "linux")).toEqual({ port: "4330", base: join(home, ".local", "share", "skallary-sample") });
   for (const platform of ["darwin", "linux"] as const) {

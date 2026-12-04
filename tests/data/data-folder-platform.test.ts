@@ -1,7 +1,9 @@
 import { expect, test } from "vitest";
+import { mkdtempSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { appDataBase } from "../../src/data/data-folder.node.js";
-const home = join("made-up", "home", "sam");
+import { appDataBase, sampleBuildBase } from "../../src/data/data-folder.node.js";
+const home = resolve("made-up", "home", "sam");
 test("a new Mac install uses Application Support", () => {
   expect(appDataBase({ HOME: home }, "darwin", () => false)).toBe(join(home, "Library", "Application Support"));
 });
@@ -24,12 +26,25 @@ test("LOCALAPPDATA wins on every system, and Windows is as it was", () => {
   expect(appDataBase({ LOCALAPPDATA: "C:/invented" }, "win32", () => false)).toBe("C:/invented");
   expect(appDataBase({ HOME: home }, "win32", () => true)).toBe(home);
 });
-test("with no home folder at all, the current folder is used", () => {
-  expect(appDataBase({}, "linux", () => false)).toBe(".");
-  expect(appDataBase({}, "darwin", () => false)).toBe(".");
+test.each(["linux", "darwin", "win32"] as const)("no usable home refuses on %s", platform => {
+  for (const HOME of [undefined, "", ".", "~", "relative/home"]) expect(() => appDataBase({ HOME }, platform, () => false)).toThrow("home folder");
 });
-test("looking for the folder creates nothing", () => {
-  const seen: string[] = [];
-  appDataBase({ HOME: home }, "linux", p => { seen.push(p); return false; });
-  expect(seen.length).toBeGreaterThan(0);
+
+test.each(["darwin", "linux"] as const)("real folder discovery on %s keeps legacy data and creates nothing", platform => {
+  const home = mkdtempSync(join(tmpdir(), "skl-folders-"));
+  const env = { HOME: home };
+  const fresh = platform === "darwin" ? join(home, "Library", "Application Support") : join(home, ".local", "share");
+  expect(appDataBase(env, platform)).toBe(fresh);
+  expect(readdirSync(home)).toEqual([]);
+  mkdirSync(join(home, "finance")); writeFileSync(join(home, "finance", "finance.db"), "invented");
+  expect(appDataBase(env, platform)).toBe(home);
+  mkdirSync(join(fresh, "skallary"), { recursive: true }); writeFileSync(join(fresh, "skallary", "finance.db"), "invented");
+  expect(appDataBase(env, platform)).toBe(fresh);
+});
+
+
+test.each(["win32", "darwin", "linux"] as const)("the sample builder treats an empty LOCALAPPDATA as missing on %s", platform => {
+  const without = sampleBuildBase({ HOME: home }, platform);
+  expect(sampleBuildBase({ HOME: home, LOCALAPPDATA: "" }, platform)).toBe(without);
+  expect(without).toBe(platform === "win32" ? undefined : join(home, ...(platform === "darwin" ? ["Library", "Application Support"] : [".local", "share"])));
 });
