@@ -28,9 +28,9 @@ test("active setup omits disabled steps and finished households never acquire Fe
 test("automatic Charity selection filters rules together and preserves existing households", () => {
   const categories = ["Charity", "Groceries"];
   const rules = [{ id: "helping", name: "Helping Hands", match: "helping", planningCategory: "Charity", skips: "helping shop" }];
-  const context = { setupFinished: false, charityPot: false, hasCharity: false };
+  const context = { charityPot: false, hasCharity: false };
   expect(selectStarterFeatures(categories, rules, context)).toEqual({ categories: ["Groceries"], rules: [] });
-  for (const override of [{ setupFinished: true }, { charityPot: true }, { hasCharity: true }]) {
+  for (const override of [{ charityPot: true }, { hasCharity: true }]) {
     expect(selectStarterFeatures(categories, rules, { ...context, ...override })).toEqual({ categories, rules });
   }
 });

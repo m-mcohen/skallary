@@ -50,7 +50,8 @@ test("new partner assignments are refused while existing owners are kept", async
   read.setAccountOwner(accounts[1].id, "partner");
   expect(repo.getAccounts()).toEqual(before);
 });
-test.each(["standard-rules", "categories-only", "checklist"] as const)("charity-off %s selects categories and rules at the shared pack boundary", async (choice) => {
+test.each(["standard-rules", "categories-only", "checklist"] as const)("charity-off %s selects categories and rules at the shared pack boundary after setup", async (choice) => {
+  repo.setSetting("setup_progress", JSON.stringify({ finishedAt: "2026-10-15T12:00:00.000Z" }));
   features.setHouseholdFeatures({ ...ON, charityPot: false });
   const starter = await import("../../server/services/starterService");
   const pack = standardPack();
@@ -76,9 +77,24 @@ test("feature routes validate before saving and answer the saved five booleans",
     const good = await put({ ...ON, holidays: false });
     expect(good.status).toBe(200); expect(await good.json()).toEqual({ ...ON, holidays: false });
     const before = saved(); const bad = await put({ ...ON, yearlyBills: "off" });
-    expect(bad.status).toBe(400); expect(await bad.json()).toEqual({ error: "Choose on or off for each of the five household features." });
+    expect(bad.status).toBe(400); expect(await bad.json()).toEqual({ error: "Choose on or off for each feature." });
     expect(saved()).toEqual(before);
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
+});
+
+test("starter reads use a source-category existence query and preserve Charity transactions", async () => {
+  features.setHouseholdFeatures({ ...ON, charityPot: false });
+  const starter = await import("../../server/services/starterService");
+  const allRows = vi.spyOn(repo, "getTransactions").mockImplementation(() => { throw new Error("Do not load transaction history"); });
+  try {
+    expect(starter.starterFeatureContext().hasCharity).toBe(false);
+    repo.upsertAccounts(demoAccounts());
+    repo.upsertTransactions([{ ...demoTransactions()[0], sourceCategory: "  cHaRiTy  " }], "simplefin");
+    expect(starter.starterFeatureContext().hasCharity).toBe(true);
+    starter.applyStarterFiling("categories-only");
+    expect(repo.getCategoryMappings()).toHaveProperty("Charity", "Charity");
+    expect(allRows).not.toHaveBeenCalled();
+  } finally { allRows.mockRestore(); }
 });
 test("existing Charity alias retains history and the automatic Charity mapping", async () => {
   features.setHouseholdFeatures({ ...ON, charityPot: false });

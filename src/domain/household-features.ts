@@ -30,7 +30,7 @@ export function householdFeaturesFromSetting(raw: string | null): HouseholdFeatu
   return result;
 }
 export function cleanHouseholdFeatures(raw: unknown): HouseholdFeatures | string {
-  const bad = "Choose on or off for each of the five household features.";
+  const bad = "Choose on or off for each feature.";
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad;
   const keys = Object.keys(STANDARD_HOUSEHOLD_FEATURES);
   if (Object.keys(raw).length !== keys.length || keys.some((key) => typeof (raw as Record<string, unknown>)[key] !== "boolean")) return bad;
