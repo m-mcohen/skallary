@@ -9,6 +9,9 @@ const launcher = readFileSync(resolve("scripts/start-sample.cmd"), "utf8");
 const outer = readFileSync(resolve("Start-Sample.cmd"), "utf8");
 const stopScript = resolve("scripts/sample-stop-walkthrough.ps1");
 const commandsScript = resolve("scripts/sample-commands.ps1");
+// The tests that run PowerShell or cmd.exe test Windows-only files, so they run only on Windows.
+// tests/scripts/start-sample-node.test.ts covers the same stop and start rules for start-sample.sh.
+const onWindows = process.platform === "win32";
 const ps = (args: string[]) => spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", ...args], { encoding: "utf8" });
 
 const cleanup: Array<() => void> = [];
@@ -94,7 +97,7 @@ test("stops only the remembered PID", () => {
   expect(stopLine).toContain("/PID %SERVER_PID%");
 });
 
-test("the stop helper stops the remembered walk-through server and waits for the port", async () => {
+test.skipIf(!onWindows)("the stop helper stops the remembered walk-through server and waits for the port", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -106,7 +109,7 @@ test("the stop helper stops the remembered walk-through server and waits for the
   expect(existsSync(pidFile)).toBe(false);
 });
 
-test("the stop helper leaves a walk-through it did not start alone", async () => {
+test.skipIf(!onWindows)("the stop helper leaves a walk-through it did not start alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -122,7 +125,7 @@ test("the stop helper leaves a walk-through it did not start alone", async () =>
   expect(alive(other.pid!)).toBe(true);
 });
 
-test("the stop helper refuses a remembered PID whose start time differs (a reused PID)", async () => {
+test.skipIf(!onWindows)("the stop helper refuses a remembered PID whose start time differs (a reused PID)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -136,7 +139,7 @@ test("the stop helper refuses a remembered PID whose start time differs (a reuse
   expect(alive(child.pid!)).toBe(true);
 });
 
-test("the stop helper refuses a remembered node process that does not own the port", async () => {
+test.skipIf(!onWindows)("the stop helper refuses a remembered node process that does not own the port", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -150,7 +153,7 @@ test("the stop helper refuses a remembered node process that does not own the po
   expect(alive(idle.pid!)).toBe(true);
 });
 
-test("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
+test.skipIf(!onWindows)("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: false });
@@ -160,12 +163,12 @@ test("the stop helper leaves a server that is not a walk-through alone, even wit
   expect(alive(child.pid!)).toBe(true);
 });
 
-test("the stop helper says none when nothing answers", async () => {
+test.skipIf(!onWindows)("the stop helper says none when nothing answers", async () => {
   const port = await freePort();
   expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", join(tmpdir(), "toy-no-such.pid")]).stdout.trim()).toBe("none");
 });
 
-test("commands window sets SKALLARY_SAMPLE and PATH", () => {
+test.skipIf(!onWindows)("commands window sets SKALLARY_SAMPLE and PATH", () => {
   const text = readFileSync(commandsScript, "utf8");
   expect(text).toContain("'Skallary Sample commands'");
   expect(text).toMatch(/\$env:SKALLARY_SAMPLE = '1'/);

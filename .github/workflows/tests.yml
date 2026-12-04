@@ -1,0 +1,39 @@
+# Installs, type checks and tests Skallary on Windows, Mac and Linux for every pull request
+# and every change to main. It only reads the code: no secrets, no deploy, nothing published.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    env:
+      NODE_OPTIONS: --no-experimental-webstorage
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Start the filled sample and ask it who it is
+        if: runner.os != 'Windows'
+        env:
+          FINANCE_NO_OPEN: "1"
+        run: |
+          npm run build
+          ./start-sample.sh --filled
+          curl -fsS http://127.0.0.1:4330/api/instance | grep '"sample":true'
+          SKALLARY_SAMPLE=1 ./bin/skl accounts
