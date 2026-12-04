@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { formatCents, parseDollarsToCents } from "../../domain/money";
+import { formatCentsNoSymbol, parseDollarsToCents } from "../../domain/money";
 import { currentSalaryProblem, type CurrentSalary } from "../../domain/income";
 import { localDateIso } from "../../domain/period";
 import { api } from "../lib/db";
@@ -21,7 +21,7 @@ export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), 
       if (!live) return;
       const s = value.currentSalary ?? null;
       setSalary(s);
-      if (s?.kind === "take-home") setAmount(formatCents(s.monthlyCents).replace("$", ""));
+      if (s?.kind === "take-home") setAmount(formatCentsNoSymbol(s.monthlyCents));
       setLoaded(true);
     }).catch(() => { if (live) setError("Could not read your saved pay. Try reloading."); });
     return () => { live = false; };

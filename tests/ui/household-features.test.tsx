@@ -16,10 +16,11 @@ let features = { ...ON };
 let pages = { hidden: [] as string[], order: {} };
 let fail = false;
 let gross = false;
+let takeHomeCents: number | null = null;
 let calls: { url: string; method: string; body: any }[];
 beforeEach(() => {
   configureHouseholdFeaturesStore(); configurePageLayoutStore(); configureFirstStepsStore();
-  features = { ...ON }; pages = { hidden: [], order: {} }; fail = false; gross = false; calls = [];
+  features = { ...ON }; pages = { hidden: [], order: {} }; fail = false; gross = false; takeHomeCents = null; calls = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -30,7 +31,7 @@ beforeEach(() => {
     if (url.endsWith("/first-steps")) return Response.json({ show: true, enabled: true, dismissed: false, doneCount: 1, steps: [{ id: "layout", done: true }, ...(!pages.hidden.includes("goals") ? [{ id: "goal", done: false }] : [])] });
     if (url.endsWith("/settings/household")) return Response.json({ youName: "Alex", partnerName: "Taylor" });
     if (url.endsWith("/include-partner")) return Response.json({ includePartner: false });
-    if (url.endsWith("/settings/salary")) return Response.json({ currentSalary: gross ? { kind: "gross", grossAnnualCents: 9000000, fromPeriod: "2026-10" } : null });
+    if (url.endsWith("/settings/salary")) return Response.json({ currentSalary: gross ? { kind: "gross", grossAnnualCents: 9000000, fromPeriod: "2026-10" } : takeHomeCents !== null ? { kind: "take-home", monthlyCents: takeHomeCents, fromPeriod: "2026-10" } : null });
     return new Response(null, { status: 204 });
   }));
 });
@@ -70,6 +71,10 @@ test("features confirmation has no Skip and a failed save blocks Next", async ()
   expect(await screen.findByRole("alert")).toBeTruthy(); expect(onDone).not.toHaveBeenCalled();
   fail = false; await user.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+});
+test("monthly take-home shows the saved pay as grouped dollars and cents with no symbol", async () => {
+  takeHomeCents = 123456; render(<MonthlyTakeHomeForm today="2026-12-03" />);
+  await waitFor(() => expect(screen.getByLabelText("Monthly take-home pay")).toHaveValue("1,234.56"));
 });
 test("monthly take-home saves only current salary in the current local month", async () => {
   const user = userEvent.setup(); render(<MonthlyTakeHomeForm today="2026-12-03" />);
