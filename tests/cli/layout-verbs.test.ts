@@ -106,7 +106,13 @@ test("pages order needs every page of the group", async () => {
 test("pages reset puts the standard layout back", async () => {
   await run("pages", "reset");
   expect(writes[0].body).toEqual({ hidden: [], order: {} });
-  expect(out).toEqual(["Every page is shown, in the standard order."]);
+  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
+});
+test("pages reset leaves Goals and What if switched off", async () => {
+  layout = { hidden: ["goals", "whatif", "reports"], order: { plan: ["goals"] } };
+  await run("pages", "reset");
+  expect(writes[0].body).toEqual({ hidden: ["goals", "whatif"], order: {} });
+  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
 });
 test("pages list shows each group, and hidden pages", async () => {
   layout = { hidden: ["goals"], order: {} };

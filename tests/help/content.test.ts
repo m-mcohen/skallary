@@ -12,6 +12,11 @@ import { GLOSSARY, findTerm } from "../../src/help/glossary";
 import { FULL_DEPTH_KEYS, HELP_SCREENS, GETTING_STARTED_KEY, helpByKey, helpFor, helpKey } from "../../src/help";
 import type { HelpScreen } from "../../src/help/types";
 import { rememberHouseholdForHelp } from "../../src/help/household-words";
+import { LAYOUT_HELP } from "../../src/help/screens/layout";
+
+test("layout help explains where Dashboard cards are chosen", () => {
+  expect(LAYOUT_HELP[0].howTo?.flatMap((h) => h.steps)).toContain("To choose which cards show on the Dashboard, press Customize on the Dashboard.");
+});
 
 /** Every screen the navigation can land on: one per tab, or one per tabless section. */
 function navScreenKeys(): string[] {

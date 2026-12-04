@@ -10,9 +10,9 @@ test("help names skl, never finance", () => {
   expect(text).toContain("skl accounts");
   expect(text).not.toContain("finance");
 });
-test("unavailable household Help keeps the core headings in order", () => {
+test("household Help that cannot be filtered shows every heading in order", () => {
   const headings = help().split(/\r?\n/).filter((line) => /^(Accounts|Budget|Recurring charges|Goals|Wish list|What-ifs|Forecast and runway|Bank)$/.test(line));
-  expect(headings).toEqual(["Accounts", "Budget", "Recurring charges", "Forecast and runway", "Bank"]);
+  expect(headings).toEqual(["Accounts", "Budget", "Recurring charges", "Goals", "Wish list", "What-ifs", "Forecast and runway", "Bank"]);
 });
 test("help has the Pages group with its four commands", () => {
   const text = help();

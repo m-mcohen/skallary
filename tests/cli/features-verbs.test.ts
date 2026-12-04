@@ -30,10 +30,16 @@ test("household Help filters optional commands and keeps recovery and core comma
   for (const word of ["skl goal ", "skl wishlist ", "skl what-if ", "skl pot ", "--what-if"]) expect(usage).not.toContain(word);
   for (const word of ["skl features", "skl accounts", "skl spending", "skl forecast", "skl recurring"]) expect(usage).toContain(word);
 });
-test("unavailable sample Help offers recovery without any database fallback", async () => {
+test.each([true, false])("unfiltered Help keeps all commands when household cannot be asked: %s", async (readHousehold) => {
   fail = true;
-  await printHouseholdHelp({ ...ctx(), sample: true });
-  expect(out.join("\n")).toContain("Household-specific Help is unavailable");
-  expect(out.join("\n")).not.toContain("skl goal ");
+  await printHouseholdHelp(ctx(), readHousehold);
+  expect(out.join("\n")).toContain("could not be filtered");
+  for (const command of ["skl goal ", "skl wishlist ", "skl what-if ", "skl pot "]) expect(out.join("\n")).toContain(command);
   expect(writes).toEqual([]);
+});
+
+test.each(["offline", "wrong app"])("sample Help passes on its refusal: %s", async (reason) => {
+  fail = reason === "offline";
+  await expect(printHouseholdHelp({ ...ctx(), sample: true })).rejects.toThrow(reason === "offline" ? "The sample app is not running." : "That is not the sample app, so nothing was done.");
+  expect(out).toEqual([]);
 });

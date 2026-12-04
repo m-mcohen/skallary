@@ -19,7 +19,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Switch } from "@/components/ui/switch";
 
 import {
-  ALWAYS_SHOWN, FIXED_PLACE, STANDARD_PAGE_LAYOUT, applyPageLayout, hidePage, pageMoveFrom, placePage, showPage, type PageLayout,
+  ALWAYS_SHOWN, FIXED_PLACE, resetPageLayout, applyPageLayout, hidePage, pageMoveFrom, placePage, showPage, type PageLayout,
 } from "../domain/page-layout";
 import { PAGES, type PageGroup, type PageRef } from "../domain/pages";
 import { useConfirm } from "./ConfirmDialog";
@@ -180,7 +180,7 @@ export default function PagesLayoutSettings() {
         );
       })}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <p className="text-sm text-muted-foreground">Put everything back resets pages and their order. Partner, Charity pot, Holidays, Yearly bills and Tax estimate keep their choices.</p>
+      <p className="text-sm text-muted-foreground">Put everything back resets pages and their order. All seven feature choices above stay as they are.</p>
       <div className="flex flex-wrap items-center gap-4">
         <Button
           type="button"
@@ -188,9 +188,9 @@ export default function PagesLayoutSettings() {
           onClick={() =>
             confirm.ask({
               title: "Put everything back?",
-              description: "Show every page in the standard order?",
+              description: "Restore page order and show hidden pages? All seven feature choices stay as they are.",
               confirmLabel: "Put everything back",
-              onConfirm: () => save(STANDARD_PAGE_LAYOUT),
+              onConfirm: () => save(resetPageLayout),
             })
           }
         >

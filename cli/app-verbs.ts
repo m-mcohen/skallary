@@ -90,18 +90,31 @@ export function renderHouseholdUsage(extras: HouseholdExtras): string {
 }
 
 export async function printHouseholdHelp(ctx: AppContext, readHousehold = true): Promise<void> {
-  try {
-    if (!readHousehold) throw new Error("File Help has no selected running household.");
-    if (ctx.sample) await assertSampleServer(ctx.base);
-    const sample = ctx.sample || await appIsSample(ctx.base);
-    const [features, pages] = await Promise.all([call<HouseholdFeatures>(ctx, "GET", "/settings/household-features"), call<PageLayout>(ctx, "GET", "/settings/page-layout")]);
-    if (sample) ctx.out(SAMPLE_BANNER);
-    ctx.out(renderHouseholdUsage(householdExtras(features, pages)));
-  } catch {
-    ctx.out("Household-specific Help is unavailable. Open the app to read its choices.");
-    ctx.out("Restore extras in Settings, Pages and layout or with skl features on.");
-    ctx.out(renderHouseholdUsage({ partner: false, charityPot: false, holidays: false, yearlyBills: false, taxEstimate: false, goals: false, whatif: false }));
+  // The sample's own refusals (not running, not the sample) are passed on in their own words.
+  if (readHousehold && ctx.sample) await assertSampleServer(ctx.base);
+  let extras: HouseholdExtras | null = null;
+  let sample = false;
+  if (readHousehold) {
+    try {
+      sample = ctx.sample || await appIsSample(ctx.base);
+      const [features, pages] = await Promise.all([call<HouseholdFeatures>(ctx, "GET", "/settings/household-features"), call<PageLayout>(ctx, "GET", "/settings/page-layout")]);
+      extras = householdExtras(features, pages);
+    } catch (error) {
+      if (ctx.sample) throw error;
+    }
   }
+  if (extras) {
+    if (sample) ctx.out(SAMPLE_BANNER);
+    ctx.out(renderHouseholdUsage(extras));
+    return;
+  }
+  ctx.out(readHousehold
+    ? "This list could not be filtered for your household because the app did not answer,"
+    : "This list could not be filtered for your household,");
+  ctx.out(readHousehold
+    ? "so every command is shown. Open the app and run skl help again to see only the ones that apply."
+    : "so every command is shown. Run skl help without --db, with the app open, to see only the ones that apply.");
+  ctx.out(renderHouseholdUsage({ partner: true, charityPot: true, holidays: true, yearlyBills: true, taxEstimate: true, goals: true, whatif: true }));
 }
 
 

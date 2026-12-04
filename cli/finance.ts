@@ -95,7 +95,6 @@ if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
 }
 
 if (cmd === "help" || cmd === "--help" || cmd === "-h") {
-  if (arg("--db")) console.log("Household-specific Help is unavailable for file commands. Open the app and run skl help without --db.");
   await printHouseholdHelp({ base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`, sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
   process.exit(0);
 }

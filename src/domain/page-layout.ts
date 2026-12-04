@@ -22,6 +22,11 @@ export interface PageLayout {
 
 export const STANDARD_PAGE_LAYOUT: PageLayout = { hidden: [], order: {} };
 
+/** Goals and What if double as household extras, so putting the pages back never turns them on or off. */
+export function resetPageLayout(layout: PageLayout): PageLayout {
+  return { hidden: layout.hidden.filter((id) => id === "goals" || id === "whatif"), order: {} };
+}
+
 /** Pages that cannot be hidden. */
 export const ALWAYS_SHOWN: readonly string[] = ["dashboard", "settings", "help"];
 /** Pages that keep their place: Dashboard first in Record, Settings and Help last, in that order. */

@@ -71,17 +71,17 @@ test("What if hides like any other page", async () => {
   await waitFor(() => expect(puts).toEqual([{ hidden: ["whatif"], order: {} }]));
 });
 
-test("Put everything back asks first, then saves the standard layout", async () => {
-  saved = { hidden: ["goals"], order: { plan: ["goals"] } };
+test("Put everything back asks first, then resets layout while preserving extras", async () => {
+  saved = { hidden: ["goals", "whatif", "reports"], order: { plan: ["goals"] } };
   const user = userEvent.setup();
   render(<PagesLayoutSettings />);
   await waitFor(() => expect(sw("Goals").getAttribute("aria-checked")).toBe("false"));
   await user.click(screen.getByRole("button", { name: "Put everything back" }));
   expect(puts).toEqual([]);
-  expect(await screen.findByText("Show every page in the standard order?")).toBeTruthy();
+  expect(await screen.findByText("Restore page order and show hidden pages? All seven feature choices stay as they are.")).toBeTruthy();
   const buttons = screen.getAllByRole("button", { name: "Put everything back" });
   await user.click(buttons[buttons.length - 1]);
-  await waitFor(() => expect(puts).toEqual([{ hidden: [], order: {} }]));
+  await waitFor(() => expect(puts).toEqual([{ hidden: ["goals", "whatif"], order: {} }]));
 });
 
 test("a failed save says so and leaves the switch where it was", async () => {
