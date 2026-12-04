@@ -87,6 +87,14 @@ Only the routes below are promised. GET answers are JSON with status 200 unless 
 | `GET /api/yearly/proposals` | No arguments. | Suggested bills and raises from history. Object with bills, raises. |
 | `GET /api/yearly/raises` | No arguments. | Saved yearly raises. List of records with id, planningCategory, label, amountCents, createdAt, archivedAt, when. |
 | `GET /api/bank/status` | No arguments. | Bank link state, sync state, accounts needing a type and feed identity. Object with connected, lastSyncedAt, earliestBackfilled, lastErrors, accountsNeedingType, accessLost, syncing, feed. setupTokenPath is specific to the computer and not part of the contract. |
+| `GET /api/settings/page-layout` | No arguments. | Hidden pages and page order. Object with hidden (page ids) and order (for each sidebar group, its page ids in order; a group not named keeps the standard order). |
+| `GET /api/settings/household-features` | No arguments. | Which in-screen extras are on. Object with partner, charityPot, holidays, yearlyBills, taxEstimate, each true or false. Goals and What if are switched by hiding their pages. |
+| `GET /api/settings/dashboard-layout` | No arguments. | Dashboard cards hidden and their order. Object with hidden (card ids), shownAnyway (cards shown although their page is hidden), sections (section ids in order) and cards (for each section id, its card ids in order). |
+| `GET /api/settings/first-steps` | No arguments. | The first steps card, as at GET /api/first-steps. |
+| `GET /api/first-steps` | No arguments. | The first steps card. Object with show (the card is drawn), enabled, dismissed, steps (each with id, label, href, done) and doneCount. Each step ticks itself from the app's data. |
+| `GET /api/packs` | No arguments. | Built-in starter packs, then the household's own. List of records with id, name, description, builtIn, categoryCount, ruleCount and problem (null, or why the file cannot be used). |
+| `GET /api/packs/:id` | Path: id. Optional query: `forSetup` (1 gives the setup screen's own selection; that answer is internal). | One starter pack, as in its file: format, id, name, description, categories, groups and rules. See packs.md. Unknown ids return 400. |
+| `GET /api/packs/:id/preview` | Path: id. Query: `choice` (standard-rules, categories-only or checklist); optional `ruleIds` (comma-separated rule ids to add). | What applying the pack would do. Object with categoriesAdded, rulesAdded, groups (saved, kept or standard) and note (may be null). Changes nothing. |
 | `POST /api/categorizations` | JSON: sourceTransactionId, label, fromCategory, toCategory, rule and adjustment (each may be null); optional note and recurring. See FilingInput below. | 200: { id } for the new filing log entry. |
 | `POST /api/settings/maaser-floor` | JSON: floorCents, a nonnegative whole number. | 204, no body. |
 | `POST /api/bank/sync` | No body. Requires a linked bank. Refused on sample data. | 200: { ok, summary }, with inserted, updated, accounts, holdings, errors, needsReconnect, signInNeeded, skipped and retiredPending in summary. |
@@ -97,8 +105,13 @@ Only the routes below are promised. GET answers are JSON with status 200 unless 
 | `PUT /api/scenarios/:id/what-if` | Scenario id in path; JSON: scenarioId, salaryGrossAnnualCents, salaryFromPeriod, changes and rows; optional additionalSalary. See WhatIf below. | 204, no body. |
 | `PUT /api/recurring-choices` | JSON: payeeKey, accountId, choice (recurring or not_recurring), cadence and label; optional amountCents. Cadence: monthly, weekly, biweekly, quarterly or annual; null when not recurring. | 204, no body. |
 | `DELETE /api/recurring-choices` | Query: `payeeKey`, `accountId`; optional `amountCents` to remove only that amount match. | 204, no body. |
+| `PUT /api/settings/page-layout` | JSON: hidden and order, as GET answers. Dashboard, Settings and Help cannot be hidden; a page cannot move to another group. Refused values save nothing. | 200: the saved layout. |
+| `PUT /api/settings/household-features` | JSON: partner, charityPot, holidays, yearlyBills and taxEstimate, each true or false. Turning an extra off hides it; its data and the figures are kept. | 200: the saved switches. |
+| `PUT /api/settings/dashboard-layout` | JSON: hidden, shownAnyway, sections and cards, as GET answers. The month bar cannot be hidden; a card cannot move to another section. | 200: the saved layout. |
+| `PUT /api/settings/first-steps` | JSON: enabled, dismissed or both, each true or false. Turning the card on also clears dismissed. | 200: the first steps card as it now reads. |
+| `POST /api/packs/:id/apply` | Pack id in path; JSON: choice (standard-rules, categories-only or checklist); optional ruleIds. Adds only missing categories and rules. Groups are saved only when the household has none saved. | 200: categoriesAdded, rulesAdded, groups and note, as the preview answers. |
 
-The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), [Plan, BudgetLine, BudgetChange, Goal, GoalAccountLink and WishlistItem](../src/domain/plan-types.ts), [Scenario](../src/domain/scenario.ts), [WhatIf, WhatIfChange and WhatIfRow](../src/domain/what-if.ts), [FilingInput and CategorizationLogEntry](../src/domain/categorizations.ts), [RecurringChoice](../src/domain/recurring-choices.ts), [budget notes, snapshots and quality flags](../src/domain/notes-types.ts), [yearly bills and raises](../src/domain/yearly-costs.ts), [interview and browser choices](../src/domain/setup-progress.ts), and [bank sync summaries](../server/feeds/bankFeed.ts). The corresponding handlers are in [routes.ts](../server/api/routes.ts), [settingsRoutes.ts](../server/api/settingsRoutes.ts), [yearlyCostsRoutes.ts](../server/api/yearlyCostsRoutes.ts), [backupRoutes.ts](../server/api/backupRoutes.ts) and [bankRoutes.ts](../server/api/bankRoutes.ts).
+The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), [Plan, BudgetLine, BudgetChange, Goal, GoalAccountLink and WishlistItem](../src/domain/plan-types.ts), [Scenario](../src/domain/scenario.ts), [WhatIf, WhatIfChange and WhatIfRow](../src/domain/what-if.ts), [FilingInput and CategorizationLogEntry](../src/domain/categorizations.ts), [RecurringChoice](../src/domain/recurring-choices.ts), [budget notes, snapshots and quality flags](../src/domain/notes-types.ts), [yearly bills and raises](../src/domain/yearly-costs.ts), [interview and browser choices](../src/domain/setup-progress.ts), and [bank sync summaries](../server/feeds/bankFeed.ts). The corresponding handlers are in [routes.ts](../server/api/routes.ts), [settingsRoutes.ts](../server/api/settingsRoutes.ts), [yearlyCostsRoutes.ts](../server/api/yearlyCostsRoutes.ts), [backupRoutes.ts](../server/api/backupRoutes.ts), [bankRoutes.ts](../server/api/bankRoutes.ts) and [householdChoiceRoutes.ts](../server/api/householdChoiceRoutes.ts). Page, Dashboard, extras and first steps answers are defined in [page-layout.ts](../src/domain/page-layout.ts), [dashboard-layout.ts](../src/domain/dashboard-layout.ts), [household-features.ts](../src/domain/household-features.ts) and [first-steps.ts](../src/domain/first-steps.ts); packs in [starter-pack.ts](../src/domain/starter-pack.ts) and [packService.ts](../server/services/packService.ts).
 
 ## skl commands
 
@@ -134,11 +147,27 @@ Run skl help for the same command spellings. Running-app writes accept --dry-run
 | `skl forecast [--what-if "<name>"]` | Prints the Forecast screen's 24 months: money in, money out, net and Drawable, with the runway. | Open app |
 | `skl runway [--what-if "<name>"]` | Prints the Forecast screen's runway and Drawable month by month. | Open app |
 | `skl sync` | Syncs the linked bank and prints new/updated counts and any sign-in or reconnection needs. | Open app |
+| `skl features list` | Lists each extra (Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, Tax estimate) and whether it is on. | Open app |
+| `skl features on\|off "<extra>" [--dry-run]` | Turns one extra on or off. Its data and the figures are kept. | Open app |
+| `skl pages list` | Lists the pages by sidebar group and marks the hidden ones. | Open app |
+| `skl pages hide\|show "<page>"` | Hides a page from the sidebar and Help, or shows it again. Dashboard, Settings and Help cannot be hidden. | Open app |
+| `skl pages order record\|plan\|model "<page>" "<page>" ...` | Sets the order of pages inside one sidebar group. Name every movable page in that group once. | Open app |
+| `skl pages reset` | Shows every page in the standard order. Goals and What if stay as they are, since they are also extras. | Open app |
+| `skl dashboard list` | Lists the Dashboard sections and their cards, and marks cards that are hidden or hidden with their page. | Open app |
+| `skl dashboard hide\|show "<card>"` | Hides or shows one Dashboard card. The month bar cannot be hidden. | Open app |
+| `skl dashboard order sections "<section>" "<section>" ...` | Sets the order of the Dashboard sections. Name every section once. | Open app |
+| `skl dashboard order "<section>" "<card>" "<card>" ...` | Sets the order of cards inside one section. Name every card in that section once. | Open app |
+| `skl dashboard reset` | Puts every card back in the standard order. A card whose page is hidden stays hidden with it. | Open app |
+| `skl first-steps` | Lists the first steps and which are done, with how many of them. | Open app |
+| `skl first-steps show\|hide` | Turns the first steps card on the Dashboard on or off. | Open app |
+| `skl pack list` | Lists the starter packs with their counts, or why a file cannot be used. | Open app |
+| `skl pack check <file> (file)` | Checks a pack file and says in plain words what is wrong, or that it is fine. Needs no app. | File |
+| `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and, unless --rules none, its missing rules. Never removes or renames anything. | Open app |
 
 Recurring cadences are monthly, weekly, biweekly, quarterly and annual. Amount-specific recurring commands can also select --account "<name part>". The two wishlist add forms are distinguished by their arguments: the app form supplies the id; the file form takes it explicitly.
 
 ## What is internal and may change
 
-Every route not in the stable table is internal and may change without a version increase. This includes GET /api/health (the page heartbeat), GET /api/simplefin/status (the compatibility alias; use /api/bank/status for scripts), other bank actions, setup actions and screen-only writes. The old /api/simplefin/* bank routes continue to answer as before; their compatibility tests are separate from this stable contract.
+Every route not in the stable table is internal and may change without a version increase. This includes GET /api/health (the page heartbeat), GET /api/simplefin/status (the compatibility alias; use /api/bank/status for scripts), other bank actions, setup actions and screen-only writes such as POST /api/first-steps/begin and POST /api/first-steps/layout-opened, which the setup interview and the Settings page use to keep the first steps card up to date. The old /api/simplefin/* bank routes continue to answer as before; their compatibility tests are separate from this stable contract.
 
-The sample bank loader is separate from bank feeds. See [bank-feeds.md](bank-feeds.md) for the feed interface. New routes and commands from other feature lanes enter this published contract during integration.
+The sample bank loader is separate from bank feeds. See [bank-feeds.md](bank-feeds.md) for the feed interface.

@@ -27,5 +27,21 @@ export const STABLE_COMMANDS: string[] = [
   "skl actuals rollup (file)",
   "skl forecast [--what-if \"<name>\"]",
   "skl runway [--what-if \"<name>\"]",
-  "skl sync"
+  "skl sync",
+  "skl features list",
+  "skl features on|off \"<extra>\" [--dry-run]",
+  "skl pages list",
+  "skl pages hide|show \"<page>\"",
+  "skl pages order record|plan|model \"<page>\" \"<page>\" ...",
+  "skl pages reset",
+  "skl dashboard list",
+  "skl dashboard hide|show \"<card>\"",
+  "skl dashboard order sections \"<section>\" \"<section>\" ...",
+  "skl dashboard order \"<section>\" \"<card>\" \"<card>\" ...",
+  "skl dashboard reset",
+  "skl first-steps",
+  "skl first-steps show|hide",
+  "skl pack list",
+  "skl pack check <file> (file)",
+  "skl pack apply \"<pack>\" [--rules all|none]"
 ];

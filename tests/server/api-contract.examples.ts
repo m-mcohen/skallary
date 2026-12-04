@@ -19,6 +19,7 @@ import type { Scenario } from "../../src/domain/scenario.js";
 import type { forecastReport } from "../../server/services/answersService.js";
 import type { SpendingReport } from "../../src/domain/spending-report.js";
 import type { BackupStatus } from "../../server/services/backupService.js";
+import type { PackSummary } from "../../server/services/packService.js";
 import { shapeOf, type Shape } from "../../server/api/contract.js";
 
 const example = <T>(value: NonNullable<T>): NonNullable<T> => value;
@@ -73,6 +74,7 @@ export const nullableExamples: Record<string, unknown> = {
   period: example<Scenario["expenseDeltas"][number]["period"]>("2026-12"), untilPeriod: example<WhatIfChange["untilPeriod"]>("2027-12"), note: example<SnapshotHistoryEntry["note"]>("Invented"),
   budgetCents: example<SpendingReport["lines"][number]["budgetCents"]>(100), differenceCents: example<SpendingReport["lines"][number]["differenceCents"]>(100),
   filing: example<StarterFiling>("categories-only"),
+  problem: example<PackSummary["problem"]>("Invented reason the pack file cannot be used"),
   whatIf: example<ReturnType<typeof forecastReport>["whatIf"]>({ id: "invented", name: "Invented" }),
   loan, priorRecurringChoice: recurring, writtenRecurringChoice: recurring,
   firmTaxes: example<SalaryAssumptions["firmTaxes"]>({ federalAnnualCents: 100, payrollAnnualCents: 100, otherAnnualCents: 100 }),

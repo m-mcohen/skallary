@@ -335,6 +335,24 @@
       }
     }
   },
+  "GET /first-steps": {
+    "object": {
+      "show": "boolean",
+      "enabled": "boolean",
+      "dismissed": "boolean",
+      "steps": {
+        "array": {
+          "object": {
+            "id": "string",
+            "label": "string",
+            "href": "string",
+            "done": "boolean"
+          }
+        }
+      },
+      "doneCount": "number"
+    }
+  },
   "GET /forecast": {
     "object": {
       "budgetYear": {
@@ -506,6 +524,80 @@
           "ratePct": "number",
           "weekOf": "string"
         }
+      }
+    }
+  },
+  "GET /packs": {
+    "array": {
+      "object": {
+        "id": "string",
+        "name": "string",
+        "description": "string",
+        "builtIn": "boolean",
+        "categoryCount": "number",
+        "ruleCount": "number",
+        "problem": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
+  "GET /packs/:id": {
+    "object": {
+      "format": "number",
+      "id": "string",
+      "name": "string",
+      "description": "string",
+      "categories": {
+        "array": {
+          "object": {
+            "name": "string",
+            "side": "string"
+          }
+        }
+      },
+      "groups": {
+        "array": {
+          "object": {
+            "name": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "rules": {
+        "array": {
+          "oneOf": [
+            {
+              "object": {
+                "id": "string",
+                "name": "string",
+                "match": "string",
+                "category": "string"
+              }
+            },
+            {
+              "object": {
+                "id": "string",
+                "name": "string",
+                "match": "string",
+                "category": "string",
+                "skips": "string"
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "GET /packs/:id/preview": {
+    "object": {
+      "categoriesAdded": "number",
+      "rulesAdded": "number",
+      "groups": "string",
+      "note": {
+        "nullable": "string"
       }
     }
   },
@@ -1042,6 +1134,43 @@
       "rateBps": "number"
     }
   },
+  "GET /settings/dashboard-layout": {
+    "object": {
+      "hidden": {
+        "array": "string"
+      },
+      "shownAnyway": {
+        "array": "string"
+      },
+      "sections": {
+        "array": "string"
+      },
+      "cards": {
+        "map": {
+          "array": "string",
+          "allowEmpty": true
+        }
+      }
+    }
+  },
+  "GET /settings/first-steps": {
+    "object": {
+      "show": "boolean",
+      "enabled": "boolean",
+      "dismissed": "boolean",
+      "steps": {
+        "array": {
+          "object": {
+            "id": "string",
+            "label": "string",
+            "href": "string",
+            "done": "boolean"
+          }
+        }
+      },
+      "doneCount": "number"
+    }
+  },
   "GET /settings/guide": {
     "object": {
       "show": "boolean"
@@ -1051,6 +1180,15 @@
     "object": {
       "youName": "string",
       "partnerName": "string"
+    }
+  },
+  "GET /settings/household-features": {
+    "object": {
+      "partner": "boolean",
+      "charityPot": "boolean",
+      "holidays": "boolean",
+      "yearlyBills": "boolean",
+      "taxEstimate": "boolean"
     }
   },
   "GET /settings/include-partner": {
@@ -1080,6 +1218,19 @@
   "GET /settings/maaser-floor": {
     "object": {
       "floorCents": "number"
+    }
+  },
+  "GET /settings/page-layout": {
+    "object": {
+      "hidden": {
+        "array": "string"
+      },
+      "order": {
+        "map": {
+          "array": "string",
+          "allowEmpty": true
+        }
+      }
     }
   },
   "GET /settings/salary": {
@@ -1789,6 +1940,16 @@
       "id": "number"
     }
   },
+  "POST /packs/:id/apply": {
+    "object": {
+      "categoriesAdded": "number",
+      "rulesAdded": "number",
+      "groups": "string",
+      "note": {
+        "nullable": "string"
+      }
+    }
+  },
   "POST /plans/:planId/lines/:line/change": {
     "object": {
       "replaced": {
@@ -1829,5 +1990,64 @@
   "POST /settings/maaser-floor": "null",
   "POST /wishlist": "null",
   "PUT /recurring-choices": "null",
-  "PUT /scenarios/:id/what-if": "null"
+  "PUT /scenarios/:id/what-if": "null",
+  "PUT /settings/dashboard-layout": {
+    "object": {
+      "hidden": {
+        "array": "string"
+      },
+      "shownAnyway": {
+        "array": "string"
+      },
+      "sections": {
+        "array": "string"
+      },
+      "cards": {
+        "map": {
+          "array": "string",
+          "allowEmpty": true
+        }
+      }
+    }
+  },
+  "PUT /settings/first-steps": {
+    "object": {
+      "show": "boolean",
+      "enabled": "boolean",
+      "dismissed": "boolean",
+      "steps": {
+        "array": {
+          "object": {
+            "id": "string",
+            "label": "string",
+            "href": "string",
+            "done": "boolean"
+          }
+        }
+      },
+      "doneCount": "number"
+    }
+  },
+  "PUT /settings/household-features": {
+    "object": {
+      "partner": "boolean",
+      "charityPot": "boolean",
+      "holidays": "boolean",
+      "yearlyBills": "boolean",
+      "taxEstimate": "boolean"
+    }
+  },
+  "PUT /settings/page-layout": {
+    "object": {
+      "hidden": {
+        "array": "string"
+      },
+      "order": {
+        "map": {
+          "array": "string",
+          "allowEmpty": true
+        }
+      }
+    }
+  }
 }

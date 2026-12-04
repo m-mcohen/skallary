@@ -21,6 +21,8 @@ The sidebar is grouped by what each screen is about.
 3. **Model** is what would change the picture: What if and Forecast.
 4. **Notes**, **Settings** and **Help** sit below the groups.
 
+You choose which pages show and their order inside each group under **Settings, Pages and layout** (see [Choose your pages](#choose-your-pages)). Dashboard, Settings and Help are always shown.
+
 The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over. **Month** and **Year** switch it between this month and the year. The top bar also holds the period picker, the **Sync** button, the **Help** button, and the menu that reads **Real numbers**, where you turn a what-if on or off.
 
 ## Screens
@@ -36,6 +38,10 @@ How is this month going, how did an earlier month end, and how close am I to my 
 - **Income this month** shows what came in and from whom.
 - **Waiting on you** lists transactions with no category and, when the budget has not been reviewed for 90 days, **Review your budget**.
 - At the bottom: **Synced** (the last bank sync), **Rules**, **Reviewed** (the last time you applied Set up budget) and **Accounts**.
+
+**First steps** is a card under the month bar after a new household finishes the setup interview. It lists what to do first, each step a link to where it is done: link a bank or add an account (left out when setup already did it), file the transactions waiting for a category, set up your budget, add a goal or a wish-list item, and choose your pages and Dashboard cards. Each step ticks itself when the app's data shows it done; you never tick one by hand. A step whose page is hidden is left out. **Hide this** puts the card away, and it goes away by itself when every step is done. **Settings, Guide**, **Show the first steps card** brings it back. A household that set up before this version does not see it unless it switches it on there.
+
+**Customize** opens the Dashboard's edit view: a switch to show or hide each card, and a handle or up and down buttons to move sections and the cards inside them. **Done** saves, **Cancel** leaves things as they were, and **Put everything back** returns the standard order. See [Customize the Dashboard](#customize-the-dashboard).
 
 **Previous month** and **Next month** beside the month name step through earlier months, as far back as the first month with transactions. **This month** comes back to today. On an earlier month, figures marked **As of today** are today's figures.
 
@@ -128,7 +134,8 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Mappings**: which budget line each incoming bank category rolls up into. A mapping cannot be deleted; map the category back to its own name to undo it.
 - **Merchants**: renames, **Suggested merges**, and names on Zelle payments.
 - **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and the **Charity** card.
-- **Guide**: the switch for the "This page answers" line.
+- **Guide**: the switch for the "This page answers" line, and **Show the first steps card**.
+- **Pages and layout**: **Features**, a switch for each extra (see [Turn extras on or off](#turn-extras-on-or-off)), then every page with a switch to show it and a handle or up and down buttons to move it inside its group. **Put everything back** shows every page in the standard order and leaves the feature switches as they are.
 - **Appearance**: Light, Dark or Match my computer.
 - **Backups**: when the last backup was made, **Open the folder**, and **Also copy backups to**. See [Back up and restore](#back-up-and-restore).
 - **Household**: your name and your partner's, and **Still to set up** for any interview step you skipped.
@@ -136,17 +143,18 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 
 ### The setup interview
 
-The first time you start the app, it asks a short set of questions. Only your name is required. A skipped step never fills in a guess: each screen that needs it shows a **Set this up** card. You can come back to any step under **Settings, Household**, **Still to set up**.
+The first time you start the app, it asks a short set of questions. Only the first step (what you want to use) and your name are required. A skipped step never fills in a guess: each screen that needs it shows a **Set this up** card. You can come back to any step under **Settings, Household**, **Still to set up**.
 
-1. **Who is in your household.** Your name, and a partner's if there is one.
-2. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid.
-3. **Your tax estimate.** Filing status and number of children.
-4. **Charity.** Off until you switch it on. A percent of take-home pay, a set amount each month, or a set amount each year.
-5. **Holidays.** Switch on US national holidays, or import a calendar file.
-6. **Link your banks.** Connect SimpleFIN Bridge (see the README), or skip to start by hand.
-7. **Your accounts.** Whose each account is and what type it is.
-8. **How to start filing.** Standard categories with well-known stores filed for you, categories only, or categories with a list of stores to tick.
-9. **Your first budget.** **Make this year's budget** creates the year and opens Set up budget.
+1. **What do you want to use?** A switch for each extra: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
+2. **Who is in your household.** Your name, and a partner's if there is one (with Partner off, just yours).
+3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank.
+4. **Your tax estimate.** Filing status and number of children.
+5. **Charity.** Off until you switch it on. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**.
+6. **Holidays.** Switch on US national holidays, or import a calendar file.
+7. **Link your banks.** Connect SimpleFIN Bridge (see the README), or skip to start by hand.
+8. **Your accounts.** Whose each account is and what type it is.
+9. **How to start filing.** First a **Starting set**: a starter pack of categories and store rules, such as Standard US household, Single renter or Family with a mortgage. Then how much of it to use: categories with well-known stores filed for you, categories only, or categories with a list of stores to tick. See [Use a starter pack](#use-a-starter-pack).
+10. **Your first budget.** **Make this year's budget** creates the year and opens Set up budget.
 
 ### The sample and the walk-through
 
@@ -271,6 +279,42 @@ To restore:
 
 There is no `skl` command for backups.
 
+### Choose your pages
+
+1. Open **Settings, Pages and layout**.
+2. Switch a page off to hide it from the sidebar and from Help. Its data stays, and a link to it from another screen still opens it.
+3. Drag a page by its handle, or use its up and down buttons, to move it inside its group. A page cannot move to another group.
+4. **Put everything back** shows every page in the standard order. The feature switches stay as they are.
+
+From a terminal: `skl pages list`, `skl pages hide "<page>"`, `skl pages show "<page>"`, `skl pages order plan "Budget" "Goals" "Recurring"` (name every page in the group once) and `skl pages reset`.
+
+### Customize the Dashboard
+
+1. On the Dashboard, press **Customize**.
+2. Switch a card off to hide it. The month bar cannot be hidden. A card whose page is hidden (such as Goals) is hidden with it, and the edit view says why.
+3. Move whole sections up and down, or the cards inside a section. A card stays in its own section.
+4. Press **Done** to save, or **Cancel** to leave things as they were. **Put everything back** returns the standard order.
+
+The same layout is used for this month and for earlier months. From a terminal: `skl dashboard list`, `skl dashboard hide "<card>"`, `skl dashboard show "<card>"`, `skl dashboard order sections ...`, `skl dashboard order "<section>" ...` and `skl dashboard reset`.
+
+### Turn extras on or off
+
+The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
+
+1. Open **Settings, Pages and layout**, **Features**.
+2. Switch an extra off to hide its screens, Dashboard cards, interview steps and commands. Its saved data is kept and no figure changes; switching it back on restores everything.
+
+From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
+
+### Use a starter pack
+
+A starter pack is a set of categories, groups and store rules. Skallary comes with three: Standard US household (the usual starting set), Single renter and Family with a mortgage. You can add your own pack files to a `packs` folder inside your data folder; [packs.md](packs.md) explains the file.
+
+- **At setup:** pick it under **How to start filing**, **Starting set**.
+- **Later:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
+
+A pack only adds categories and rules you are missing. It never removes or renames anything, and it never changes a figure on its own. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
+
 ### Start the sample
 
 1. In the **skallary** folder, double-click **Start-Sample.cmd**, or run `.\Start-Sample.cmd` in PowerShell.
@@ -314,6 +358,22 @@ The commands, as `skl help` lists them:
 | Forecast | `skl runway [--what-if "<name>"]` | The Forecast screen's runway, and Drawable month by month. |
 | Forecast | `skl actuals rollup` (file) | Monthly actual totals by line. |
 | Bank | `skl sync` | Runs a bank sync. |
+| Settings | `skl features list` | Lists each extra and whether it is on. |
+| Settings | `skl features on\|off "<extra>"` | Turns an extra on or off. Its data and the figures are kept. |
+| Settings | `skl pages list` | Lists the pages by sidebar group and marks the hidden ones. |
+| Settings | `skl pages hide\|show "<page>"` | Hides or shows a page. |
+| Settings | `skl pages order record\|plan\|model "<page>" ...` | Sets the page order inside one group; name every page in it once. |
+| Settings | `skl pages reset` | Shows every page in the standard order. |
+| Dashboard | `skl dashboard list` | Lists the sections and cards and marks the hidden ones. |
+| Dashboard | `skl dashboard hide\|show "<card>"` | Hides or shows a card. |
+| Dashboard | `skl dashboard order sections "<section>" ...` | Sets the order of the sections; name every section once. |
+| Dashboard | `skl dashboard order "<section>" "<card>" ...` | Sets the card order inside one section; name every card in it once. |
+| Dashboard | `skl dashboard reset` | Puts every card back in the standard order. |
+| Dashboard | `skl first-steps` | Lists the first steps and which are done. |
+| Dashboard | `skl first-steps show\|hide` | Turns the first steps card on or off. |
+| Settings | `skl pack list` | Lists the starter packs. |
+| Settings | `skl pack check <file>` (file) | Checks a pack file you wrote. Needs no app. |
+| Settings | `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and rules. |
 
 ## For AI tools
 

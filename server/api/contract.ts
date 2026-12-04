@@ -68,6 +68,14 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/yearly/proposals" },
   { method: "GET", path: "/yearly/raises" },
   { method: "GET", path: "/bank/status" },
+  { method: "GET", path: "/settings/page-layout" },
+  { method: "GET", path: "/settings/household-features" },
+  { method: "GET", path: "/settings/dashboard-layout" },
+  { method: "GET", path: "/settings/first-steps" },
+  { method: "GET", path: "/first-steps" },
+  { method: "GET", path: "/packs" },
+  { method: "GET", path: "/packs/:id" },
+  { method: "GET", path: "/packs/:id/preview" },
   { method: "POST", path: "/categorizations" },
   { method: "POST", path: "/settings/maaser-floor" },
   { method: "POST", path: "/bank/sync" },
@@ -78,6 +86,11 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "PUT", path: "/scenarios/:id/what-if" },
   { method: "PUT", path: "/recurring-choices" },
   { method: "DELETE", path: "/recurring-choices" },
+  { method: "PUT", path: "/settings/page-layout" },
+  { method: "PUT", path: "/settings/household-features" },
+  { method: "PUT", path: "/settings/dashboard-layout" },
+  { method: "PUT", path: "/settings/first-steps" },
+  { method: "POST", path: "/packs/:id/apply" },
 ];
 export const INTERNAL_READ_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/health" }, // The page's heartbeat.
@@ -159,9 +172,20 @@ export const COMPUTER_FIELDS: Record<string, string[]> = {
   "GET /bank/status": ["setupTokenPath"],
   "GET /settings/backups": ["folder", "copyFolder"],
 };
+/** Fields whose keys are page groups or Dashboard sections the household chose to order. */
+const ORDER_MAPS: Record<string, string> = {
+  "GET /settings/page-layout": "order", "PUT /settings/page-layout": "order",
+  "GET /settings/dashboard-layout": "cards", "PUT /settings/dashboard-layout": "cards",
+};
 /** Normalize only explicitly declared maps and excluded computer-specific fields. */
 export function promisedShape(route: string, value: unknown): Shape {
   const shape = shapeOf(value);
+  const orderField = ORDER_MAPS[route];
+  if (orderField && typeof shape !== "string" && "object" in shape && shape.object[orderField]) {
+    const promised: Shape = { map: { array: "string", allowEmpty: true } };
+    if (lostFields(promised, shape.object[orderField]).length) throw new Error(`Map values changed: ${route}`);
+    shape.object[orderField] = promised;
+  }
   if (route === "GET /settings/backups" && typeof shape !== "string" && "object" in shape) {
     delete shape.object.error;
     const copy = shape.object.copyStatus;

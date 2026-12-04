@@ -11,6 +11,7 @@ import { API_VERSION, STABLE_ROUTES, INTERNAL_READ_ROUTES, registeredRoutes, rou
 import ts from "typescript";
 import { declaredShape, nullableExamples } from "./api-contract.examples.js";
 import type { BankFeed } from "../../server/feeds/bankFeed.js";
+import { STANDARD_PACK_ID } from "../../src/domain/starter-pack.js";
 
 const shapesFile = new URL("./api-contract.shapes.json", import.meta.url);
 const savedLocal = process.env.LOCALAPPDATA;
@@ -58,6 +59,10 @@ beforeAll(async () => {
   settings.setLifestyleGroups([{ id: 1, name: "Food", categories: ["Groceries"] }]);
   settings.setBankGraceDays({ "Invented Bank": 2 });
   settings.setSetupStep("household", "done");
+  // Invented layout choices, so list items and per-group orders have representative entries.
+  const layouts = await import("../../server/services/layoutService.js");
+  layouts.setPageLayout({ hidden: ["notes"], order: { plan: ["recurring", "budget", "goals"] } });
+  layouts.setDashboardLayout({ hidden: ["income"], shownAnyway: ["goals"], sections: ["tiles", "chart"], cards: { tiles: ["burn", "drawable", "held-back", "trailing"] } });
   settings.setTaxProfile({ filingStatus: demo.salary.filingStatus, children: demo.salary.children });
   const { setIncomeSettings } = await import("../../server/services/salarySettingsService.js");
   setIncomeSettings({ currentSalary: demo.salary.current, additionalSalary: null, paySchedule: demo.salary.paySchedule, benefits: demo.salary.benefits });
@@ -137,6 +142,8 @@ const PARAM_VALUES: Record<string, () => Promise<string>> = {
   "/scenarios/:id": async () => `/scenarios/${await scenarioId()}`,
   "/scenarios/:id/what-if": async () => `/scenarios/${await scenarioId()}/what-if`,
   "/yearly/bills/:id/charges": async () => `/yearly/bills/${(await get("/yearly/bills"))[0].id}/charges`,
+  "/packs/:id": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}`,
+  "/packs/:id/preview": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/preview?choice=standard-rules`,
 };
 type WriteRequest = { path: string; body?: unknown };
 const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
@@ -153,6 +160,12 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "PUT /scenarios/:id/what-if": async () => ({ path: "/scenarios/contract-what-if/what-if", body: { scenarioId: "contract-what-if", salaryGrossAnnualCents: null, salaryFromPeriod: null, changes: [], rows: [] } }),
   "PUT /recurring-choices": async () => ({ path: "/recurring-choices", body: { payeeKey: "invented shop", accountId: (await get("/accounts"))[0].id, choice: "recurring", cadence: "monthly", label: "Invented shop" } }),
   "DELETE /recurring-choices": async () => ({ path: `/recurring-choices?payeeKey=invented%20shop&accountId=${encodeURIComponent((await get("/accounts"))[0].id)}` }),
+  // Each layout write saves what is already there, so later reads are unchanged.
+  "PUT /settings/page-layout": async () => ({ path: "/settings/page-layout", body: await get("/settings/page-layout") }),
+  "PUT /settings/household-features": async () => ({ path: "/settings/household-features", body: await get("/settings/household-features") }),
+  "PUT /settings/dashboard-layout": async () => ({ path: "/settings/dashboard-layout", body: await get("/settings/dashboard-layout") }),
+  "PUT /settings/first-steps": async () => ({ path: "/settings/first-steps", body: { enabled: true } }),
+  "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "standard-rules" } }),
 };
 
 test("the app says which API version it speaks", async () => {
@@ -178,18 +191,38 @@ test("every read route is either promised or listed as internal", () => {
 function commandRoutes(source: string): { method: string; path: string }[] {
   const file = ts.createSourceFile("command.ts", source, ts.ScriptTarget.Latest, true);
   const routes: { method: string; path: string }[] = [];
+  // Named path constants (const X = "/path" or a template) are read from the same file.
+  // A name declared twice is ambiguous and fails explicitly.
+  const constants = new Map<string, ts.Expression | null>();
+  const collect = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && (ts.isStringLiteral(node.initializer) || ts.isNoSubstitutionTemplateLiteral(node.initializer) || ts.isTemplateExpression(node.initializer))) {
+      constants.set(node.name.text, constants.has(node.name.text) ? null : node.initializer);
+    }
+    ts.forEachChild(node, collect);
+  };
+  collect(file);
+  const isCall = (e: ts.Expression) => (ts.isIdentifier(e) && e.text === "call") || (ts.isPropertyAccessExpression(e) && e.name.text === "call" && e.expression.getText(file) === "tools");
   const visit = (node: ts.Node): void => {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "call" && node.arguments[0]?.getText(file) === "ctx") {
+    if (ts.isCallExpression(node) && isCall(node.expression) && node.arguments[0]?.getText(file) === "ctx") {
       const method = node.arguments[1];
       if (!method || !ts.isStringLiteral(method)) throw new Error("Command method is not a literal.");
+      const named = (n: ts.Expression): ts.Expression | undefined => {
+        if (!ts.isIdentifier(n) || n.text === "root" || !constants.has(n.text)) return undefined;
+        const value = constants.get(n.text);
+        if (!value) throw new Error(`Ambiguous command path constant: ${n.text}`);
+        return value;
+      };
       const pathOf = (n: ts.Expression): string => {
         if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text;
+        const constant = named(n);
+        if (constant) return pathOf(constant);
         if (ts.isTemplateExpression(n)) return n.head.text + n.templateSpans.map(span => {
           // A conditional query suffix is not a path parameter. Read it through the AST,
           // including nested templates, without executing any command code.
           const e = span.expression;
           const query = ts.isConditionalExpression(e) && (ts.isTemplateExpression(e.whenTrue) ? e.whenTrue.head.text : ts.isStringLiteral(e.whenTrue) ? e.whenTrue.text : "").startsWith("?");
-          return (query ? "" : ":x") + span.literal.text;
+          const inner = named(e);
+          return (query ? "" : inner ? pathOf(inner) : ":x") + span.literal.text;
         }).join("");
         if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.PlusToken && n.left.getText(file) === "root") return "/plans/:x" + pathOf(n.right);
         throw new Error(`Unrecognized command path: ${n.getText(file)}`);
@@ -210,6 +243,13 @@ test("every route a command calls is promised", () => {
 test("command paths with nested templates are read and unrecognized paths fail explicitly", () => {
   expect(commandRoutes('call(ctx, "GET", `/forecast${q.size ? `?${q}` : ""}`)')).toEqual([{ method: "GET", path: "/forecast" }]);
   expect(() => commandRoutes('call(ctx, "GET", dynamicPath)')).toThrow("Unrecognized command path");
+  expect(commandRoutes('const P = "/settings/x"; const base = `/packs/${id}`; tools.call(ctx, "PUT", P, {}); tools.call(ctx, "GET", `${base}/preview?choice=${c}`)'))
+    .toEqual([{ method: "PUT", path: "/settings/x" }, { method: "GET", path: "/packs/:x/preview" }]);
+  expect(() => commandRoutes('function a() { const P = "/a"; } function b() { const P = "/b"; tools.call(ctx, "GET", P); }')).toThrow("Ambiguous command path constant");
+});
+test("the layout commands' routes are seen", () => {
+  const calls = commandRoutes(readFileSync(new URL("../../cli/layout-verbs.ts", import.meta.url), "utf8")).map(c => `${c.method} ${routeShape(c.path)}`);
+  for (const key of ["GET /settings/page-layout", "PUT /settings/dashboard-layout", "PUT /settings/first-steps", "GET /packs/:*/preview", "POST /packs/:*/apply"]) expect(calls, key).toContain(key);
 });
 test("the shape rule", () => {
   const value = { a: 1, b: { c: [{ d: "x" }] }, e: [] };
@@ -299,6 +339,11 @@ test("computer paths are excluded and household maps protect values rather than 
   expect(() => promisedShape("GET /category-mappings", { Other: 3 })).toThrow("Map values changed");
   expect(() => promisedShape("GET /settings/bank-grace", { Other: "wrong" })).toThrow("Map values changed");
   expect(lostFields(promisedShape("GET /settings/bank-grace", {}), shapeOf({ Other: "wrong" }))).toEqual([".Other"]);
+  // Page and card orders are keyed by the groups and sections a household chose to order.
+  const order = promisedShape("GET /settings/page-layout", { hidden: ["notes"], order: { plan: ["budget"] } });
+  expect(lostFields(order, promisedShape("GET /settings/page-layout", { hidden: ["notes"], order: {} }))).toEqual([]);
+  expect(lostFields(order, promisedShape("GET /settings/page-layout", { hidden: ["notes"], order: { model: ["forecast"] } }))).toEqual([]);
+  expect(() => promisedShape("PUT /settings/dashboard-layout", { hidden: [], cards: { tiles: [3] } })).toThrow("Map values changed");
 });
 
 // Known Express 5 limit: mount prefixes live inside opaque matcher closures. This walker
