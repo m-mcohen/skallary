@@ -119,11 +119,10 @@ async function request(path: string, method = "GET", body?: unknown): Promise<un
   const response = await fetch(base + path, { method, headers: { "Content-Type": "application/json" }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const text = await response.text();
   const route = STABLE_ROUTES.find(r => r.method === method && new RegExp("^" + r.path.replace(/:[^/]+/g, "[^/]+") + "$").test(path.split("?")[0]));
-  const status: Record<string, number> = {
-    "POST /categorizations": 200, "POST /bank/sync": 200,
-    "POST /plans/:planId/lines/:line/change": 200, "POST /plans/:planId/what-ifs": 201,
-  };
-  expect(response.status, `${method} ${path}: ${text}`).toBe(method === "GET" ? 200 : status[`${method} ${route?.path}`] ?? 204);
+  const key = `${method} ${route?.path}`;
+  const documented = guideRoutes().get(key);
+  expect(documented, `No API guide row for ${key}`).toBeDefined();
+  expect(response.status, `${method} ${path}: ${text}`).toBe(documented!.status);
   return text ? JSON.parse(text) : null;
 }
 const get = (path: string): Promise<any> => request(path);
@@ -405,15 +404,29 @@ test("salary, loan, forecast and backup answers keep their promised fields when 
 });
 
 
-test("guide query arguments and route handlers agree in both directions", () => {
-  const declared = new Map<string, string[]>();
+function guideRoutes(): Map<string, { queries: string[]; status: number }> {
+  const declared = new Map<string, { queries: string[]; status: number }>();
   const doc = readFileSync(new URL("../../docs/api.md", import.meta.url), "utf8");
   for (const row of doc.split("\n")) {
-    const match = row.match(/^\| `((?:GET|POST|PUT|DELETE) )\/api([^`]*)` \| ([^|]*)\|/);
+    const match = row.match(/^\| `((?:GET|POST|PUT|DELETE) )\/api([^`]*)` \| ([^|]*)\| ([^|]*)\|/);
     if (!match) continue;
     const args = match[3].match(/(?:Optional query:|Required query:|Query:)(.*)/)?.[1] ?? "";
-    declared.set(match[1] + match[2], [...args.matchAll(/`([^`]+)`/g)].map(m => m[1]).sort());
+    const status = match[4].trim().match(/^(\d{3})[:,]/)?.[1];
+    if (match[1] !== "GET " && !status) throw new Error(`Missing success status: ${row}`);
+    declared.set(match[1] + match[2], { queries: [...args.matchAll(/`([^`]+)`/g)].map(m => m[1]).sort(), status: Number(status ?? 200) });
   }
+  return declared;
+}
+
+test("the guide lists exactly the promised routes, all mounted in the app", () => {
+  const keys = [...guideRoutes().keys()].sort();
+  expect(keys).toEqual(STABLE_ROUTES.map(r => `${r.method} ${r.path}`).sort());
+  const mounted = new Set(registeredRoutes(app).map(r => `${r.method} ${r.path}`));
+  for (const key of keys) expect(mounted.has(key), `Guide route is not mounted: ${key}`).toBe(true);
+});
+
+test("guide query arguments and route handlers agree in both directions", () => {
+  const declared = new Map([...guideRoutes()].map(([key, value]) => [key, value.queries]));
   const actual = new Map<string, string[]>(registeredRoutes(app).filter(r => declared.has(`${r.method} ${r.path}`)).map(r => [`${r.method} ${r.path}`, []]));
   const folder = new URL("../../server/api/", import.meta.url);
   for (const filename of readdirSync(folder).filter(f => f.endsWith(".ts"))) {
