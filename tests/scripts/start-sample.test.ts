@@ -191,7 +191,8 @@ test("start files always check out with Windows line endings", () => {
   expect(rules).toContain(".githooks/* text eol=lf");
 });
 
-test("--filled still finds the app's folder (shift does not move the launcher's own folder)", () => {
+// Runs the Windows launcher in cmd.exe; tests/scripts/shell-files.test.ts covers start-sample.sh.
+test.skipIf(!onWindows)("--filled still finds the app's folder (shift does not move the launcher's own folder)", () => {
   // A copy of the launcher in a toy app folder whose version check says where it ran, then stops.
   const app = mkdtempSync(join(tmpdir(), "toy-app-"));
   cleanup.push(() => rmSync(app, { recursive: true, force: true }));

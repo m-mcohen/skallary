@@ -11,6 +11,8 @@ const installer = resolve("scripts/install-hooks.mjs");
 const builder = resolve("scripts/publish-check/build-inputs.ts");
 const token = "Toy Moon Sticks";
 const tail = "0000";
+// The hook installer refuses off Windows by design; tests/scripts/platform-refusal.test.ts checks that refusal.
+const onWindows = process.platform === "win32";
 
 test("builds the expected private inputs and prints only counts", () => {
   const root = mkdtempSync(join(tmpdir(), "toy-inputs-"));
@@ -54,7 +56,7 @@ test("Git hook files use line feeds on Windows", () => {
   for (const hook of [...hooks, "dispatch.sh"]) expect(readFileSync(join(".githooks", hook)).includes(13)).toBe(false);
 });
 
-test("the installed hook refuses a commit containing a private token", () => {
+test.skipIf(!onWindows)("the installed hook refuses a commit containing a private token", () => {
   const root = mkdtempSync(join(tmpdir(), "toy hooks "));
   try {
     const repo = join(root, "repo");
@@ -94,7 +96,7 @@ function withRepo(check: (root: string, git: (args: string[], status?: number) =
   } finally { rmSync(root, { recursive: true, force: true }); }
 }
 
-test("a second empty remote scans history already on origin", () => {
+test.skipIf(!onWindows)("a second empty remote scans history already on origin", () => {
   withRepo((root, git, install) => {
     for (const name of ["origin", "second"]) {
       const path = join(root, name + ".git");
@@ -113,7 +115,7 @@ test("a second empty remote scans history already on origin", () => {
   });
 });
 
-test("an annotated tag with a matching message cannot be pushed", () => {
+test.skipIf(!onWindows)("an annotated tag with a matching message cannot be pushed", () => {
   withRepo((root, git, install) => {
     const path = join(root, "target.git");
     git(["init", "--bare", "-q", path]);
@@ -139,19 +141,19 @@ function messageCheck(messages: string[][], status: number, expected?: string) {
   });
 }
 
-test("the commit message hook refuses a token on a comment line", () => {
+test.skipIf(!onWindows)("the commit message hook refuses a token on a comment line", () => {
   messageCheck([["Toy change", "# " + token]], 1, "@commit-message:2 string");
 });
 
-test("the commit message hook refuses a token below the scissors on an added, unchanged or double-dash line", () => {
+test.skipIf(!onWindows)("the commit message hook refuses a token below the scissors on an added, unchanged or double-dash line", () => {
   messageCheck(["+", " ", "--"].map((prefix) => ["Toy change", scissors, "diff --git a/x b/x", prefix + token]), 1, "@commit-message:4 string");
 });
 
-test("the commit message hook accepts a token only on a removed line below the scissors", () => {
+test.skipIf(!onWindows)("the commit message hook accepts a token only on a removed line below the scissors", () => {
   messageCheck([["Toy change", scissors, "--- " + token, "-" + token, "+++ b/x"]], 0);
 });
 
-test("checking the installed hooks reports a missing folder", () => {
+test.skipIf(!onWindows)("checking the installed hooks reports a missing folder", () => {
   withRepo((root, git, install) => {
     install();
     install(["--check"]);
@@ -160,7 +162,7 @@ test("checking the installed hooks reports a missing folder", () => {
   });
 });
 
-test("checking the installed hooks refuses another folder holding the three hooks", () => {
+test.skipIf(!onWindows)("checking the installed hooks refuses another folder holding the three hooks", () => {
   withRepo((root, git, install) => {
     install();
     const other = join(root, "other");
