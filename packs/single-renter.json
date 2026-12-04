@@ -271,7 +271,7 @@
       "id": "walmart",
       "name": "Walmart",
       "match": "walmart",
-      "category": "Groceries"
+      "category": "Shopping"
     },
     {
       "id": "costco",
@@ -288,7 +288,13 @@
     {
       "id": "trader-joes",
       "name": "Trader Joe's",
-      "match": "trader joe",
+      "match": "trader joe's",
+      "category": "Groceries"
+    },
+    {
+      "id": "trader-joes-no-apostrophe",
+      "name": "Trader Joe's",
+      "match": "trader joes",
       "category": "Groceries"
     },
     {
@@ -348,7 +354,7 @@
     {
       "id": "subway",
       "name": "Subway",
-      "match": "subway",
+      "match": "subway restaurant",
       "category": "Restaurants & Bars"
     },
     {

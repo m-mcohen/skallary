@@ -42,7 +42,7 @@ export function setupService(now: () => Date = () => new Date()) {
   return {
     /**
      * Every spending line with a budget or any spending in the last 12 finished months, with its
-     * suggestion; plus every standard spending category the household files to,
+     * suggestion; plus every installed spending category the household files to,
      * so Set up budget is useful with little or no history. Before any filing choice is saved (a
      * new household part way through the interview) every one is offered; after it, a standard
      * category the household never took on (its category list has no such name) is left out.
@@ -61,6 +61,7 @@ export function setupService(now: () => Date = () => new Date()) {
         if (r.kind === "expense" && window.has(r.period) && r.amountCents !== 0 && sideOf(r.planningCategory) === "spending") names.add(r.planningCategory);
       }
       const filedTo = new Set(Object.values(repo.getCategoryMappings()));
+      for (const name of filedTo) if (sideOf(name) === "spending") names.add(name);
       const noChoiceYet = getStarterFiling() === null;
       for (const c of STANDARD_CATEGORIES) if (c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
       const exclusion = yearlyCostsService(now).yearlyExclusionFor(prepared, getAccounts(), mapping);

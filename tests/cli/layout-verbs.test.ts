@@ -297,3 +297,19 @@ test.each(commands)("%s %s in the sample commands window is refused when the app
   await expect(runAppVerb(words, { ...ctx(), sample: true }, "2026-11-20")).rejects.toThrow("That is not the sample app, so nothing was done.");
   expect(writes).toEqual([]);
 });
+
+test("pack apply selects an exact id before a matching name", async () => {
+  packList = [
+    { id: "alpha", name: "student-flat", problem: null },
+    { id: "student-flat", name: "Student", problem: null },
+  ];
+  await run("pack", "apply", "student-flat");
+  expect(writes).toEqual([{ path: "/api/packs/student-flat/apply", body: { choice: "standard-rules" } }]);
+});
+
+test("pack apply refuses an ambiguous name before preview or writing", async () => {
+  packList = [{ id: "alpha", name: "Student", problem: null }, { id: "beta", name: "student", problem: null }];
+  await expect(run("pack", "apply", " Student ")).rejects.toThrow('More than one starter pack is called " Student ". Use its id from skl pack list.');
+  expect(writes).toEqual([]);
+  expect(previewPath).toBeNull();
+});

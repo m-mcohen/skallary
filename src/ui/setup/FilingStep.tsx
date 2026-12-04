@@ -4,7 +4,7 @@
 // (b), so the categories are always added.
 // Registry search (ui-registries, 2026-12-02): a labeled drop-down is the app's own Select in
 // src/components/ui/select.tsx; nothing in the registries is more specific, so none is added.
-import { useEffect, useMemo, useState, type JSX } from "react";
+import { useEffect, useId, useMemo, useState, type JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -34,6 +34,9 @@ function standardSummary(): PackSummaryUI {
 }
 
 export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Element {
+  const descriptionId = useId();
+  const countsId = useId();
+  const choicesId = useId();
   const [packs, setPacks] = useState<PackSummaryUI[]>(() => [standardSummary()]);
   const [packId, setPackId] = useState(STANDARD_PACK_ID);
   // The standard pack is in the app's own code, so it needs no read; any other is read when picked.
@@ -91,7 +94,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
               onValueChange={(v) => setPackId(v as string)}
               items={packs.map((p) => ({ value: p.id, label: p.name }))}
             >
-              <SelectTrigger aria-label="Starting set">
+              <SelectTrigger aria-label="Starting set" aria-describedby={`${descriptionId} ${countsId}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -101,21 +104,24 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
               </SelectContent>
             </Select>
           </label>
-          <p className="text-sm text-muted-foreground">{summary.description}</p>
-          <p className="text-sm text-muted-foreground">
+          <p id={descriptionId} className="text-sm text-muted-foreground">{summary.description}</p>
+          <p id={countsId} className="text-sm text-muted-foreground">
             {count(summary.categoryCount, "category", "categories")}, {count(summary.ruleCount, "store rule", "store rules")}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.
           </p>
         </CardContent>
       </Card>
       <Card size="sm">
         <CardContent>
-          <RadioGroup value={effective} onValueChange={(v) => setChoice(v as StarterFiling)}>
+          <RadioGroup aria-label="How much of this starting set to use" value={effective} onValueChange={(v) => setChoice(v as StarterFiling)}>
             {choices.map((c) => (
               <label key={c.value} className="flex items-start gap-2 text-sm">
-                <RadioGroupItem value={c.value} aria-label={c.label} className="mt-0.5" />
-                <span aria-hidden="true" className="flex flex-col">
-                  <span className="font-medium">{c.label}</span>
-                  <span className="text-muted-foreground">{c.detail}</span>
+                <RadioGroupItem value={c.value} aria-label={c.label} aria-labelledby={`${choicesId}-${c.value}-label`} aria-describedby={`${choicesId}-${c.value}`} className="mt-0.5" />
+                <span className="flex flex-col">
+                  <span id={`${choicesId}-${c.value}-label`} className="font-medium">{c.label}</span>
+                  <span id={`${choicesId}-${c.value}`} className="text-muted-foreground">{c.detail}</span>
                 </span>
               </label>
             ))}

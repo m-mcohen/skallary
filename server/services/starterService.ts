@@ -43,10 +43,11 @@ function planStarterFiling(choice: StarterFiling, ruleIds: string[] | undefined,
     categories.push(name);
   }
 
-  // A hold-back rule (files nothing) does not count as covering its merchant.
+  // Packs keep every existing rule, including a hold-back that leaves a merchant unfiled.
+  // The original first-run path still replaces its own hold-backs when a store is chosen.
   const existing = repo.getCategorizationRules();
   const holds = existing.filter((r) => r.action === "categorize" && !r.toCategory && (r.note ?? "").startsWith("Starter rule"));
-  const covered = new Set(existing.filter((r) => !holds.includes(r)).flatMap((r) => [key(r.memoContains), key(r.payeeContains)]).filter(Boolean));
+  const covered = new Set(existing.filter((r) => pack || !holds.includes(r)).flatMap((r) => [key(r.memoContains), key(r.payeeContains)]).filter(Boolean));
   const fresh = rules.filter((r) => !covered.has(key(r.match)));
   // A hold-back for a merchant now chosen goes, so the chosen rule files its rows.
   const staleHolds = holds.filter((h) => fresh.some((r) => key(r.match) === key(h.memoContains)));

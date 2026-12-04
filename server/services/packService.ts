@@ -2,8 +2,8 @@
 // household's own in the packs folder inside the app's data folder, and applying one. A pack only ever
 // adds categories and rules (starterService does that); here the household's own groups are also
 // protected. A request names a pack by id, and the id is checked before any file is read.
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dataFolder } from "../../src/data/data-folder.node.js";
 import { STARTER_LIFESTYLE_GROUPS } from "../../src/domain/lifestyle-groups.js";
@@ -11,7 +11,7 @@ import type { StarterFiling } from "../../src/domain/setup-progress.js";
 import {
   MAX_PACK_BYTES, PACK_ID_PATTERN, packGroupsToLifestyle, parsePackText, sameGroups, type StarterPack,
 } from "../../src/domain/starter-pack.js";
-import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
+import { inFinanceTransaction, sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { getLifestyleGroupsStored, setLifestyleGroups } from "./settingsService.js";
 import { applyStarterFiling, previewStarterFiling } from "./starterService.js";
 
@@ -47,9 +47,15 @@ function jsonFiles(dir: string): string[] {
   }
 }
 
-function readFile(path: string): StarterPack | string {
+function readFile(dir: string, file: string): StarterPack | string {
   try {
-    if (statSync(path).size > MAX_PACK_BYTES) return "The file is larger than 256 KB.";
+    const path = join(dir, file);
+    const entry = lstatSync(path);
+    const resolved = entry.isSymbolicLink() || !entry.isFile() ? null : relative(realpathSync(dir), realpathSync(path));
+    if (resolved === null || isAbsolute(resolved) || resolved === ".." || resolved.startsWith(`..${sep}`)) {
+      return "Pack files must be regular files inside the packs folder, not links.";
+    }
+    if (entry.size > MAX_PACK_BYTES) return "The file is larger than 256 KB.";
     return parsePackText(readFileSync(path, "utf8"));
   } catch {
     return "The file could not be read.";
@@ -61,7 +67,7 @@ function entries(): Entry[] {
   const out: Entry[] = [];
   const taken = new Set<string>();
   for (const file of jsonFiles(BUILT_IN_DIR)) {
-    const result = readFile(join(BUILT_IN_DIR, file));
+    const result = readFile(BUILT_IN_DIR, file);
     if (typeof result === "string") {
       out.push({ id: file, name: file, builtIn: true, pack: null, problem: result });
       continue;
@@ -72,7 +78,7 @@ function entries(): Entry[] {
   const builtInIds = new Set(taken);
   if (existsSync(userDir())) {
     for (const file of jsonFiles(userDir())) {
-      const result = readFile(join(userDir(), file));
+      const result = readFile(userDir(), file);
       if (typeof result === "string") {
         out.push({ id: file, name: file, builtIn: false, pack: null, problem: result });
       } else if (builtInIds.has(result.id)) {
@@ -119,7 +125,9 @@ function run(id: string, choice: StarterFiling, ruleIds: string[] | undefined, w
     note = "Your own groups were kept. The pack's groups were not applied.";
   } else {
     groups = "saved";
-    note = "The pack's groups are now your groups. This changes how spending is grouped on What if.";
+    note = write
+      ? "The pack's groups are now your groups. This changes how spending is grouped on What if."
+      : "The pack's groups would become your groups. This would change how spending is grouped on What if.";
     if (write) setLifestyleGroups(packGroupsToLifestyle(pack.groups));
   }
   if (write) sqliteFinanceRepository().setSetting(STARTER_PACK_KEY, pack.id);
@@ -127,4 +135,5 @@ function run(id: string, choice: StarterFiling, ruleIds: string[] | undefined, w
 }
 
 export const previewPack = (id: string, choice: StarterFiling, ruleIds?: string[]): PackOutcome => run(id, choice, ruleIds, false);
-export const applyPack = (id: string, choice: StarterFiling, ruleIds?: string[]): PackOutcome => run(id, choice, ruleIds, true);
+export const applyPack = (id: string, choice: StarterFiling, ruleIds?: string[]): PackOutcome =>
+  inFinanceTransaction(() => run(id, choice, ruleIds, true));

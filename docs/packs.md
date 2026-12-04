@@ -18,7 +18,8 @@ mortgage. You can write your own as a plain text file.
 
 Any file ending in `.json` in those folders is a pack. A file with a problem still shows in
 `skl pack list`, with what is wrong, and cannot be applied. A file of yours whose id matches
-a built-in pack's id is refused, so give it its own id.
+a built-in pack's id is refused, so give it its own id. Pack entries must be regular files
+inside that folder. Links, including Windows junctions, are refused.
 
 ## The file
 
@@ -37,6 +38,7 @@ app reads by name (see below), so this one is shortened to show the shape.
     { "name": "Dividends", "side": "income" },
     { "name": "Rent", "side": "spending" },
     { "name": "Groceries", "side": "spending" },
+    { "name": "Taxi & Ride Shares", "side": "spending" },
     { "name": "Charity", "side": "spending" },
     { "name": "Investing", "side": "saving" },
     { "name": "Retirement", "side": "saving" }
@@ -47,7 +49,7 @@ app reads by name (see below), so this one is shortened to show the shape.
   ],
   "rules": [
     { "id": "aldi", "name": "Aldi", "match": "aldi", "category": "Groceries" },
-    { "id": "uber", "name": "Uber", "match": "uber", "category": "Groceries", "skips": "uber eats" }
+    { "id": "uber", "name": "Uber", "match": "uber", "category": "Taxi & Ride Shares", "skips": "uber eats" }
   ]
 }
 ```
@@ -73,6 +75,9 @@ The app's figures read some categories by name, so a pack cannot drop or move th
 - Charity must be spending.
 - Investing and Retirement must be saving.
 
+These names, and Other Income, are saved with their standard spelling even when the file
+uses different capitals. References in groups and rules use that same spelling.
+
 Other sides follow from the same reading. A category may be marked income only if it is
 Paychecks, Interest, Dividends or Other Income, because no other name is counted as income.
 A category may be marked saving only if it is Investing or Retirement. A spending category
@@ -83,6 +88,8 @@ must not have a name the figures would count as income, such as one that contain
 
 - Up to 200 categories, 30 groups and 500 rules.
 - A match is at least 2 characters, or it would file almost everything.
+- Two rules cannot match the same text after trimming spaces and ignoring capitals.
+- A JSON object cannot repeat a key, even with an escaped spelling. Keep just one value.
 - Category names may differ in more than capitals: "Groceries" and "groceries" count as the
   same name, and a pack cannot list both.
 - A file larger than 256 KB is refused. A byte order mark at the start of the file, which
@@ -93,6 +100,14 @@ must not have a name the figures would count as income, such as one that contain
 Applying a pack only adds. It adds the categories the household does not already have, and
 the rules for stores it does not already have a rule for. It never removes, renames or moves
 anything, and applying the same pack again adds nothing.
+An existing rule that leaves a store unfiled is kept too. Review it in Settings, Mappings
+if you want to change that choice. Applying a pack is one operation: if saving fails,
+none of its changes are kept. Existing budget amounts stay as they are.
+
+Store names do not reveal everything in a purchase. The built-in packs file Walmart under
+Shopping, since it sells more than food. The Subway restaurant rule requires "subway
+restaurant" so transit tickets stay unfiled. Trader Joe's accepts spellings with or without
+the apostrophe. You can review and adjust rules for your own statement text.
 
 Groups follow one rule. If you have not saved your own groups, a pack whose groups differ from
 the standard ones saves them as yours. That changes how spending is grouped on What if, so the
@@ -105,8 +120,10 @@ applied.
 - `skl pack check <file>` checks a file on disk and says what is wrong, or that it is fine.
   It does not need the app running.
 - `skl pack apply "<pack>" [--rules all|none]` applies a pack by its id or its name.
-  `--rules all` (the default) adds the pack's rules too; `--rules none` adds the categories
-  only. It first says how many categories and rules it would add, and names any effect on
+  An exact id takes precedence over a name. If two packs share a name, use the id from
+  `skl pack list`. `--rules all` (the default) adds the pack's rules too; `--rules none`
+  adds categories without rules, and can still save the pack's groups as described above.
+  It first says how many categories and rules it would add, and names any effect on
   your groups. Add `--dry-run` to stop after that preview.
 
 ## Offering a pack to the project

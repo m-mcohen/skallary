@@ -17,6 +17,34 @@ function changed(edit: (p: StarterPack) => void): StarterPack {
 }
 const indexOf = (p: StarterPack, name: string) => p.categories.findIndex((c) => c.name === name);
 
+test("reserved category names and references use their standard spelling", () => {
+  const p = changed((p) => {
+    p.categories.forEach((c) => { if (["Charity", ...PACK_INCOME_NAMES, ...PACK_SAVING_NAMES].includes(c.name)) c.name = c.name.toLowerCase(); });
+    p.groups = [{ name: "Giving", categories: ["charity"] }];
+    p.rules = [{ id: "giving", name: "Example Giving", match: "example giving", category: "charity" }];
+  });
+  const result = cleanStarterPack(p) as StarterPack;
+  expect(result.categories.map((c) => c.name)).toEqual(standardPack().categories.map((c) => c.name));
+  expect(result.groups[0].categories).toEqual(["Charity"]);
+  expect(result.rules[0].category).toBe("Charity");
+});
+
+test("two rules cannot match the same text after trimming and ignoring capitals", () => {
+  const p = changed((p) => { p.rules = [
+    { id: "food", name: "Example Market", match: "example market", category: "Groceries" },
+    { id: "shopping", name: "Example Market", match: " Example Market ", category: "Shopping" },
+  ]; });
+  expect(cleanStarterPack(p)).toBe('Rule 2 ("Example Market") matches the same text as rule 1. Keep just one of them.');
+});
+
+test("duplicate JSON keys, including escaped keys, are refused in each object", () => {
+  const text = JSON.stringify(standardPack());
+  expect(parsePackText(text.replace('"format":1', '"format":1,"format":1'))).toBe('The file repeats the key "format" in one object. Keep just one value.');
+  const duplicateRule = text.replace('"category":"Groceries"', '"category":"Groceries","cate\\u0067ory":"Shopping"');
+  expect(parsePackText(duplicateRule)).toBe('The file repeats the key "category" in one object. Keep just one value.');
+  expect(parsePackText(text)).toEqual(standardPack());
+});
+
 test("the standard pack is valid and holds exactly today's starter set", () => {
   const p = standardPack();
   expect(cleanStarterPack(p)).toEqual(p);

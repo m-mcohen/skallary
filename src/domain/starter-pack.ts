@@ -63,7 +63,9 @@ export function cleanStarterPack(raw: unknown): StarterPack | string {
       return `Category ${n} needs a name of 1 to ${MAX_CATEGORY_NAME} characters.`;
     }
     if (!isSide(c.side)) return `Category ${n} ("${c.name.trim()}") needs a side: income, spending or saving.`;
-    const cname: string = c.name.trim();
+    const supplied = c.name.trim();
+    const reserved = [...PACK_INCOME_NAMES, ...PACK_SAVING_NAMES, "Charity"];
+    const cname = reserved.find((name) => key(name) === key(supplied)) ?? supplied;
     const first = seen.get(key(cname));
     if (first !== undefined) return `Category ${n} ("${cname}") has the same name as category ${first} ("${categories[first - 1].name}").`;
     seen.set(key(cname), n);
@@ -108,6 +110,7 @@ export function cleanStarterPack(raw: unknown): StarterPack | string {
   if (raw.rules.length > MAX_RULES) return `A pack may have at most ${MAX_RULES} rules.`;
   const rules: PackRule[] = [];
   const ruleIds = new Map<string, number>();
+  const matches = new Map<string, number>();
   for (let i = 0; i < raw.rules.length; i++) {
     const r = raw.rules[i];
     const n = i + 1;
@@ -120,6 +123,9 @@ export function cleanStarterPack(raw: unknown): StarterPack | string {
     if (typeof r.match !== "string") return `Rule ${n} ("${rname}") needs text to match.`;
     const match = r.match.trim();
     if (match.length < MIN_MATCH) return `Rule ${n} ("${rname}") matches "${match}". A match needs at least ${MIN_MATCH} characters, or it would file almost everything.`;
+    const previous = matches.get(key(match));
+    if (previous !== undefined) return `Rule ${n} ("${rname}") matches the same text as rule ${previous}. Keep just one of them.`;
+    matches.set(key(match), n);
     const cat = typeof r.category === "string" ? canonical.get(key(r.category)) : undefined;
     if (cat === undefined) return `Rule ${n} ("${rname}") files into "${String(r.category ?? "")}", which is not one of the pack's categories.`;
     const rule: PackRule = { id: r.id, name: rname, match, category: cat };
@@ -144,6 +150,21 @@ export function parsePackText(text: string): StarterPack | string {
     parsed = JSON.parse(body);
   } catch {
     return "The file is not valid JSON.";
+  }
+  // JSON.parse has already checked syntax. Scan string tokens and nesting so keys are
+  // compared within each object, including escaped spellings, without recursive parsing.
+  const objects: (Set<string> | null)[] = [];
+  for (const token of body.matchAll(/"(?:\\.|[^"\\])*"|[{}\[\]]/g)) {
+    const text = token[0];
+    if (text === "{") objects.push(new Set());
+    else if (text === "[") objects.push(null);
+    else if (text === "}" || text === "]") objects.pop();
+    else if (/^\s*:/.test(body.slice(token.index + text.length))) {
+      const keys = objects[objects.length - 1];
+      const name: string = JSON.parse(text);
+      if (keys?.has(name)) return `The file repeats the key "${name}" in one object. Keep just one value.`;
+      keys?.add(name);
+    }
   }
   return cleanStarterPack(parsed);
 }
