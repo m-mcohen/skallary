@@ -90,7 +90,7 @@ Either way, two more windows open:
 - A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
 - A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with AI tools** below.
 
-The sample keeps its own data in separate folders, so it never mixes with your own: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
+The sample keeps its own data in separate folders under your Windows account's AppData, Local folder, so it never mixes with your own. Paste either path into the File Explorer address bar: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
 
 ## The first-run interview
 
@@ -230,11 +230,11 @@ In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add
 
 Everything you enter and everything your banks send is saved in one folder on your computer:
 
-`%LOCALAPPDATA%\skallary`
+On Windows, this is the `skallary` folder inside your account's AppData, Local folder. Paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar to open it.
 
-On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when XDG_DATA_HOME is a full path, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `Start.command` and `Start-Sample.command` from a terminal (for example, `sh Start-Sample.command --filled`).
+On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when `XDG_DATA_HOME` names a folder you set, starting with `/`, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `start.sh` and `start-sample.sh` from a terminal (for example, `sh start-sample.sh --filled`).
 
-Paste that into the address bar of a File Explorer window to open it. Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
+Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
 
 To back up:
 
@@ -246,7 +246,7 @@ To restore, close the app and copy the folder back to the same place.
 
 ### Backups
 
-The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder: `%LOCALAPPDATA%\skallary\backups`, or `%LOCALAPPDATA%\finance\backups` on an older copy. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.
+The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder (on Windows, open the app's data folder in File Explorer, then open `backups`): `%LOCALAPPDATA%\skallary\backups`, or `%LOCALAPPDATA%\finance\backups` on an older copy. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.
 
 Under **Settings**, **Backups** you can see when the last backup was made and open the folder. You can also choose a second folder under **Also copy backups to**, such as a USB drive or a cloud-synced folder. The app then copies each daily backup there too and keeps the same number of copies. If that folder cannot be reached on a given day, the app skips the copy and shows a note in Settings. The copy is not encrypted, so pick a folder only you can reach.
 

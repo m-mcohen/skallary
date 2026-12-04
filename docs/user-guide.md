@@ -164,7 +164,7 @@ Each task gives the clicks, what will happen, and the `skl` command when there i
 ### Link your banks
 
 1. Sign up at SimpleFIN Bridge and link your banks there. Make a setup token and copy it.
-2. Open the app's data folder. In the interview's **Link your banks** step, press **Open the folder**. Outside the interview, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar (`%LOCALAPPDATA%\finance` on a copy set up before the folder was renamed); **Settings, Bank connection** shows the token's full path.
+2. Open the app's data folder. In the interview's **Link your banks** step, press **Open the folder**. Outside the interview, the data folder is `skallary` inside your Windows account's AppData, Local folder. Paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar (`%LOCALAPPDATA%\finance` on a copy set up before the folder was renamed); **Settings, Bank connection** shows the token's full path.
 3. Save the token in that folder as `simplefin-token.txt` with Notepad (Save as type: All files).
 4. Press **Connect**, in the interview step or on **Settings, Bank connection**.
 
@@ -327,4 +327,4 @@ If you are an AI tool (such as Claude Code or Codex) helping someone with their 
 
 ## Data folders on a Mac or Linux
 
-On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when XDG_DATA_HOME is a full path, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `Start.command` and `Start-Sample.command` from a terminal (for example, `sh Start-Sample.command --filled`).
+On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when `XDG_DATA_HOME` names a folder you set, starting with `/`, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `start.sh` and `start-sample.sh` from a terminal (for example, `sh start-sample.sh --filled`).
