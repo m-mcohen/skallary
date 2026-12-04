@@ -11,7 +11,8 @@ test.each(["install-hooks.mjs", "publish-check.mjs"])("%s refuses off Windows be
 });
 
 test("the Python backup script refuses off Windows before opening a database", () => {
-  const result = spawnSync("python", ["-c", 'import sys, runpy; sys.platform = "linux"; runpy.run_path("scripts/backup-db.py", run_name="__main__")'], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: mkdtempSync(join(tmpdir(), "skl-maintenance-")) } });
+  // Python installs as python on Windows and as python3 on a Mac and Linux.
+  const result = spawnSync(process.platform === "win32" ? "python" : "python3", ["-c", 'import sys, runpy; sys.platform = "linux"; runpy.run_path("scripts/backup-db.py", run_name="__main__")'], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: mkdtempSync(join(tmpdir(), "skl-maintenance-")) } });
   expect(result.status).toBe(1);
   expect(result.stderr.trim()).toBe("This backup tool requires Windows and LOCALAPPDATA. No files were changed.");
 });

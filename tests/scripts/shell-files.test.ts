@@ -17,7 +17,9 @@ test("each shell file starts with #!/bin/sh and has no Windows line endings", ()
   }
 });
 
-const staged = files.every((file) => execFileSync("git", ["ls-files", "-s", "--", file], { encoding: "utf8" }).trim());
+// A copy of the folder that is not a git checkout has no staged modes to check.
+const gitMode = (file: string) => { try { return execFileSync("git", ["ls-files", "-s", "--", file], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
+const staged = files.every(gitMode);
 test.skipIf(!staged)("each shell file is runnable in git (requires orchestrator to stage new files with mode 100755)", () => {
   for (const file of files) expect(execFileSync("git", ["ls-files", "-s", "--", file], { encoding: "utf8" }), file).toMatch(/^100755 /);
 });

@@ -1,4 +1,5 @@
 import { API_VERSION } from "../../server/api/contract.js";
+import { sampleStartFile } from "../../server/platform.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -116,7 +117,7 @@ describe("the sample bank route", () => {
     try {
       const res = await load(url);
       expect(res.status).toBe(403);
-      expect((await res.json()).error).toBe("The sample bank loads only at the start of a walk-through. Start one with Start-Sample.cmd.");
+      expect((await res.json()).error).toBe(`The sample bank loads only at the start of a walk-through. Start one with ${sampleStartFile()}.`);
       expect(repo.getAccounts()).toHaveLength(0);
     } finally {
       server.close();

@@ -28,7 +28,9 @@ it("accepts only a separate folder containing a database", () => {
 
 it("refuses the user's own local app data folder when LOCALAPPDATA points at a copy", () => {
   const root = mkdtempSync(join(tmpdir(), "guard-"));
-  const local = join(root, "home", "AppData", "Local");
+  // The user's own data place: AppData/Local on Windows, the system's data place on a Mac or Linux.
+  const local = join(root, "home", ...(process.platform === "win32" ? ["AppData", "Local"]
+    : process.platform === "darwin" ? ["Library", "Application Support"] : [".local", "share"]));
   mkdirSync(join(local, "finance"), { recursive: true });
   writeFileSync(join(local, "finance", "finance.db"), "");
   vi.stubEnv("USERPROFILE", join(root, "home"));

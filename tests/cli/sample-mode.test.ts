@@ -6,6 +6,7 @@ import { spawn, spawnSync } from "node:child_process";
 import Database from "better-sqlite3";
 import { sampleMode, assertSampleServer, assertSampleDb } from "../../cli/sample-mode.js";
 import { runAppVerb } from "../../cli/app-verbs.js";
+import { sampleStartFile } from "../../server/platform.js";
 import { NodeRepository } from "../../src/data/repo.node.js";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -36,7 +37,7 @@ test("sample mode pins port and folder", () => {
 test("not running gives the start message and never tries 4321", async () => {
   const fetcher = vi.fn().mockRejectedValue(new Error("offline"));
   vi.stubGlobal("fetch", fetcher);
-  await expect(runAppVerb(["accounts"], { base: "http://127.0.0.1:4330", sample: true, dryRun: false, out: () => {} })).rejects.toThrow("The sample app is not running. Start it with Start-Sample.cmd, then try again.");
+  await expect(runAppVerb(["accounts"], { base: "http://127.0.0.1:4330", sample: true, dryRun: false, out: () => {} })).rejects.toThrow(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["http://127.0.0.1:4330/api/instance"]);
 });
 test("non-sample server refused", async () => {
@@ -74,7 +75,9 @@ test("sample mode without LOCALAPPDATA gives a plain message, not a stack trace"
   delete env.LOCALAPPDATA;
   const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", "accounts"], { encoding: "utf8", env });
   expect(result.status).toBe(1);
-  expect(result.stderr.trim()).toBe("LOCALAPPDATA is not set, so the sample folder cannot be found.");
+  // Only Windows needs LOCALAPPDATA; a Mac or Linux finds the sample folder from HOME, and the sample is not running here.
+  expect(result.stderr.trim()).toBe(process.platform === "win32" ? "LOCALAPPDATA is not set, so the sample folder cannot be found."
+    : "The sample app is not running. Start it with start-sample.sh, then try again.");
 });
 test("in sample mode, FINANCE_PORT and --port never reach another app", async () => {
   // A stand-in for the real app on its own port; it must never be asked anything.
@@ -94,7 +97,7 @@ test("in sample mode, FINANCE_PORT and --port never reach another app", async ()
     const plain = await run("accounts");
     expect(plain.status).toBe(1);
     // The sample port is not answering in the test, so the start message; never the other app.
-    expect(plain.stderr).toContain("The sample app is not running. Start it with Start-Sample.cmd, then try again.");
+    expect(plain.stderr).toContain(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
     const flagged = await run("accounts", "--port", port);
     expect(flagged.status).toBe(1);
     expect(flagged.stderr).toContain("In the sample commands window, commands only reach the sample.");
