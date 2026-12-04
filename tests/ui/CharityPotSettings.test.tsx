@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import CharityPotSettings from "../../src/ui/CharityPotSettings";
 import type { CharityPotSetting } from "../../src/domain/charity-pot";
 import type { Db } from "../../src/ui/lib/db";
+import { STANDARD_HOUSEHOLD_FEATURES } from "../../src/domain/household-features";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
 
 afterEach(cleanup);
 
@@ -104,4 +106,29 @@ test("a percent sign in the percent box is caught before the data layer, no save
   fireEvent.click(r.getByText("Save"));
   await r.findByText("Type the share as a percent from 0 to 100, like 5 or 2.5.", undefined, { timeout: 5000 });
   expect(l.setPot).not.toHaveBeenCalled();
+});
+
+// Partner off (a household extra) hides the partner's own accounts but keeps their saved choice.
+function stubFeatures(partner: boolean) {
+  configureHouseholdFeaturesStore();
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    String(url).endsWith("/household-features") ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner }) : new Response(null, { status: 204 })));
+}
+
+test("with Partner off the partner's own accounts are hidden and their saved choice is kept", async () => {
+  stubFeatures(false);
+  const { l, r } = await opened();
+  await waitFor(() => expect(r.queryByRole("checkbox", { name: "Sam's own accounts" })).toBeNull(), { timeout: 5000 });
+  expect(r.getByRole("checkbox", { name: "Your own accounts" })).toBeTruthy();
+  expect(r.getByRole("checkbox", { name: "Shared accounts" })).toBeTruthy();
+  fireEvent.click(r.getByText("Save"));
+  await waitFor(() => expect(l.setPot).toHaveBeenCalledWith({ ...stored }), { timeout: 5000 });
+  vi.unstubAllGlobals();
+});
+
+test("with Partner on the partner's own accounts are offered", async () => {
+  stubFeatures(true);
+  const { r } = await opened();
+  await waitFor(() => expect(r.getByRole("checkbox", { name: "Sam's own accounts" })).toBeTruthy(), { timeout: 5000 });
+  vi.unstubAllGlobals();
 });

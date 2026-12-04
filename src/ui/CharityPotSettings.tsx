@@ -1,6 +1,8 @@
 // src/ui/CharityPotSettings.tsx -- Settings, Salary: the optional charity pot. Its switch, its
 // name, what it is (a share of pay into the bank, or a set amount a month or a year), whose
 // accounts count toward it, the floor kept in its account, and a link to pick that account.
+// With the household extra Partner off, the partner's own accounts are not offered here, but
+// their saved choice is kept as it is, so no figure moves.
 // Off, every pot line, panel, column and help entry is absent across the app. The starting
 // points and name suggestions (src/domain/pot-presets.ts) only fill in the boxes; Save saves.
 // Installed Button only, no new component.
@@ -18,6 +20,7 @@ import { GIVING_PRESETS, POT_NAME_SUGGESTIONS } from "../domain/pot-presets";
 import type { Household, OwnerSlot } from "../domain/household";
 import { getMaaserFloorUI, loadDb, setMaaserFloorUI, type Db } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, setCharityPotUI } from "./lib/db-setup";
+import { useHouseholdFeatures } from "./lib/household-features-store";
 
 export interface CharityPotDataLayer {
   loadDb: () => Promise<Db>;
@@ -59,6 +62,7 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
   const [counts, setCounts] = useState<Record<OwnerSlot, boolean>>({ me: true, partner: true, joint: true });
   const [floor, setFloor] = useState("0.00");
   const [status, setStatus] = useState("");
+  const features = useHouseholdFeatures();
 
   useEffect(() => {
     let cancelled = false;
@@ -91,7 +95,7 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
   const hasPartner = !!household?.partnerName;
   const whose: { slot: OwnerSlot; label: string }[] = [
     { slot: "me", label: "Your own accounts" },
-    ...(hasPartner ? [{ slot: "partner" as const, label: `${household!.partnerName}'s own accounts` }] : []),
+    ...(hasPartner && features.partner ? [{ slot: "partner" as const, label: `${household!.partnerName}'s own accounts` }] : []),
     { slot: "joint", label: "Shared accounts" },
   ];
 
