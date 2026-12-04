@@ -232,6 +232,8 @@ Everything you enter and everything your banks send is saved in one folder on yo
 
 `%LOCALAPPDATA%\skallary`
 
+On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when XDG_DATA_HOME is a full path, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `Start.command` and `Start-Sample.command` from a terminal (for example, `sh Start-Sample.command --filled`).
+
 Paste that into the address bar of a File Explorer window to open it. Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
 
 To back up:

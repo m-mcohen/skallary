@@ -324,3 +324,7 @@ If you are an AI tool (such as Claude Code or Codex) helping someone with their 
 3. Compute figures through `skl` (for example `skl spending` or `skl spending "<line>"`), not by querying the database. `skl forecast` and `skl runway` give the Forecast screen's figures, and `skl what-if check "<name>"` gives the What if screen's verdict and salary needed. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
 4. Read [the data dictionary](data-dictionary.md) to understand what the app stores and how its figures are derived.
 5. Use this guide to tell the person which screen and clicks do what they asked, when no command does it.
+
+## Data folders on a Mac or Linux
+
+On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when XDG_DATA_HOME is a full path, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `Start.command` and `Start-Sample.command` from a terminal (for example, `sh Start-Sample.command --filled`).
