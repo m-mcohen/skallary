@@ -37,3 +37,22 @@ test("a failed save stays on the checklist with its message", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("The pack is gone.");
   expect(onApplied).not.toHaveBeenCalled();
 });
+
+test("a shared store name shows and selects each destination separately", async () => {
+  render(<StarterRulesChecklist rules={[
+    { id: "food", name: "Example Market", match: "example food", planningCategory: "Groceries" },
+    { id: "food-alt", name: "Example Market", match: "example grocery", planningCategory: "Groceries" },
+    { id: "fuel", name: "Example Market", match: "example fuel", planningCategory: "Gas" },
+  ]} onApply={onApply} onApplied={onApplied} />);
+  const { within } = await import("@testing-library/react");
+  const food = within(screen.getByRole("group", { name: "Groceries" })).getByRole("checkbox", { name: "Example Market" });
+  const fuel = within(screen.getByRole("group", { name: "Gas" })).getByRole("checkbox", { name: "Example Market" });
+  await userEvent.click(food);
+  expect(fuel.getAttribute("aria-checked")).toBe("false");
+  await userEvent.click(screen.getByRole("button", { name: "File 1 store this way" }));
+  expect(onApply).toHaveBeenLastCalledWith(["food", "food-alt"]);
+  await userEvent.click(food);
+  await userEvent.click(fuel);
+  await userEvent.click(screen.getByRole("button", { name: "File 1 store this way" }));
+  expect(onApply).toHaveBeenLastCalledWith(["fuel"]);
+});

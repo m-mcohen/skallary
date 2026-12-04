@@ -4,6 +4,7 @@
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import "@testing-library/jest-dom/vitest";
 import FilingStep from "../../src/ui/setup/FilingStep";
 import { standardPack, type StarterPack } from "../../src/domain/starter-pack";
 
@@ -128,4 +129,18 @@ test("when the pack list cannot be read the step still applies the standard pack
   await waitFor(() => expect(onDone).toHaveBeenCalled());
   expect(applies()).toEqual([{ url: "/api/packs/standard-us-household/apply", method: "POST", body: { choice: "standard-rules" } }]);
   expect(within(document.body).queryByRole("alert")).toBeNull();
+});
+
+test("the starting set and filing choices have associated explanations and disclose group changes", async () => {
+  const user = userEvent.setup();
+  render(<FilingStep onDone={noop} onSkip={noop} />);
+  await pick(user, "Single renter");
+  await screen.findByText("One person renting.");
+  const box = screen.getByRole("combobox", { name: "Starting set" });
+  expect(box).toHaveAccessibleDescription(`One person renting. ${renter.categories.length} categories, ${renter.rules.length} store rules`);
+  const group = screen.getByRole("radiogroup", { name: "How much of this starting set to use" });
+  expect(within(group).getByRole("radio", { name: "Categories only" })).toHaveAccessibleDescription("You file each purchase yourself.");
+  expect(within(group).getByRole("radio", { name: "Categories, with purchases at well-known stores filed for you" })).toHaveAccessibleDescription("For example, a purchase at a national grocery chain goes under Groceries.");
+  expect(within(group).getByRole("radio", { name: "Categories, and I pick the stores" })).toHaveAccessibleDescription("Tick the stores you use from a list.");
+  expect(screen.getByText("If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.")).toBeTruthy();
 });

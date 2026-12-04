@@ -8,15 +8,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { StarterRule } from "../../domain/starter-set";
 
-/** One row per merchant: a merchant with two spellings on statements has two rules under one name. */
-interface Row { name: string; category: string; ids: string[] }
+/** One row per merchant and destination; alternate spellings share a checkbox. */
+interface Row { key: string; name: string; category: string; ids: string[] }
 
 function merchantRows(rules: StarterRule[]): Row[] {
   const rows = new Map<string, Row>();
   for (const r of rules) {
-    const row = rows.get(r.name) ?? { name: r.name, category: r.planningCategory, ids: [] };
+    const key = JSON.stringify([r.name, r.planningCategory]);
+    const row = rows.get(key) ?? { key, name: r.name, category: r.planningCategory, ids: [] };
     row.ids.push(r.id);
-    rows.set(r.name, row);
+    rows.set(key, row);
   }
   return [...rows.values()];
 }
@@ -46,7 +47,7 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
     setBusy(true);
     setError(null);
     try {
-      await onApply(rows.filter((r) => ticked.has(r.name)).flatMap((r) => r.ids));
+      await onApply(rows.filter((r) => ticked.has(r.key)).flatMap((r) => r.ids));
       onApplied();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not start filing.");
@@ -66,7 +67,7 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setTicked(new Set(rows.map((r) => r.name)))}>Tick all</Button>
+          <Button size="sm" variant="outline" onClick={() => setTicked(new Set(rows.map((r) => r.key)))}>Tick all</Button>
           <Button size="sm" variant="outline" onClick={() => setTicked(new Set())}>Clear</Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
@@ -75,7 +76,7 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
               <legend className="px-1 text-sm font-medium">{category}</legend>
               {merchants.map((m) => (
                 <label key={m.name} className="flex items-center gap-2 text-sm">
-                  <Checkbox checked={ticked.has(m.name)} onCheckedChange={(c: boolean) => toggle(m.name, c)} />
+                  <Checkbox checked={ticked.has(m.key)} onCheckedChange={(c: boolean) => toggle(m.key, c)} />
                   {m.name}
                 </label>
               ))}
