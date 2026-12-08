@@ -99,7 +99,7 @@ export interface EmptyBudgetPot {
 export function emptyBudgetWords(pot: EmptyBudgetPot | null, firstPeriod: string | null, crossZeroPeriod: string | null): string {
   if (!pot) return "Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.";
   const starts = firstPeriod !== null && pot.fromPeriod > firstPeriod ? ` starting ${formatPeriodLabel(pot.fromPeriod)}` : "";
-  const head = `Your budget is empty, so the only money planned to go out is the ${formatCents(pot.cents)} a month ${pot.name} puts aside${starts}.`;
+  const head = `Your budget is empty, but ${pot.name} still puts ${formatCents(pot.cents)} a month aside${starts}.`;
   return crossZeroPeriod !== null
     ? `${head} Counting only that, Drawable crosses zero in ${formatPeriodLabel(crossZeroPeriod)}.`
     : `${head} There is no runway to work out until the rest of your spending is budgeted.`;

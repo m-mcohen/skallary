@@ -253,7 +253,7 @@ test("an empty budget with a charity pot still putting money aside says so, and 
   );
   await findByText("No budget yet");
   // $62,254 less $5,000 a month from November 2026: the 13th such month, November 2027, reaches zero.
-  expect(document.body.textContent).toContain("Your budget is empty, so the only money planned to go out is the $5,000.00 a month Giving puts aside starting November 2026. Counting only that, Drawable crosses zero in November 2027.");
+  expect(document.body.textContent).toContain("Your budget is empty, but Giving still puts $5,000.00 a month aside starting November 2026. Counting only that, Drawable crosses zero in November 2027.");
   expect(document.body.textContent).not.toContain("nothing is planned to go out");
   expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
   expect(queryByTestId("forecast-safety")).toBeNull();

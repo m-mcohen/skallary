@@ -147,7 +147,7 @@ describe("skl forecast and skl runway with an empty budget", () => {
     for (const verb of ["forecast", "runway"]) {
       const { code, stdout } = await run(verb);
       expect(code).toBe(0);
-      expect(stdout).toContain(`Runway: no budget yet. Your budget is empty, so the only money planned to go out is the $473.00 a month Giving puts aside. ${words} Open the Budget screen and choose Set up budget.`);
+      expect(stdout).toContain(`Runway: no budget yet. Your budget is empty, but Giving still puts $473.00 a month aside. ${words} Open the Budget screen and choose Set up budget.`);
       expect(stdout).not.toContain("nothing is planned to go out");
       expect(stdout).not.toContain("If no money came in");
     }

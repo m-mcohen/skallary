@@ -32,10 +32,10 @@ test("with an empty budget the pot's money is named from the Forecast's own mont
   // $5,000 less $310 a month from January 2027 crosses zero in the 17th such month: May 2028.
   expect(later.runway.crossZeroPeriod).toBe("2028-05");
   expect(emptyBudgetWords(later.emptyBudgetPot, later.months[0].period, later.runway.crossZeroPeriod))
-    .toBe("Your budget is empty, so the only money planned to go out is the $310.00 a month Giving puts aside starting January 2027. Counting only that, Drawable crosses zero in May 2028.");
+    .toBe("Your budget is empty, but Giving still puts $310.00 a month aside starting January 2027. Counting only that, Drawable crosses zero in May 2028.");
   const rich = view("2026-11", 9_000_000);
   expect(emptyBudgetWords(rich.emptyBudgetPot, rich.months[0].period, rich.runway.crossZeroPeriod))
-    .toBe("Your budget is empty, so the only money planned to go out is the $310.00 a month Giving puts aside. There is no runway to work out until the rest of your spending is budgeted.");
+    .toBe("Your budget is empty, but Giving still puts $310.00 a month aside. There is no runway to work out until the rest of your spending is budgeted.");
   // A pot that starts after the Forecast's last month (October 2028) is not named.
   expect(view("2028-11").emptyBudgetPot).toBeNull();
   // A budget with costs has no empty-budget pot.
