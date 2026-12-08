@@ -34,8 +34,8 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
   const [done, setDone] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Bumped when the ticks change, so a preview still on its way for the old ticks is dropped.
-  const ticks = useRef(0);
+  // Bumped on any change of pack, choice or ticks, so a preview still on its way for the old ones is dropped.
+  const generation = useRef(0);
 
   useEffect(() => {
     let live = true;
@@ -69,16 +69,17 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
 
   const runPreview = async (ruleIds?: string[]) => {
     setError(null); setDone(null);
-    const asked = ticks.current;
+    const asked = generation.current;
     // With the checklist, ticking no store is the categories only, as in setup.
     const how: StarterFiling = effective === "checklist" && !ruleIds?.length ? "categories-only" : effective;
     const outcome = await previewPackUI(packId, how, how === "checklist" ? ruleIds : undefined);
-    if (asked === ticks.current) setPreview({ key, packId, how, outcome, ruleIds: how === "checklist" ? ruleIds : undefined });
+    if (asked === generation.current) setPreview({ key, packId, how, outcome, ruleIds: how === "checklist" ? ruleIds : undefined });
   };
-  const ticksChanged = () => { ticks.current += 1; setPreview(null); };
+  const ticksChanged = () => { generation.current += 1; setPreview(null); };
 
   // The two whole-pack choices preview at once; the checklist previews when its button is pressed.
   useEffect(() => {
+    generation.current += 1;
     setPreview(null);
     if (effective === "checklist") return;
     let live = true;
