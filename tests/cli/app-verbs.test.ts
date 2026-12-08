@@ -97,6 +97,14 @@ describe("recurring marks", () => {
     expect(out).not.toMatch(/PUT|recurring-choices|payeeKey/);
     expect((await get("/recurring-choices")).length).toBe(before);
   });
+
+  test("unmark with no such mark is refused in plain words, in a dry run too, and changes nothing", async () => {
+    const before = await get("/recurring-choices");
+    const words = 'There is no mark on Publix on Rewards Card (0303) to remove, so nothing was changed. skl recurring list shows the marks you made.';
+    await expect(run("recurring", "unmark", "Publix", "--dry-run")).rejects.toThrow(words);
+    await expect(run("recurring", "unmark", "Publix")).rejects.toThrow(words);
+    expect(await get("/recurring-choices")).toEqual(before);
+  });
 });
 
 describe("the pot, the budget and filing", () => {

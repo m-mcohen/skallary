@@ -587,6 +587,11 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const amountCents = amountWord && amountWord.toLowerCase() !== "all" ? dollars(amountWord) : null;
     const where = `${label} on ${displayAccountName(account.name)}${amountCents ? `, charges of about ${formatCents(amountCents)}` : ""}`;
     if (sub === "unmark") {
+      // Read first, in a dry run too: a mark that is not there is refused, never reported as removed.
+      const marks = await call<{ payeeKey: string; accountId: string; amountCents?: number | null }[]>(ctx, "GET", "/recurring-choices");
+      if (!marks.some((c) => c.payeeKey === key && c.accountId === account.id && (c.amountCents || null) === (amountCents || null))) {
+        throw new Refused(`There is no mark on ${where} to remove, so nothing was changed. skl recurring list shows the marks you made.`);
+      }
       const q = new URLSearchParams({ payeeKey: key, accountId: account.id });
       if (amountCents) q.set("amountCents", String(amountCents));
       await call(ctx, "DELETE", `/recurring-choices?${q}`);
