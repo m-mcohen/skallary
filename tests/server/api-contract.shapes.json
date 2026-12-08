@@ -617,7 +617,12 @@
         }
       },
       "unfiled": {
-        "array": "empty"
+        "array": {
+          "object": {
+            "name": "string",
+            "store": "string"
+          }
+        }
       },
       "groups": "string",
       "note": {
@@ -1980,7 +1985,12 @@
         }
       },
       "unfiled": {
-        "array": "empty"
+        "array": {
+          "object": {
+            "name": "string",
+            "store": "string"
+          }
+        }
       },
       "groups": "string",
       "note": {

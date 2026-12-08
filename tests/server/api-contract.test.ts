@@ -143,7 +143,8 @@ const PARAM_VALUES: Record<string, () => Promise<string>> = {
   "/scenarios/:id/what-if": async () => `/scenarios/${await scenarioId()}/what-if`,
   "/yearly/bills/:id/charges": async () => `/yearly/bills/${(await get("/yearly/bills"))[0].id}/charges`,
   "/packs/:id": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}`,
-  "/packs/:id/preview": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/preview?choice=standard-rules`,
+  // Uber alone, so the answer lists Uber Eats as left unfiled and each unfiled entry's shape is promised.
+  "/packs/:id/preview": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/preview?choice=checklist&ruleIds=uber`,
 };
 type WriteRequest = { path: string; body?: unknown };
 const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
@@ -165,7 +166,7 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "PUT /settings/household-features": async () => ({ path: "/settings/household-features", body: await get("/settings/household-features") }),
   "PUT /settings/dashboard-layout": async () => ({ path: "/settings/dashboard-layout", body: await get("/settings/dashboard-layout") }),
   "PUT /settings/first-steps": async () => ({ path: "/settings/first-steps", body: { enabled: true } }),
-  "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "standard-rules" } }),
+  "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "checklist", ruleIds: ["uber"] } }),
 };
 
 test("the app says which API version it speaks", async () => {
@@ -289,6 +290,7 @@ test("no stable route has lost a field", async () => {
       "GET /yearly/occurrences": ["notices"], "GET /yearly/proposals": ["raises"],
       "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
       "POST /plans/:planId/lines/:line/change": ["replaced"],
+      "GET /packs/:id/preview": ["unfiled"], "POST /packs/:id/apply": ["unfiled"],
     };
     for (const field of required[key] ?? []) {
       const list = field.split(".").reduce<unknown>((value, key) => Reflect.get(value as object, key), answer);
