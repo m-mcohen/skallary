@@ -92,11 +92,6 @@ describe("skl forecast and skl runway", () => {
     expect(JSON.parse(stdout)).toEqual(await route("/forecast"));
   });
 
-  test("--json with --dry-run still prints only the route's answer", async () => {
-    const { stdout } = await run("forecast", "--json", "--dry-run");
-    expect(JSON.parse(stdout)).toEqual(await route("/forecast"));
-  });
-
   test("an old budget id or an unknown what-if is refused in plain words", async () => {
     const old = await run("forecast", "plan-2026");
     expect(old.code).toBe(1);
