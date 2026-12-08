@@ -31,6 +31,7 @@ beforeEach(() => {
     if (url.endsWith("/first-steps")) return Response.json({ show: true, enabled: true, dismissed: false, doneCount: 1, steps: [{ id: "layout", done: true }, ...(!pages.hidden.includes("goals") ? [{ id: "goal", done: false }] : [])] });
     if (url.endsWith("/settings/household")) return Response.json({ youName: "Alex", partnerName: "Taylor" });
     if (url.endsWith("/include-partner")) return Response.json({ includePartner: false });
+    if (url.endsWith("/charity-line")) return Response.json({ line: "Charity", stop: null });
     if (url.endsWith("/settings/salary")) return Response.json({ currentSalary: gross ? { kind: "gross", grossAnnualCents: 9000000, fromPeriod: "2026-10" } : takeHomeCents !== null ? { kind: "take-home", monthlyCents: takeHomeCents, fromPeriod: "2026-10" } : null });
     return new Response(null, { status: 204 });
   }));
