@@ -158,7 +158,7 @@ test("dashboard show of disabled Goals explains restoration", async () => {
   expect(writes).toEqual([]);
 });
 test("dashboard order sections needs every section once, and saves the order", async () => {
-  await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow("Name every section once: Spending chart,");
+  await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow('Name every section once: "Spending chart", ');
   await run("dashboard", "order", "sections", "Goals", "Spending chart", "This month and income", "Waiting on you", "Yearly bills coming up", "Figures", "Recurring", "Budget figures");
   expect((writes[0].body as { sections: string[] }).sections).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]);
   expect(out[0]).toMatch(/^The Dashboard now reads: Goals, Spending chart,/);
@@ -167,7 +167,7 @@ test("dashboard order of a section saves the card order and says how it reads", 
   await run("dashboard", "order", "Figures", "Average spent, last 12 months", "Drawable", "Monthly budget", "Held back");
   expect((writes[0].body as { cards: unknown }).cards).toEqual({ tiles: ["trailing", "drawable", "burn", "held-back"] });
   expect(out).toEqual(["Figures now reads: Average spent, last 12 months, Drawable, Monthly budget, Held back."]);
-  await expect(run("dashboard", "order", "Figures", "Drawable")).rejects.toThrow("Name every card in Figures once:");
+  await expect(run("dashboard", "order", "Figures", "Drawable")).rejects.toThrow(/^Name every card in Figures once: "[^"]+"(, "[^"]+")*\.$/);
 });
 test("dashboard list shows sections, hidden cards, and cards hidden with their page", async () => {
   dashLayout = { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} };
@@ -283,6 +283,11 @@ test("pack apply --dry-run names what it would add, says what the groups change 
   ]);
   expect(out.at(-1)).toBe("This was a dry run, so nothing was changed.");
   expect(out.join("\n")).not.toMatch(/POST|\/packs/);
+});
+test("pack apply --rules none says no rules would be added, unlike the default preview", async () => {
+  previewBody = { categoriesAdded: 1, rulesAdded: 0, groups: "standard", note: null, categories: ["Pets"], rules: [] };
+  await run("pack", "apply", "single-renter", "--rules", "none", "--dry-run");
+  expect(out).toEqual(["It would add 1 category: Pets.", "No rules for filing purchases would be added, as --rules none asks.", "This was a dry run, so nothing was changed."]);
 });
 test("pack apply --rules none sends categories-only", async () => {
   await run("pack", "apply", "single-renter", "--rules", "none");

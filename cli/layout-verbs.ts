@@ -196,7 +196,7 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools,
     const named = rest.slice(1).map(sectionWord);
     const ids = named.map((x) => x.id);
     if (ids.length !== DASHBOARD_SECTIONS.length || new Set(ids).size !== ids.length) {
-      throw new Refused(`Name every section once: ${DASHBOARD_SECTIONS.map((x) => x.label).join(", ")}.`);
+      throw new Refused(`Name every section once: ${quotedList(DASHBOARD_SECTIONS.map((x) => x.label))}.`);
     }
     const layout = await read();
     await write({ ...layout, sections: ids });
@@ -211,7 +211,7 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools,
     }
     const ids = named.map((c) => c.id);
     if (ids.length !== section.cards.length || new Set(ids).size !== ids.length) {
-      throw new Refused(`Name every card in ${section.label} once: ${section.cards.map((c) => c.label).join(", ")}.`);
+      throw new Refused(`Name every card in ${section.label} once: ${quotedList(section.cards.map((c) => c.label))}.`);
     }
     let next: DashboardLayout = await read();
     ids.forEach((id, i) => {
@@ -261,6 +261,8 @@ interface PackSummary { id: string; name: string; description: string; builtIn: 
 interface PackOutcome extends Partial<PackAdditions> { categoriesAdded: number; rulesAdded: number; groups: string; note: string | null }
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** Names in quotes, so a comma inside a name cannot blur where one ends and the next begins. */
+const quotedList = (names: string[]) => names.map((n) => `"${n}"`).join(", ");
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 async function packVerb(argv: string[], words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
@@ -303,15 +305,22 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     if (!pack) throw new Refused(`There is no starter pack called "${rest[0]}". Run skl pack list.`);
     if (pack.problem) throw new Refused(pack.problem);
     const base = `/packs/${encodeURIComponent(pack.id)}`;
+    // With --rules none, the rules line says so, so the preview reads differently from the default.
+    const say = (o: PackOutcome, done: boolean): string[] => {
+      const lines = packOutcomeWords(o, done);
+      if (rules !== "none") return lines;
+      const none = done ? "No rules for filing purchases were added, as --rules none asks." : "No rules for filing purchases would be added, as --rules none asks.";
+      return o.categories && o.rules ? [lines[0], none] : [...lines, none];
+    };
     const preview = await tools.call<PackOutcome>(ctx, "GET", `${base}/preview?choice=${choice}`);
-    for (const line of packOutcomeWords(preview, false)) ctx.out(line);
+    for (const line of say(preview, false)) ctx.out(line);
     if (preview.note) ctx.out(preview.note);
     // In a dry run the preview above is the answer: nothing is sent.
     if (ctx.dryRun) return ctx.out(DRY_RUN_NOTE);
     const result = await tools.call<PackOutcome | undefined>(ctx, "POST", `${base}/apply`, { choice });
     if (!result) return;
     ctx.out(`Applied "${pack.name}".`);
-    for (const line of packOutcomeWords(result, true)) ctx.out(line);
+    for (const line of say(result, true)) ctx.out(line);
     if (result.note) ctx.out(result.note);
     return;
   }
