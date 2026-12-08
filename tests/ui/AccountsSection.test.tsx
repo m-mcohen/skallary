@@ -360,3 +360,23 @@ test("an archived row keeps its Charity account switch when a live row is switch
   expect(view.getByLabelText(/^Charity account: Giving \(/).getAttribute("aria-checked")).toBe("true");
   expect(await view.findByLabelText("Keep at least in Giving")).toBeTruthy();
 });
+
+test("with Partner off, the grouping line goes when every account is yours, and stays for shared accounts", async () => {
+  const { configureHouseholdFeaturesStore } = await import("../../src/ui/lib/household-features-store");
+  const { STANDARD_HOUSEHOLD_FEATURES } = await import("../../src/domain/household-features");
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/household-features")
+    ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner: false })
+    : new Response(null, { status: 404 })));
+  try {
+    configureHouseholdFeaturesStore();
+    const own = render(<AccountsSection dataLayer={makeStubDataLayer([IRA]).dataLayer} />);
+    await own.findByText("Roth IRA");
+    await waitFor(() => expect(own.queryByText(/Grouped by owner/)).toBeNull());
+    cleanup();
+    const shared = render(<AccountsSection dataLayer={makeStubDataLayer([IRA, CHECKING]).dataLayer} />);
+    expect(await shared.findByText("Grouped by owner: you, then shared.")).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+    configureHouseholdFeaturesStore();
+  }
+});

@@ -4,6 +4,7 @@
 // switched off are left out of the article (articleForFeatures), as its screen leaves them out.
 import { EXTRA_LABELS, type HouseholdFeatures } from "../domain/household-features";
 import { findTerm, termShown } from "./glossary";
+import { partners } from "./household-words";
 import type { HelpScreen, HelpTerm } from "./types";
 
 /** The extras whose controls each article's steps name. */
@@ -51,8 +52,27 @@ export function switchedOffHelpNote(key: string, features: HouseholdFeatures, pa
  * Each is checked against the article by the tests, so a change to the article's words cannot
  * quietly leave a sentence about a switched-off extra behind.
  */
+/** The Owner term's partner words, read when shown, since they name the partner. */
+const ownerPartnerWords = (): [string, string][] => [
+  [`yours, shared, or ${partners()} when you have a partner.`, "yours or shared."],
+  [` ${partners(true)} own accounts drop out of every calculation while the switch to include them, under Settings, Accounts, is off.`, ""],
+];
+const EACH_SALARY: [string, string] = ["Social Security and Medicare for each of you", "Social Security and Medicare on each salary"];
+
 const OFF_WORDS: Record<string, Partial<Record<keyof HouseholdFeatures, [string, string][]>>> = {
+  "settings.household": {
+    get partner(): [string, string][] {
+      return [
+        ["Change your name or your partner's here, and", "Change your name here, and"],
+        ["Change a name and press Save. Leave the partner's name blank if it is just you.", "Change your name and press Save."],
+        ...ownerPartnerWords(),
+      ];
+    },
+  },
+  "settings.accounts": { get partner() { return ownerPartnerWords(); } },
+  forecast: { partner: [EACH_SALARY] },
   "settings.salary": {
+    partner: [EACH_SALARY],
     charityPot: [
       ["; the charity pot is set on the Charity card below it", ""],
       ["have no tax and no charity share worked on them.", "have no tax worked on them."],

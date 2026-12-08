@@ -76,3 +76,29 @@ test("every sentence an extra leaves out is really in its article", async () => 
     for (const pairs of Object.values(byExtra)) for (const [from] of pairs!) expect(all, key).toContain(from);
   }
 });
+
+test("Partner off: the household, accounts, salary and forecast articles leave out partner wording", async () => {
+  const { articleForFeatures, articleTerms } = await import("../../src/help/switched-off");
+  const { rememberHouseholdForHelp } = await import("../../src/help/household-words");
+  rememberHouseholdForHelp({ youName: "Alex", partnerName: "Sam" });
+  const words = (key: string, features: typeof ON) => {
+    const a = articleForFeatures(HELP_SCREENS.find((s) => s.key === key)!, features);
+    return [a.purpose, ...(a.howTo ?? []).flatMap((h) => h.steps), ...(a.limits ?? []), ...articleTerms(a, features).map((t) => t.definition)].join("\n");
+  };
+  const off = { ...ON, partner: false };
+  expect(words("settings.household", ON)).toMatch(/partner|Sam/);
+  expect(words("settings.household", off)).not.toMatch(/partner|Sam/);
+  expect(words("settings.household", off)).toContain("Change your name here, and pick up any step");
+  expect(words("settings.household", off)).toContain("Change your name and press Save.");
+  expect(words("settings.household", off)).toContain("A tag you set on each account: yours or shared.");
+  // The Owner term on Accounts loses its partner words; a limit about partner accounts that are
+  // left out stays, since those accounts and that choice are kept and still count.
+  const accounts = articleForFeatures(HELP_SCREENS.find((s) => s.key === "settings.accounts")!, off);
+  expect(articleTerms(accounts, off).find((t) => t.id === "owner")!.definition).toBe("A tag you set on each account: yours or shared.");
+  for (const key of ["settings.salary", "forecast"]) {
+    expect(words(key, ON)).toContain("for each of you");
+    expect(words(key, off)).not.toContain("each of you");
+    expect(words(key, off)).toContain("Social Security and Medicare on each salary");
+  }
+  rememberHouseholdForHelp(null);
+});

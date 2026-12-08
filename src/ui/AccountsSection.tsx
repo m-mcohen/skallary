@@ -46,7 +46,7 @@ import {
 } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, getIncludePartnerUI, setIncludePartnerUI } from "./lib/db-setup";
 import { potLabel, type CharityPot } from "../domain/charity-pot";
-import { ownerLabel, type Household, type OwnerSlot } from "../domain/household";
+import { ownerGroupingWords, ownerLabel, type Household, type OwnerSlot } from "../domain/household";
 import { ledgerHref } from "./lib/ledger-link";
 import { getRememberedPeriod } from "./lib/period-store";
 import type { Period } from "../domain/period";
@@ -420,6 +420,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   );
 
   const partnerName = household?.partnerName ?? null;
+  const groupingWords = ownerGroupingWords(household, features.partner, sortedAccounts.map((a) => a.owner));
 
   let body: React.ReactNode;
   if (phase === "loading") {
@@ -498,9 +499,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Accounts</CardTitle>
-              <CardDescription>
-                {partnerName ? `Grouped by owner: you, shared, then ${partnerName}.` : "Grouped by owner: you, then shared."}
-              </CardDescription>
+              {groupingWords && <CardDescription>{groupingWords}</CardDescription>}
             </CardHeader>
             <CardContent>
               {archivedCount > 0 && (
