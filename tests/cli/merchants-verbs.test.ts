@@ -2,10 +2,11 @@
 // invented household of tests/server/merchants-fixture.ts (with --port). The text must carry the
 // routes' own figures; the screens' agreement with the routes is proven in
 // tests/server/merchants-screen-match.test.tsx.
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from "vitest";
 import { execFile } from "node:child_process";
 import { startMerchantsFixture, type MerchantsFixture } from "../server/merchants-fixture";
 import { formatCents } from "../../src/domain/money";
+import { runAppVerb } from "../../cli/app-verbs.js";
 
 let fx: MerchantsFixture;
 let port: string;
@@ -14,6 +15,7 @@ beforeAll(async () => {
   port = new URL(fx.origin).port;
 });
 afterAll(() => fx.close());
+afterEach(() => vi.unstubAllGlobals());
 
 /** Runs the CLI without blocking this worker's event loop, where the server lives. */
 const run = (...args: string[]) =>
@@ -64,12 +66,14 @@ describe("skl merchants and skl transactions", () => {
     expect(lines.at(-1)).toBe(`${r.leftOut} other rows in this period are not spending (transfers, income, or accounts that are not counted). The Transactions screen shows them.`);
   });
   test("one transaction and one left-out row use the singular words", async () => {
-    const one = await run("transactions", "--merchant", "Food Bank", "--month", "2026-03");
+    const [one, left] = await Promise.all([
+      run("transactions", "--merchant", "Food Bank", "--month", "2026-03"),
+      // 2026-03-07 holds one Corner Grocer charge, on the old card that is not counted: no spending, one row left out.
+      run("transactions", "--merchant", "Corner Grocer", "--from", "2026-03-07", "--to", "2026-03-07"),
+    ]);
     const lines = one.stdout.trimEnd().split(/\r?\n/);
     expect(lines.some((l) => /^1 transaction, total \$\d/.test(l))).toBe(true);
     expect(lines.some((l) => l.startsWith("Showing the newest"))).toBe(false);
-    // 2026-03-07 holds one Corner Grocer charge, on the old card that is not counted: no spending, one row left out.
-    const left = await run("transactions", "--merchant", "Corner Grocer", "--from", "2026-03-07", "--to", "2026-03-07");
     expect(left.stdout.trimEnd().split(/\r?\n/)).toEqual([
       "Transactions that count as spending, 2026-03-07 to 2026-03-07. Merchant: Corner Grocer.",
       "",
@@ -82,32 +86,36 @@ describe("skl merchants and skl transactions", () => {
     expect(stdout.split(/\r?\n/)[0]).toBe("Transactions that count as spending, March 2026. Merchant: Corner Grocer. Budget line: Groceries.");
   });
   test("an empty period says so and exits 0", async () => {
-    const a = await run("merchants", "--month", "2025-01");
+    const [a, b] = await Promise.all([run("merchants", "--month", "2025-01"), run("transactions", "--month", "2025-01")]);
     expect([a.code, a.stdout.trim()]).toEqual([0, "No spending in January 2025."]);
-    const b = await run("transactions", "--month", "2025-01");
     expect([b.code, b.stdout.trim().split(/\r?\n/)]).toEqual([0, ["Transactions that count as spending, January 2025.", "", "No spending in January 2025."]]);
   });
-  test("refusals are passed on in the app's words", async () => {
-    const bad = await run("transactions", "--month", "2026-13");
+  test("refusals from the app are passed on in its words", async () => {
+    const [bad, none, two] = await Promise.all([run("transactions", "--month", "2026-13"), run("merchants", "zzz"), run("transactions", "--month", "2026-03", "--year", "2026")]);
+    expect(two.stderr.trim()).toBe("Choose one of --month, --year, or --from with --to.");
     expect([bad.code, bad.stderr.trim()]).toEqual([1, "Give the month as YYYY-MM, such as 2026-03."]);
-    const none = await run("merchants", "zzz");
     expect(none.code).toBe(1);
     expect(none.stderr).toContain('No merchant named "zzz". The closest: ');
-    const bare = await run("transactions", "--merchant");
-    expect(bare.stderr.trim()).toBe('Give the name after --merchant, such as --merchant "Corner Grocer".');
-    const bareLine = await run("merchants", "--line");
-    expect(bareLine.stderr.trim()).toBe('Give the budget line after --line, such as --line "Groceries".');
-    const bareMonth = await run("merchants", "--month");
-    expect(bareMonth.stderr.trim()).toBe("Give the month as YYYY-MM, such as 2026-03.");
-    const bareLimit = await run("transactions", "--limit");
-    expect(bareLimit.stderr).toContain("Give --limit as a whole number from 1 to 10000");
-    const two = await run("transactions", "--month", "2026-03", "--year", "2026");
-    expect(two.stderr.trim()).toBe("Choose one of --month, --year, or --from with --to.");
+  });
+  test("a flag with no value is refused before anything is sent, in plain words", async () => {
+    // These never reach the app beyond its sample question, so they run in this process.
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ sample: false })));
+    vi.stubGlobal("fetch", fetcher);
+    const refusal = async (...args: string[]) => {
+      const err = await runAppVerb(args, { base: "http://127.0.0.1:4357", dryRun: false, out: () => {} }).then(() => null, (e: Error) => e);
+      return err?.message;
+    };
+    expect(await refusal("transactions", "--merchant")).toBe('Give the name after --merchant, such as --merchant "Corner Grocer".');
+    expect(await refusal("merchants", "--line")).toBe('Give the budget line after --line, such as --line "Groceries".');
+    expect(await refusal("merchants", "--month")).toBe("Give the month as YYYY-MM, such as 2026-03.");
+    expect(await refusal("merchants", "--year", "--line", "Groceries")).toBe("Give the year as four digits, such as 2026.");
+    expect(await refusal("transactions", "--limit")).toBe("Give --limit as a whole number from 1 to 10000, such as 200.");
+    expect(await refusal("transactions", "grocer")).toContain('skl transactions takes no name. Drop "grocer".');
+    expect(fetcher.mock.calls.every(([url]) => String(url).endsWith("/api/instance"))).toBe(true);
   });
   test("--json prints the route's answer", async () => {
-    const { stdout } = await run("merchants", "--month", "2026-03", "--json");
+    const [{ stdout }, t] = await Promise.all([run("merchants", "--month", "2026-03", "--json"), run("transactions", "--month", "2026-03", "--limit", "3", "--json")]);
     expect(JSON.parse(stdout)).toEqual(await route("/merchant-spending?month=2026-03"));
-    const t = await run("transactions", "--month", "2026-03", "--limit", "3", "--json");
     expect(JSON.parse(t.stdout)).toEqual(await route("/transaction-list?month=2026-03&limit=3"));
   });
   test("a long merchant name widens the column and is never cut", async () => {
