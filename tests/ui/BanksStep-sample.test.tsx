@@ -56,6 +56,13 @@ test("walk-through sample shows the button and the SimpleFIN line", async () => 
   expect(screen.queryByText(CANNOT_LINK)).toBeNull();
 });
 
+test("walk-through sample says to press Use the sample bank, since it has no Connect button", async () => {
+  await renderStep();
+  await screen.findByRole("button", { name: "Use the sample bank" });
+  expect(screen.getByText("Press Connect. In this sample there is no Connect button: press Use the sample bank below instead.")).toBeTruthy();
+  expect(screen.queryByText("Press Connect below.")).toBeNull();
+});
+
 test("walk-through sample hides the real bank controls", async () => {
   await renderStep();
   await screen.findByRole("button", { name: "Use the sample bank" });

@@ -38,7 +38,7 @@ export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), 
     } catch (e) { setError(e instanceof Error ? e.message : "Type your monthly take-home pay in dollars."); }
     finally { setBusy(false); }
   };
-  if (salary?.kind === "gross") return <p className="text-sm text-muted-foreground">Your saved salary, taxes and benefits still count. <a href="#/settings/layout" className="underline">Turn Tax estimate on to edit them.</a></p>;
+  if (salary?.kind === "gross") return <p className="text-sm text-muted-foreground">Your saved salary, taxes and benefits still count. To edit them, turn Tax estimate on in <a href="#/settings/layout" className="underline">Settings, Pages and layout</a>.</p>;
   return <div className="flex flex-col gap-3">
     <label className="flex flex-col gap-1 text-sm">Monthly take-home pay<Input aria-label="Monthly take-home pay" inputMode="decimal" disabled={!loaded || busy} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

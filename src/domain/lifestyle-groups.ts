@@ -4,6 +4,9 @@
 // category nobody listed lands in "Other" at the end rather than disappearing.
 // The household's own list is saved in settings (`lifestyle_groups`); until one
 // is saved, STARTER_LIFESTYLE_GROUPS applies. Callers pass the list in.
+/** What lifestyle groups are, said once wherever a screen offers to change them. */
+export const LIFESTYLE_GROUPS_MEANING = "Lifestyle groups are the headings What if gathers spending lines under. They change no amounts.";
+
 export interface LifestyleGroup {
   id: number;
   name: string;

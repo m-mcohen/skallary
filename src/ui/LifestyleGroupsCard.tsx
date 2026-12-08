@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../components/ui/button";
 import { Input } from "../components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card";
-import { STARTER_LIFESTYLE_GROUPS, type LifestyleGroup } from "../domain/lifestyle-groups";
+import { LIFESTYLE_GROUPS_MEANING, STARTER_LIFESTYLE_GROUPS, type LifestyleGroup } from "../domain/lifestyle-groups";
 import { getLifestyleGroupsUI, setLifestyleGroupsUI } from "./lib/db-setup";
 
 type Draft = { id: number; name: string; categories: string };
@@ -56,8 +56,8 @@ export default function LifestyleGroupsCard() {
       <CardHeader>
         <CardTitle className="text-base">Lifestyle groups</CardTitle>
         <CardDescription>
-          The groups your spending lines are gathered under, in this order. List each group&rsquo;s
-          categories separated by commas. A category in no group goes under Other.
+          {LIFESTYLE_GROUPS_MEANING} They show in this order. List each group&rsquo;s categories
+          separated by commas. A category in no group goes under Other.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

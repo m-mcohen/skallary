@@ -93,6 +93,12 @@ function since(iso: string | null): string {
   return d.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
+/** "Synced Dec 8", or "Not synced yet" before the first sync. */
+function syncedWords(iso: string | null): string {
+  const day = since(iso);
+  return day === "never" ? "Not synced yet" : `Synced ${day}`;
+}
+
 const FIGURE = "font-mono tabular-nums text-2xl";
 
 /** Under a tile while a past month is shown: the tile is today's figure, whatever the month. */
@@ -421,7 +427,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
 
       {/* What "Setup" mode's readouts carried: where the numbers came from. */}
       <div className="flex flex-wrap gap-x-6 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span>Synced {since(summary.lastSyncedAt)}</span>
+        <span>{syncedWords(summary.lastSyncedAt)}</span>
         {/* A bank that needs a sign-in no longer fails the sync, so this is
             where it is said. It reads
             the shared bank-problems list, so a quiet bank is named here too. */}

@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useState, type JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LIFESTYLE_GROUPS_MEANING } from "../../domain/lifestyle-groups";
 import type { StarterFiling } from "../../domain/setup-progress";
 import { STANDARD_PACK_ID, packRulesAsStarter, standardPack, type StarterPack } from "../../domain/starter-pack";
 import { applyPackUI, getPackUI, listPacksUI, type PackSummaryUI } from "../lib/db-layout";
@@ -111,7 +112,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
             {loaded ? `${count(loaded.categories.length, "category", "categories")}, ${count(loaded.rules.length, "store rule", "store rules")}` : "Reading the choices for your household…"}
           </p>
           {extras.whatif && <p className="text-sm text-muted-foreground">
-            If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.
+            {LIFESTYLE_GROUPS_MEANING} If this set has its own groups and you have not saved yours, its groups become yours, whichever filing choice you pick.
           </p>}
         </CardContent>
       </Card>

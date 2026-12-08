@@ -55,6 +55,12 @@ describe("DashboardSection", () => {
     expect(line.className).toMatch(/text-destructive/);
   });
 
+  test("before the first sync the footer says Not synced yet, never Synced never", () => {
+    render(<DashboardSection {...props} summary={{ ...summary, lastSyncedAt: null } as HeadState} />);
+    expect(screen.getByText("Not synced yet")).toBeTruthy();
+    expect(screen.queryByText(/Synced never/)).toBeNull();
+  });
+
   test("says nothing about banks when none needs attention", () => {
     render(<DashboardSection {...props} summary={{ ...summary, bankProblems: [] } as HeadState} />);
     expect(screen.queryByTestId("dash-sign-in")).toBeNull();
