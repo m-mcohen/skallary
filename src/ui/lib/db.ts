@@ -35,7 +35,7 @@ import type { MaaserMark, MaaserMarkInput } from "../../domain/maaser-marks";
 import type { MerchantRename, MerchantRenameInput, SuggestionDismissal } from "../../domain/merchants";
 import type { SalaryAssumptions } from "../../domain/salary";
 import type { IncomeSettings } from "../../domain/income";
-import { rememberPotForHelp } from "../../help/household-words";
+import { rememberPotForHelp, rememberSalaryForHelp } from "../../help/household-words";
 
 // A marker handle, not a live connection. loadDb() once opened the Tauri
 // SQL database. Callers only ever thread this value through to the `*UI`
@@ -740,6 +740,7 @@ export async function getSalarySettingsUI(db: Db): Promise<SalaryAssumptions> {
   const salary = await api<SalaryAssumptions>("/settings/salary");
   // The help and the screens that name the charity pot read its name and switch from here.
   rememberPotForHelp(salary.pot);
+  rememberSalaryForHelp(salary.currentSalary);
   return salary;
 }
 

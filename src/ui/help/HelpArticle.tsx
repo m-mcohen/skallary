@@ -1,16 +1,19 @@
 // src/ui/help/HelpArticle.tsx -- renders one help article. Shared by the
 // slide-in panel (HelpPanel) and the Help section (HelpSection) so a screen's
 // help reads the same wherever it is opened. Pure view over src/help data.
-import { findTerm, termShown } from "../../help/glossary";
 import type { HelpScreen } from "../../help/types";
-import { switchedOffHelpNote } from "../../help/switched-off";
+import { articleForFeatures, articleTerms, switchedOffHelpNote } from "../../help/switched-off";
+import { yearlySalarySaved } from "../../help/household-words";
 import { useHouseholdFeatures } from "../lib/household-features-store";
 
 const EYEBROW = "text-[10px] uppercase tracking-wider text-muted-foreground";
 
-export default function HelpArticle({ screen }: { screen: HelpScreen }) {
-  const terms = screen.termIds.filter(termShown).map((id) => findTerm(id)).filter((t) => t !== undefined);
-  const offNote = switchedOffHelpNote(screen.key, useHouseholdFeatures());
+export default function HelpArticle({ screen: written }: { screen: HelpScreen }) {
+  const features = useHouseholdFeatures();
+  // Sentences about an extra that is switched off are left out, as the screen leaves them out.
+  const screen = articleForFeatures(written, features);
+  const terms = articleTerms(written, features);
+  const offNote = switchedOffHelpNote(screen.key, features, { yearlySalarySaved: yearlySalarySaved() });
   return (
     <article className="flex flex-col gap-5 text-sm" aria-label={`Help for ${screen.title}`}>
       {offNote && (

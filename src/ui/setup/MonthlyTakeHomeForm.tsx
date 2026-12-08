@@ -6,6 +6,7 @@ import { currentSalaryProblem, type CurrentSalary } from "../../domain/income";
 import { localDateIso } from "../../domain/period";
 import { api } from "../lib/db";
 import type { SalaryAssumptions } from "../../domain/salary";
+import { rememberSalaryForHelp } from "../../help/household-words";
 export const saveMonthlyTakeHomeUI = (input: { currentSalary: Extract<CurrentSalary, { kind: "take-home" }> }) =>
   api<void>("/settings/income", { method: "POST", body: JSON.stringify(input) });
 export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), onSaved }: { today?: string; onSaved?: () => void }) {
@@ -20,6 +21,7 @@ export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), 
     api<SalaryAssumptions>("/settings/salary").then((value) => {
       if (!live) return;
       const s = value.currentSalary ?? null;
+      rememberSalaryForHelp(s);
       setSalary(s);
       if (s?.kind === "take-home") setAmount(formatCentsNoSymbol(s.monthlyCents));
       setLoaded(true);

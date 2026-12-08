@@ -41,3 +41,38 @@ test("the salary article names both extras when both are off", () => {
 test("every article named exists", () => {
   for (const key of ["settings.salary", "settings.household", "forecast", "whatif", "recurring.yearly"]) expect(HELP_SCREENS.some((s) => s.key === key)).toBe(true);
 });
+
+test("Tax estimate off with a yearly salary saved: the note says Salary shows a note, not a take-home box", () => {
+  for (const key of ["settings.salary", "forecast"]) {
+    const note = switchedOffHelpNote(key, { ...ON, taxEstimate: false }, { yearlySalarySaved: true });
+    expect(note).toContain("Your saved yearly salary, taxes and benefits still count. Settings, Salary shows a note saying so, with no boxes to change them.");
+    expect(note).not.toContain("Monthly take-home pay");
+  }
+  expect(switchedOffHelpNote("settings.salary", { ...ON, taxEstimate: false }, { yearlySalarySaved: false })).toContain("Monthly take-home pay");
+  expect(switchedOffHelpNote("settings.salary", { ...ON, taxEstimate: false })).toContain("Monthly take-home pay");
+});
+
+test("Charity pot off: the salary article leaves out its charity sentences, and every one it removes is really there", async () => {
+  const { articleForFeatures, articleTerms } = await import("../../src/help/switched-off");
+  const salary = HELP_SCREENS.find((s) => s.key === "settings.salary")!;
+  const words = (features: typeof ON) => {
+    const a = articleForFeatures(salary, features);
+    return [a.purpose, ...(a.howTo ?? []).flatMap((h) => h.steps), ...(a.limits ?? []), ...articleTerms(a, features).map((t) => t.definition)].join("\n");
+  };
+  expect(words(ON)).toMatch(/charit/i);
+  const off = words({ ...ON, charityPot: false });
+  expect(off).not.toMatch(/charit/i);
+  expect(off).toContain("and press Save. Salary needed and Take-home needed");
+  expect(off).toContain("Monthly pay into the bank and a monthly additional amount have no tax worked on them.");
+  expect(articleForFeatures(salary, ON)).toEqual(salary);
+});
+
+test("every sentence an extra leaves out is really in its article", async () => {
+  const { OFF_WORDS_FOR_TESTS } = await import("../../src/help/switched-off");
+  const { findTerm } = await import("../../src/help/glossary");
+  for (const [key, byExtra] of Object.entries(OFF_WORDS_FOR_TESTS)) {
+    const s = HELP_SCREENS.find((x) => x.key === key)!;
+    const all = [s.purpose, ...(s.howTo ?? []).flatMap((h) => h.steps), ...(s.limits ?? []), ...s.termIds.map((id) => findTerm(id)?.definition ?? "")].join("\n");
+    for (const pairs of Object.values(byExtra)) for (const [from] of pairs!) expect(all, key).toContain(from);
+  }
+});
