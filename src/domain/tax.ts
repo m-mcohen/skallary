@@ -19,8 +19,12 @@ export function isFilingStatus(v: unknown): v is FilingStatus {
 /**
  * The filing status the tax step starts on: the saved one whenever there is one, never changed;
  * with none saved, Single while Partner is off, and no choice made for the user otherwise.
+ * `samplePrefill`: the walk-through sample's tax step has not been answered yet, so its saved status
+ * is the sample's own prefill, not the user's; with Partner off the step starts on Single. Nothing
+ * is saved until the user presses Save.
  */
-export function startingFilingStatus(saved: FilingStatus | null, partnerOn: boolean): FilingStatus | null {
+export function startingFilingStatus(saved: FilingStatus | null, partnerOn: boolean, samplePrefill = false): FilingStatus | null {
+  if (samplePrefill && !partnerOn) return "single";
   if (saved) return saved;
   return partnerOn ? null : "single";
 }

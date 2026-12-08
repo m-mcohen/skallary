@@ -26,6 +26,9 @@ test("the starting status: the saved one always; otherwise Single only while Par
   expect(startingFilingStatus(null, true)).toBeNull();
   expect(startingFilingStatus("mfj", false)).toBe("mfj");
   expect(startingFilingStatus("hoh", true)).toBe("hoh");
+  // The walk-through sample's unanswered prefill: Single with Partner off, the prefill with Partner on.
+  expect(startingFilingStatus("mfj", false, true)).toBe("single");
+  expect(startingFilingStatus("mfj", true, true)).toBe("mfj");
 });
 
 test("Partner off and nothing saved: the step starts on Single", async () => {
