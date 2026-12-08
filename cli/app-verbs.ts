@@ -234,7 +234,8 @@ async function merchantRows(ctx: AppContext, merchant: string): Promise<{ key: s
   return { key: ruleKeyFor(rows[0]), rows };
 }
 
-async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null): Promise<Account> {
+/** `toPick` says how to name one account when several fit: the command's own way to narrow it. */
+async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null, toPick = 'Add --account "<name part>" to pick one.'): Promise<Account> {
   const accounts = await call<Account[]>(ctx, "GET", "/accounts/manage");
   let pool = accounts.filter((a) => !a.archived && (!among || among.has(a.id)));
   if (part) {
@@ -243,7 +244,7 @@ async function accountsByName(ctx: AppContext, part: string | undefined, among: 
   }
   if (pool.length === 1) return pool[0];
   if (pool.length === 0) throw new Refused(part ? `No account named like "${part}".` : "No account found.");
-  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. Add --account "<name part>" to pick one.`);
+  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. ${toPick}`);
 }
 
 function cadenceOf(word: string | undefined): Cadence {
@@ -629,7 +630,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     return true;
   }
   if (cmd === "pot" && sub === "account") {
-    const account = await accountsByName(ctx, rest[0], null);
+    const account = await accountsByName(ctx, rest[0], null, "Type more of the account's name to pick one.");
     await call(ctx, "POST", `/accounts/${encodeURIComponent(account.id)}/maaser-pot`, { on: true });
     done(ctx, `${displayAccountName(account.name)} is the charity pot's account.`);
     return true;

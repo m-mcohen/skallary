@@ -108,6 +108,12 @@ describe("recurring marks", () => {
 });
 
 describe("the pot, the budget and filing", () => {
+  test("pot account with several matches asks for more of the name, not an option it does not take", async () => {
+    const err = await run("pot", "account", "0").then(() => "", (e: Error) => e.message);
+    expect(err).toContain("Several accounts fit \"0\"");
+    expect(err).toContain("Type more of the account's name to pick one.");
+    expect(err).not.toContain("--account");
+  });
   test("pot floor and pot account", async () => {
     expect(await run("pot", "floor", "1500")).toContain("keeps at least $1,500.00");
     expect(await get("/settings/maaser-floor")).toEqual({ floorCents: 150000 });
