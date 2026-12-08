@@ -92,7 +92,9 @@ describe("recurring marks", () => {
   test("--dry-run prints the call and sends nothing", async () => {
     const before = (await get("/recurring-choices")).length;
     const out = await run("recurring", "mark", "Publix", "all", "weekly", "--dry-run");
-    expect(out).toContain("Would send PUT /recurring-choices");
+    expect(out).toContain("This was a dry run, so nothing was changed.");
+    expect(out).toContain("Without --dry-run, the result would be: Marked");
+    expect(out).not.toMatch(/PUT|recurring-choices|payeeKey/);
     expect((await get("/recurring-choices")).length).toBe(before);
   });
 });

@@ -20,10 +20,10 @@ test("features off Goals delegates to the existing page choice", async () => {
   expect(await runAppVerb(["features", "off", "Goals and wish list"], ctx())).toBe(true);
   expect(writes).toEqual([{ path: "/api/settings/page-layout", body: { hidden: ["goals"], order: {} } }]);
 });
-test("feature dry-run prints its narrow body and sends no mutation", async () => {
+test("feature dry-run says in plain words what would change and sends no mutation", async () => {
   await runAppVerb(["features", "off", "Tax estimate", "--dry-run"], { ...ctx(), dryRun: true });
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain('"taxEstimate":false');
+  expect(out.slice(-2)).toEqual(["This was a dry run, so nothing was changed.", "Without --dry-run, the result would be: Tax estimate is off. Saved data and figures are kept."]);
 });
 test("household Help filters optional commands and keeps recovery and core commands", () => {
   const usage = renderHouseholdUsage({ partner: false, charityPot: false, holidays: false, yearlyBills: false, taxEstimate: false, goals: false, whatif: false });

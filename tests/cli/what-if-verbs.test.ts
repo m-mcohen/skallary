@@ -102,7 +102,9 @@ test("invalid input is refused before creating a what-if", async () => {
 test("dry run previews creation and changes without writing", async () => {
   await run("what-if", "add", "Trip", "--once", "Fare", "20", "--dry-run");
   expect(writes).toEqual([]);
-  expect(output.join("\n")).toContain("Would send PUT /scenarios/trip/what-if");
+  expect(output[0]).toBe("This was a dry run, so nothing was changed.");
+  expect(output[1]).toMatch(/^Without --dry-run, the result would be: Added "Trip": /);
+  expect(output.join("\n")).not.toMatch(/PUT|POST|scenarios/);
 });
 test("--new with the name of an existing line, in any case, points to --raise and adds nothing", async () => {
   await expect(run("what-if", "add", "More rent", "--new", "rent", "80")).rejects.toThrow(

@@ -17,7 +17,7 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
-import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
+import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
 import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
@@ -173,16 +173,19 @@ async function appIsSample(base: string): Promise<boolean> {
   return sample;
 }
 
-/** What a verb says once its write is done; in a dry run, what it would have said. */
+/**
+ * What a verb says once its write is done. In a dry run, nothing was sent: it says so in plain
+ * words, then what the result would be without --dry-run.
+ */
 function done(ctx: AppContext, text: string): void {
-  ctx.out(ctx.dryRun ? `Nothing sent (dry run). It would say: ${text}` : text);
+  if (!ctx.dryRun) return ctx.out(text);
+  ctx.out(DRY_RUN_NOTE);
+  ctx.out(`Without --dry-run, the result would be: ${text}`);
 }
 
+/** Reads always go to the app. In a dry run a change is not sent, and the verb's done() says what it would have done. */
 async function call<T>(ctx: AppContext, method: string, path: string, body?: unknown): Promise<T> {
-  if (ctx.dryRun && method !== "GET") {
-    ctx.out(`Would send ${method} ${path}${body === undefined ? "" : " " + JSON.stringify(body)}`);
-    return undefined as T;
-  }
+  if (ctx.dryRun && method !== "GET") return undefined as T;
   let res: Response;
   try {
     res = await fetch(ctx.base + "/api" + path, {
@@ -651,6 +654,11 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
 
   if (cmd === "sync") {
     const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/bank/sync");
+    if (ctx.dryRun) {
+      ctx.out(DRY_RUN_NOTE);
+      ctx.out("Without --dry-run, the app would ask your bank for new transactions and balances.");
+      return true;
+    }
     if (!r) return true;
     const s = r.summary;
     ctx.out(`Bank sync: ${s.inserted} new, ${s.updated} updated, ${s.accounts} accounts.`);

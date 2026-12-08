@@ -24,6 +24,9 @@ export interface VerbTools {
   positional(argv: string[]): string[];
 }
 
+/** The first line of every --dry-run answer from a command that changes something. */
+export const DRY_RUN_NOTE = "This was a dry run, so nothing was changed.";
+
 /** The first words this file answers to. */
 export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps", "pack", "features"];
 
@@ -285,9 +288,10 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     const preview = await tools.call<PackOutcome>(ctx, "GET", `${base}/preview?choice=${choice}`);
     ctx.out(`This would add ${plural(preview.categoriesAdded, "category", "categories")} and ${plural(preview.rulesAdded, "rule", "rules")}.`);
     if (preview.note) ctx.out(preview.note);
-    // In a dry run the call prints what it would send and stops; the preview above has already been shown.
+    // In a dry run the preview above is the answer: nothing is sent.
+    if (ctx.dryRun) return ctx.out(DRY_RUN_NOTE);
     const result = await tools.call<PackOutcome | undefined>(ctx, "POST", `${base}/apply`, { choice });
-    if (ctx.dryRun || !result) return;
+    if (!result) return;
     ctx.out(`Added ${plural(result.categoriesAdded, "category", "categories")} and ${plural(result.rulesAdded, "rule", "rules")} from "${pack.name}".`);
     if (result.note) ctx.out(result.note);
     return;

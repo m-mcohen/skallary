@@ -115,7 +115,7 @@ The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), 
 
 ## skl commands
 
-Run skl help for the same command spellings. Running-app writes accept --dry-run: it prints the proposed write without sending it, though it can still read the app. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
+Run skl help for the same command spellings. Running-app writes accept --dry-run: it says in plain words that nothing was changed and what the result would be, though it can still read the app. With --json, a reading command prints only its JSON, with or without --dry-run. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
 
 | Command | What it does and answers | App or file |
 | --- | --- | --- |

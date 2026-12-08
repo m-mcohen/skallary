@@ -83,7 +83,10 @@ test("pages hide What if is allowed and prints the usual words only", async () =
 test("--dry-run reads but does not write", async () => {
   await run("pages", "hide", "Goals", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain("Would send PUT /settings/page-layout");
+  expect(out).toEqual([
+    "This was a dry run, so nothing was changed.",
+    "Without --dry-run, the result would be: Goals is hidden. Its data is kept, and Settings, Pages and layout brings it back.",
+  ]);
 });
 test("pages show brings a page back", async () => {
   layout = { hidden: ["goals", "notes"], order: {} };
@@ -169,7 +172,8 @@ test("dashboard reset puts the standard layout back; an unknown card is named", 
 test("dashboard --dry-run reads but does not write", async () => {
   await run("dashboard", "hide", "Monthly budget", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain("Would send PUT /settings/dashboard-layout");
+  expect(out[0]).toBe("This was a dry run, so nothing was changed.");
+  expect(out.join("\n")).not.toMatch(/PUT|\/settings|\{/);
 });
 
 test("first-steps prints each step and the count", async () => {
@@ -258,7 +262,8 @@ test("pack apply --dry-run previews, names the grouping effect, and sends no POS
   await run("pack", "apply", "single-renter", "--dry-run");
   expect(writes).toEqual([]);
   expect(out).toContain(note);
-  expect(out.join("\n")).toContain("Would send POST /packs/single-renter/apply");
+  expect(out.at(-1)).toBe("This was a dry run, so nothing was changed.");
+  expect(out.join("\n")).not.toMatch(/POST|\/packs/);
 });
 test("pack apply --rules none sends categories-only", async () => {
   await run("pack", "apply", "single-renter", "--rules", "none");
