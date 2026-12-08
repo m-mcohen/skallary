@@ -112,9 +112,16 @@ export function createLayoutStore<T>(options: {
   function onFocus(): void {
     refresh();
   }
+  // A tab brought back into view may never get a focus event (an embedded browser, another tab).
+  function onVisible(): void {
+    if (document.visibilityState === "visible") refresh();
+  }
 
   function subscribe(listener: () => void): () => void {
-    if (listeners.size === 0 && typeof window !== "undefined") window.addEventListener("focus", onFocus);
+    if (listeners.size === 0 && typeof window !== "undefined") {
+      window.addEventListener("focus", onFocus);
+      document.addEventListener("visibilitychange", onVisible);
+    }
     listeners.add(listener);
     if (!hydrated) {
       hydrated = true;
@@ -122,7 +129,10 @@ export function createLayoutStore<T>(options: {
     }
     return () => {
       listeners.delete(listener);
-      if (listeners.size === 0 && typeof window !== "undefined") window.removeEventListener("focus", onFocus);
+      if (listeners.size === 0 && typeof window !== "undefined") {
+        window.removeEventListener("focus", onFocus);
+        document.removeEventListener("visibilitychange", onVisible);
+      }
     };
   }
 
