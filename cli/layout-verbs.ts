@@ -9,7 +9,7 @@ import {
   resetPageLayout, pageResetWords, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
-import { MAX_PACK_BYTES, packOutcomeWords, parsePackText, type PackAdditions } from "../src/domain/starter-pack.js";
+import { MAX_PACK_BYTES, PACK_WHERE_TO_FIND, packOutcomeWords, parsePackText, type PackAdditions } from "../src/domain/starter-pack.js";
 import { isStarterFiling } from "../src/domain/setup-progress.js";
 import type { FirstStepsView } from "../src/domain/first-steps.js";
 import {
@@ -322,6 +322,8 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     ctx.out(`Applied "${pack.name}".`);
     for (const line of say(result, true)) ctx.out(line);
     if (result.note) ctx.out(result.note);
+    // Where the new rules and categories show up, as the app's confirmation and result say.
+    if (result.categoriesAdded > 0 || result.rulesAdded > 0) ctx.out(PACK_WHERE_TO_FIND);
     return;
   }
   throw new Refused(LAYOUT_USAGE);

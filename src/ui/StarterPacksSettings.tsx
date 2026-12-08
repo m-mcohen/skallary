@@ -96,7 +96,8 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
     setBusy(true); setError(null);
     try {
       const result = await applyPackUI(p.packId, p.how, p.ruleIds);
-      setDone([`Added from "${summary.name}".`, ...packOutcomeWords(result, true), ...(result.note ? [result.note] : [])]);
+      const added = result.categoriesAdded > 0 || result.rulesAdded > 0;
+      setDone([`Added from "${summary.name}".`, ...packOutcomeWords(result, true), ...(result.note ? [result.note] : []), ...(added ? [PACK_WHERE_TO_FIND] : [])]);
       setPreview(null);
       onChanged?.();
     } catch (e) {

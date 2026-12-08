@@ -79,6 +79,8 @@ test("the preview names the categories and rules before anything changes, and Ad
   await waitFor(() => expect(writes()).toEqual([{ url: "/api/packs/single-renter/apply", method: "POST", body: { choice: "standard-rules" } }]));
   expect(await screen.findByText('Added from "Single renter".')).toBeVisible();
   expect(screen.getByText("Added 2 categories: Pets and Rent.")).toBeVisible();
+  // The result, not only the confirmation, says where the new rules and categories show up.
+  expect(within(screen.getByRole("status")).getByText("New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.")).toBeVisible();
   expect(onChanged).toHaveBeenCalledOnce();
 });
 

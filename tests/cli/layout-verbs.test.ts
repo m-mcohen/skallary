@@ -268,7 +268,8 @@ test("pack apply previews first, then applies", async () => {
   expect(previewPath).toBe("/api/packs/single-renter/preview?choice=standard-rules");
   expect(writes).toEqual([{ path: "/api/packs/single-renter/apply", body: { choice: "standard-rules" } }]);
   expect(out[0]).toBe("This would add 57 categories and 65 rules.");
-  expect(out[out.length - 1]).toBe("Added 57 categories and 65 rules.");
+  expect(out.at(-2)).toBe("Added 57 categories and 65 rules.");
+  expect(out.at(-1)).toBe("New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.");
 });
 test("pack apply --dry-run names what it would add, says what the groups change means, and sends no POST", async () => {
   const note = "It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.";
