@@ -304,7 +304,7 @@ The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list
 
 1. Open **Settings, Pages and layout**, **Features**.
 2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything. Each switch has one line under it saying what the extra does.
-3. If you switch the Charity pot off while it still sets money aside (a share of your pay or a set amount), the app says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it.
+3. If you switch the Charity pot off while it still sets money aside (a share of your pay or a set amount), the app says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it. If you later switch the Charity pot back on, the pot stays stopped until you start it again in Settings, Salary, and the app says so.
 
 From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
 

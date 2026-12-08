@@ -77,3 +77,15 @@ test("a set amount with no salary saved still gets the message and the button", 
   expect(await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.")).toBeVisible();
   expect(puts.at(-1)!.body).toMatchObject({ on: false, kind: "monthly", fixedCents: 9_100 });
 });
+
+test("turning the Charity pot back on while the pot is stopped says so, links to Salary, and starts nothing", async () => {
+  features = { ...ON, charityPot: false };
+  pot.on = false;
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  const note = await screen.findByText(/Giving is stopped, so nothing is put aside\. To start it again, go to/);
+  expect(note).toHaveTextContent("Giving is stopped, so nothing is put aside. To start it again, go to Settings, Salary.");
+  expect(screen.getByRole("link", { name: "Settings, Salary" })).toHaveAttribute("href", "#/settings/salary");
+  expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features"]);
+  expect(pot.on).toBe(false);
+});

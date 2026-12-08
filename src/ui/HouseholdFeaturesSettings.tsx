@@ -40,6 +40,8 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
   const extras = useHouseholdExtras();
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // The pot's name when the Charity pot extra is switched back on while the pot itself is stopped.
+  const [potStopped, setPotStopped] = useState<string | null>(null);
   const [potStillOn, setPotStillOn] = useState<{ cents: number; name: string; fromPay: boolean; startsLater: string | null } | null>(null);
   useEffect(() => { onStateChange?.(pending > 0 || error !== null); }, [pending, error, onStateChange]);
   const change = async (id: ExtraId, on: boolean) => {
@@ -52,8 +54,16 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
     finally { setPending((n) => n - 1); }
   };
   const checkPot = async (on: boolean) => {
-    setPotStillOn(null);
-    if (on) return;
+    setPotStillOn(null); setPotStopped(null);
+    if (on) {
+      try {
+        const pot = await getCharityPotUI();
+        if (pot && !pot.on) setPotStopped(potLabel(pot));
+      } catch {
+        // No message: nothing about the pot changed.
+      }
+      return;
+    }
     try {
       const salary = await getSalarySettingsUI(await loadDb());
       const thisMonth = localDateIso().slice(0, 7);
@@ -69,6 +79,7 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
       <Switch aria-label={EXTRA_LABELS[id]} aria-describedby={`extra-${id}-about`} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
     </div>)}
     {potStillOn && !extras.charityPot && <CharityStillOn {...potStillOn} onChanged={onChanged} />}
+    {potStopped && extras.charityPot && <p role="status" className="text-sm">{potStopped} is stopped, so nothing is put aside. To start it again, go to <a href="#/settings/salary" className="underline underline-offset-4">Settings, Salary</a>.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
 }
