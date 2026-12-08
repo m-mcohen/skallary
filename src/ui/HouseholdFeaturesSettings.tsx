@@ -65,32 +65,47 @@ async function readCharityLine(): Promise<LineStill | null> {
   }
 }
 
+type PotStill = { cents: number; name: string; fromPay: boolean };
+
 /**
  * Hiding the Charity pot extra keeps the pot's figures. When the pot still takes money, a share of
  * pay or a set amount, say how much a month (as the Forecast counts it) and offer to stop the pot itself.
- * Once it is stopped, a Charity budget line that still plans money gets its own offer (CharityLineStill).
  */
-function CharityStillOn({ cents, name, fromPay, startsLater, onChanged }: { cents: number; name: string; fromPay: boolean; startsLater: string | null; onChanged?: () => void }) {
-  const [state, setState] = useState<"ask" | "busy" | "done" | "failed">("ask");
-  const [line, setLine] = useState<LineStill | null>(null);
+function CharityStillOn({ cents, name, fromPay, startsLater, onStopped }: PotStill & { startsLater: string | null; onStopped: () => void }) {
+  const [state, setState] = useState<"ask" | "busy" | "failed">("ask");
   const stop = async () => {
     setState("busy");
     try {
       const pot = await getCharityPotUI();
       if (pot) await setCharityPotUI(potTakingNothing(pot));
-      setState("done"); onChanged?.();
     } catch { setState("failed"); return; }
-    setLine(await readCharityLine());
+    onStopped();
   };
-  if (state === "done") return <div className="flex flex-col gap-2">
-    <p role="status" className="text-sm text-muted-foreground">{name} now puts nothing aside. Its settings are kept for when you turn it back on.</p>
-    {line && <CharityLineStill line={line} onChanged={onChanged} />}
-  </div>;
   return <div role="status" className="flex flex-col gap-2 rounded-md border p-3 text-sm">
     <p>The Charity pot is hidden, but {name} still puts {formatCents(cents)} a month aside{fromPay ? " from your pay" : ""}{startsLater ? ` starting ${formatPeriodLabel(startsLater)}` : ""}, and your figures still count it.</p>
     <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void stop()}>Also stop putting money aside</Button></div>
     {state === "failed" && <p className="text-destructive">Could not save. Try again.</p>}
   </div>;
+}
+
+/** What is still true while the Charity pot extra is off, read from the saved data each time. */
+type CharityOffers = { pot: (PotStill & { startsLater: string | null }) | null; line: LineStill | null };
+
+/**
+ * While the Charity pot extra is off: if the pot still takes money, that; otherwise, if the Charity
+ * budget line still plans money of its own from this month on, that. Read from what is saved, so the
+ * screen says the same after a reload, after leaving and coming back, or after switching again.
+ */
+async function readCharityOffers(): Promise<CharityOffers> {
+  try {
+    const salary = await getSalarySettingsUI(await loadDb());
+    const thisMonth = localDateIso().slice(0, 7);
+    const takes = potStillTakes(salary, thisMonth);
+    if (takes) return { pot: { cents: takes.cents, name: potLabel(salary.pot), fromPay: salary.pot?.kind === "percent", startsLater: takes.fromMonth > thisMonth ? takes.fromMonth : null }, line: null };
+  } catch {
+    // No answer about the pot: say nothing about it; nothing changed.
+  }
+  return { pot: null, line: await readCharityLine() };
 }
 
 // Registry reviewed: @shadcn/switch. Reuse the installed Switch, Card and Button.
@@ -100,43 +115,51 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
   const [error, setError] = useState<string | null>(null);
   // The pot's name when the Charity pot extra is switched back on while the pot itself is stopped.
   const [potStopped, setPotStopped] = useState<string | null>(null);
-  const [potStillOn, setPotStillOn] = useState<{ cents: number; name: string; fromPay: boolean; startsLater: string | null } | null>(null);
+  // While the Charity pot extra is off, what is still true, read again after each change.
+  const [offers, setOffers] = useState<CharityOffers | null>(null);
+  const [reads, setReads] = useState(0);
+  // The pot's name once "Also stop putting money aside" has been pressed here.
+  const [potJustStopped, setPotJustStopped] = useState<string | null>(null);
   useEffect(() => { onStateChange?.(pending > 0 || error !== null); }, [pending, error, onStateChange]);
+  useEffect(() => {
+    if (extras.charityPot) { setOffers(null); return; }
+    let cancelled = false;
+    void readCharityOffers().then((o) => { if (!cancelled) setOffers(o); });
+    return () => { cancelled = true; };
+  }, [extras.charityPot, reads]);
   const change = async (id: ExtraId, on: boolean) => {
     setPending((n) => n + 1); setError(null);
     try {
       if (id === "goals" || id === "whatif") await savePageLayout((current) => on ? showPage(current, id) : hidePage(current, id));
       else await saveHouseholdFeatures((current) => ({ ...current, [id]: on }));
-      if (id === "charityPot") void checkPot(on);
+      if (id === "charityPot") { setPotJustStopped(null); void checkPot(on); }
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save. Try again."); }
     finally { setPending((n) => n - 1); }
   };
   const checkPot = async (on: boolean) => {
-    setPotStillOn(null); setPotStopped(null);
-    if (on) {
-      try {
-        const pot = await getCharityPotUI();
-        if (pot && !pot.on) setPotStopped(potLabel(pot));
-      } catch {
-        // No message: nothing about the pot changed.
-      }
-      return;
-    }
+    setPotStopped(null);
+    if (!on) return;
     try {
-      const salary = await getSalarySettingsUI(await loadDb());
-      const thisMonth = localDateIso().slice(0, 7);
-      const takes = potStillTakes(salary, thisMonth);
-      if (takes) setPotStillOn({ cents: takes.cents, name: potLabel(salary.pot), fromPay: salary.pot?.kind === "percent", startsLater: takes.fromMonth > thisMonth ? takes.fromMonth : null });
+      const pot = await getCharityPotUI();
+      if (pot && !pot.on) setPotStopped(potLabel(pot));
     } catch {
-      // No message: the pot's figures are unchanged either way.
+      // No message: nothing about the pot changed.
     }
   };
+  const potStoppedHere = () => {
+    setPotJustStopped(offers?.pot?.name ?? null);
+    setReads((n) => n + 1);
+    onChanged?.();
+  };
+  const charityOff = !extras.charityPot;
   return <div className="flex flex-col gap-3">
     {(Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => <div key={id} className="flex items-center justify-between gap-3 text-sm">
       <div className="flex flex-col gap-0.5"><span>{EXTRA_LABELS[id]}</span><span id={`extra-${id}-about`} className="text-muted-foreground">{EXTRA_DESCRIPTIONS[id]}</span></div>
       <Switch aria-label={EXTRA_LABELS[id]} aria-describedby={`extra-${id}-about`} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
     </div>)}
-    {potStillOn && !extras.charityPot && <CharityStillOn {...potStillOn} onChanged={onChanged} />}
+    {charityOff && potJustStopped && <p role="status" className="text-sm text-muted-foreground">{potJustStopped} now puts nothing aside. Its settings are kept for when you turn it back on.</p>}
+    {charityOff && offers?.pot && <CharityStillOn {...offers.pot} onStopped={potStoppedHere} />}
+    {charityOff && offers?.line && <CharityLineStill key={offers.line.stop.token} line={offers.line} onChanged={onChanged} />}
     {potStopped && extras.charityPot && <p role="status" className="text-sm">{potStopped} is stopped, so nothing is put aside. To start it again, go to <a href="#/settings/salary" className="underline underline-offset-4">Settings, Salary</a>.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;

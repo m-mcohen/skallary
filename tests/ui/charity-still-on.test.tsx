@@ -161,3 +161,51 @@ test("no second button when the Charity line plans nothing once the pot is stopp
   expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull();
   expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features", "/api/settings/charity-pot"]);
 });
+
+test("with the Charity pot already off, opening the screen says what the pot still puts aside, from the saved data", async () => {
+  features = { ...ON, charityPot: false };
+  const month = settingsMoneyIn(salary(), thisMonth).maaserCents;
+  render(<HouseholdFeaturesSettings />);
+  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
+  expect(screen.getByRole("button", { name: "Also stop putting money aside" })).toBeVisible();
+  expect(puts).toEqual([]);
+});
+
+test("with the pot stopped and the Charity line still planning money, the line's offer is there on every visit and after switching again", async () => {
+  features = { ...ON, charityPot: false };
+  pot.on = false; charityLine = 25_000;
+  const first = render(<HouseholdFeaturesSettings />);
+  expect(await screen.findByText("Your Charity budget line still plans $250.00 a month, and your figures still count it.")).toBeVisible();
+  expect(screen.queryByRole("button", { name: "Also stop putting money aside" })).toBeNull();
+  // Leaving and coming back: the same offer, read again from what is saved.
+  first.unmount();
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
+  // Switching the extra on hides it; switching it off again shows it again.
+  await user.click(screen.getByRole("switch", { name: "Charity pot" }));
+  await waitFor(() => expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull());
+  await user.click(screen.getByRole("switch", { name: "Charity pot" }));
+  await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
+  expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features", "/api/settings/household-features"]);
+});
+
+test("after the pot is stopped here, coming back shows the line's offer, not the pot's", async () => {
+  charityLine = 25_000;
+  const user = userEvent.setup(); const first = render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
+  await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
+  first.unmount();
+  render(<HouseholdFeaturesSettings />);
+  await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
+  expect(screen.queryByRole("button", { name: "Also stop putting money aside" })).toBeNull();
+});
+
+test("with the extra off and nothing still taken or planned, nothing extra is shown", async () => {
+  features = { ...ON, charityPot: false };
+  pot.on = false;
+  render(<HouseholdFeaturesSettings />);
+  await screen.findByRole("switch", { name: "Charity pot" });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("status")).toBeNull();
+});
