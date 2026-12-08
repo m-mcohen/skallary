@@ -2,52 +2,66 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { charityLineStillPlans, potStillTakes } from "../domain/budget-income";
+import { potStillTakes } from "../domain/budget-income";
+import type { CharityLineStop, CharityStillPlanned } from "../domain/charity-line";
 import { potLabel, potTakingNothing } from "../domain/charity-pot";
 import { formatCents } from "../domain/money";
 import { formatPeriodLabel, localDateIso } from "../domain/period";
-import { changeBudgetLineUI, getBudgetLinesUI, getSalarySettingsUI, listPlansUI, loadDb } from "./lib/db";
-import { MAASER_CATEGORY } from "../domain/scenario";
+import { getCharityLineUI, getSalarySettingsUI, loadDb, stopCharityLineUI } from "./lib/db";
 import { getCharityPotUI, setCharityPotUI } from "./lib/db-setup";
 import { EXTRA_DESCRIPTIONS, EXTRA_LABELS, type ExtraId } from "../domain/household-features";
 import { hidePage, showPage } from "../domain/page-layout";
 import { saveHouseholdFeatures, useHouseholdExtras } from "./lib/household-features-store";
 import { savePageLayout } from "./lib/page-layout-store";
 
-type LineStill = NonNullable<ReturnType<typeof charityLineStillPlans>>;
+type LineStill = { line: string; stop: CharityLineStop };
+
+/** What still counts on Charity once its line is stopped, in plain words. */
+function stillWords(line: string, still: CharityStillPlanned, from: string): string[] {
+  const words: string[] = [];
+  if (still.goals) words.push(`Goals still add ${formatCents(still.goals.cents)} a month to ${line}${still.goals.fromMonth > from ? ` starting ${formatPeriodLabel(still.goals.fromMonth)}` : ""}, and your figures count that.`);
+  if (still.bigMonths === 1) words.push(`A big month planned on ${line} still counts.`);
+  if (still.bigMonths > 1) words.push(`${still.bigMonths} big months planned on ${line} still count.`);
+  return words;
+}
 
 /**
  * Once the pot is stopped, the Charity budget line may still plan money of its own. Say how much a
- * month and offer to set the line to $0 from this month on. Only the press changes it.
+ * month and offer to stop it: one request that, in every open budget year, makes the line plan nothing
+ * of its own from this month on, or changes nothing. The amount is the server's own (charityLineStop).
+ * Only the press changes it.
  */
 function CharityLineStill({ line, onChanged }: { line: LineStill; onChanged?: () => void }) {
-  const [state, setState] = useState<"ask" | "busy" | "done" | "failed">("ask");
-  const from = line.stops.reduce((m, s) => (s.fromMonth < m ? s.fromMonth : m), line.stops[0].fromMonth);
-  const stop = async () => {
-    setState("busy");
+  const [state, setState] = useState<"ask" | "busy" | "failed">("ask");
+  const [done, setDone] = useState<{ stopped: CharityLineStop; still: CharityStillPlanned } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const { stop } = line;
+  const press = async () => {
+    setState("busy"); setError(null);
     try {
-      const db = await loadDb();
-      for (const s of line.stops) await changeBudgetLineUI(db, s.planId, MAASER_CATEGORY, s.fromMonth, 0);
-      setState("done"); onChanged?.();
-    } catch { setState("failed"); }
+      setDone(await stopCharityLineUI(stop.cents));
+      onChanged?.();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save. Try again."); setState("failed"); }
   };
-  if (state === "done") return <p role="status" className="text-sm text-muted-foreground">Your {MAASER_CATEGORY} budget line now plans nothing from {formatPeriodLabel(from)} on. Earlier months keep their budget.</p>;
+  if (done) {
+    const still = stillWords(line.line, done.still, done.stopped.fromMonth);
+    return <p role="status" className="text-sm text-muted-foreground">Your {line.line} budget line now plans nothing{done.still.goals || done.still.bigMonths > 0 ? " of its own" : ""} from {formatPeriodLabel(done.stopped.fromMonth)} on. {still.length ? `${still.join(" ")} ` : ""}Earlier months keep their budget.</p>;
+  }
+  const thisMonth = localDateIso().slice(0, 7);
   return <div role="status" className="flex flex-col gap-2 text-sm">
-    <p>Your {MAASER_CATEGORY} budget line still plans {formatCents(line.cents)} a month{line.fromMonth > from ? ` starting ${formatPeriodLabel(line.fromMonth)}` : ""}, and your figures still count it.</p>
-    <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void stop()}>Also stop planning {formatCents(line.cents)} a month for {MAASER_CATEGORY}</Button></div>
-    {state === "failed" && <p className="text-destructive">Could not save. Try again.</p>}
+    <p>Your {line.line} budget line still plans {formatCents(stop.cents)} a month{stop.centsFrom > thisMonth ? ` starting ${formatPeriodLabel(stop.centsFrom)}` : ""}, and your figures still count it.</p>
+    <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void press()}>Also stop planning {formatCents(stop.cents)} a month for {line.line}</Button></div>
+    {state === "failed" && <p className="text-destructive">{error ?? "Could not save. Try again."}</p>}
   </div>;
 }
 
-/** The Charity line across every budget year, as the Forecast reads it; null when it plans nothing or cannot be read. */
+/** What a stop of the Charity line would do; null when there is nothing to stop or it cannot be read. */
 async function readCharityLine(): Promise<LineStill | null> {
   try {
-    const db = await loadDb();
-    const plans = await listPlansUI(db);
-    const budgets = await Promise.all(plans.map(async (plan) => ({ plan, lines: await getBudgetLinesUI(db, plan.id) })));
-    return charityLineStillPlans(budgets, localDateIso().slice(0, 7));
+    const { line, stop } = await getCharityLineUI();
+    return stop ? { line, stop } : null;
   } catch {
-    return null; // No offer: nothing about the line changed.
+    return null; // No Charity line, or no answer: no offer, and nothing about the line changed.
   }
 }
 

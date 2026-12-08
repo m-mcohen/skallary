@@ -23,6 +23,7 @@
 import type { NormalizedTxn, Account } from "../../domain/types";
 import type { Plan, BudgetLine, Goal, GoalAccountLink, WishlistItem, AccountBalance, BalanceReading, BudgetChange, BigMonth, MonthNote } from "../../domain/plan-types";
 import type { LineSuggestion } from "../../domain/suggest";
+import type { CharityLineStop, CharityStillPlanned } from "../../domain/charity-line";
 import type { TransactionAdjustment } from "../../domain/adjustments";
 import type { CategorizationRule } from "../../domain/rules";
 import type { Scenario } from "../../domain/scenario";
@@ -246,6 +247,14 @@ export async function getBudgetExtrasUI(db: Db, planId: string): Promise<{ chang
 export async function changeBudgetLineUI(db: Db, planId: string, line: string, fromMonth: string | null, amountCents: number): Promise<{ replaced: BudgetChange[] }> {
   void db;
   return apiShowingRefusal(`/plans/${encodeURIComponent(planId)}/lines/${encodeURIComponent(line)}/change`, { method: "POST", body: JSON.stringify({ fromMonth, amountCents }) });
+}
+/** What "Also stop planning $X a month for Charity" would do (stop is null when there is nothing to stop). Refused when no open year has a Charity line. */
+export async function getCharityLineUI(): Promise<{ line: string; stop: CharityLineStop | null }> {
+  return api("/charity-line");
+}
+/** The Charity line plans nothing of its own from this month on, in every open budget year, or nothing changes. */
+export async function stopCharityLineUI(cents: number): Promise<{ stopped: CharityLineStop; still: CharityStillPlanned }> {
+  return apiShowingRefusal("/charity-line/stop", { method: "POST", body: JSON.stringify({ cents }) });
 }
 export async function resetBudgetLineUI(db: Db, planId: string, line: string): Promise<{ cleared: BudgetChange[]; kept: BudgetChange[]; suggestion: LineSuggestion }> {
   void db;

@@ -335,6 +335,44 @@
       }
     }
   },
+  "GET /charity-line": {
+    "object": {
+      "line": "string",
+      "stop": {
+        "object": {
+          "cents": "number",
+          "centsFrom": "string",
+          "fromMonth": "string",
+          "years": {
+            "array": {
+              "object": {
+                "planId": "string",
+                "fromMonth": "string",
+                "wholeYear": "boolean",
+                "clearMonths": {
+                  "array": "string",
+                  "allowEmpty": true
+                }
+              }
+            }
+          },
+          "after": {
+            "object": {
+              "goals": {
+                "nullable": {
+                  "object": {
+                    "cents": "number",
+                    "fromMonth": "string"
+                  }
+                }
+              },
+              "bigMonths": "number"
+            }
+          }
+        }
+      }
+    }
+  },
   "GET /first-steps": {
     "object": {
       "show": "boolean",
@@ -1967,6 +2005,56 @@
   "POST /categorizations": {
     "object": {
       "id": "number"
+    }
+  },
+  "POST /charity-line/stop": {
+    "object": {
+      "stopped": {
+        "object": {
+          "cents": "number",
+          "centsFrom": "string",
+          "fromMonth": "string",
+          "years": {
+            "array": {
+              "object": {
+                "planId": "string",
+                "fromMonth": "string",
+                "wholeYear": "boolean",
+                "clearMonths": {
+                  "array": "string",
+                  "allowEmpty": true
+                }
+              }
+            }
+          },
+          "after": {
+            "object": {
+              "goals": {
+                "nullable": {
+                  "object": {
+                    "cents": "number",
+                    "fromMonth": "string"
+                  }
+                }
+              },
+              "bigMonths": "number"
+            }
+          }
+        }
+      },
+      "still": {
+        "object": {
+          "goals": {
+            "nullable": {
+              "object": {
+                "cents": "number",
+                "fromMonth": "string"
+              }
+            }
+          },
+          "bigMonths": "number"
+        }
+      }
     }
   },
   "POST /packs/:id/apply": {

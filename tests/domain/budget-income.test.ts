@@ -90,31 +90,3 @@ test("the hidden-pot message looks as far ahead as the Forecast does, and no fur
   expect(cashForecast({ budgetLines: [], asOfDate: "2026-10-15", assumptions: from("2028-11") }).every((m) => m.costCents === 0)).toBe(true);
   expect(potStillTakes(from("2028-11"), "2026-10")).toBeNull();
 });
-
-test("what the Charity line still plans is read as the Forecast reads it, and stops from this month in each open budget year", async () => {
-  const { charityLineStillPlans } = await import("../../src/domain/budget-income");
-  const { cashForecast } = await import("../../src/domain/cash-forecast");
-  const { linesAcrossPlans } = await import("../../src/domain/plans-across");
-  const year = (y: string) => ({ id: `p${y}`, name: y, startDate: `${y}-01-01`, endDate: `${y}-12-31`, createdAt: "" });
-  const charity = (planId: string, amountCents: number, period: string | null = null) => ({ planId, planningCategory: "Charity", period, amountCents });
-  // One open year that plans $180 a month: stopped from this month, as the Forecast's next month counts it.
-  const one = [{ plan: year("2026"), lines: [charity("p2026", 18_000)] }];
-  const counted = cashForecast({ budgetLines: one[0].lines, asOfDate: "2026-10-15", assumptions: { ...demoSalary(), currentSalary: null, additionalSalary: null, pot: null }, horizonMonths: 1 })[0].costCents;
-  expect(counted).toBe(18_000);
-  expect(charityLineStillPlans(one, "2026-10")).toEqual({ cents: 18_000, fromMonth: "2026-10", stops: [{ planId: "p2026", fromMonth: "2026-10" }] });
-  // Nothing planned: no offer.
-  expect(charityLineStillPlans([{ plan: year("2026"), lines: [charity("p2026", 0)] }], "2026-10")).toBeNull();
-  // This year plans nothing but next year does: named from next year, stopped in next year only.
-  const two = [{ plan: year("2026"), lines: [charity("p2026", 0)] }, { plan: year("2027"), lines: [charity("p2027", 9_000)] }];
-  const across = linesAcrossPlans(two.map((b) => b.plan), new Map(two.map((b) => [b.plan.id, b.lines])), ["2026-12", "2027-01"]);
-  expect(across.filter((l) => l.planningCategory === "Charity").map((l) => l.amountCents)).toEqual([0, 9_000]);
-  expect(charityLineStillPlans(two, "2026-10")).toEqual({ cents: 9_000, fromMonth: "2027-01", stops: [{ planId: "p2027", fromMonth: "2027-01" }] });
-  // Both years plan it: each is stopped, this one from this month, next one from its start.
-  const both = [{ plan: year("2026"), lines: [charity("p2026", 18_000)] }, { plan: year("2027"), lines: [charity("p2027", 9_000)] }];
-  expect(charityLineStillPlans(both, "2026-10")!.stops).toEqual([{ planId: "p2026", fromMonth: "2026-10" }, { planId: "p2027", fromMonth: "2027-01" }]);
-  // A finished year cannot be changed, so it is not offered.
-  expect(charityLineStillPlans([{ plan: year("2025"), lines: [charity("p2025", 18_000)] }], "2026-10")).toBeNull();
-  // A one-month amount past the Forecast's last month (October 2028) is not counted.
-  expect(charityLineStillPlans([{ plan: year("2026"), lines: [charity("p2026", 7_000, "2028-11")] }], "2026-10")).toBeNull();
-  expect(charityLineStillPlans([{ plan: year("2026"), lines: [charity("p2026", 7_000, "2028-10")] }], "2026-10")).toEqual({ cents: 7_000, fromMonth: "2028-10", stops: [{ planId: "p2026", fromMonth: "2026-10" }] });
-});

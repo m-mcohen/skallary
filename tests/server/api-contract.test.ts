@@ -167,6 +167,8 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "PUT /settings/dashboard-layout": async () => ({ path: "/settings/dashboard-layout", body: await get("/settings/dashboard-layout") }),
   "PUT /settings/first-steps": async () => ({ path: "/settings/first-steps", body: { enabled: true } }),
   "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "checklist", ruleIds: ["uber"] } }),
+  // The amount the Charity line was offered to stop at, as the read answers it.
+  "POST /charity-line/stop": async () => ({ path: "/charity-line/stop", body: { cents: (await get("/charity-line")).stop.cents } }),
 };
 
 test("the app says which API version it speaks", async () => {
@@ -291,6 +293,7 @@ test("no stable route has lost a field", async () => {
       "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
       "POST /plans/:planId/lines/:line/change": ["replaced"],
       "GET /packs/:id/preview": ["unfiled"], "POST /packs/:id/apply": ["unfiled"],
+      "GET /charity-line": ["stop.years"], "POST /charity-line/stop": ["stopped.years"],
     };
     for (const field of required[key] ?? []) {
       const list = field.split(".").reduce<unknown>((value, key) => Reflect.get(value as object, key), answer);

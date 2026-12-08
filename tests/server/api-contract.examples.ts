@@ -20,6 +20,7 @@ import type { forecastReport } from "../../server/services/answersService.js";
 import type { SpendingReport } from "../../src/domain/spending-report.js";
 import type { BackupStatus } from "../../server/services/backupService.js";
 import type { PackSummary } from "../../server/services/packService.js";
+import type { CharityStillPlanned } from "../../src/domain/charity-line.js";
 import { shapeOf, type Shape } from "../../server/api/contract.js";
 
 const example = <T>(value: NonNullable<T>): NonNullable<T> => value;
@@ -77,6 +78,7 @@ export const nullableExamples: Record<string, unknown> = {
   problem: example<PackSummary["problem"]>("Invented reason the pack file cannot be used"),
   whatIf: example<ReturnType<typeof forecastReport>["whatIf"]>({ id: "invented", name: "Invented" }),
   emptyBudgetPot: example<ReturnType<typeof forecastReport>["emptyBudgetPot"]>({ name: "Invented", cents: 100, fromPeriod: "2027-01" }),
+  goals: example<CharityStillPlanned["goals"]>({ cents: 100, fromMonth: "2027-01" }),
   loan, priorRecurringChoice: recurring, writtenRecurringChoice: recurring,
   firmTaxes: example<SalaryAssumptions["firmTaxes"]>({ federalAnnualCents: 100, payrollAnnualCents: 100, otherAnnualCents: 100 }),
   paycheck: example<SalaryAssumptions["paycheck"]>({ federalCents: 100, payrollCents: 100, premiumCents: 100, otherTaxesCents: 100 }),
@@ -99,7 +101,7 @@ export function nullableExampleShape(field: string): Shape {
 }
 
 // These lists may legitimately have no entries even in a populated response.
-const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds"]);
+const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds", "clearMonths"]);
 export function declaredShape(shape: Shape, field = ""): Shape {
   if (shape === "null" && field) {
     if (!(field in nullableExamples)) throw new Error(`Provide a typed non-null example for ${field}.`);

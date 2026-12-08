@@ -8,6 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
 import { settingsMoneyIn } from "../../src/domain/budget-income";
 import { formatCents } from "../../src/domain/money";
+import { charityLineStop, charityStillPlanned, stoppedYear, type CharityBudget } from "../../src/domain/charity-line";
 import { formatPeriodLabel, localDateIso } from "../../src/domain/period";
 import type { SalaryAssumptions } from "../../src/domain/salary";
 import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
@@ -20,8 +21,9 @@ let pot: typeof stored;
 let features = { ...ON };
 let puts: { url: string; body: any }[];
 let noSalary = false;
-// The Charity budget line, every month, in this year's budget.
+// The Charity budget line, every month, in this year's budget, and what a goal adds to it.
 let charityLine = 0;
+let goalAdds = 0;
 const thisMonth = localDateIso().slice(0, 7);
 const plan = { id: "p1", name: "This year", startDate: `${thisMonth.slice(0, 4)}-01-01`, endDate: `${thisMonth.slice(0, 4)}-12-31`, createdAt: "" };
 const salary = (): SalaryAssumptions => ({
@@ -32,7 +34,7 @@ const salary = (): SalaryAssumptions => ({
 });
 beforeEach(() => {
   configureHouseholdFeaturesStore(); configurePageLayoutStore();
-  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = []; noSalary = false; charityLine = 0;
+  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = []; noSalary = false; charityLine = 0; goalAdds = 0;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -42,8 +44,16 @@ beforeEach(() => {
     if (url.endsWith("/settings/salary")) return Response.json(salary());
     if (url.endsWith("/settings/charity-pot")) { if (body) pot = { ...pot, ...body }; return Response.json(pot); }
     if (url === "/api/plans") return Response.json([plan]);
-    if (url === "/api/plans/p1/budget-lines") return Response.json([{ planId: "p1", planningCategory: "Charity", period: null, amountCents: charityLine }, { planId: "p1", planningCategory: "Groceries", period: null, amountCents: 61_000 }]);
-    if (url === "/api/plans/p1/lines/Charity/change") return Response.json({ replaced: [] });
+    // The server's answers, worked out with the same domain code it uses.
+    const budgets = (): CharityBudget[] => [{ plan, lines: [{ planId: "p1", planningCategory: "Charity", period: null, amountCents: charityLine }, { planId: "p1", planningCategory: "Groceries", period: null, amountCents: 61_000 }],
+      changes: goalAdds ? [{ id: 1, planId: "p1", planningCategory: "Charity", fromMonth: thisMonth, amountCents: goalAdds, reason: "goal", goalId: "g", createdAt: "" }] : [], bigMonths: [] }];
+    if (url === "/api/charity-line") return Response.json({ line: "Charity", stop: charityLineStop(budgets(), thisMonth) });
+    if (url === "/api/charity-line/stop") {
+      const stopped = charityLineStop(budgets(), thisMonth)!;
+      const after = budgets().map((b) => stoppedYear(b, stopped.years[0]));
+      charityLine = 0;
+      return Response.json({ stopped, still: charityStillPlanned(after, thisMonth) });
+    }
     return new Response(null, { status: 204 });
   }));
 });
@@ -113,8 +123,33 @@ test("stopping the pot while the Charity line still plans money offers a second 
   // The second press sets the line to $0 from this month on, and touches the pot no further.
   await user.click(screen.getByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
   expect(await screen.findByText(`Your Charity budget line now plans nothing from ${formatPeriodLabel(thisMonth)} on. Earlier months keep their budget.`)).toBeVisible();
-  expect(puts.slice(2)).toEqual([{ url: "/api/plans/p1/lines/Charity/change", body: { fromMonth: thisMonth, amountCents: 0 } }]);
+  // One request: the server stops the line in every open year at once, for the amount shown.
+  expect(puts.slice(2)).toEqual([{ url: "/api/charity-line/stop", body: { cents: 25_000 } }]);
   expect(onChanged).toHaveBeenCalledTimes(2);
+});
+
+test("when a goal still adds to Charity, the button offers only the line's own amount and the result says what the goal still adds", async () => {
+  charityLine = 25_000; goalAdds = 4_000;
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
+  expect(await screen.findByText(`Your Charity budget line now plans nothing of its own from ${formatPeriodLabel(thisMonth)} on. Goals still add $40.00 a month to Charity, and your figures count that. Earlier months keep their budget.`)).toBeVisible();
+  expect(puts.at(-1)).toEqual({ url: "/api/charity-line/stop", body: { cents: 25_000 } });
+});
+
+test("a refused stop shows the server's words and changes nothing on screen", async () => {
+  charityLine = 25_000;
+  const real = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => url === "/api/charity-line/stop"
+    ? Response.json({ ok: false, error: "Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more." }, { status: 400 })
+    : real(url, init)));
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
+  expect(await screen.findByText("Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.")).toBeVisible();
+  expect(screen.queryByText(/now plans nothing/)).toBeNull();
 });
 
 test("no second button when the Charity line plans nothing once the pot is stopped", async () => {

@@ -5,7 +5,9 @@
 import { yearlyCostsRepository } from "../repositories/yearlyCostsRepository.js";
 import { getAccounts } from "./readService.js";
 import { yearlyCostsService } from "./yearlyCostsService.js";
-import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
+import { inFinanceTransaction, sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
+import { charityLineStop, charityStillPlanned, hasOpenCharityLine, type CharityBudget, type CharityLineStop, type CharityStillPlanned } from "../../src/domain/charity-line.js";
+import { MAASER_CATEGORY } from "../../src/domain/scenario.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { addMonths } from "../../src/domain/scenario.js";
 import { applyYearlySharesToChanges, expandChanges, lineChangesIn } from "../../src/domain/budget-changes.js";
@@ -20,6 +22,10 @@ export const LOCKED = "Months before this month are locked.";
 const YEAR_OVER = "That budget's year is over. Start the new year's budget instead.";
 // The note box's limit on the Month tab (LineNote.tsx).
 const NOTE_MAX = 200;
+export const NO_CHARITY_LINE = "There is no Charity line in this year's budget or a later one, so there is nothing to stop.";
+const CHARITY_NOTHING = "Your Charity line already plans nothing of its own from this month on, so nothing was changed.";
+const CHARITY_MOVED = "Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.";
+const CHARITY_FAILED = "Could not stop the Charity line, so nothing was changed.";
 
 /** The plan's budget lines with the user's changes as one-month rows, through 36 months past the plan's end (the Forecast runs past December). */
 export function expandedBudgetLines(planId: string): BudgetLine[] {
@@ -68,6 +74,14 @@ export function budgetChangeService(now: () => Date = () => new Date()) {
     const fixed = repo.getCategorySettings().find((s) => s.planningCategory === line)?.recurring === true;
     return suggestLine(line, fixed, rollups, series, thisMonth(), yearlyCostsService(now).yearlyExclusionFor(prepared, getAccounts(), mapping));
   };
+  // A change is stored with the line's yearly share added back, as changeLine does.
+  const shareOf = (planId: string, line: string) => sharesFor(planId).filter((row) => row.planningCategory === line).reduce((sum, row) => sum + row.cents, 0);
+  const charityBudgets = (): CharityBudget[] => repo.listPlans().map((plan) => ({
+    plan,
+    lines: repo.getBudgetLines(plan.id),
+    changes: applyYearlySharesToChanges(repo.listBudgetChanges(plan.id), sharesFor(plan.id)),
+    bigMonths: [...repo.listBigMonths(plan.id), ...yearlyCostsService(now).projectionFor(plan.id).bigMonths],
+  }));
   const bigMonthBody = (planId: string, b: Partial<BigMonth>) => {
     const label = typeof b.label === "string" ? b.label.trim() : "";
     if (!label) throw new Error("Name the big month.");
@@ -121,6 +135,38 @@ export function budgetChangeService(now: () => Date = () => new Date()) {
       const note = typeof body.note === "string" ? body.note : "";
       if (note.length > NOTE_MAX) throw new Error(`A note is ${NOTE_MAX} characters at most.`);
       repo.setMonthNote(planId, lineName(body.planningCategory), body.month, note);
+    },
+    /** The Charity line as "Also stop planning $X a month for Charity" sees it: what a stop would do, if anything. */
+    charityLine(): { line: string; stop: CharityLineStop | null } {
+      const budgets = charityBudgets();
+      if (!hasOpenCharityLine(budgets, thisMonth())) throw new Error(NO_CHARITY_LINE);
+      return { line: MAASER_CATEGORY, stop: charityLineStop(budgets, thisMonth()) };
+    },
+    /**
+     * The Charity line plans nothing of its own from this month on, in every open budget year, in one
+     * transaction: all or nothing. `cents` is the amount the stop was offered for; a line that has
+     * changed since is refused. Goal additions and big months are kept, and the answer says what they add.
+     */
+    stopCharityLine(body: unknown): { stopped: CharityLineStop; still: CharityStillPlanned } {
+      const cents = body !== null && typeof body === "object" ? (body as { cents?: unknown }).cents : undefined;
+      if (typeof cents !== "number" || !Number.isInteger(cents) || cents <= 0) throw new Error("Send cents, the amount a month the Charity line was offered to stop at, as a whole number above zero.");
+      const month = thisMonth();
+      return inFinanceTransaction(() => {
+        const budgets = charityBudgets();
+        if (!hasOpenCharityLine(budgets, month)) throw new Error(NO_CHARITY_LINE);
+        const stop = charityLineStop(budgets, month);
+        if (!stop) throw new Error(CHARITY_NOTHING);
+        if (stop.cents !== cents) throw new Error(CHARITY_MOVED);
+        for (const year of stop.years) {
+          for (const m of year.clearMonths) repo.deleteBudgetLine(year.planId, MAASER_CATEGORY, m);
+          if (year.wholeYear) repo.setLineEveryMonth(year.planId, MAASER_CATEGORY, 0);
+          else repo.changeLineFrom(year.planId, MAASER_CATEGORY, year.fromMonth, shareOf(year.planId, MAASER_CATEGORY));
+        }
+        const now = charityBudgets();
+        // Read back inside the transaction: anything left to stop undoes every year's write.
+        if (charityLineStop(now, month)) throw new Error(CHARITY_FAILED);
+        return { stopped: stop, still: charityStillPlanned(now, month) };
+      });
     },
     extras(planId: string) {
       const projected = yearlyCostsService(now).projectionFor(planId);
