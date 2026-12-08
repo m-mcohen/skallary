@@ -148,8 +148,11 @@ export function charityLineStop(budgets: CharityBudget[], thisMonth: string): Ch
     const y = years.find((s) => s.planId === b.plan.id);
     return y ? stoppedYear(b, y) : b;
   });
+  // The token covers what the write reads or replaces, not only what shows: the usual amount, the
+  // one-month amounts it clears, and the line's own saved changes, including any a one-month amount hides.
   const token = fingerprint(JSON.stringify(candidates.map((c) => [c.stop, c.own.map((m) => m.cents),
-    c.budget.lines.filter((l) => isCharity(l.planningCategory) && l.period !== null && l.period >= c.stop.fromMonth).map((l) => [l.period, l.amountCents]).sort()])));
+    c.budget.lines.filter((l) => isCharity(l.planningCategory) && (l.period === null || l.period >= c.stop.fromMonth)).map((l) => [l.period ?? "", l.amountCents]).sort(),
+    c.budget.changes.filter((ch) => isCharity(ch.planningCategory) && ch.reason === "changed").map((ch) => [ch.fromMonth, ch.amountCents]).sort()])));
   return {
     cents: firstOwn.cents,
     centsFrom: firstOwn.month,

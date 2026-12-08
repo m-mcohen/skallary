@@ -158,3 +158,18 @@ test("a write that silently does nothing is caught by the read-back, and every y
   }
   expect(everything()).toEqual(before);
 });
+
+test("a saved change hidden behind a one-month amount, edited after the line was shown, makes the stop refuse and nothing changes", async () => {
+  // Next year: $100 a month from December, hidden that month by a one-month $50.
+  repo.changeLineFrom("p2027", "Charity", "2027-12", 10_000);
+  repo.setBudgetLine({ planId: "p2027", planningCategory: "Charity", period: "2027-12", amountCents: 5_000 });
+  const shown = await (await send("GET", "/charity-line")).json();
+  // The hidden $100 becomes $200: no month reads differently, since December still reads $50.
+  repo.changeLineFrom("p2027", "Charity", "2027-12", 20_000);
+  const before = everything();
+  const res = await send("POST", "/charity-line/stop", { cents: shown.stop.cents, token: shown.stop.token });
+  expect(res.status).toBe(400);
+  expect((await res.json()).error).toBe("Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.");
+  expect(everything()).toEqual(before);
+  expect(repo.listBudgetChanges("p2027")).toContainEqual(expect.objectContaining({ planningCategory: "Charity", fromMonth: "2027-12", amountCents: 20_000 }));
+});
