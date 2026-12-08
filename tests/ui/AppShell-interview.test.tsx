@@ -295,6 +295,14 @@ test("a direct link to a What if page that is switched off explains it, and an o
   expect(screen.queryByText(/switched off/)).toBeNull();
 });
 
+test("a direct link to any hidden page explains it, not only the extras: Forecast", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  hiddenPages = ["forecast"]; window.location.hash = "#/forecast";
+  render(<AppShell />);
+  expect(await screen.findByText(/Forecast is switched off, so this part is not in the menus/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+});
+
 test("a tab left on the interview is blocked once the sample is started again", async () => {
   let build = "first";
   const stop = startHeartbeat((async () => json({ ok: true, build })) as unknown as typeof fetch);

@@ -16,6 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { getTransactionsUI, loadDb, type Db } from "../lib/db";
 import { usePlanState } from "../lib/usePlanState";
 import { usePageLayout } from "../lib/page-layout-store";
+import { switchedOffPart } from "../../domain/page-layout";
 import { parseLedgerQuery } from "../lib/ledger-link";
 import AppSidebar, { readSidebarCookie } from "./AppSidebar";
 import SiteHeader from "./SiteHeader";
@@ -344,9 +345,7 @@ function MainShell() {
                 screen, from the same help data the "?" panel reads. */}
             {(() => {
               // A bookmark to a part that is switched off still opens it; this says why its tabs are missing.
-              const off = section === "goals" && pageLayout.hidden.includes("goals") ? "Goals and wish list is"
-                : section === "whatif" && pageLayout.hidden.includes("whatif") ? "What-ifs are"
-                : section === "recurring" && tabId === "yearly" && !features.yearlyBills ? "Yearly bills are" : null;
+              const off = switchedOffPart(section, tabId, pageLayout.hidden, features.yearlyBills);
               return off && (
                 <p className="text-sm text-muted-foreground">
                   {off} switched off, so this part is not in the menus. What you saved here is kept.{" "}
