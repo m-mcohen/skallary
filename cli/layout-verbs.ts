@@ -315,7 +315,9 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
     }
     const normalize = (s: string) => s.trim().toLowerCase().replace(/[- ]/g, "");
     const id = (Object.keys(EXTRA_LABELS) as ExtraId[]).find((id) => word && (normalize(id) === normalize(word) || normalize(EXTRA_LABELS[id]) === normalize(word) || id === "goals" && normalize(word) === "goals"));
-    if (!id || (action !== "on" && action !== "off") || rest.length) throw new Refused('Run skl features list, or skl features on|off "<extra>".');
+    const hint = 'Run skl features list, or skl features on|off "<extra>".';
+    if ((action === "on" || action === "off") && word !== undefined && !id && rest.length === 0) throw new Refused(`There is no extra called "${word}". ${hint}`);
+    if (!id || (action !== "on" && action !== "off") || rest.length) throw new Refused(hint);
     const on = action === "on";
     if (id === "goals" || id === "whatif") {
       const next = on ? showPage(pages, id) : hidePage(pages, id);

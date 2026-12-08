@@ -45,3 +45,7 @@ test.each(["offline", "wrong app"])("sample Help passes on its refusal: %s", asy
   await expect(printHouseholdHelp({ ...ctx(), sample: true })).rejects.toThrow(reason === "offline" ? "The sample app is not running." : "That is not the sample app, so nothing was done.");
   expect(out).toEqual([]);
 });
+test("an unknown extra is named in the refusal, then the list hint", async () => {
+  await expect(runAppVerb(["features", "on", "Bogus"], ctx())).rejects.toThrow('There is no extra called "Bogus". Run skl features list, or skl features on|off "<extra>".');
+  expect(writes).toEqual([]);
+});
