@@ -19,14 +19,16 @@ const stored = { on: true, name: "Giving", kind: "percent", fixedCents: null, fi
 let pot: typeof stored;
 let features = { ...ON };
 let puts: { url: string; body: any }[];
+let noSalary = false;
 const salary = (): SalaryAssumptions => ({
   ...demoSalary(),
-  currentSalary: { kind: "gross", grossAnnualCents: 7_300_000, fromPeriod: "2026-01" },
-  pot: { ...pot, kind: "percent", floorCents: 0 },
+  currentSalary: noSalary ? null : { kind: "gross", grossAnnualCents: 7_300_000, fromPeriod: "2026-01" },
+  additionalSalary: null,
+  pot: { ...pot, floorCents: 0 } as SalaryAssumptions["pot"],
 });
 beforeEach(() => {
   configureHouseholdFeaturesStore(); configurePageLayoutStore();
-  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = [];
+  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = []; noSalary = false;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -63,4 +65,15 @@ test("no message when the pot is already off", async () => {
   await waitFor(() => expect(features.charityPot).toBe(false));
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByRole("button", { name: "Also stop putting money aside" })).toBeNull();
+});
+
+test("a set amount with no salary saved still gets the message and the button", async () => {
+  noSalary = true;
+  pot = { ...pot, kind: "monthly", fixedCents: 9_100, rateBps: null } as typeof stored;
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(9_100)} a month aside, and your figures still count it.`)).toBeVisible();
+  await user.click(screen.getByRole("button", { name: "Also stop putting money aside" }));
+  expect(await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.")).toBeVisible();
+  expect(puts.at(-1)!.body).toMatchObject({ on: false, kind: "monthly", fixedCents: 9_100 });
 });

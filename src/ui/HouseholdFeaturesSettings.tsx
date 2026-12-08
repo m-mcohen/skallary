@@ -2,10 +2,10 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { potMonthFromPayCents } from "../domain/budget-income";
+import { potStillTakes } from "../domain/budget-income";
 import { potLabel, potTakingNothing } from "../domain/charity-pot";
 import { formatCents } from "../domain/money";
-import { localDateIso } from "../domain/period";
+import { formatPeriodLabel, localDateIso } from "../domain/period";
 import { getSalarySettingsUI, loadDb } from "./lib/db";
 import { getCharityPotUI, setCharityPotUI } from "./lib/db-setup";
 import { EXTRA_DESCRIPTIONS, EXTRA_LABELS, type ExtraId } from "../domain/household-features";
@@ -14,10 +14,10 @@ import { saveHouseholdFeatures, useHouseholdExtras } from "./lib/household-featu
 import { savePageLayout } from "./lib/page-layout-store";
 
 /**
- * Hiding the Charity pot extra keeps the pot's figures. When the pot still puts money aside from
- * this month's pay, say how much (the top bar's figure) and offer to stop the pot itself.
+ * Hiding the Charity pot extra keeps the pot's figures. When the pot still takes money, a share of
+ * pay or a set amount, say how much a month (as the Forecast counts it) and offer to stop the pot itself.
  */
-function CharityStillOn({ cents, name, onChanged }: { cents: number; name: string; onChanged?: () => void }) {
+function CharityStillOn({ cents, name, fromPay, startsLater, onChanged }: { cents: number; name: string; fromPay: boolean; startsLater: string | null; onChanged?: () => void }) {
   const [state, setState] = useState<"ask" | "busy" | "done" | "failed">("ask");
   const stop = async () => {
     setState("busy");
@@ -29,7 +29,7 @@ function CharityStillOn({ cents, name, onChanged }: { cents: number; name: strin
   };
   if (state === "done") return <p role="status" className="text-sm text-muted-foreground">{name} now puts nothing aside. Its settings are kept for when you turn it back on.</p>;
   return <div role="status" className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-    <p>The Charity pot is hidden, but {name} still puts {formatCents(cents)} a month aside from your pay, and your figures still count it.</p>
+    <p>The Charity pot is hidden, but {name} still puts {formatCents(cents)} a month aside{fromPay ? " from your pay" : ""}{startsLater ? ` starting ${formatPeriodLabel(startsLater)}` : ""}, and your figures still count it.</p>
     <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void stop()}>Also stop putting money aside</Button></div>
     {state === "failed" && <p className="text-destructive">Could not save. Try again.</p>}
   </div>;
@@ -40,7 +40,7 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
   const extras = useHouseholdExtras();
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [potStillOn, setPotStillOn] = useState<{ cents: number; name: string } | null>(null);
+  const [potStillOn, setPotStillOn] = useState<{ cents: number; name: string; fromPay: boolean; startsLater: string | null } | null>(null);
   useEffect(() => { onStateChange?.(pending > 0 || error !== null); }, [pending, error, onStateChange]);
   const change = async (id: ExtraId, on: boolean) => {
     setPending((n) => n + 1); setError(null);
@@ -56,8 +56,9 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
     if (on) return;
     try {
       const salary = await getSalarySettingsUI(await loadDb());
-      const cents = potMonthFromPayCents(salary, localDateIso().slice(0, 7));
-      if (cents > 0) setPotStillOn({ cents, name: potLabel(salary.pot) });
+      const thisMonth = localDateIso().slice(0, 7);
+      const takes = potStillTakes(salary, thisMonth);
+      if (takes) setPotStillOn({ cents: takes.cents, name: potLabel(salary.pot), fromPay: salary.pot?.kind === "percent", startsLater: takes.fromMonth > thisMonth ? takes.fromMonth : null });
     } catch {
       // No message: the pot's figures are unchanged either way.
     }
@@ -67,7 +68,7 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
       <div className="flex flex-col gap-0.5"><span>{EXTRA_LABELS[id]}</span><span id={`extra-${id}-about`} className="text-muted-foreground">{EXTRA_DESCRIPTIONS[id]}</span></div>
       <Switch aria-label={EXTRA_LABELS[id]} aria-describedby={`extra-${id}-about`} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
     </div>)}
-    {potStillOn && !extras.charityPot && <CharityStillOn cents={potStillOn.cents} name={potStillOn.name} onChanged={onChanged} />}
+    {potStillOn && !extras.charityPot && <CharityStillOn {...potStillOn} onChanged={onChanged} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
 }

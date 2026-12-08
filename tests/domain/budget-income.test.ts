@@ -58,3 +58,20 @@ test("Charity with no budget row still reads the pot's amount", () => {
   expect(lineBudget(input, "Charity", "spending", "2026-11")).toEqual({ cents: maaser, from: "maaser", bigMonthCents: 0 });
   expect(lineBudget(input, "Charity", "spending", "2026-10")).toEqual({ cents: null, from: "none", bigMonthCents: 0 });
 });
+
+test("the pot's month for the hidden-pot message is what the Forecast counts, a set amount included with no salary", async () => {
+  const { potStillTakes } = await import("../../src/domain/budget-income");
+  const { cashForecast } = await import("../../src/domain/cash-forecast");
+  const fixed = { on: true, name: "Giving", kind: "monthly" as const, rateBps: null, fixedCents: 13_700, fixedFrom: null, counts: { me: true, partner: false, joint: true }, floorCents: 0 };
+  const noPay: SalaryAssumptions = { ...demoSalary(), currentSalary: null, additionalSalary: null, pot: fixed };
+  const stopped: SalaryAssumptions = { ...noPay, pot: { ...fixed, on: false } };
+  const forecastWith = (a: SalaryAssumptions) => cashForecast({ budgetLines: [], asOfDate: "2026-09-15", assumptions: a, horizonMonths: 1 })[0].costCents;
+  const counted = forecastWith(noPay) - forecastWith(stopped);
+  expect(counted).toBe(13_700);
+  expect(potStillTakes(noPay, "2026-10")).toEqual({ cents: counted, fromMonth: "2026-10" });
+  expect(potStillTakes(stopped, "2026-10")).toBeNull();
+  // A set amount that starts later is named with its first month.
+  expect(potStillTakes({ ...noPay, pot: { ...fixed, fixedFrom: "2027-02" } }, "2026-10")).toEqual({ cents: 13_700, fromMonth: "2027-02" });
+  // A share of pay with no salary takes nothing.
+  expect(potStillTakes({ ...noPay, pot: { ...fixed, kind: "percent", rateBps: 600, fixedCents: null } }, "2026-10")).toBeNull();
+});
