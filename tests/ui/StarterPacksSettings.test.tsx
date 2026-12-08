@@ -19,10 +19,14 @@ const summary = (p: StarterPack) => ({ id: p.id, name: p.name, description: p.de
 const json = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status });
 const previewOf = (url: string) => {
   const q = new URL(url, "http://x").searchParams;
-  if (q.get("choice") === "categories-only") return { categoriesAdded: 1, rulesAdded: 0, categories: ["Pets"], rules: [], groups: "standard", note: null };
-  if (q.get("choice") === "checklist") {
-    // Exactly the ticked stores, so a test can tell which ones were previewed.
-    const ids = (q.get("ruleIds") ?? "").split(",");
+  return outcomeOf(q.get("choice"), q.get("ruleIds")?.split(","));
+};
+// What the pack adds for a choice and ticked stores: the preview's answer, and apply's, as the server does.
+const outcomeOf = (choice: string | null, ruleIds: string[] | undefined) => {
+  if (choice === "categories-only") return { categoriesAdded: 1, rulesAdded: 0, categories: ["Pets"], rules: [], groups: "standard", note: null };
+  if (choice === "checklist") {
+    // Exactly the ticked stores, so a test can tell which ones were previewed and added.
+    const ids = ruleIds ?? [];
     const rules = renter.rules.filter((r) => ids.includes(r.id)).map((r) => ({ name: r.name, category: r.category }));
     return { categoriesAdded: 1, rulesAdded: rules.length, categories: ["Pets"], rules, groups: "standard", note: null };
   }
@@ -48,7 +52,7 @@ beforeEach(() => {
       if (holdChecklist && url.includes("choice=checklist")) { const held = holdChecklist; return new Promise<Response>((done) => held.push(() => done(json(previewOf(url))))); }
       return json(previewOf(url));
     }
-    if (url.endsWith("/apply")) return json({ categoriesAdded: 2, rulesAdded: 2, categories: ["Pets", "Rent"], rules: [{ name: "Costco", category: "Groceries" }, { name: "Netflix", category: "Entertainment & Recreation" }], groups: "standard", note: null });
+    if (url.endsWith("/apply")) { const b = body as { choice: string; ruleIds?: string[] }; return json(outcomeOf(b.choice, b.ruleIds)); }
     return json({ error: "not in this test" }, 500);
   }));
 });
@@ -122,6 +126,10 @@ test("changing the ticks clears the preview, so Add never adds stores that were 
   await user.click(await screen.findByRole("button", { name: "Add from this pack" }));
   await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Add" }));
   await waitFor(() => expect(writes()).toEqual([{ url: "/api/packs/single-renter/apply", method: "POST", body: { choice: "checklist", ruleIds: ["netflix"] } }]));
+  // The result names what was added, and it is what the preview named: Netflix alone.
+  const result = await screen.findByRole("status");
+  expect(within(result).getByText("Added 1 rule that files purchases for you: Netflix under Entertainment & Recreation.")).toBeVisible();
+  expect(result).not.toHaveTextContent("Costco");
 });
 
 test("a store-list preview still on its way when the choice changes and comes back is dropped, not shown", async () => {
