@@ -402,7 +402,8 @@
           "fromPeriod": "string",
           "source": "string"
         }
-      }
+      },
+      "budgetEmpty": "boolean"
     }
   },
   "GET /goal-links": {

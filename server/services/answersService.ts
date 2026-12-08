@@ -86,6 +86,7 @@ export function forecastReport(query: { whatIf?: unknown }, now: () => Date = ()
     noIncomeRunwayMonths: view.safety.runwayMonths,
     avgMonthlyNetCents: view.avgMonthlyNetCents,
     income: view.income,
+    budgetEmpty: view.budgetEmpty,
   };
 }
 

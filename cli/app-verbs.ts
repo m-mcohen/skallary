@@ -418,6 +418,8 @@ interface ForecastReport {
   noIncomeRunwayMonths: number | null;
   avgMonthlyNetCents: number | null;
   income: { none: boolean; monthlyCents: number; fromPeriod: string; source: string };
+  /** True when the budget has no costs at all, as the Forecast screen decides it. */
+  budgetEmpty?: boolean;
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
@@ -446,7 +448,9 @@ async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: App
     ? "Money in: none. No current salary is set, so nothing comes in. Add it under Settings, Salary."
     : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
   const avg = r.avgMonthlyNetCents;
-  const runwayWords = r.runway.crossZeroPeriod !== null
+  const runwayWords = r.budgetEmpty
+    ? "no budget yet. Your budget is empty, so nothing is planned to go out and there is no runway to work out yet. Open the Budget screen and choose Set up budget."
+    : r.runway.crossZeroPeriod !== null
     ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
     : avg !== null && avg >= 0
       ? `cash-flow positive. No runway limit found within the ${r.horizonMonths}-month projection.`

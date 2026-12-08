@@ -100,3 +100,34 @@ describe("skl forecast and skl runway", () => {
     expect(unknown.stderr.trim()).toBe('No what-if named "Rent up". The closest: Rent up $200, Penthouse, Big raise.');
   });
 });
+
+describe("skl forecast and skl runway with an empty budget", () => {
+  // Last in the file: it empties the invented household's budget, as the Forecast screen's own
+  // empty-budget test does, so nothing after it may rely on costs.
+  beforeAll(async () => {
+    const { openRepo } = await import("../../server/db/openDb.js");
+    const repo = openRepo();
+    for (const plan of repo.listPlans()) {
+      for (const line of new Set(repo.getBudgetLines(plan.id).map((l) => l.planningCategory))) repo.setLineEveryMonth(plan.id, line, 0);
+    }
+    for (const plan of repo.listPlans()) {
+      const extras = await (await fetch(`${fx.origin}/api/plans/${plan.id}/budget-extras`)).json() as { bigMonths: { id: string }[] };
+      for (const b of extras.bigMonths) await fetch(`${fx.origin}/api/big-months/${b.id}`, { method: "DELETE" });
+    }
+  });
+
+  test("both say the budget is empty and point to Set up budget, not cash-flow positive", async () => {
+    for (const verb of ["forecast", "runway"]) {
+      const { code, stdout } = await run(verb);
+      expect(code).toBe(0);
+      expect(stdout).not.toContain("cash-flow positive");
+      expect(stdout).toContain("Runway: no budget yet. Your budget is empty, so nothing is planned to go out and there is no runway to work out yet. Open the Budget screen and choose Set up budget.");
+    }
+  });
+
+  test("--json keeps every existing field and adds budgetEmpty", async () => {
+    const r = await route("/forecast");
+    expect(r.budgetEmpty).toBe(true);
+    expect(JSON.parse((await run("forecast", "--json")).stdout)).toEqual(r);
+  });
+});
