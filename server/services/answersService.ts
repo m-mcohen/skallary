@@ -88,6 +88,7 @@ export function forecastReport(query: { whatIf?: unknown }, now: () => Date = ()
     income: view.income,
     budgetEmpty: view.budgetEmpty,
     emptyBudgetPot: view.emptyBudgetPot,
+    emptyBudgetWhatIf: view.emptyBudgetWhatIf,
   };
 }
 

@@ -453,6 +453,15 @@
             "fromPeriod": "string"
           }
         }
+      },
+      "emptyBudgetWhatIf": {
+        "nullable": {
+          "object": {
+            "name": "string",
+            "cents": "number",
+            "fromPeriod": "string"
+          }
+        }
       }
     }
   },

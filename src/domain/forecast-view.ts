@@ -83,6 +83,11 @@ export interface ForecastView {
    * is not empty or the pot takes nothing in those months.
    */
   emptyBudgetPot: EmptyBudgetPot | null;
+  /**
+   * With an empty budget and a what-if on, the what-if's own costs in the forecast's months (the
+   * first month they take money, and how much); null when the budget is not empty or it adds none.
+   */
+  emptyBudgetWhatIf: EmptyBudgetWhatIf | null;
 }
 
 export interface EmptyBudgetPot {
@@ -91,17 +96,30 @@ export interface EmptyBudgetPot {
   fromPeriod: string;
 }
 
+/** With an empty budget, the what-if's own costs: its name, and the first forecast month they take money and how much. */
+export interface EmptyBudgetWhatIf {
+  name: string;
+  cents: number;
+  fromPeriod: string;
+}
+
 /**
  * What the Forecast says about an empty budget, shared by the screen and skl forecast / skl runway.
- * With no pot money going out it has no runway to work out. With the pot's money going out it says
- * so, and, when that alone runs Drawable down to zero, the month it does.
+ * It names everything the runway counts: the pot's money, the what-if's own costs, or both. With
+ * nothing going out it has no runway to work out. When what goes out runs Drawable down to zero, it
+ * says the month it does.
  */
-export function emptyBudgetWords(pot: EmptyBudgetPot | null, firstPeriod: string | null, crossZeroPeriod: string | null): string {
-  if (!pot) return "Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.";
-  const starts = firstPeriod !== null && pot.fromPeriod > firstPeriod ? ` starting ${formatPeriodLabel(pot.fromPeriod)}` : "";
-  const head = `Your budget is empty, but ${pot.name} still puts ${formatCents(pot.cents)} a month aside${starts}.`;
+export function emptyBudgetWords(pot: EmptyBudgetPot | null, firstPeriod: string | null, crossZeroPeriod: string | null, whatIf: EmptyBudgetWhatIf | null = null): string {
+  if (!pot && !whatIf) return "Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.";
+  const parts: string[] = [];
+  if (pot) {
+    const starts = firstPeriod !== null && pot.fromPeriod > firstPeriod ? ` starting ${formatPeriodLabel(pot.fromPeriod)}` : "";
+    parts.push(`${pot.name} still puts ${formatCents(pot.cents)} a month aside${starts}`);
+  }
+  if (whatIf) parts.push(`the what-if "${whatIf.name}" adds its own costs, starting with ${formatCents(whatIf.cents)} in ${formatPeriodLabel(whatIf.fromPeriod)}`);
+  const head = `Your budget is empty, but ${parts.join(", and ")}.`;
   return crossZeroPeriod !== null
-    ? `${head} Counting only that, Drawable crosses zero in ${formatPeriodLabel(crossZeroPeriod)}.`
+    ? `${head} Counting only ${parts.length > 1 ? "those" : "that"}, Drawable crosses zero in ${formatPeriodLabel(crossZeroPeriod)}.`
     : `${head} There is no runway to work out until the rest of your spending is budgeted.`;
 }
 
@@ -128,7 +146,8 @@ export function forecastView(input: ForecastViewInput): ForecastView {
   const forecastInput = { budgetLines: lines, asOfDate, assumptions, whatIf: activeWhatIf, goals, bigMonths };
   const months = cashForecast(forecastInput);
   const runway = computeRunway(startingLiquidCents, months);
-  const safety = computeRunway(startingLiquidCents, cashForecast({ ...forecastInput, noIncome: true }));
+  const noIncomeMonths = cashForecast({ ...forecastInput, noIncome: true });
+  const safety = computeRunway(startingLiquidCents, noIncomeMonths);
   const earners = forecastEarners(assumptions, activeWhatIf, addMonths(asOfDate.slice(0, 7), 1));
   const last = runway.liquidByMonth[runway.liquidByMonth.length - 1];
   const budgetEmpty = budgetHasNoCosts(budgetLines, bigMonths, horizon);
@@ -136,6 +155,9 @@ export function forecastView(input: ForecastViewInput): ForecastView {
   // with the what-if that is on (its salary can be the only pay a share of pay is taken from).
   const takes = budgetEmpty ? potStillTakes(assumptions, horizon[0], activeWhatIf) : null;
   const emptyBudgetPot = takes && horizon.includes(takes.fromMonth) ? { name: potLabel(assumptions.pot), cents: takes.cents, fromPeriod: takes.fromMonth } : null;
+  // With no budgeted costs and no pay, what goes out is the what-if's own costs alone.
+  const whatIfCost = budgetEmpty && activeWhatIf && scenario ? noIncomeMonths.find((m) => m.costCents > 0) : undefined;
+  const emptyBudgetWhatIf = whatIfCost && scenario ? { name: scenario.name, cents: whatIfCost.costCents, fromPeriod: whatIfCost.period } : null;
   return {
     months,
     runway,
@@ -145,5 +167,6 @@ export function forecastView(input: ForecastViewInput): ForecastView {
     activeWhatIf,
     budgetEmpty,
     emptyBudgetPot,
+    emptyBudgetWhatIf,
   };
 }

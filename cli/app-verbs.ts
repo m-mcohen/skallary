@@ -19,7 +19,7 @@ import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
-import { emptyBudgetWords, type EmptyBudgetPot } from "../src/domain/forecast-view.js";
+import { emptyBudgetWords, type EmptyBudgetPot, type EmptyBudgetWhatIf } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
 import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
 import type { PageLayout } from "../src/domain/page-layout.js";
@@ -423,6 +423,8 @@ interface ForecastReport {
   budgetEmpty?: boolean;
   /** With an empty budget, what the charity pot still puts aside, as the Forecast screen says it. */
   emptyBudgetPot?: EmptyBudgetPot | null;
+  /** With an empty budget, the what-if's own costs, as the Forecast screen says them. */
+  emptyBudgetWhatIf?: EmptyBudgetWhatIf | null;
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
@@ -452,7 +454,7 @@ async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: App
     : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
   const avg = r.avgMonthlyNetCents;
   const runwayWords = r.budgetEmpty
-    ? `no budget yet. ${emptyBudgetWords(r.emptyBudgetPot ?? null, first ?? null, r.runway.crossZeroPeriod)} Open the Budget screen and choose Set up budget.`
+    ? `no budget yet. ${emptyBudgetWords(r.emptyBudgetPot ?? null, first ?? null, r.runway.crossZeroPeriod, r.emptyBudgetWhatIf ?? null)} Open the Budget screen and choose Set up budget.`
     : r.runway.crossZeroPeriod !== null
     ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
     : avg !== null && avg >= 0

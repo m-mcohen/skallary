@@ -78,6 +78,7 @@ export const nullableExamples: Record<string, unknown> = {
   problem: example<PackSummary["problem"]>("Invented reason the pack file cannot be used"),
   whatIf: example<ReturnType<typeof forecastReport>["whatIf"]>({ id: "invented", name: "Invented" }),
   emptyBudgetPot: example<ReturnType<typeof forecastReport>["emptyBudgetPot"]>({ name: "Invented", cents: 100, fromPeriod: "2027-01" }),
+  emptyBudgetWhatIf: example<ReturnType<typeof forecastReport>["emptyBudgetWhatIf"]>({ name: "Invented", cents: 100, fromPeriod: "2027-01" }),
   goals: example<CharityStillPlanned["goals"]>({ cents: 100, fromMonth: "2027-01" }),
   stop: example<CharityLineStop | null>({ cents: 100, centsFrom: "2027-01", fromMonth: "2027-01", years: [{ planId: "invented", fromMonth: "2027-01", wholeYear: true, clearMonths: ["2027-02"] }], after: { goals: { cents: 100, fromMonth: "2027-01" }, bigMonths: 0 }, token: "invented" }),
   loan, priorRecurringChoice: recurring, writtenRecurringChoice: recurring,

@@ -61,3 +61,34 @@ test("with an empty budget and a what-if on, a share-of-pay pot is counted on th
   expect(firstCost.period).toBe("2027-02");
   expect(view.emptyBudgetPot).toEqual({ name: "Giving", cents: firstCost.costCents, fromPeriod: "2027-02" });
 });
+
+test("with an empty budget the words name everything the runway counts: the pot and the what-if's own costs", async () => {
+  const { forecastView, emptyBudgetWords } = await import("../../src/domain/forecast-view");
+  const { DEFAULT_SALARY_ASSUMPTIONS } = await import("../../src/domain/salary");
+  const plan = { id: "p", name: "2026", startDate: "2026-01-01", endDate: "2026-12-31", createdAt: "" };
+  const lines = [{ planId: "p", planningCategory: "Groceries", period: null, amountCents: 0 }];
+  const scenario = { id: "w", planId: "p", name: "Gym", isDefault: false, income: { kind: "flat" }, expenseDeltas: [], createdAt: "" } as never;
+  const whatIf = { scenarioId: "w", salaryGrossAnnualCents: null, salaryFromPeriod: null, rows: [],
+    changes: [{ id: "gym", position: 1, kind: "add" as const, label: "Gym", planningCategory: "Fitness", amountCents: 10_000, fromPeriod: "2026-11", untilPeriod: null, loan: null }] };
+  const pot = { on: true, name: "Giving", kind: "monthly" as const, rateBps: null, fixedCents: 10_000, fixedFrom: "2026-11", counts: { me: true, partner: false, joint: true }, floorCents: 0 };
+  const view = (withPot: boolean) => forecastView({
+    plan, plans: [plan], reads: new Map([["p", { lines, bigMonths: [] }]]), asOfDate: "2026-10-15", startingLiquidCents: 100_000, scenario, whatIf,
+    assumptions: { ...DEFAULT_SALARY_ASSUMPTIONS, currentSalary: null, additionalSalary: null, pot: withPot ? pot : null },
+  });
+  // The reviewer's example: $1,000, no income, $100 a month to the pot and $100 a month of what-if costs: 1,000 / (100 + 100) = 5 months.
+  const both = view(true);
+  expect(both.budgetEmpty).toBe(true);
+  expect(both.emptyBudgetWhatIf).toEqual({ name: "Gym", cents: 10_000, fromPeriod: "2026-11" });
+  expect(both.runway.crossZeroPeriod).toBe("2027-03");
+  expect(emptyBudgetWords(both.emptyBudgetPot, both.months[0].period, both.runway.crossZeroPeriod, both.emptyBudgetWhatIf))
+    .toBe("Your budget is empty, but Giving still puts $100.00 a month aside, and the what-if \"Gym\" adds its own costs, starting with $100.00 in November 2026. Counting only those, Drawable crosses zero in March 2027.");
+  // No pot, but the what-if's costs still go out: said, not "nothing is planned to go out".
+  const only = view(false);
+  expect(only.emptyBudgetPot).toBeNull();
+  expect(emptyBudgetWords(only.emptyBudgetPot, only.months[0].period, only.runway.crossZeroPeriod, only.emptyBudgetWhatIf))
+    .toBe("Your budget is empty, but the what-if \"Gym\" adds its own costs, starting with $100.00 in November 2026. Counting only that, Drawable crosses zero in August 2027.");
+  // With no what-if on there are no what-if costs to name.
+  const none = forecastView({ plan, plans: [plan], reads: new Map([["p", { lines, bigMonths: [] }]]), asOfDate: "2026-10-15", startingLiquidCents: 100_000,
+    assumptions: { ...DEFAULT_SALARY_ASSUMPTIONS, currentSalary: null, additionalSalary: null, pot: null } });
+  expect(none.emptyBudgetWhatIf).toBeNull();
+});
