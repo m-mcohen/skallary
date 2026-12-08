@@ -48,6 +48,8 @@ export function createLayoutStore<T>(options: {
   let shown: T | null = null;
   let pendingSaves = 0;
   let hydrated = false;
+  // A read asked for and not yet started: focus and visibility often fire together, and one read answers both.
+  let refreshWaiting = false;
   let line: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
 
@@ -66,7 +68,10 @@ export function createLayoutStore<T>(options: {
   }
 
   function refresh(): void {
+    if (refreshWaiting) return;
+    refreshWaiting = true;
     void enqueue(async () => {
+      refreshWaiting = false;
       let next: T;
       try {
         next = await read();
@@ -149,6 +154,7 @@ export function createLayoutStore<T>(options: {
       shown = null;
       pendingSaves = 0;
       hydrated = false;
+      refreshWaiting = false;
       line = Promise.resolve();
     },
   };
