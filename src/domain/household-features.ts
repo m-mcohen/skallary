@@ -17,6 +17,16 @@ export const EXTRA_LABELS: Record<ExtraId, string> = {
   partner: "Partner", charityPot: "Charity pot", holidays: "Holidays", yearlyBills: "Yearly bills",
   goals: "Goals and wish list", whatif: "What-ifs", taxEstimate: "Tax estimate",
 };
+// One line under each switch, in the setup step and in Settings, Pages and layout.
+export const EXTRA_DESCRIPTIONS: Record<ExtraId, string> = {
+  partner: "Track a partner's accounts and pay alongside yours.",
+  charityPot: "Set aside a share of your pay for giving, and see what you owe against what you have given.",
+  holidays: "Raise a budget line in a holiday's month, using US holidays or your own calendar.",
+  yearlyBills: "Plan bills that come once a year, like insurance or property tax.",
+  goals: "Save toward goals and keep a list of things you want.",
+  whatif: "Try changes, like a new job or a move, without touching your real budget.",
+  taxEstimate: "Work out taxes from your yearly salary. Off: you enter your take-home pay instead.",
+};
 export function householdFeaturesFromSetting(raw: string | null): HouseholdFeatures {
   let value: unknown;
   try { value = JSON.parse(raw ?? "{}"); } catch { value = {}; }

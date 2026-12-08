@@ -107,3 +107,17 @@ test("a page visibility save immediately refreshes the first steps count", async
   await waitFor(() => expect(result.current.steps).toHaveLength(1));
   expect(result.current.doneCount).toBe(1);
 });
+
+test("each switch has its one-line description, in Settings and in the setup step", async () => {
+  const { EXTRA_DESCRIPTIONS, EXTRA_LABELS } = await import("../../src/domain/household-features");
+  for (const view of [<HouseholdFeaturesSettings key="s" />, <FeaturesStep key="f" onDone={() => {}} onSkip={() => {}} />]) {
+    render(view);
+    for (const id of Object.keys(EXTRA_LABELS) as (keyof typeof EXTRA_LABELS)[]) {
+      const toggle = screen.getByRole("switch", { name: EXTRA_LABELS[id] });
+      expect(toggle).toHaveAccessibleDescription(EXTRA_DESCRIPTIONS[id]);
+      expect(screen.getByText(EXTRA_DESCRIPTIONS[id])).toBeVisible();
+    }
+    cleanup();
+  }
+  expect(EXTRA_DESCRIPTIONS.taxEstimate).toBe("Work out taxes from your yearly salary. Off: you enter your take-home pay instead.");
+});

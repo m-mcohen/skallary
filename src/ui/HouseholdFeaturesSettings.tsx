@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
-import { EXTRA_LABELS, type ExtraId } from "../domain/household-features";
+import { EXTRA_DESCRIPTIONS, EXTRA_LABELS, type ExtraId } from "../domain/household-features";
 import { hidePage, showPage } from "../domain/page-layout";
 import { saveHouseholdFeatures, useHouseholdExtras } from "./lib/household-features-store";
 import { savePageLayout } from "./lib/page-layout-store";
@@ -22,7 +22,8 @@ export function FeatureChoices({ onStateChange }: { onStateChange?: (blocked: bo
   };
   return <div className="flex flex-col gap-3">
     {(Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => <div key={id} className="flex items-center justify-between gap-3 text-sm">
-      <span>{EXTRA_LABELS[id]}</span><Switch aria-label={EXTRA_LABELS[id]} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
+      <div className="flex flex-col gap-0.5"><span>{EXTRA_LABELS[id]}</span><span id={`extra-${id}-about`} className="text-muted-foreground">{EXTRA_DESCRIPTIONS[id]}</span></div>
+      <Switch aria-label={EXTRA_LABELS[id]} aria-describedby={`extra-${id}-about`} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
     </div>)}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
