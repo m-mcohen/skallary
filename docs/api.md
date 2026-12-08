@@ -115,7 +115,7 @@ The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), 
 
 ## skl commands
 
-Run skl help for the same command spellings. Running-app writes accept --dry-run: it says in plain words that nothing was changed and what the result would be, though it can still read the app. With --json, a reading command prints only its JSON, with or without --dry-run. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
+Run skl help for the same command spellings. Running-app writes accept --dry-run: it says in plain words that nothing was changed and what the result would be, though it can still read the app. With --json, a reading command prints only its JSON, with or without --dry-run. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway, what-if check and the features, pages, dashboard and pack lists also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
 
 | Command | What it does and answers | App or file |
 | --- | --- | --- |
@@ -147,20 +147,20 @@ Run skl help for the same command spellings. Running-app writes accept --dry-run
 | `skl forecast [--what-if "<name>"]` | Prints the Forecast screen's 24 months: money in, money out, net and Drawable, with the runway. | Open app |
 | `skl runway [--what-if "<name>"]` | Prints the Forecast screen's runway and Drawable month by month. | Open app |
 | `skl sync` | Syncs the linked bank and prints new/updated counts and any sign-in or reconnection needs. | Open app |
-| `skl features list` | Lists each extra (Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, Tax estimate) and whether it is on. | Open app |
+| `skl features list [--json]` | Lists each extra (Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, Tax estimate) and whether it is on. | Open app |
 | `skl features on\|off "<extra>" [--dry-run]` | Turns one extra on or off. Its data and the figures are kept. | Open app |
-| `skl pages list` | Lists the pages by sidebar group and marks the hidden ones. | Open app |
+| `skl pages list [--json]` | Lists the pages by sidebar group and marks the hidden ones. | Open app |
 | `skl pages hide\|show "<page>"` | Hides a page from the sidebar and Help, or shows it again. Dashboard, Settings and Help cannot be hidden. | Open app |
 | `skl pages order record\|plan\|model "<page>" "<page>" ...` | Sets the order of pages inside one sidebar group. Name every movable page in that group once. | Open app |
 | `skl pages reset` | Shows every page in the standard order. Goals and What if stay as they are, since they are also extras. | Open app |
-| `skl dashboard list` | Lists the Dashboard sections and their cards, and marks cards that are hidden or hidden with their page. | Open app |
+| `skl dashboard list [--json]` | Lists the Dashboard sections and their cards, and marks cards that are hidden or hidden with their page. | Open app |
 | `skl dashboard hide\|show "<card>"` | Hides or shows one Dashboard card. The month bar cannot be hidden. | Open app |
 | `skl dashboard order sections "<section>" "<section>" ...` | Sets the order of the Dashboard sections. Name every section once. | Open app |
 | `skl dashboard order "<section>" "<card>" "<card>" ...` | Sets the order of cards inside one section. Name every card in that section once. | Open app |
 | `skl dashboard reset` | Puts every card back in the standard order. A card whose page is hidden stays hidden with it. | Open app |
 | `skl first-steps` | Lists the first steps and which are done, with how many of them. | Open app |
 | `skl first-steps show\|hide` | Turns the first steps card on the Dashboard on or off. | Open app |
-| `skl pack list` | Lists the starter packs with their counts, or why a file cannot be used. | Open app |
+| `skl pack list [--json]` | Lists the starter packs with their counts, or why a file cannot be used. | Open app |
 | `skl pack check <file> (file)` | Checks a pack file and says in plain words what is wrong, or that it is fine. Needs no app. | File |
 | `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and, unless --rules none, its missing rules. Never removes or renames anything. | Open app |
 

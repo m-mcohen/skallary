@@ -342,3 +342,21 @@ test("pack apply refuses an ambiguous name before preview or writing", async () 
   expect(writes).toEqual([]);
   expect(previewPath).toBeNull();
 });
+
+test("the list commands print one JSON value with --json", async () => {
+  layout = { hidden: ["goals"], order: {} };
+  await run("pages", "list", "--json");
+  const pages = JSON.parse(out.join("\n"));
+  expect(pages.find((g: { group: string }) => g.group === "Plan").pages).toContainEqual({ id: "goals", name: "Goals", hidden: true });
+  out = [];
+  dashLayout = { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} };
+  pageLayout = { hidden: ["goals"], order: {} };
+  await run("dashboard", "list", "--json");
+  const cards = JSON.parse(out.join("\n")).flatMap((x: { cards: unknown[] }) => x.cards);
+  expect(cards).toContainEqual({ id: "burn", name: "Monthly budget", hidden: true, hiddenWithPage: null });
+  expect(cards).toContainEqual(expect.objectContaining({ name: "Goals", hiddenWithPage: "Goals" }));
+  out = [];
+  await run("pack", "list", "--json");
+  expect(JSON.parse(out.join("\n"))).toEqual(packList);
+  expect(writes).toEqual([]);
+});

@@ -527,7 +527,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const out = ctx.out;
     ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
   }
-  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional })) return true;
+  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional, json })) return true;
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);

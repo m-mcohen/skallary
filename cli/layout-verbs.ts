@@ -22,6 +22,8 @@ export interface VerbTools {
   done(ctx: AppContext, text: string): void;
   flag(argv: string[], name: string): string | undefined;
   positional(argv: string[]): string[];
+  /** Prints one JSON value for --json, the sample's answer wrapped with its banner. */
+  json(ctx: AppContext, value: unknown): void;
 }
 
 /** The first line of every --dry-run answer from a command that changes something. */
@@ -31,18 +33,18 @@ export const DRY_RUN_NOTE = "This was a dry run, so nothing was changed.";
 export const LAYOUT_COMMANDS: readonly string[] = ["pages", "dashboard", "first-steps", "pack", "features"];
 
 export const LAYOUT_USAGE = `Features
-skl features list
+skl features list [--json]
 skl features on|off "<extra>" [--dry-run]
 Restore extras in Settings, Pages and layout, or with skl features on.
 
 Pages
-skl pages list
+skl pages list [--json]
 skl pages hide|show "<page>"
 skl pages order record|plan|model "<page>" "<page>" ...
 skl pages reset
 
 Dashboard
-skl dashboard list
+skl dashboard list [--json]
 skl dashboard hide|show "<card>"
 skl dashboard order sections "<section>" "<section>" ...
 skl dashboard order "<section>" "<card>" "<card>" ...
@@ -53,7 +55,7 @@ skl first-steps
 skl first-steps show|hide
 
 Starter packs
-skl pack list
+skl pack list [--json]
 skl pack check <file>                                       (file)
 skl pack apply "<pack>" [--rules all|none]
 A pack adds categories and store rules that are missing. It never removes or renames anything.`;
@@ -72,7 +74,7 @@ function pageWord(word: string | undefined) {
   return page;
 }
 
-async function pagesVerb(words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
+async function pagesVerb(words: string[], ctx: AppContext, tools: VerbTools, asJson: boolean): Promise<void> {
   const [, sub, ...rest] = words;
   const read = () => tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH);
   const write = (layout: PageLayout) => tools.call<PageLayout>(ctx, "PUT", PAGE_LAYOUT_PATH, layout);
@@ -84,6 +86,12 @@ async function pagesVerb(words: string[], ctx: AppContext, tools: VerbTools): Pr
   if (sub === "list" && rest.length === 0) {
     const layout = await read();
     const { all } = applyPageLayout(PAGES, layout);
+    if (asJson) {
+      return tools.json(ctx, GROUPS.map((g) => ({
+        group: g.label,
+        pages: all.filter((x) => x.group === g.id).map((p) => ({ id: p.id, name: p.label, hidden: layout.hidden.includes(p.id) })),
+      })));
+    }
     for (const g of GROUPS) {
       ctx.out(g.label);
       for (const p of all.filter((x) => x.group === g.id)) ctx.out(`  ${p.label}${layout.hidden.includes(p.id) ? " (hidden)" : ""}`);
@@ -139,7 +147,7 @@ function sectionWord(word: string | undefined) {
   return section;
 }
 
-async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools): Promise<void> {
+async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools, asJson: boolean): Promise<void> {
   const [, sub, ...rest] = words;
   const read = () => tools.call<DashboardLayout>(ctx, "GET", DASHBOARD_LAYOUT_PATH);
   const write = (layout: DashboardLayout) => tools.call<DashboardLayout>(ctx, "PUT", DASHBOARD_LAYOUT_PATH, layout);
@@ -155,7 +163,14 @@ async function dashboardVerb(words: string[], ctx: AppContext, tools: VerbTools)
 
   if (sub === "list" && rest.length === 0) {
     const layout = await read();
-    for (const section of resolveDashboard(layout, await hiddenPages())) {
+    const sections = resolveDashboard(layout, await hiddenPages());
+    if (asJson) {
+      return tools.json(ctx, sections.map((x) => ({
+        id: x.id, name: x.label,
+        cards: x.cards.map((c) => ({ id: c.id, name: c.label, hidden: c.hidden, hiddenWithPage: c.hiddenWithPage })),
+      })));
+    }
+    for (const section of sections) {
       ctx.out(section.label);
       for (const card of section.cards) {
         const note = card.hiddenWithPage ? ` (hidden with the ${card.hiddenWithPage} page)` : card.hidden ? " (hidden)" : "";
@@ -266,7 +281,9 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     return;
   }
   if (sub === "list" && rest.length === 0) {
-    for (const p of await tools.call<PackSummary[]>(ctx, "GET", "/packs")) {
+    const packs = await tools.call<PackSummary[]>(ctx, "GET", "/packs");
+    if (argv.includes("--json")) return tools.json(ctx, packs);
+    for (const p of packs) {
       ctx.out(p.problem
         ? `${p.name}: cannot be used. ${p.problem}`
         : `${p.name} (${p.id}): ${plural(p.categoryCount, "category", "categories")}, ${plural(p.ruleCount, "rule", "rules")}. ${p.description}`);
@@ -310,6 +327,10 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
     const pages = await tools.call<PageLayout>(ctx, "GET", PAGE_LAYOUT_PATH);
     if (action === "list" && word === undefined) {
       const extras = householdExtras(features, pages);
+      if (argv.includes("--json")) {
+        tools.json(ctx, (Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => ({ id, name: EXTRA_LABELS[id], on: extras[id] })));
+        return true;
+      }
       for (const id of Object.keys(EXTRA_LABELS) as ExtraId[]) ctx.out(`${EXTRA_LABELS[id]}: ${extras[id] ? "on" : "off"}`);
       return true;
     }
@@ -328,11 +349,11 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
     return true;
   }
   if (words[0] === "pages") {
-    await pagesVerb(words, ctx, tools);
+    await pagesVerb(words, ctx, tools, argv.includes("--json"));
     return true;
   }
   if (words[0] === "dashboard") {
-    await dashboardVerb(words, ctx, tools);
+    await dashboardVerb(words, ctx, tools, argv.includes("--json"));
     return true;
   }
   if (words[0] === "first-steps") {

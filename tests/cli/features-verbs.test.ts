@@ -49,3 +49,9 @@ test("an unknown extra is named in the refusal, then the list hint", async () =>
   await expect(runAppVerb(["features", "on", "Bogus"], ctx())).rejects.toThrow('There is no extra called "Bogus". Run skl features list, or skl features on|off "<extra>".');
   expect(writes).toEqual([]);
 });
+test("features list --json prints each extra and whether it is on", async () => {
+  await runAppVerb(["features", "list", "--json"], ctx());
+  const extras = JSON.parse(out.join("\n"));
+  expect(extras).toContainEqual({ id: "partner", name: "Partner", on: true });
+  expect(extras).toHaveLength(7);
+});

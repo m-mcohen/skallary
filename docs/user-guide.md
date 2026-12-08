@@ -331,7 +331,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -361,20 +361,20 @@ The commands, as `skl help` lists them:
 | Forecast | `skl runway [--what-if "<name>"]` | The Forecast screen's runway, and Drawable month by month. |
 | Forecast | `skl actuals rollup` (file) | Monthly actual totals by line. |
 | Bank | `skl sync` | Runs a bank sync. |
-| Settings | `skl features list` | Lists each extra and whether it is on. |
+| Settings | `skl features list [--json]` | Lists each extra and whether it is on. |
 | Settings | `skl features on\|off "<extra>"` | Turns an extra on or off. Its data and the figures are kept. |
-| Settings | `skl pages list` | Lists the pages by sidebar group and marks the hidden ones. |
+| Settings | `skl pages list [--json]` | Lists the pages by sidebar group and marks the hidden ones. |
 | Settings | `skl pages hide\|show "<page>"` | Hides or shows a page. |
 | Settings | `skl pages order record\|plan\|model "<page>" ...` | Sets the page order inside one group; name every page in it once. |
 | Settings | `skl pages reset` | Shows every page in the standard order. |
-| Dashboard | `skl dashboard list` | Lists the sections and cards and marks the hidden ones. |
+| Dashboard | `skl dashboard list [--json]` | Lists the sections and cards and marks the hidden ones. |
 | Dashboard | `skl dashboard hide\|show "<card>"` | Hides or shows a card. |
 | Dashboard | `skl dashboard order sections "<section>" ...` | Sets the order of the sections; name every section once. |
 | Dashboard | `skl dashboard order "<section>" "<card>" ...` | Sets the card order inside one section; name every card in it once. |
 | Dashboard | `skl dashboard reset` | Puts every card back in the standard order. |
 | Dashboard | `skl first-steps` | Lists the first steps and which are done. |
 | Dashboard | `skl first-steps show\|hide` | Turns the first steps card on or off. |
-| Settings | `skl pack list` | Lists the starter packs. |
+| Settings | `skl pack list [--json]` | Lists the starter packs. |
 | Settings | `skl pack check <file>` (file) | Checks a pack file you wrote. Needs no app. |
 | Settings | `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and rules. |
 
