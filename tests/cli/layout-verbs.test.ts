@@ -107,15 +107,29 @@ test("pages order needs every page of the group", async () => {
   await expect(run("pages", "order", "plan", "Goals", "Goals", "Budget")).rejects.toThrow("Name every page in Plan once");
 });
 test("pages reset puts the standard layout back", async () => {
+  layout = { hidden: ["notes"], order: { record: ["reports", "transactions", "accounts"] } };
   await run("pages", "reset");
   expect(writes[0].body).toEqual({ hidden: [], order: {} });
-  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
+  expect(out).toEqual(["Notes is shown again in the sidebar. Every page is in its standard place in the sidebar."]);
+});
+test("pages reset with nothing to put back says so", async () => {
+  await run("pages", "reset");
+  expect(out).toEqual(["Nothing to put back: every page is shown, in its standard place in the sidebar."]);
+});
+test("pages reset --dry-run names what would come back and changes nothing", async () => {
+  layout = { hidden: ["goals", "reports"], order: {} };
+  await run("pages", "reset", "--dry-run");
+  expect(writes).toEqual([]);
+  expect(out).toEqual([
+    "This was a dry run, so nothing was changed.",
+    "Without --dry-run, the result would be: Reports is shown again in the sidebar. Every page is in its standard place in the sidebar. Goals stays hidden, because it is an extra you switched off. Turn it on in Settings, Pages and layout.",
+  ]);
 });
 test("pages reset leaves Goals and What if switched off", async () => {
   layout = { hidden: ["goals", "whatif", "reports"], order: { plan: ["goals"] } };
   await run("pages", "reset");
   expect(writes[0].body).toEqual({ hidden: ["goals", "whatif"], order: {} });
-  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
+  expect(out).toEqual(["Reports is shown again in the sidebar. Every page is in its standard place in the sidebar. Goals and What if stay hidden, because they are extras you switched off. Turn them on in Settings, Pages and layout."]);
 });
 test("pages list shows each group, and hidden pages", async () => {
   layout = { hidden: ["goals"], order: {} };

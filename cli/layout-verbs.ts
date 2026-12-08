@@ -6,7 +6,7 @@ import type { AppContext } from "./app-verbs.js";
 import { Refused } from "./sample-mode.js";
 import { EXTRA_LABELS, householdExtras, type ExtraId, type HouseholdFeatures } from "../src/domain/household-features.js";
 import {
-  resetPageLayout, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
+  resetPageLayout, pageResetWords, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
 import { MAX_PACK_BYTES, parsePackText } from "../src/domain/starter-pack.js";
@@ -117,8 +117,9 @@ async function pagesVerb(words: string[], ctx: AppContext, tools: VerbTools): Pr
     return;
   }
   if (sub === "reset" && rest.length === 0) {
-    await write(resetPageLayout(await read()));
-    tools.done(ctx, "Every other page is shown, in the standard order. Goals and What if stay as you set them.");
+    const layout = await read();
+    await write(resetPageLayout(layout));
+    tools.done(ctx, pageResetWords(layout));
     return;
   }
   throw new Refused(LAYOUT_USAGE);

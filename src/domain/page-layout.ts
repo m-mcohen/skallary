@@ -27,6 +27,32 @@ export function resetPageLayout(layout: PageLayout): PageLayout {
   return { hidden: layout.hidden.filter((id) => id === "goals" || id === "whatif"), order: {} };
 }
 
+const listed = (names: string[]): string =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/**
+ * What putting the pages back does, in plain words, for the layout as it is now: which hidden pages
+ * come back, that every page returns to its standard place, and which stay hidden because they are
+ * extras (Goals and What if are switched on and off with the extras, never by this).
+ */
+export function pageResetWords(layout: PageLayout): string {
+  const after = resetPageLayout(layout);
+  const label = (id: string) => pageById(id)?.label ?? id;
+  const back = layout.hidden.filter((id) => !after.hidden.includes(id)).map(label);
+  const kept = after.hidden.map(label);
+  if (back.length === 0 && kept.length === 0 && Object.keys(layout.order).length === 0) {
+    return "Nothing to put back: every page is shown, in its standard place in the sidebar.";
+  }
+  const words = [
+    back.length ? `${listed(back)} ${back.length === 1 ? "is" : "are"} shown again in the sidebar.` : null,
+    "Every page is in its standard place in the sidebar.",
+    kept.length
+      ? `${listed(kept)} ${kept.length === 1 ? "stays" : "stay"} hidden, because ${kept.length === 1 ? "it is an extra you switched" : "they are extras you switched"} off. Turn ${kept.length === 1 ? "it" : "them"} on in Settings, Pages and layout.`
+      : null,
+  ];
+  return words.filter(Boolean).join(" ");
+}
+
 /**
  * The start of the note a direct link (a bookmark) shows when it opens a part that is switched off,
  * or null when that part is on. Any hidden page counts, not only the extras.
