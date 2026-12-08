@@ -82,6 +82,13 @@ ${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
 
+/** The help lines for one first word, such as skl budget, or null when skl help has none. */
+export function commandUsage(cmd: string | undefined): string | null {
+  if (!cmd || cmd.startsWith("-")) return null;
+  const lines = APP_USAGE.split("\n").filter((line) => line === `skl ${cmd}` || line.startsWith(`skl ${cmd} `));
+  return lines.length ? [...lines, "Run skl help for every command."].join("\n") : null;
+}
+
 export function renderHouseholdUsage(extras: HouseholdExtras): string {
   return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
     .map((block) => block.split("\n").filter((line) => extras.charityPot || !line.startsWith("skl pot "))
@@ -613,7 +620,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
 
   if (cmd === "budget" && sub === "change") {
     const [line, amountWord] = rest;
-    if (!line || !amountWord) throw new Refused(APP_USAGE);
+    if (!line || !amountWord) throw new Refused(commandUsage("budget") ?? APP_USAGE);
     const amountCents = dollars(amountWord);
     const from = flag(argv, "--from") ?? null;
     if (from && !/^\d{4}-\d{2}$/.test(from)) throw new Refused("--from takes a month as YYYY-MM, such as 2026-11.");

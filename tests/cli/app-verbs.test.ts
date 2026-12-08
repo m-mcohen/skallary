@@ -120,6 +120,14 @@ describe("the pot, the budget and filing", () => {
     expect(await run("pot", "account", "giving")).toContain("is the charity pot's account.");
     expect((await get("/accounts/manage")).find((a: { id: string }) => a.id === "pot").maaserPot).toBe(true);
   });
+  test("skl budget with no next word prints the budget commands only", async () => {
+    const err = await run("budget").then(() => "", (e: Error) => e.message);
+    const lines = err.replace(/^exit 1: /, "").split(/\r?\n/);
+    expect(lines[0]).toMatch(/^skl budget change /);
+    expect(lines.slice(1, -1).every((l) => l.startsWith("skl budget "))).toBe(true);
+    expect(lines.at(-1)).toBe("Run skl help for every command.");
+    expect(err).not.toContain("skl recurring");
+  });
   test("budget change from a month on lands on the budget year that holds it", async () => {
     expect(await run("budget", "change", "Groceries", "450", "--from", "2026-11")).toContain("Groceries: $450.00 a month from 2026-11 on.");
     const extras = await get("/plans/plan-2026/budget-extras");
