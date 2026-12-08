@@ -31,6 +31,16 @@ export function ownerLabel(slot: OwnerSlot, h: Household | null): string {
   return "Shared";
 }
 
+/**
+ * With Partner off the switch to include the partner's own accounts is hidden, but its saved value
+ * still counts. When it leaves accounts the household really has out (it is off, not the plain
+ * default, and some account is the partner's own), the words saying so; null otherwise.
+ */
+export function hiddenPartnerInclusionWords(partnerName: string | null, includePartner: boolean, owners: Iterable<OwnerSlot>): string | null {
+  if (!partnerName || includePartner || ![...owners].includes("partner")) return null;
+  return `${partnerName}'s own accounts are left out of spending, the budget and Drawable, as saved.`;
+}
+
 /** The stored include setting: nothing saved means the partner's accounts count. */
 export function includePartnerFromSetting(raw: string | null): boolean {
   return raw === null || raw === "true";

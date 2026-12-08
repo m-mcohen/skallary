@@ -133,3 +133,22 @@ test("with Partner on the partner's own accounts are offered", async () => {
   await waitFor(() => expect(r.getByRole("checkbox", { name: "Sam's own accounts" })).toBeTruthy(), { timeout: 5000 });
   vi.unstubAllGlobals();
 });
+
+test("with Partner off a saved choice that is not the plain default says what counts, read-only, with where to change it", async () => {
+  stubFeatures(false);
+  const l = { ...layer(), getPot: async () => ({ ...stored, counts: { me: true, partner: false, joint: true } }) };
+  const r = render(<CharityPotSettings dataLayer={l} />);
+  const line = await r.findByText(/Accounts that count toward the pot, as saved/, undefined, { timeout: 5000 });
+  expect(line.textContent).toBe("Accounts that count toward the pot, as saved: your own and shared accounts. To change this, turn Partner on in Settings, Pages and layout.");
+  expect(r.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
+  expect(r.queryByRole("checkbox", { name: "Your own accounts" })).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+test("with Partner off the plain default says nothing extra", async () => {
+  stubFeatures(false);
+  const { r } = await opened();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(r.queryByText(/Accounts that count toward the pot, as saved/)).toBeNull();
+  vi.unstubAllGlobals();
+});

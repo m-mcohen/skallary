@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { formatCentsNoSymbol, parseDollarsToCents, percentInputValue } from "../domain/money";
 import { localDateIso } from "../domain/period";
-import type { CharityPotSetting, PotKind, StoredCharityPot } from "../domain/charity-pot";
+import { hiddenPotCountsWords, type CharityPotSetting, type PotKind, type StoredCharityPot } from "../domain/charity-pot";
 import { GIVING_PRESETS, POT_NAME_SUGGESTIONS } from "../domain/pot-presets";
 import type { Household, OwnerSlot } from "../domain/household";
 import { getMaaserFloorUI, loadDb, setMaaserFloorUI, type Db } from "./lib/db";
@@ -229,6 +229,12 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
                 </label>
               ))}
             </fieldset>}
+            {!features.partner && hiddenPotCountsWords(counts, household?.partnerName ?? null) && (
+              <p className="text-xs text-muted-foreground">
+                {hiddenPotCountsWords(counts, household?.partnerName ?? null)} To change this, turn Partner on in{" "}
+                <a className="underline underline-offset-4" href="#/settings/layout">Settings, Pages and layout</a>.
+              </p>
+            )}
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Floor kept in the pot's account
               <Input aria-label="Floor kept in the pot's account" inputMode="decimal" className="w-40 font-mono" value={floor} onChange={(e) => setFloor(e.target.value)} />

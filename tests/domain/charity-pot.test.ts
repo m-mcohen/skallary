@@ -80,3 +80,13 @@ describe("a what-if raises the Charity line by a set-amount pot's own month", ()
     expect(maaserShortfallCents(w, [], "2030-01", a)).toBe(25_000);
   });
 });
+
+test("with Partner off, the hidden choice of whose accounts count is named only when it is not the plain default", async () => {
+  const { hiddenPotCountsWords } = await import("../../src/domain/charity-pot");
+  expect(hiddenPotCountsWords({ me: true, partner: true, joint: true }, "Sam")).toBeNull();
+  expect(hiddenPotCountsWords({ me: true, partner: false, joint: true }, null)).toBeNull();
+  expect(hiddenPotCountsWords({ me: true, partner: false, joint: true }, "Sam")).toBe("Accounts that count toward the pot, as saved: your own and shared accounts.");
+  expect(hiddenPotCountsWords({ me: false, partner: true, joint: false }, "Sam")).toBe("Accounts that count toward the pot, as saved: Sam's own accounts.");
+  expect(hiddenPotCountsWords({ me: true, partner: true, joint: false }, "Sam")).toBe("Accounts that count toward the pot, as saved: your own and Sam's own accounts.");
+  expect(hiddenPotCountsWords({ me: false, partner: false, joint: false }, null)).toBe("Accounts that count toward the pot, as saved: none.");
+});
