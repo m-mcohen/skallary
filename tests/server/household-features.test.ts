@@ -82,26 +82,45 @@ test("feature routes validate before saving and answer the saved five booleans",
   } finally { await new Promise<void>((resolve) => server.close(() => resolve())); }
 });
 
-test("starter reads use a source-category existence query and preserve Charity transactions", async () => {
+test("starter reads never load transaction history, and a Charity transaction leaves the pot-off rule alone", async () => {
   features.setHouseholdFeatures({ ...ON, charityPot: false });
   const starter = await import("../../server/services/starterService");
   const allRows = vi.spyOn(repo, "getTransactions").mockImplementation(() => { throw new Error("Do not load transaction history"); });
   try {
-    expect(starter.starterFeatureContext().hasCharity).toBe(false);
     repo.upsertAccounts(demoAccounts());
     repo.upsertTransactions([{ ...demoTransactions()[0], sourceCategory: "  cHaRiTy  " }], "simplefin");
-    expect(starter.starterFeatureContext().hasCharity).toBe(true);
+    const before = repo.connection().prepare("SELECT * FROM transactions").all();
     starter.applyStarterFiling("categories-only");
-    expect(repo.getCategoryMappings()).toHaveProperty("Charity", "Charity");
+    expect(Object.keys(repo.getCategoryMappings()).map((k) => k.toLowerCase())).not.toContain("charity");
+    expect(repo.connection().prepare("SELECT * FROM transactions").all()).toEqual(before);
     expect(allRows).not.toHaveBeenCalled();
   } finally { allRows.mockRestore(); }
 });
-test("existing Charity alias retains history and the automatic Charity mapping", async () => {
+test.each(["standard-rules", "categories-only", "checklist"] as const)("with the pot off, existing Charity data is kept and a pack adds no Charity mapping, rule or hold-back: %s", async (choice) => {
+  repo.setSetting("setup_progress", JSON.stringify({ finishedAt: "2026-10-15T12:00:00.000Z" }));
   features.setHouseholdFeatures({ ...ON, charityPot: false });
   repo.setCategoryMapping("Giving", "cHaRiTy");
+  repo.addCategorizationRules([{ priority: 50, memoContains: "invented food bank", action: "categorize", toCategory: "Charity", note: "Mine" }]);
+  repo.upsertAccounts(demoAccounts());
+  repo.upsertTransactions([{ ...demoTransactions()[0], sourceCategory: "Charity" }], "simplefin");
+  const mappingsBefore = repo.getCategoryMappings();
+  const rulesBefore = repo.getCategorizationRules();
   const starter = await import("../../server/services/starterService");
-  starter.applyStarterFiling("categories-only");
-  expect(repo.getCategoryMappings()).toMatchObject({ Giving: "cHaRiTy", Charity: "Charity" });
+  const pack = standardPack();
+  if (!pack.categories.some((c) => c.name === "Charity")) pack.categories.push({ name: "Charity", side: "spending" });
+  pack.rules.push({ id: "helping-hands", name: "Helping Hands", match: "helping hands", category: "Charity", skips: "helping hands store" });
+  const ids = choice === "checklist" ? ["helping-hands"] : undefined;
+  const offered = starter.starterPackSelection(pack);
+  expect(offered.categories.some((c) => c.name === "Charity")).toBe(false);
+  expect(offered.rules.some((r) => r.category === "Charity")).toBe(false);
+  starter.applyStarterFiling(choice, ids, pack);
+  const mappings = repo.getCategoryMappings();
+  expect(Object.keys(mappings).filter((k) => !(k in mappingsBefore)).map((k) => mappings[k].toLowerCase())).not.toContain("charity");
+  expect(Object.keys(mappings).map((k) => k.toLowerCase()).filter((k) => k === "charity")).toEqual([]);
+  expect(mappings).toMatchObject(mappingsBefore);
+  const added = repo.getCategorizationRules().filter((r) => !rulesBefore.some((o) => o.id === r.id));
+  expect(added.filter((r) => (r.toCategory ?? "").toLowerCase() === "charity" || r.memoContains === "helping hands store")).toEqual([]);
+  expect(repo.getCategorizationRules().filter((r) => rulesBefore.some((o) => o.id === r.id))).toEqual(rulesBefore);
 });
 test("unfinished setup cannot finish without feature confirmation and Household; finished legacy can", async () => {
   const setup = (await import("../../server/services/setupService")).setupService(() => new Date(2026, 11, 3));

@@ -25,12 +25,9 @@ test("active setup omits disabled steps and finished households never acquire Fe
   expect(stillToSetUp(p, activeSetupStepIds({ ...extras, charityPot: true }, p))).toContain("charity");
   expect(p.charity).toBe("skipped");
 });
-test("automatic Charity selection filters rules together and preserves existing households", () => {
+test("automatic Charity selection follows the pot switch alone and filters rules together", () => {
   const categories = ["Charity", "Groceries"];
   const rules = [{ id: "helping", name: "Helping Hands", match: "helping", planningCategory: "Charity", skips: "helping shop" }];
-  const context = { charityPot: false, hasCharity: false };
-  expect(selectStarterFeatures(categories, rules, context)).toEqual({ categories: ["Groceries"], rules: [] });
-  for (const override of [{ charityPot: true }, { hasCharity: true }]) {
-    expect(selectStarterFeatures(categories, rules, { ...context, ...override })).toEqual({ categories, rules });
-  }
+  expect(selectStarterFeatures(categories, rules, { charityPot: false })).toEqual({ categories: ["Groceries"], rules: [] });
+  expect(selectStarterFeatures(categories, rules, { charityPot: true })).toEqual({ categories, rules });
 });
