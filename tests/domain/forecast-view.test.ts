@@ -42,3 +42,22 @@ test("with an empty budget the pot's money is named from the Forecast's own mont
   const full = forecastView({ plan, plans: [plan], reads: new Map([["p", { lines: [{ ...lines[0], amountCents: 41_000 }], bigMonths: [] }]]), asOfDate: "2026-10-15", startingLiquidCents: 500_000, assumptions: { ...DEFAULT_SALARY_ASSUMPTIONS, currentSalary: null, additionalSalary: null, pot: pot("2026-11") } });
   expect(full).toMatchObject({ budgetEmpty: false, emptyBudgetPot: null });
 });
+
+test("with an empty budget and a what-if on, a share-of-pay pot is counted on the what-if's salary, as the Forecast counts it", async () => {
+  const { forecastView } = await import("../../src/domain/forecast-view");
+  const { DEFAULT_SALARY_ASSUMPTIONS } = await import("../../src/domain/salary");
+  const plan = { id: "p", name: "2026", startDate: "2026-01-01", endDate: "2026-12-31", createdAt: "" };
+  const lines = [{ planId: "p", planningCategory: "Groceries", period: null, amountCents: 0 }];
+  const scenario = { id: "w", planId: "p", name: "New job", isDefault: false, income: { kind: "flat" }, expenseDeltas: [], createdAt: "" } as never;
+  const whatIf = { scenarioId: "w", salaryGrossAnnualCents: 9_100_000, salaryFromPeriod: "2027-02", changes: [], rows: [] };
+  // No saved salary: only the what-if's pay feeds the pot's share.
+  const view = forecastView({
+    plan, plans: [plan], reads: new Map([["p", { lines, bigMonths: [] }]]), asOfDate: "2026-10-15", startingLiquidCents: 500_000,
+    scenario, whatIf,
+    assumptions: { ...DEFAULT_SALARY_ASSUMPTIONS, currentSalary: null, additionalSalary: null, pot: { on: true, name: "Giving", kind: "percent", rateBps: 1000, fixedCents: null, fixedFrom: null, counts: { me: true, partner: false, joint: true }, floorCents: 0 } },
+  });
+  expect(view.budgetEmpty).toBe(true);
+  const firstCost = view.months.find((m) => m.costCents > 0)!;
+  expect(firstCost.period).toBe("2027-02");
+  expect(view.emptyBudgetPot).toEqual({ name: "Giving", cents: firstCost.costCents, fromPeriod: "2027-02" });
+});

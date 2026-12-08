@@ -132,8 +132,9 @@ export function forecastView(input: ForecastViewInput): ForecastView {
   const earners = forecastEarners(assumptions, activeWhatIf, addMonths(asOfDate.slice(0, 7), 1));
   const last = runway.liquidByMonth[runway.liquidByMonth.length - 1];
   const budgetEmpty = budgetHasNoCosts(budgetLines, bigMonths, horizon);
-  // The pot's month as the Forecast counts it (monthIncome), within the forecast's own months.
-  const takes = budgetEmpty ? potStillTakes(assumptions, horizon[0]) : null;
+  // The pot's month as the Forecast counts it (monthIncome), within the forecast's own months,
+  // with the what-if that is on (its salary can be the only pay a share of pay is taken from).
+  const takes = budgetEmpty ? potStillTakes(assumptions, horizon[0], activeWhatIf) : null;
   const emptyBudgetPot = takes && horizon.includes(takes.fromMonth) ? { name: potLabel(assumptions.pot), cents: takes.cents, fromPeriod: takes.fromMonth } : null;
   return {
     months,
