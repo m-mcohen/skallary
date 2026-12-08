@@ -109,11 +109,8 @@ export async function printHouseholdHelp(ctx: AppContext, readHousehold = true):
     return;
   }
   ctx.out(readHousehold
-    ? "This list could not be filtered for your household because the app did not answer,"
-    : "This list could not be filtered for your household,");
-  ctx.out(readHousehold
-    ? "so every command is shown. Open the app and run skl help again to see only the ones that apply."
-    : "so every command is shown. Run skl help without --db, with the app open, to see only the ones that apply.");
+    ? "Every command is shown because the app did not answer. Open it and run skl help again to see yours."
+    : "Every command is shown because --db reads a file. Run skl help with the app open to see yours.");
   ctx.out(renderHouseholdUsage({ partner: true, charityPot: true, holidays: true, yearlyBills: true, taxEstimate: true, goals: true, whatif: true }));
 }
 

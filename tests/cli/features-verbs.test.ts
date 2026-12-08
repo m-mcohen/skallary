@@ -33,7 +33,9 @@ test("household Help filters optional commands and keeps recovery and core comma
 test.each([true, false])("unfiltered Help keeps all commands when household cannot be asked: %s", async (readHousehold) => {
   fail = true;
   await printHouseholdHelp(ctx(), readHousehold);
-  expect(out.join("\n")).toContain("could not be filtered");
+  // One plain line says why every command is shown; the list follows it.
+  expect(out[0]).toMatch(/^Every command is shown because .*skl help.*\.$/);
+  expect(out.slice(1)).toEqual([renderHouseholdUsage({ ...ON, goals: true, whatif: true })]);
   for (const command of ["skl goal ", "skl wishlist ", "skl what-if ", "skl pot "]) expect(out.join("\n")).toContain(command);
   expect(writes).toEqual([]);
 });
