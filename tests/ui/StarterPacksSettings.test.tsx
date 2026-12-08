@@ -87,3 +87,23 @@ test("the store list previews the ticked stores, then adds them as a checklist",
   await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Add" }));
   await waitFor(() => expect(writes()).toEqual([{ url: "/api/packs/single-renter/apply", method: "POST", body: { choice: "checklist", ruleIds: ["costco"] } }]));
 });
+
+test("changing the ticks clears the preview, so Add never adds stores that were not previewed", async () => {
+  const user = userEvent.setup();
+  render(<StarterPacksSettings />);
+  await user.click(screen.getByRole("combobox", { name: "Starter pack" }));
+  await user.click(await screen.findByRole("option", { name: "Single renter" }));
+  await screen.findByText("One person renting.");
+  await user.click(screen.getByRole("radio", { name: "Categories, and I pick the stores" }));
+  await user.click(await screen.findByRole("checkbox", { name: "Costco" }));
+  await user.click(screen.getByRole("button", { name: "See what 1 store would add" }));
+  await screen.findByText("It would add 1 rule that files purchases for you: Costco under Groceries.");
+  await user.click(screen.getByRole("checkbox", { name: "Costco" }));
+  await user.click(screen.getByRole("checkbox", { name: "Netflix" }));
+  expect(screen.queryByRole("button", { name: "Add from this pack" })).toBeNull();
+  expect(screen.queryByText("It would add 1 rule that files purchases for you: Costco under Groceries.")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "See what 1 store would add" }));
+  await user.click(await screen.findByRole("button", { name: "Add from this pack" }));
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Add" }));
+  await waitFor(() => expect(writes()).toEqual([{ url: "/api/packs/single-renter/apply", method: "POST", body: { choice: "checklist", ruleIds: ["netflix"] } }]));
+});

@@ -5,7 +5,7 @@
 // leaves Charity out of both the preview and the apply.
 // Registry check (ui-registries): the app's own Card, Select, RadioGroup, Button and the shared
 // ConfirmDialog (alert dialog) cover this screen; nothing new is added.
-import { useEffect, useId, useMemo, useState, type JSX } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type JSX } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -19,7 +19,8 @@ import { StarterRulesChecklist } from "./setup/StarterRulesChecklist";
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-interface Preview { key: string; outcome: PackOutcomeUI; ruleIds?: string[] }
+/** What was previewed, exactly as Add will send it: a change of pack, choice or ticks clears it. */
+interface Preview { key: string; packId: string; how: StarterFiling; outcome: PackOutcomeUI; ruleIds?: string[] }
 
 export default function StarterPacksSettings({ onChanged }: { onChanged?: () => void }): JSX.Element {
   const confirm = useConfirm();
@@ -33,6 +34,8 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
   const [done, setDone] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bumped when the ticks change, so a preview still on its way for the old ticks is dropped.
+  const ticks = useRef(0);
 
   useEffect(() => {
     let live = true;
@@ -66,11 +69,13 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
 
   const runPreview = async (ruleIds?: string[]) => {
     setError(null); setDone(null);
+    const asked = ticks.current;
     // With the checklist, ticking no store is the categories only, as in setup.
     const how: StarterFiling = effective === "checklist" && !ruleIds?.length ? "categories-only" : effective;
     const outcome = await previewPackUI(packId, how, how === "checklist" ? ruleIds : undefined);
-    setPreview({ key, outcome, ruleIds: how === "checklist" ? ruleIds : undefined });
+    if (asked === ticks.current) setPreview({ key, packId, how, outcome, ruleIds: how === "checklist" ? ruleIds : undefined });
   };
+  const ticksChanged = () => { ticks.current += 1; setPreview(null); };
 
   // The two whole-pack choices preview at once; the checklist previews when its button is pressed.
   useEffect(() => {
@@ -78,7 +83,7 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
     if (effective === "checklist") return;
     let live = true;
     previewPackUI(packId, effective)
-      .then((outcome) => { if (live) setPreview({ key, outcome }); })
+      .then((outcome) => { if (live) setPreview({ key, packId, how: effective, outcome }); })
       .catch((e) => { if (live) setError(e instanceof Error ? e.message : "Could not preview that starter pack."); });
     return () => { live = false; };
   }, [packId, effective, key]);
@@ -89,8 +94,7 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
   const apply = async (p: Preview) => {
     setBusy(true); setError(null);
     try {
-      const how: StarterFiling = effective === "checklist" && !p.ruleIds?.length ? "categories-only" : effective;
-      const result = await applyPackUI(packId, how, p.ruleIds);
+      const result = await applyPackUI(p.packId, p.how, p.ruleIds);
       setDone([`Added from "${summary.name}".`, ...packOutcomeWords(result, true), ...(result.note ? [result.note] : [])]);
       setPreview(null);
       onChanged?.();
@@ -150,6 +154,7 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
           buttonLabel={(n) => (n === 0 ? "See what the categories only would add" : `See what ${count(n, "store", "stores")} would add`)}
           onApply={(ids) => runPreview(ids)}
           onApplied={() => {}}
+          onTickedChange={ticksChanged}
         />
       )}
       {shown && (
