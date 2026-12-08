@@ -144,19 +144,20 @@ export function budgetChangeService(now: () => Date = () => new Date()) {
     },
     /**
      * The Charity line plans nothing of its own from this month on, in every open budget year, in one
-     * transaction: all or nothing. `cents` is the amount the stop was offered for; a line that has
-     * changed since is refused. Goal additions and big months are kept, and the answer says what they add.
+     * transaction: all or nothing. `cents` is the amount the stop was offered for and `token` covers
+     * everything it would change, in every year; a line that has changed since is refused. Goal additions and big months are kept, and the answer says what they add.
      */
     stopCharityLine(body: unknown): { stopped: CharityLineStop; still: CharityStillPlanned } {
-      const cents = body !== null && typeof body === "object" ? (body as { cents?: unknown }).cents : undefined;
-      if (typeof cents !== "number" || !Number.isInteger(cents) || cents <= 0) throw new Error("Send cents, the amount a month the Charity line was offered to stop at, as a whole number above zero.");
+      const { cents, token } = body !== null && typeof body === "object" ? (body as { cents?: unknown; token?: unknown }) : { cents: undefined, token: undefined };
+      if (typeof cents !== "number" || !Number.isSafeInteger(cents) || cents <= 0) throw new Error("Send cents, the amount a month the Charity line was offered to stop at, as a whole number above zero.");
+      if (typeof token !== "string" || token === "") throw new Error("Send token, as the Charity line's answer gave it, so a line that has changed since is not stopped.");
       const month = thisMonth();
       return inFinanceTransaction(() => {
         const budgets = charityBudgets();
         if (!hasOpenCharityLine(budgets, month)) throw new Error(NO_CHARITY_LINE);
         const stop = charityLineStop(budgets, month);
         if (!stop) throw new Error(CHARITY_NOTHING);
-        if (stop.cents !== cents) throw new Error(CHARITY_MOVED);
+        if (stop.cents !== cents || stop.token !== token) throw new Error(CHARITY_MOVED);
         for (const year of stop.years) {
           for (const m of year.clearMonths) repo.deleteBudgetLine(year.planId, MAASER_CATEGORY, m);
           if (year.wholeYear) repo.setLineEveryMonth(year.planId, MAASER_CATEGORY, 0);

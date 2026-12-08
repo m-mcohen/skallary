@@ -43,7 +43,7 @@ afterAll(async () => {
 test("with no Charity line in an open year, both routes refuse plainly and nothing changes", async () => {
   repo.setBudgetLine({ planId: "p2025", planningCategory: "Charity", period: null, amountCents: 12_000 });
   const before = everything();
-  for (const [method, path, body] of [["GET", "/charity-line", undefined], ["POST", "/charity-line/stop", { cents: 12_000 }]] as const) {
+  for (const [method, path, body] of [["GET", "/charity-line", undefined], ["POST", "/charity-line/stop", { cents: 12_000, token: "invented" }]] as const) {
     const res = await send(method, path, body);
     expect(res.status).toBe(400);
     expect((await res.json()).error).toBe("There is no Charity line in this year's budget or a later one, so there is nothing to stop.");
@@ -71,13 +71,25 @@ test("the stop: every open year, past the Forecast's 24 months too, from this mo
 
   // A refused body, or an amount the line no longer plans, changes nothing.
   const before = everything();
-  for (const body of [null, {}, { cents: "180" }, { cents: 1.5 }, { cents: 0 }]) expect((await send("POST", "/charity-line/stop", body)).status).toBe(400);
-  const moved = await send("POST", "/charity-line/stop", { cents: 17_000 });
+  const token = shown.stop.token;
+  for (const body of [null, {}, { cents: "180", token }, { cents: 1.5, token }, { cents: 0, token }, { cents: 18_000 }, { cents: 18_000, token: 5 }]) expect((await send("POST", "/charity-line/stop", body)).status).toBe(400);
+  // Cents past what a number holds exactly are refused as cents, not compared.
+  const huge = await send("POST", "/charity-line/stop", { cents: 2 ** 53, token });
+  expect((await huge.json()).error).toBe("Send cents, the amount a month the Charity line was offered to stop at, as a whole number above zero.");
+  const moved = await send("POST", "/charity-line/stop", { cents: 17_000, token });
   expect(moved.status).toBe(400);
   expect((await moved.json()).error).toBe("Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.");
   expect(everything()).toEqual(before);
+  // A later year changed since it was shown, though this month's amount did not: refused too.
+  repo.setBudgetLine({ planId: "p2029", planningCategory: "Charity", period: "2029-08", amountCents: 7_500 });
+  const later = await send("POST", "/charity-line/stop", { cents: 18_000, token });
+  expect(later.status).toBe(400);
+  expect((await later.json()).error).toBe("Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.");
+  expect(repo.getBudgetLines("p2029")).toContainEqual(expect.objectContaining({ planningCategory: "Charity", period: "2029-08", amountCents: 7_500 }));
+  repo.setBudgetLine({ planId: "p2029", planningCategory: "Charity", period: "2029-08", amountCents: 7_000 });
+  expect(everything()).toEqual(before);
 
-  const res = await send("POST", "/charity-line/stop", { cents: 18_000 });
+  const res = await send("POST", "/charity-line/stop", { cents: 18_000, token });
   expect(res.status).toBe(200);
   const answer = await res.json();
   expect(answer.stopped).toEqual(shown.stop);
@@ -119,7 +131,7 @@ test("a failure in a later year undoes the earlier years' writes: all or nothing
     return real(planId, line, cents);
   });
   try {
-    expect(() => s.stopCharityLine({ cents: 15_000 })).toThrow("Invented disk failure");
+    expect(() => s.stopCharityLine({ cents: 15_000, token: s.charityLine().stop!.token })).toThrow("Invented disk failure");
     // 2026 and 2027 were written before 2029 failed; all of it is undone.
     expect(spy.mock.calls.map((c) => c[0])).toEqual(["p2027", "p2029"]);
   } finally {
@@ -127,4 +139,22 @@ test("a failure in a later year undoes the earlier years' writes: all or nothing
   }
   expect(everything()).toEqual(before);
   expect(s.charityLine().stop!.cents).toBe(15_000);
+});
+
+test("a write that silently does nothing is caught by the read-back, and every year's writes are undone", async () => {
+  const before = everything();
+  const { budgetChangeService } = await import("../../server/services/budgetChangeService.js");
+  const s = budgetChangeService();
+  const { stop } = s.charityLine();
+  expect(stop!.years.map((y) => y.planId)).toEqual(["p2026", "p2027", "p2029"]);
+  // 2029's write reports success but changes nothing.
+  const real = repo.setLineEveryMonth.bind(repo);
+  const spy = vi.spyOn(repo, "setLineEveryMonth").mockImplementation((planId, line, cents) => planId === "p2029" ? undefined as never : real(planId, line, cents));
+  try {
+    expect(() => s.stopCharityLine({ cents: stop!.cents, token: stop!.token })).toThrow("Could not stop the Charity line, so nothing was changed.");
+    expect(spy.mock.calls.map((c) => c[0])).toEqual(["p2027", "p2029"]);
+  } finally {
+    spy.mockRestore();
+  }
+  expect(everything()).toEqual(before);
 });

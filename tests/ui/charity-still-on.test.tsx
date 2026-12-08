@@ -124,7 +124,7 @@ test("stopping the pot while the Charity line still plans money offers a second 
   await user.click(screen.getByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
   expect(await screen.findByText(`Your Charity budget line now plans nothing from ${formatPeriodLabel(thisMonth)} on. Earlier months keep their budget.`)).toBeVisible();
   // One request: the server stops the line in every open year at once, for the amount shown.
-  expect(puts.slice(2)).toEqual([{ url: "/api/charity-line/stop", body: { cents: 25_000 } }]);
+  expect(puts.slice(2)).toEqual([{ url: "/api/charity-line/stop", body: { cents: 25_000, token: expect.any(String) } }]);
   expect(onChanged).toHaveBeenCalledTimes(2);
 });
 
@@ -135,7 +135,7 @@ test("when a goal still adds to Charity, the button offers only the line's own a
   await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
   await user.click(await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
   expect(await screen.findByText(`Your Charity budget line now plans nothing of its own from ${formatPeriodLabel(thisMonth)} on. Goals still add $40.00 a month to Charity, and your figures count that. Earlier months keep their budget.`)).toBeVisible();
-  expect(puts.at(-1)).toEqual({ url: "/api/charity-line/stop", body: { cents: 25_000 } });
+  expect(puts.at(-1)).toEqual({ url: "/api/charity-line/stop", body: { cents: 25_000, token: expect.any(String) } });
 });
 
 test("a refused stop shows the server's words and changes nothing on screen", async () => {

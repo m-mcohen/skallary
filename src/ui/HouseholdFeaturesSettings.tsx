@@ -39,7 +39,7 @@ function CharityLineStill({ line, onChanged }: { line: LineStill; onChanged?: ()
   const press = async () => {
     setState("busy"); setError(null);
     try {
-      setDone(await stopCharityLineUI(stop.cents));
+      setDone(await stopCharityLineUI(stop));
       onChanged?.();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save. Try again."); setState("failed"); }
   };

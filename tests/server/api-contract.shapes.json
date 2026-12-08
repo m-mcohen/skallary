@@ -339,35 +339,38 @@
     "object": {
       "line": "string",
       "stop": {
-        "object": {
-          "cents": "number",
-          "centsFrom": "string",
-          "fromMonth": "string",
-          "years": {
-            "array": {
-              "object": {
-                "planId": "string",
-                "fromMonth": "string",
-                "wholeYear": "boolean",
-                "clearMonths": {
-                  "array": "string",
-                  "allowEmpty": true
-                }
-              }
-            }
-          },
-          "after": {
-            "object": {
-              "goals": {
-                "nullable": {
-                  "object": {
-                    "cents": "number",
-                    "fromMonth": "string"
+        "nullable": {
+          "object": {
+            "cents": "number",
+            "centsFrom": "string",
+            "fromMonth": "string",
+            "years": {
+              "array": {
+                "object": {
+                  "planId": "string",
+                  "fromMonth": "string",
+                  "wholeYear": "boolean",
+                  "clearMonths": {
+                    "array": "string",
+                    "allowEmpty": true
                   }
                 }
-              },
-              "bigMonths": "number"
-            }
+              }
+            },
+            "after": {
+              "object": {
+                "goals": {
+                  "nullable": {
+                    "object": {
+                      "cents": "number",
+                      "fromMonth": "string"
+                    }
+                  }
+                },
+                "bigMonths": "number"
+              }
+            },
+            "token": "string"
           }
         }
       }
@@ -2039,7 +2042,8 @@
               },
               "bigMonths": "number"
             }
-          }
+          },
+          "token": "string"
         }
       },
       "still": {

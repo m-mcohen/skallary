@@ -253,8 +253,8 @@ export async function getCharityLineUI(): Promise<{ line: string; stop: CharityL
   return api("/charity-line");
 }
 /** The Charity line plans nothing of its own from this month on, in every open budget year, or nothing changes. */
-export async function stopCharityLineUI(cents: number): Promise<{ stopped: CharityLineStop; still: CharityStillPlanned }> {
-  return apiShowingRefusal("/charity-line/stop", { method: "POST", body: JSON.stringify({ cents }) });
+export async function stopCharityLineUI(stop: Pick<CharityLineStop, "cents" | "token">): Promise<{ stopped: CharityLineStop; still: CharityStillPlanned }> {
+  return apiShowingRefusal("/charity-line/stop", { method: "POST", body: JSON.stringify({ cents: stop.cents, token: stop.token }) });
 }
 export async function resetBudgetLineUI(db: Db, planId: string, line: string): Promise<{ cleared: BudgetChange[]; kept: BudgetChange[]; suggestion: LineSuggestion }> {
   void db;

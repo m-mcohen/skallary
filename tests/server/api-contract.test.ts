@@ -167,8 +167,8 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "PUT /settings/dashboard-layout": async () => ({ path: "/settings/dashboard-layout", body: await get("/settings/dashboard-layout") }),
   "PUT /settings/first-steps": async () => ({ path: "/settings/first-steps", body: { enabled: true } }),
   "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "checklist", ruleIds: ["uber"] } }),
-  // The amount the Charity line was offered to stop at, as the read answers it.
-  "POST /charity-line/stop": async () => ({ path: "/charity-line/stop", body: { cents: (await get("/charity-line")).stop.cents } }),
+  // The amount and token the Charity line was offered to stop at, as the read answers it.
+  "POST /charity-line/stop": async () => { const { stop } = await get("/charity-line"); return { path: "/charity-line/stop", body: { cents: stop.cents, token: stop.token } }; },
 };
 
 test("the app says which API version it speaks", async () => {
@@ -318,6 +318,10 @@ test("no stable route has lost a field", async () => {
     expect(Object.keys(sorted).sort()).toEqual(Object.keys(promised).sort());
     for (const [key, shape] of Object.entries(promised)) expect(lostFields(shape, actual[key]), key).toEqual([]);
   }
+});
+test("the Charity line's stop is promised as possibly null, as it is once there is nothing to stop", () => {
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  expect(lostFields(promises["GET /charity-line"], shapeOf({ line: "Charity", stop: null }))).toEqual([]);
 });
 test("nothing in the contract tests reaches the network", async () => {
   await expect(fetch("https://example.test/")).rejects.toThrow("A test tried to reach https://example.test/.");

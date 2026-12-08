@@ -40,7 +40,7 @@ export interface CharityStillPlanned {
 }
 
 export interface CharityLineStop {
-  /** What the stop takes off the line: the first month it plans money of its own, and how much. */
+  /** The line's own amount (goal additions apart) in the first month from this month on it plans money of its own, and that month. */
   cents: number;
   centsFrom: string;
   /** The first month the line plans nothing of its own afterwards (the earliest year changed). */
@@ -48,6 +48,8 @@ export interface CharityLineStop {
   years: CharityYearStop[];
   /** What still counts on Charity once it is stopped. */
   after: CharityStillPlanned;
+  /** Changes whenever anything the stop would change changes, in any year: sent back with the stop. */
+  token: string;
 }
 
 const isCharity = (name: string) => name === MAASER_CATEGORY;
@@ -100,39 +102,60 @@ export function stoppedYear(b: CharityBudget, stop: CharityYearStop): CharityBud
   return { ...b, lines, changes: [...kept, zero] };
 }
 
+/** The line's own amount each month of a year from `from` on: one-month amounts and its own changes, goal additions left out. */
+function ownByMonth(b: CharityBudget, from: string): { month: string; cents: number }[] {
+  const end = b.plan.endDate.slice(0, 7);
+  const own = expandChanges(b.lines, b.changes.filter((c) => c.reason === "changed"), end);
+  const out: { month: string; cents: number }[] = [];
+  for (let month = from; month <= end; month = addMonths(month, 1)) out.push({ month, cents: resolveMonthlyPlan(own, MAASER_CATEGORY, month) });
+  return out;
+}
+
+/** A short fingerprint of text (two 32-bit FNV-1a passes), so the stop can tell whether anything it would change has changed. */
+function fingerprint(text: string): string {
+  const pass = (seed: number) => {
+    let h = seed >>> 0;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(16).padStart(8, "0");
+  };
+  return pass(0x811c9dc5) + pass(0x050c5d1f);
+}
+
 /**
- * What "Also stop planning $X a month for Charity" would do, or null when the line plans nothing of
- * its own from this month on (nothing to stop). The amount is what the stop takes off in the first
- * month it changes anything; years whose line already plans nothing of its own are left alone.
+ * What "Also stop planning $X a month for Charity" would do, or null when the line plans no money of
+ * its own from this month on (nothing to stop). A year is changed when it has something of its own to
+ * stop from this month on: an amount above $0 in any month, or any one-month amount (cleared even when
+ * clearing it lets a goal addition show again). The amount is the line's own in the first month it
+ * plans money of its own. The token covers everything the stop would change, every year, so a stop
+ * sent after any of it changed is refused.
  */
 export function charityLineStop(budgets: CharityBudget[], thisMonth: string): CharityLineStop | null {
   const all = sorted(budgets);
   const candidates = all.filter((b) => open(b.plan, thisMonth) && hasOpenCharityLine([b], thisMonth)).map((b) => {
     const start = b.plan.startDate.slice(0, 7);
     const fromMonth = start > thisMonth ? start : thisMonth;
-    const clearMonths = b.lines.filter((l) => isCharity(l.planningCategory) && l.period !== null && l.period >= fromMonth).map((l) => l.period as string);
-    return { budget: b, stop: { planId: b.plan.id, fromMonth, wholeYear: start >= thisMonth, clearMonths } };
+    const clearMonths = b.lines.filter((l) => isCharity(l.planningCategory) && l.period !== null && l.period >= fromMonth).map((l) => l.period as string).sort();
+    const own = ownByMonth(b, fromMonth);
+    const stop: CharityYearStop = { planId: b.plan.id, fromMonth, wholeYear: start >= thisMonth, clearMonths };
+    return { budget: b, stop, own };
   });
-  const after = all.map((b) => {
-    const c = candidates.find((x) => x.budget.plan.id === b.plan.id);
-    return c ? stoppedYear(b, c.stop) : b;
-  });
-  const before = lineByMonth(all, thisMonth);
-  const then = new Map(lineByMonth(after, thisMonth).map((m) => [m.month, m.cents]));
-  const changed = before.filter((m) => m.cents - (then.get(m.month) ?? 0) > 0);
-  if (changed.length === 0) return null;
-  const years = candidates.filter((c) => changed.some((m) => m.planId === c.stop.planId)).map((c) => c.stop);
+  const firstOwn = candidates.flatMap((c) => c.own).find((m) => m.cents > 0);
+  if (!firstOwn) return null;
+  const chosen = candidates.filter((c) => c.stop.clearMonths.length > 0 || c.own.some((m) => m.cents > 0));
+  const years = chosen.map((c) => c.stop);
   // Only the years that change are written; the others read as they are.
   const written = all.map((b) => {
     const y = years.find((s) => s.planId === b.plan.id);
     return y ? stoppedYear(b, y) : b;
   });
-  const first = changed[0];
+  const token = fingerprint(JSON.stringify(candidates.map((c) => [c.stop, c.own.map((m) => m.cents),
+    c.budget.lines.filter((l) => isCharity(l.planningCategory) && l.period !== null && l.period >= c.stop.fromMonth).map((l) => [l.period, l.amountCents]).sort()])));
   return {
-    cents: first.cents - (then.get(first.month) ?? 0),
-    centsFrom: first.month,
+    cents: firstOwn.cents,
+    centsFrom: firstOwn.month,
     fromMonth: years.map((y) => y.fromMonth).sort()[0],
     years,
     after: charityStillPlanned(written, thisMonth),
+    token,
   };
 }
