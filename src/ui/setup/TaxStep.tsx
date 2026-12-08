@@ -5,7 +5,8 @@ import { useEffect, useState, type JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import type { FilingStatus } from "../../domain/tax";
+import { startingFilingStatus, type FilingStatus } from "../../domain/tax";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 import { getTaxProfileUI, setTaxProfileUI } from "../lib/db-setup";
 import { saveThen, StepActions } from "./StepActions";
 import type { SetupStepProps } from "./steps";
@@ -17,7 +18,11 @@ const STATUSES: { value: FilingStatus; label: string }[] = [
 ];
 
 export default function TaxStep({ onDone, onSkip }: SetupStepProps): JSX.Element {
-  const [status, setStatus] = useState<FilingStatus | null>(null);
+  // The user's own pick; until there is one, the step shows the starting status.
+  const [picked, setStatus] = useState<FilingStatus | null>(null);
+  const [saved, setSaved] = useState<FilingStatus | null | undefined>(undefined);
+  const partnerOn = useHouseholdFeatures().partner;
+  const status = picked ?? (saved === undefined ? null : startingFilingStatus(saved, partnerOn));
   const [children, setChildren] = useState("0");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +30,7 @@ export default function TaxStep({ onDone, onSkip }: SetupStepProps): JSX.Element
   useEffect(() => {
     getTaxProfileUI()
       .then((p) => {
-        if (p.filingStatus) setStatus(p.filingStatus);
+        setSaved(p.filingStatus);
         if (p.children !== null) setChildren(String(p.children));
       })
       .catch(() => {});

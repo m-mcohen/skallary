@@ -16,6 +16,15 @@ export function isFilingStatus(v: unknown): v is FilingStatus {
   return typeof v === "string" && (FILING_STATUSES as readonly string[]).includes(v);
 }
 
+/**
+ * The filing status the tax step starts on: the saved one whenever there is one, never changed;
+ * with none saved, Single while Partner is off, and no choice made for the user otherwise.
+ */
+export function startingFilingStatus(saved: FilingStatus | null, partnerOn: boolean): FilingStatus | null {
+  if (saved) return saved;
+  return partnerOn ? null : "single";
+}
+
 /** The filing status in plain words, as the screens say it. */
 export const FILING_STATUS_LABELS: Record<FilingStatus, string> = {
   single: "Single",
