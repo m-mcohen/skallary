@@ -4,7 +4,7 @@
 // step skips; the end makes this year's budget and opens the app on Set up budget. A household
 // whose interview is finished (the owner's, the sample's) never sees it.
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { standardPack } from "../../src/domain/starter-pack";
 import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
@@ -12,6 +12,7 @@ import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-feat
 import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
 import AppShell from "../../src/ui/shell/AppShell";
 import { SETUP_REGISTRY } from "../../src/ui/setup/steps";
+import { FIRST_STEPS_WAIT_MS } from "../../src/ui/setup/SetupInterview";
 import { SETUP_STEPS } from "../../src/domain/setup-progress";
 import { demoHousehold } from "../demo";
 import { version } from "../../package.json";
@@ -174,6 +175,67 @@ test("the first-steps retry settles before finish starts, and never runs after i
   release();
   await screen.findByRole("link", { name: "Dashboard" });
   expect(seen).toEqual(["/api/first-steps/begin", "/api/setup/finish"]);
+});
+
+/** Holds each first-steps request until the test lets it go; records the order of begin and finish. */
+function holdFirstSteps() {
+  const held: (() => void)[] = [];
+  const seen: string[] = [];
+  let holding = false;
+  const original = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (input: string, init?: RequestInit) => {
+    const url = String(input);
+    if (holding && (url === "/api/first-steps/begin" || url === "/api/setup/finish")) seen.push(url);
+    if (url === "/api/first-steps/begin" && holding) await new Promise<void>((resolve) => held.push(resolve));
+    return original(input, init);
+  }));
+  return { held, seen, hold: () => { holding = true; } };
+}
+
+test("a first-steps retry already under way is joined by finish, not doubled, and steps are locked while finishing", async () => {
+  household = demoHousehold();
+  progress = Object.fromEntries(SETUP_STEPS.map((s) => [s, "done"]));
+  beginStatus = 500;
+  const gate = holdFirstSteps();
+  const user = userEvent.setup();
+  render(<AppShell />);
+  await screen.findByText(/The first steps card could not be switched on/);
+  beginStatus = 204; gate.hold();
+  // Answering a step starts a retry, which is still waiting when finish is pressed.
+  await user.click(screen.getByRole("button", { name: "Holidays" }));
+  await user.click(await screen.findByRole("button", { name: "Skip for now" }));
+  await waitFor(() => expect(gate.seen).toEqual(["/api/first-steps/begin"]));
+  await user.click(screen.getByRole("button", { name: "Your first budget" }));
+  await user.click(await screen.findByRole("button", { name: /make this year's budget/i }));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(gate.seen).toEqual(["/api/first-steps/begin"]);
+  const steps = within(screen.getByRole("list", { name: "Set-up steps" })).getAllByRole("button") as HTMLButtonElement[];
+  expect(steps.filter((b) => !b.disabled).map((b) => b.textContent)).toEqual([]);
+  gate.held.forEach((release) => release());
+  await screen.findByRole("link", { name: "Dashboard" });
+  expect(gate.seen).toEqual(["/api/first-steps/begin", "/api/setup/finish"]);
+});
+
+test("a first-steps request that never answers does not stop the budget being made", async () => {
+  household = demoHousehold();
+  progress = Object.fromEntries(SETUP_STEPS.map((s) => [s, "done"]));
+  beginStatus = 500;
+  const gate = holdFirstSteps();
+  render(<AppShell />);
+  await screen.findByText(/The first steps card could not be switched on/);
+  beginStatus = 204; gate.hold();
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await user.click(await screen.findByRole("button", { name: /make this year's budget/i }));
+    await waitFor(() => expect(gate.seen).toEqual(["/api/first-steps/begin"]));
+    expect(gate.held).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(FIRST_STEPS_WAIT_MS);
+    await waitFor(() => expect(gate.seen).toEqual(["/api/first-steps/begin", "/api/setup/finish"]));
+  } finally {
+    vi.useRealTimers();
+    gate.held.forEach((release) => release());
+  }
 });
 
 test("only an unfinished setup begins first steps: a true first run does", async () => {
