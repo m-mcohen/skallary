@@ -86,7 +86,7 @@ test("monthly take-home saves only current salary in the current local month", a
 });
 test("saved gross pay is retained and restoration is offered without an income write", async () => {
   gross = true; render(<MonthlyTakeHomeForm today="2026-12-03" />);
-  expect(await screen.findByRole("link", { name: /Tax estimate/ })).toHaveAttribute("href", "#/settings/layout");
+  expect(await screen.findByRole("link", { name: "Settings, Pages and layout" })).toHaveAttribute("href", "#/settings/layout");
   expect(screen.queryByLabelText("Monthly take-home pay")).toBeNull();
   expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
 });

@@ -135,7 +135,7 @@ test("every side a valid pack declares is the side the figures read", () => {
 test("a pack's additions read as plain sentences, one entry per store", async () => {
   const { packAdditions, packAdditionWords } = await import("../../src/domain/starter-pack");
   const a = packAdditions(["Pets"], [{ name: "Costco", planningCategory: "Groceries" }, { name: "Costco", planningCategory: "Groceries" }]);
-  expect(a).toEqual({ categories: ["Pets"], rules: [{ name: "Costco", category: "Groceries" }] });
+  expect(a).toEqual({ categories: ["Pets"], rules: [{ name: "Costco", category: "Groceries" }], unfiled: [] });
   expect(packAdditionWords(a, false)).toEqual(["It would add 1 category: Pets.", "It would add 1 rule that files purchases for you: Costco under Groceries."]);
-  expect(packAdditionWords({ categories: [], rules: [] }, true)).toEqual(["No new categories: you already have every category in this pack.", "No new rules for filing purchases."]);
+  expect(packAdditionWords({ categories: [], rules: [], unfiled: [] }, true)).toEqual(["No new categories: you already have every category in this pack.", "No new rules for filing purchases."]);
 });
