@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { execFile } from "node:child_process";
 import { startAnswersFixture, type AnswersFixture } from "../server/answers-fixture";
 import { formatCents, formatWholeDollars } from "../../src/domain/money";
-import { formatMonthShort } from "../../src/domain/period";
+import { formatMonthShort, formatPeriodLabel } from "../../src/domain/period";
 
 let fx: AnswersFixture;
 let port: string;
@@ -122,12 +122,34 @@ describe("skl forecast and skl runway with an empty budget", () => {
       expect(code).toBe(0);
       expect(stdout).not.toContain("cash-flow positive");
       expect(stdout).toContain("Runway: no budget yet. Your budget is empty, so nothing is planned to go out and there is no runway to work out yet. Open the Budget screen and choose Set up budget.");
+      expect(stdout).not.toContain("If no money came in");
     }
   });
 
   test("--json keeps every existing field and adds budgetEmpty", async () => {
     const r = await route("/forecast");
     expect(r.budgetEmpty).toBe(true);
+    expect(r.emptyBudgetPot).toBeNull();
     expect(JSON.parse((await run("forecast", "--json")).stdout)).toEqual(r);
+  });
+
+  test("with a charity pot still putting money aside, both name it instead of saying nothing goes out", async () => {
+    // Last: it saves a set-amount pot from next month.
+    const { setCharityPotStored } = await import("../../server/services/settingsService.js");
+    const r0 = await route("/forecast");
+    setCharityPotStored({ on: true, name: "Giving", kind: "monthly", fixedCents: 47_300, fixedFrom: r0.months[0].period, counts: { me: true, partner: false, joint: true } });
+    const r = await route("/forecast");
+    expect(r.emptyBudgetPot).toEqual({ name: "Giving", cents: 47_300, fromPeriod: r.months[0].period });
+    expect(r.months[0].costCents).toBe(47_300);
+    const words = r.runway.crossZeroPeriod === null
+      ? "There is no runway to work out until the rest of your spending is budgeted."
+      : `Counting only that, Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`;
+    for (const verb of ["forecast", "runway"]) {
+      const { code, stdout } = await run(verb);
+      expect(code).toBe(0);
+      expect(stdout).toContain(`Runway: no budget yet. Your budget is empty, so the only money planned to go out is the $473.00 a month Giving puts aside. ${words} Open the Budget screen and choose Set up budget.`);
+      expect(stdout).not.toContain("nothing is planned to go out");
+      expect(stdout).not.toContain("If no money came in");
+    }
   });
 });

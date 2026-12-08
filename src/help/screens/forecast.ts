@@ -43,13 +43,13 @@ export const FORECAST_HELP: HelpScreen[] = [
         label: "Cash-flow positive, or Lasts past 24 months",
         meaning: "No month in the projection reaches zero.",
         how:
-          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling. While the budget has no costs at all, No budget yet is shown instead, with a link to Set up budget.",
+          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling. While the budget has no costs at all, No budget yet is shown instead, with a link to Set up budget. If a charity pot still puts money aside then, the screen says how much a month, and the month Drawable reaches zero if that alone runs it down.",
       },
       {
         label: "If no money came in",
         meaning: "The small safety line under the heading: how long the money would last with no income at all.",
         how:
-          "The same 24 months and the same costs, with every salary and income line left out and the Charity line as budgeted. It counts whole months from next month, like Runway, or says more than 24 months when the money outlasts the projection.",
+          "The same 24 months and the same costs, with every salary and income line left out and the Charity line as budgeted. It counts whole months from next month, like Runway, or says more than 24 months when the money outlasts the projection. It is left out while the budget is empty.",
       },
       {
         label: "Average monthly change",

@@ -19,6 +19,7 @@ import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
+import { emptyBudgetWords, type EmptyBudgetPot } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
 import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
 import type { PageLayout } from "../src/domain/page-layout.js";
@@ -420,6 +421,8 @@ interface ForecastReport {
   income: { none: boolean; monthlyCents: number; fromPeriod: string; source: string };
   /** True when the budget has no costs at all, as the Forecast screen decides it. */
   budgetEmpty?: boolean;
+  /** With an empty budget, what the charity pot still puts aside, as the Forecast screen says it. */
+  emptyBudgetPot?: EmptyBudgetPot | null;
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
@@ -449,14 +452,15 @@ async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: App
     : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
   const avg = r.avgMonthlyNetCents;
   const runwayWords = r.budgetEmpty
-    ? "no budget yet. Your budget is empty, so nothing is planned to go out and there is no runway to work out yet. Open the Budget screen and choose Set up budget."
+    ? `no budget yet. ${emptyBudgetWords(r.emptyBudgetPot ?? null, first ?? null, r.runway.crossZeroPeriod)} Open the Budget screen and choose Set up budget.`
     : r.runway.crossZeroPeriod !== null
     ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
     : avg !== null && avg >= 0
       ? `cash-flow positive. No runway limit found within the ${r.horizonMonths}-month projection.`
       : `lasts past ${r.horizonMonths} months. The balance is still falling, but it does not reach zero within the ${r.horizonMonths}-month projection.`;
   ctx.out(`Runway: ${runwayWords}`);
-  ctx.out(r.noIncomeRunwayMonths === null
+  // With an empty budget there is no runway to compare against, so no "If no money came in" line, as on the screen.
+  if (!r.budgetEmpty) ctx.out(r.noIncomeRunwayMonths === null
     ? `If no money came in, it would last more than ${r.horizonMonths} months.`
     : `If no money came in, it would last ${r.noIncomeRunwayMonths} month${r.noIncomeRunwayMonths === 1 ? "" : "s"}.`);
   if (avg !== null) ctx.out(`Average monthly change in Drawable: ${formatCents(avg)}.`);

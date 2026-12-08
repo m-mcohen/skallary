@@ -403,7 +403,16 @@
           "source": "string"
         }
       },
-      "budgetEmpty": "boolean"
+      "budgetEmpty": "boolean",
+      "emptyBudgetPot": {
+        "nullable": {
+          "object": {
+            "name": "string",
+            "cents": "number",
+            "fromPeriod": "string"
+          }
+        }
+      }
     }
   },
   "GET /goal-links": {

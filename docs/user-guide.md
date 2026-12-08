@@ -121,7 +121,7 @@ Starting from the money you can draw on today, your income from **Settings, Sala
 
 The projection reads balances, income and the budget, not transactions. Saving for a goal is never in the forecast.
 
-Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does. With an empty budget both say so and point to Set up budget on the Budget screen, as the screen does.
+Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does. With an empty budget both say so and point to Set up budget on the Budget screen, as the screen does. If a charity pot still puts money aside then, they say how much a month, and the month Drawable reaches zero if that alone runs it down; the "If no money came in" line is left out.
 
 ### Notes
 

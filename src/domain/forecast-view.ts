@@ -13,6 +13,10 @@ import { linesAcrossPlans } from "./plans-across";
 import type { WhatIf } from "./what-if";
 import type { SalaryAssumptions } from "./salary";
 import type { BigMonth, BudgetLine, Goal, Plan, RunwayResult } from "./plan-types";
+import { potStillTakes } from "./budget-income";
+import { potLabel } from "./charity-pot";
+import { formatCents } from "./money";
+import { formatPeriodLabel } from "./period";
 
 /** Where the forecast's money in comes from, for the line under the heading. */
 export interface IncomeNote {
@@ -73,6 +77,32 @@ export interface ForecastView {
    * nothing is budgeted to go out, so the screen says the budget is empty instead.
    */
   budgetEmpty: boolean;
+  /**
+   * With an empty budget, what the charity pot still puts aside in the forecast's months (the
+   * first month it takes money, and how much), as the Forecast counts it; null when the budget
+   * is not empty or the pot takes nothing in those months.
+   */
+  emptyBudgetPot: EmptyBudgetPot | null;
+}
+
+export interface EmptyBudgetPot {
+  name: string;
+  cents: number;
+  fromPeriod: string;
+}
+
+/**
+ * What the Forecast says about an empty budget, shared by the screen and skl forecast / skl runway.
+ * With no pot money going out it has no runway to work out. With the pot's money going out it says
+ * so, and, when that alone runs Drawable down to zero, the month it does.
+ */
+export function emptyBudgetWords(pot: EmptyBudgetPot | null, firstPeriod: string | null, crossZeroPeriod: string | null): string {
+  if (!pot) return "Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.";
+  const starts = firstPeriod !== null && pot.fromPeriod > firstPeriod ? ` starting ${formatPeriodLabel(pot.fromPeriod)}` : "";
+  const head = `Your budget is empty, so the only money planned to go out is the ${formatCents(pot.cents)} a month ${pot.name} puts aside${starts}.`;
+  return crossZeroPeriod !== null
+    ? `${head} Counting only that, Drawable crosses zero in ${formatPeriodLabel(crossZeroPeriod)}.`
+    : `${head} There is no runway to work out until the rest of your spending is budgeted.`;
 }
 
 /** Whether the budget has no cost with an amount in any of these months, big months included. */
@@ -101,6 +131,10 @@ export function forecastView(input: ForecastViewInput): ForecastView {
   const safety = computeRunway(startingLiquidCents, cashForecast({ ...forecastInput, noIncome: true }));
   const earners = forecastEarners(assumptions, activeWhatIf, addMonths(asOfDate.slice(0, 7), 1));
   const last = runway.liquidByMonth[runway.liquidByMonth.length - 1];
+  const budgetEmpty = budgetHasNoCosts(budgetLines, bigMonths, horizon);
+  // The pot's month as the Forecast counts it (monthIncome), within the forecast's own months.
+  const takes = budgetEmpty ? potStillTakes(assumptions, horizon[0]) : null;
+  const emptyBudgetPot = takes && horizon.includes(takes.fromMonth) ? { name: potLabel(assumptions.pot), cents: takes.cents, fromPeriod: takes.fromMonth } : null;
   return {
     months,
     runway,
@@ -108,6 +142,7 @@ export function forecastView(input: ForecastViewInput): ForecastView {
     income: incomeNote(earners, months, !!activeWhatIf && activeWhatIf.salaryGrossAnnualCents !== null),
     avgMonthlyNetCents: last ? Math.round((last.cents - runway.startingLiquidCents) / runway.liquidByMonth.length) : null,
     activeWhatIf,
-    budgetEmpty: budgetHasNoCosts(budgetLines, bigMonths, horizon),
+    budgetEmpty,
+    emptyBudgetPot,
   };
 }

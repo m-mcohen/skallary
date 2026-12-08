@@ -51,7 +51,7 @@ import { drawableLiquidCents } from "../domain/runway";
 import { RUNWAY_HORIZON_MONTHS } from "../domain/runway-projection";
 import { scenarioOverlays, type Scenario } from "../domain/scenario";
 import { type WhatIf } from "../domain/what-if";
-import { forecastView, type ForecastViewInput, type IncomeNote } from "../domain/forecast-view";
+import { emptyBudgetWords, forecastView, type EmptyBudgetPot, type ForecastViewInput, type IncomeNote } from "../domain/forecast-view";
 import type { Goal } from "../domain/plan-types";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../domain/salary";
 import { formatCents } from "../domain/money";
@@ -193,6 +193,8 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
   const [income, setIncome] = useState<IncomeNote | null>(null);
   // The budget has no costs yet: no verdict, a way to set it up instead.
   const [budgetEmpty, setBudgetEmpty] = useState(false);
+  // With an empty budget, the charity pot's money is all that goes out: the screen says so.
+  const [emptyBudgetPot, setEmptyBudgetPot] = useState<EmptyBudgetPot | null>(null);
 
   // Effect 1: db + accounts + account balances -> drawableLiquidCents. Plan-
   // independent, exactly like WishlistSection's item-list effect.
@@ -272,6 +274,7 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
         setSafety(view.safety);
         setIncome(view.income);
         setBudgetEmpty(view.budgetEmpty);
+        setEmptyBudgetPot(view.emptyBudgetPot);
         setForecastPhase("ready");
       } catch (e) {
         if (!cancelled) {
@@ -370,7 +373,8 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
           </p>
         )}
         {/* The safety figure: small, under the heading, not a card. */}
-        {forecastPhase === "ready" && safety && (
+        {/* With an empty budget there is no runway to compare against, so no safety figure either. */}
+        {forecastPhase === "ready" && safety && !budgetEmpty && (
           <p data-testid="forecast-safety" className="mt-1 text-xs text-muted-foreground">
             {safety.runwayMonths === null
               ? `If no money came in, it would last more than ${RUNWAY_HORIZON_MONTHS} months.`
@@ -429,7 +433,7 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
             {forecastPhase === "error" && (forecastError ?? "Couldn't build the forecast.")}
             {forecastPhase === "ready" && budgetEmpty && (
               <>
-                Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.{" "}
+                {emptyBudgetWords(emptyBudgetPot, runway?.liquidByMonth[0]?.period ?? null, runway?.crossZeroPeriod ?? null)}{" "}
                 <a href="#/budget/month?setup=1" className="underline underline-offset-4">Set up budget</a>
               </>
             )}

@@ -76,6 +76,7 @@ export const nullableExamples: Record<string, unknown> = {
   filing: example<StarterFiling>("categories-only"),
   problem: example<PackSummary["problem"]>("Invented reason the pack file cannot be used"),
   whatIf: example<ReturnType<typeof forecastReport>["whatIf"]>({ id: "invented", name: "Invented" }),
+  emptyBudgetPot: example<ReturnType<typeof forecastReport>["emptyBudgetPot"]>({ name: "Invented", cents: 100, fromPeriod: "2027-01" }),
   loan, priorRecurringChoice: recurring, writtenRecurringChoice: recurring,
   firmTaxes: example<SalaryAssumptions["firmTaxes"]>({ federalAnnualCents: 100, payrollAnnualCents: 100, otherAnnualCents: 100 }),
   paycheck: example<SalaryAssumptions["paycheck"]>({ federalCents: 100, payrollCents: 100, premiumCents: 100, otherTaxesCents: 100 }),
