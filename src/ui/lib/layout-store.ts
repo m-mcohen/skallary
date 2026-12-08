@@ -48,7 +48,8 @@ export function createLayoutStore<T>(options: {
   let shown: T | null = null;
   let pendingSaves = 0;
   let hydrated = false;
-  // A read asked for and not yet started: focus and visibility often fire together, and one read answers both.
+  // A read asked for and not yet finished: focus and visibility often fire together, or one fires
+  // while the other's read is on its way, and one read answers both.
   let refreshWaiting = false;
   let line: Promise<unknown> = Promise.resolve();
   const listeners = new Set<() => void>();
@@ -71,12 +72,13 @@ export function createLayoutStore<T>(options: {
     if (refreshWaiting) return;
     refreshWaiting = true;
     void enqueue(async () => {
-      refreshWaiting = false;
       let next: T;
       try {
         next = await read();
       } catch {
         return; // Server unreachable (headless build, offline): keep what we have.
+      } finally {
+        refreshWaiting = false;
       }
       confirmed = next;
       // While saves are on their way, the newest choice stays on screen; the last save ends on the saved value.
