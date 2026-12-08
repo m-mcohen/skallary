@@ -16,7 +16,8 @@ import { StarterRulesChecklist } from "./StarterRulesChecklist";
 import { saveThen, StepActions } from "./StepActions";
 import type { SetupStepProps } from "./steps";
 
-const CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
+/** How much of a starting set to use: the same three choices in setup and in Settings, Starter packs. */
+export const FILING_CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
   {
     value: "standard-rules",
     label: "Categories, with purchases at well-known stores filed for you",
@@ -29,7 +30,7 @@ const CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The standard pack as the list shows it, for when the server's list cannot be read. */
-function standardSummary(): PackSummaryUI {
+export function standardSummary(): PackSummaryUI {
   const p = standardPack();
   return { id: p.id, name: p.name, description: p.description, builtIn: true, categoryCount: p.categories.length, ruleCount: p.rules.length, problem: null };
 }
@@ -73,7 +74,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
 
   const summary = packs.find((p) => p.id === packId) ?? standardSummary();
   const hasRules = (loaded?.rules.length ?? summary.ruleCount) > 0;
-  const choices = hasRules ? CHOICES : CHOICES.filter((c) => c.value === "categories-only");
+  const choices = hasRules ? FILING_CHOICES : FILING_CHOICES.filter((c) => c.value === "categories-only");
   const effective: StarterFiling = choices.some((c) => c.value === choice) ? choice : "categories-only";
   const rules = useMemo(() => (loaded ? packRulesAsStarter(loaded) : []), [loaded]);
 

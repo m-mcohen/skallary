@@ -90,8 +90,8 @@ describe("HelpSection (the manual in the sidebar)", () => {
     // C6: Settings: Appearance makes 21.
     // A6: Settings: Household makes 22, and Budget: Yearly costs 23, which moved to Recurring: Yearly bills (Recurring now has two tabs, so still 24).
     // Settings: Backups makes 25.
-    // Settings: Pages and layout makes 26.
-    expect(links.length).toBe(26 + 1 + 2);
+    // Settings: Pages and layout makes 26, and Settings: Starter packs 27.
+    expect(links.length).toBe(27 + 1 + 2);
     expect(links.map((l) => l.textContent)).toEqual(expect.arrayContaining(["Settings: Merchants", "Reports: Merchant"]));
     expect(links.map((l) => l.textContent)).toContain("What if");
     expect(links.map((l) => l.textContent)).toContain("Forecast");

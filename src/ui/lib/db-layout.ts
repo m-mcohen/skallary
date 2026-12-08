@@ -7,7 +7,7 @@ export const setHouseholdFeaturesUI = (next: HouseholdFeatures) => api<Household
 import type { PageLayout } from "../../domain/page-layout";
 import type { FirstStepsView } from "../../domain/first-steps";
 import type { StarterFiling } from "../../domain/setup-progress";
-import type { StarterPack } from "../../domain/starter-pack";
+import type { PackAdditions, StarterPack } from "../../domain/starter-pack";
 import type { DashboardLayout } from "../../domain/dashboard-layout";
 
 export async function getPageLayoutUI(): Promise<PageLayout> {
@@ -56,7 +56,7 @@ export interface PackSummaryUI {
   problem: string | null;
 }
 
-export interface PackOutcomeUI {
+export interface PackOutcomeUI extends Partial<PackAdditions> {
   categoriesAdded: number;
   rulesAdded: number;
   groups: "saved" | "kept" | "standard";
@@ -69,6 +69,13 @@ export async function listPacksUI(): Promise<PackSummaryUI[]> {
 
 export async function getPackUI(id: string, forSetup = false): Promise<StarterPack> {
   return api<StarterPack>(`/packs/${encodeURIComponent(id)}${forSetup ? "?forSetup=1" : ""}`);
+}
+
+/** What applying the pack this way would add, by name. Changes nothing. */
+export async function previewPackUI(id: string, choice: StarterFiling, ruleIds?: string[]): Promise<PackOutcomeUI> {
+  const q = new URLSearchParams({ choice });
+  if (ruleIds && ruleIds.length) q.set("ruleIds", ruleIds.join(","));
+  return api<PackOutcomeUI>(`/packs/${encodeURIComponent(id)}/preview?${q}`);
 }
 
 /** Adds the pack's categories, and its rules as the choice says. Safe to repeat. */

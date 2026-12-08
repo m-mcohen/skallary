@@ -61,6 +61,7 @@ const CurrentSalaryCard = lazy(() => import("../CurrentSalaryCard"));
 const GuideSettings = lazy(() => import("../GuideSettings"));
 const AppearanceSettings = lazy(() => import("../AppearanceSettings"));
 const PagesLayoutSettings = lazy(() => import("../PagesLayoutSettings"));
+const StarterPacksSettings = lazy(() => import("../StarterPacksSettings"));
 const BackupSettings = lazy(() => import("../BackupSettings"));
 const AboutSettings = lazy(() => import("../AboutSettings"));
 const LifestyleGroupsCard = lazy(() => import("../LifestyleGroupsCard"));
@@ -430,6 +431,7 @@ function MainShell() {
                   <LifestyleGroupsCard />
                 </div>
               )}
+              {section === "settings" && tabId === "packs" && <StarterPacksSettings onChanged={plan.refresh} />}
               {section === "settings" && tabId === "merchants" && <MerchantSettings />}
               {section === "settings" && tabId === "salary" && (
                 <div className="flex flex-col gap-4">

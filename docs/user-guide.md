@@ -132,6 +132,7 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Bank connection**: whether the bank feed is connected and current, which banks need a sign-in, each account's type, and the **Categorization rules** list with a search box, delete, and **Rebuild learned rules**.
 - **Accounts**: each account's **Owner**, and the switches **Counted** (its transactions count toward spending), **Drawable** (its balance counts toward cash you can use), **Money put away**, and **Archive**.
 - **Mappings**: which budget line each incoming bank category rolls up into. A mapping cannot be deleted; map the category back to its own name to undo it.
+- **Starter packs**: add a starter pack's categories and store rules after setup. It names what it would add before anything changes, and asks before adding. See [Use a starter pack](#use-a-starter-pack).
 - **Merchants**: renames, **Suggested merges**, and names on Zelle payments.
 - **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and the **Charity** card.
 - **Guide**: the switch for the "This page answers" line, and **Show the first steps card**.
@@ -311,7 +312,8 @@ From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl
 A starter pack is a set of categories, groups and store rules. Skallary comes with three: Standard US household (the usual starting set), Single renter and Family with a mortgage. You can add your own pack files to a `packs` folder inside your data folder; [packs.md](packs.md) explains the file.
 
 - **At setup:** pick it under **How to start filing**, **Starting set**.
-- **Later:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
+- **Later, in the app:** open **Settings**, **Starter packs**. Pick a pack and how much of it to use; **What it would add** names each new category and store rule before anything changes. Press **Add from this pack**, then **Add** to confirm.
+- **Later, from a terminal:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
 
 A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
 

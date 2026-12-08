@@ -72,7 +72,7 @@ describe("NAV", () => {
 
   test("Settings gains an Accounts tab after Bank connection", () => {
     // Merchants joins after Mappings.
-    expect(findNav("settings")!.tabs!.map((t) => t.label)).toEqual(["Bank connection", "Accounts", "Mappings", "Merchants", "Salary", "Guide", "Appearance", "Pages and layout", "Backups", "Household", "About"]);
+    expect(findNav("settings")!.tabs!.map((t) => t.label)).toEqual(["Bank connection", "Accounts", "Mappings", "Starter packs", "Merchants", "Salary", "Guide", "Appearance", "Pages and layout", "Backups", "Household", "About"]);
   });
 
   test("an old Net worth link lands on Accounts", () => {

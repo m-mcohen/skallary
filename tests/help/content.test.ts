@@ -50,9 +50,10 @@ describe("help coverage", () => {
   // Budget gained a Yearly costs tab, so 22 screens became 23. It then moved to Recurring, so the count stays.
   // Settings gained a Backups tab, so 24 screens became 25.
   // Settings gained a Pages and layout tab, so 25 screens became 26.
-  test("the app has 26 screens and every one has a help article", () => {
+  // Settings gained a Starter packs tab, so 26 screens became 27.
+  test("the app has 27 screens and every one has a help article", () => {
     const keys = navScreenKeys();
-    expect(keys).toHaveLength(26);
+    expect(keys).toHaveLength(27);
     const missing = keys.filter((k) => !HELP_SCREENS.some((s) => s.key === k));
     expect(missing).toEqual([]);
   });

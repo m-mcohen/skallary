@@ -1,4 +1,4 @@
-// src/help/screens/layout.ts -- the help article for Settings, Pages and layout.
+// src/help/screens/layout.ts -- the help articles for Settings, Pages and layout, and Settings, Starter packs.
 // Kept in its own file so the other help files stay as they are.
 import type { HelpScreen } from "../types";
 
@@ -28,6 +28,32 @@ export const LAYOUT_HELP: HelpScreen[] = [
       "The Dashboard, Settings and Help cannot be hidden, and they keep their places.",
       "Pages stay in their own group: Record, Plan, Model, or the last group.",
       "If you hide What if while a what-if is on, a link to it stays in the banner under the top bar, next to Turn off.",
+    ],
+  },
+  {
+    key: "settings.packs",
+    title: "Settings: Starter packs",
+    depth: "short",
+    purpose:
+      "Add a starter pack after setup: its categories, and rules that file purchases at well-known stores for you. You see what it would add before anything changes.",
+    answers: "What would a starter pack add, and how do I add it?",
+    termIds: ["starter-pack", "planning-category", "rule"],
+    howTo: [
+      {
+        title: "How to use this page",
+        steps: [
+          "Pick a starter pack. The standard US household pack comes first; packs you saved in the packs folder inside the app's data folder are listed after the built-in ones.",
+          "Choose how much of it to use: categories with purchases at well-known stores filed for you, categories only, or categories and the stores you pick from a list.",
+          "Read What it would add. It names each new category and each new store rule with the category it files under. With the store list, tick your stores and press the button under the list to see this.",
+          "Press Add from this pack. The app asks first; press Add to make the change, or Cancel to change nothing.",
+          "From the command line, skl pack list shows the packs and skl pack apply adds one. It can show what it would add without adding it.",
+        ],
+      },
+    ],
+    limits: [
+      "A pack only adds. A category you already have, in any spelling of upper and lower case, is kept as it is, and a store that already has a rule is not given a second one.",
+      "If the pack has its own lifestyle groups (the headings What if gathers spending lines under) and you have not saved your own, its groups become yours. No amounts change.",
+      "With the Charity pot switched off, no pack adds the Charity category or a rule that files under it.",
     ],
   },
 ];

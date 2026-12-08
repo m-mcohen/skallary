@@ -61,6 +61,13 @@ export function packAdditionWords(a: PackAdditions, done: boolean): string[] {
   ];
 }
 
+/** The words for a preview or apply answer; an older app gives only counts, and the counts are said instead. */
+export function packOutcomeWords(o: { categoriesAdded: number; rulesAdded: number } & Partial<PackAdditions>, done: boolean): string[] {
+  if (o.categories && o.rules) return packAdditionWords({ categories: o.categories, rules: o.rules }, done);
+  const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
+  return [`${done ? "Added" : "This would add"} ${n(o.categoriesAdded, "category", "categories")} and ${n(o.rulesAdded, "rule", "rules")}.`];
+}
+
 /**
  * The note about the pack's lifestyle groups (the headings What if gathers spending lines under):
  * null when the pack uses the standard ones. A preview says what would happen, an apply what did.

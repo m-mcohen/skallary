@@ -9,7 +9,7 @@ import {
   resetPageLayout, pageResetWords, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
 import { PAGES, type PageGroup } from "../src/domain/pages.js";
-import { MAX_PACK_BYTES, packAdditionWords, parsePackText, type PackAdditions } from "../src/domain/starter-pack.js";
+import { MAX_PACK_BYTES, packOutcomeWords, parsePackText, type PackAdditions } from "../src/domain/starter-pack.js";
 import { isStarterFiling } from "../src/domain/setup-progress.js";
 import type { FirstStepsView } from "../src/domain/first-steps.js";
 import {
@@ -245,12 +245,6 @@ async function firstStepsVerb(words: string[], ctx: AppContext, tools: VerbTools
 interface PackSummary { id: string; name: string; description: string; builtIn: boolean; categoryCount: number; ruleCount: number; problem: string | null }
 interface PackOutcome extends Partial<PackAdditions> { categoriesAdded: number; rulesAdded: number; groups: string; note: string | null }
 
-/** The names an outcome gives; an older app gives none, and the counts are said instead. */
-const outcomeWords = (o: PackOutcome, done: boolean): string[] =>
-  o.categories && o.rules
-    ? packAdditionWords({ categories: o.categories, rules: o.rules }, done)
-    : [`${done ? "Added" : "This would add"} ${plural(o.categoriesAdded, "category", "categories")} and ${plural(o.rulesAdded, "rule", "rules")}.`];
-
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -293,14 +287,14 @@ async function packVerb(argv: string[], words: string[], ctx: AppContext, tools:
     if (pack.problem) throw new Refused(pack.problem);
     const base = `/packs/${encodeURIComponent(pack.id)}`;
     const preview = await tools.call<PackOutcome>(ctx, "GET", `${base}/preview?choice=${choice}`);
-    for (const line of outcomeWords(preview, false)) ctx.out(line);
+    for (const line of packOutcomeWords(preview, false)) ctx.out(line);
     if (preview.note) ctx.out(preview.note);
     // In a dry run the preview above is the answer: nothing is sent.
     if (ctx.dryRun) return ctx.out(DRY_RUN_NOTE);
     const result = await tools.call<PackOutcome | undefined>(ctx, "POST", `${base}/apply`, { choice });
     if (!result) return;
     ctx.out(`Applied "${pack.name}".`);
-    for (const line of outcomeWords(result, true)) ctx.out(line);
+    for (const line of packOutcomeWords(result, true)) ctx.out(line);
     if (result.note) ctx.out(result.note);
     return;
   }

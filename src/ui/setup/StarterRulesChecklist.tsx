@@ -24,8 +24,10 @@ function merchantRows(rules: StarterRule[]): Row[] {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function StarterRulesChecklist({ rules, onApply, onApplied }: {
+export function StarterRulesChecklist({ rules, onApply, onApplied, buttonLabel }: {
   rules: StarterRule[];
+  /** The button's words for this many ticked stores; setup's own words when left out. */
+  buttonLabel?: (ticked: number) => string;
   /** Saves the ticked rules' ids (an empty list is the categories only). A failure shows here. */
   onApply(ruleIds: string[]): Promise<void>;
   onApplied(): void;
@@ -86,7 +88,7 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div>
           <Button disabled={busy} onClick={() => void apply()}>
-            {ticked.size === 0 ? "Add the categories only" : `File ${count(ticked.size, "store", "stores")} this way`}
+            {buttonLabel ? buttonLabel(ticked.size) : ticked.size === 0 ? "Add the categories only" : `File ${count(ticked.size, "store", "stores")} this way`}
           </Button>
         </div>
       </CardContent>

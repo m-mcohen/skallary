@@ -130,6 +130,8 @@ export const NAV: NavItem[] = [
       { id: "connection", label: "Bank connection" },
       { id: "accounts", label: "Accounts" },
       { id: "mappings", label: "Mappings" },
+      // Add a starter pack's categories and store rules after setup.
+      { id: "packs", label: "Starter packs" },
       // The rename list and the suggested merges.
       { id: "merchants", label: "Merchants" },
       { id: "salary", label: "Salary" },
