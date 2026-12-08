@@ -115,7 +115,7 @@ A what-if never changes the real budget. Editing one never turns it on: only the
 
 Starting from the money you can draw on today, your income from **Settings, Salary** and the budget's costs month by month, where is your cash heading over the next 24 months?
 
-- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began.
+- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began. While the budget has no costs at all, the screen says **No budget yet** instead and links to Set up budget.
 - A second figure says how long the money lasts with no income at all.
 - The chart has one point per month, starting next month, and keeps going below zero so you can see how deep a shortfall gets.
 

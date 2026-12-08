@@ -6,6 +6,7 @@
 // computeRunway. Pure: the as-of date is passed in.
 import { cashForecast, forecastEarners, type CashForecastMonth, type ForecastEarners } from "./cash-forecast";
 import { computeRunway } from "./runway";
+import { isIncomeCategory } from "./dedup";
 import { RUNWAY_HORIZON_MONTHS } from "./runway-projection";
 import { addMonths, applyScenarioToLines, scenarioOverlays, type Scenario } from "./scenario";
 import { linesAcrossPlans } from "./plans-across";
@@ -66,6 +67,19 @@ export interface ForecastView {
   avgMonthlyNetCents: number | null;
   /** The what-if counted, when one is on. */
   activeWhatIf: WhatIf | null;
+  /**
+   * True when the real budget has no costs at all over the forecast's months (no spending line
+   * with an amount, no big month): the runway would read as cash-flow positive only because
+   * nothing is budgeted to go out, so the screen says the budget is empty instead.
+   */
+  budgetEmpty: boolean;
+}
+
+/** Whether the budget has no cost with an amount in any of these months, big months included. */
+export function budgetHasNoCosts(lines: readonly BudgetLine[], bigMonths: readonly BigMonth[], months: readonly string[]): boolean {
+  const inHorizon = (l: BudgetLine) => l.period === null || l.period === "" || months.includes(l.period);
+  return !lines.some((l) => !isIncomeCategory(l.planningCategory) && l.amountCents !== 0 && inHorizon(l))
+    && !bigMonths.some((b) => b.amountCents !== 0 && months.includes(b.month));
 }
 
 export function forecastView(input: ForecastViewInput): ForecastView {
@@ -94,5 +108,6 @@ export function forecastView(input: ForecastViewInput): ForecastView {
     income: incomeNote(earners, months, !!activeWhatIf && activeWhatIf.salaryGrossAnnualCents !== null),
     avgMonthlyNetCents: last ? Math.round((last.cents - runway.startingLiquidCents) / runway.liquidByMonth.length) : null,
     activeWhatIf,
+    budgetEmpty: budgetHasNoCosts(budgetLines, bigMonths, horizon),
   };
 }

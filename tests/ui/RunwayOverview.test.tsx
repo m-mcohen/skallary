@@ -227,3 +227,18 @@ test("with two plans the Forecast reads both budgets; with one it reads only its
   await second.findByText("Cash-flow positive");
   expect(getBudgetLines.mock.calls.map((c) => c[1])).toEqual(["plan1"]);
 });
+
+test("an empty budget gets no verdict: it says the budget is empty and links Set up budget", async () => {
+  const empty: BudgetLine[] = [
+    { planId: "plan1", planningCategory: "Living", period: null, amountCents: 0 },
+    { planId: "plan1", planningCategory: "Income", period: null, amountCents: 500000 },
+  ];
+  const { findByText, queryByText, getByRole } = render(
+    <RunwayOverview dataLayer={makeStubDataLayer(empty)} planId="plan1" asOfDate="2026-08-31" />
+  );
+  await findByText("No budget yet");
+  expect(queryByText("Cash-flow positive")).toBeNull();
+  expect(queryByText(/No runway limit found/)).toBeNull();
+  expect(document.body.textContent).toContain("Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.");
+  expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+});

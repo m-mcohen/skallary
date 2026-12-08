@@ -43,7 +43,7 @@ export const FORECAST_HELP: HelpScreen[] = [
         label: "Cash-flow positive, or Lasts past 24 months",
         meaning: "No month in the projection reaches zero.",
         how:
-          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling.",
+          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling. While the budget has no costs at all, No budget yet is shown instead, with a link to Set up budget.",
       },
       {
         label: "If no money came in",
