@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { PAGES } from "../../src/domain/pages";
 import {
-  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting, pageMoveFrom, placePage, switchedOffPart,
+  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting, pageMoveFrom, placePage, switchedOffNote,
 } from "../../src/domain/page-layout";
 
 test("the standard layout shows every page in today's order", () => {
@@ -64,12 +64,13 @@ test("a move is said relative to the page it passed, so another window's move is
   expect(placePage(STANDARD_PAGE_LAYOUT, "settings", { place: "before", other: "notes" })).toBe("Settings and Help stay where they are.");
 });
 
-test("a link to a switched-off part names it: any hidden page, the two extras, and Yearly bills", () => {
-  expect(switchedOffPart("forecast", null, ["forecast"], true)).toBe("Forecast is");
-  expect(switchedOffPart("reports", null, ["reports"], true)).toBe("Reports is");
-  expect(switchedOffPart("goals", "wishlist", ["goals"], true)).toBe("Goals and wish list is");
-  expect(switchedOffPart("whatif", null, ["whatif"], true)).toBe("What-ifs are");
-  expect(switchedOffPart("recurring", "yearly", [], false)).toBe("Yearly bills are");
-  expect(switchedOffPart("recurring", "charges", [], false)).toBeNull();
-  expect(switchedOffPart("forecast", null, ["reports"], true)).toBeNull();
+test("a link to a switched-off part names it, says it is hidden and kept, and where to show it: any hidden page, the two extras, and Yearly bills", () => {
+  const text = (...a: Parameters<typeof switchedOffNote>) => { const n = switchedOffNote(...a); return n && `${n.said} ${n.again} Settings, Pages and layout.`; };
+  expect(text("reports", null, ["reports"], true)).toBe("The Reports page is hidden from the sidebar. What you saved is kept. To show it again, go to Settings, Pages and layout.");
+  expect(text("forecast", null, ["forecast"], true)).toBe("The Forecast page is hidden from the sidebar. What you saved is kept. To show it again, go to Settings, Pages and layout.");
+  expect(text("goals", "wishlist", ["goals"], true)).toBe("Goals and wish list is switched off, so the Goals page is hidden from the sidebar. What you saved is kept. To show it again, turn Goals and wish list on in Settings, Pages and layout.");
+  expect(text("whatif", null, ["whatif"], true)).toBe("What-ifs are switched off, so the What if page is hidden from the sidebar. What you saved is kept. To show it again, turn What-ifs on in Settings, Pages and layout.");
+  expect(text("recurring", "yearly", [], false)).toBe("Yearly bills are switched off, so this tab is hidden on Recurring. What you saved is kept. To show it again, turn Yearly bills on in Settings, Pages and layout.");
+  expect(switchedOffNote("recurring", "charges", [], false)).toBeNull();
+  expect(switchedOffNote("forecast", null, ["reports"], true)).toBeNull();
 });

@@ -53,17 +53,24 @@ export function pageResetWords(layout: PageLayout): string {
   return words.filter(Boolean).join(" ");
 }
 
+/** Where a hidden page or a switched-off extra is shown again; the note links these words. */
+export const SHOW_AGAIN_PLACE = "Settings, Pages and layout";
+
 /**
- * The start of the note a direct link (a bookmark) shows when it opens a part that is switched off,
- * or null when that part is on. Any hidden page counts, not only the extras.
+ * The note a direct link (a bookmark) shows when it opens a part that is switched off, or null when
+ * that part is on. Any hidden page counts, not only the extras. `again` ends where the link to
+ * SHOW_AGAIN_PLACE goes.
  */
-export function switchedOffPart(section: string, tab: string | null, hidden: readonly string[], yearlyBills: boolean): string | null {
+export function switchedOffNote(section: string, tab: string | null, hidden: readonly string[], yearlyBills: boolean): { said: string; again: string } | null {
+  const kept = "What you saved is kept.";
   if (hidden.includes(section)) {
-    if (section === "goals") return "Goals and wish list is";
-    if (section === "whatif") return "What-ifs are";
-    return `${pageById(section)?.label ?? section} is`;
+    if (section === "goals") return { said: `Goals and wish list is switched off, so the Goals page is hidden from the sidebar. ${kept}`, again: "To show it again, turn Goals and wish list on in" };
+    if (section === "whatif") return { said: `What-ifs are switched off, so the What if page is hidden from the sidebar. ${kept}`, again: "To show it again, turn What-ifs on in" };
+    return { said: `The ${pageById(section)?.label ?? section} page is hidden from the sidebar. ${kept}`, again: "To show it again, go to" };
   }
-  return section === "recurring" && tab === "yearly" && !yearlyBills ? "Yearly bills are" : null;
+  return section === "recurring" && tab === "yearly" && !yearlyBills
+    ? { said: `Yearly bills are switched off, so this tab is hidden on Recurring. ${kept}`, again: "To show it again, turn Yearly bills on in" }
+    : null;
 }
 
 /** Pages that cannot be hidden. */
