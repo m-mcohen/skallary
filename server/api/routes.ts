@@ -14,6 +14,7 @@ import * as connectorService from "../services/connectorService.js";
 import * as categorizationService from "../services/categorizationService.js";
 import { budgetChangeService } from "../services/budgetChangeService.js";
 import { spendingReport, SpendingRefused } from "../services/spendingService.js";
+import { merchantsReport, transactionsList } from "../services/merchantAnswersService.js";
 import { forecastReport, whatIfCheck } from "../services/answersService.js";
 import { setupService } from "../services/setupService.js";
 import { validateFiling } from "../../src/domain/categorizations.js";
@@ -272,6 +273,10 @@ export function routes(): Router {
   };
   r.get("/forecast", (req, res) => answer(res, () => forecastReport({ whatIf: req.query.whatIf })));
   r.get("/what-if-check", (req, res) => answer(res, () => whatIfCheck({ name: req.query.name })));
+  // Spending by merchant and its transactions (skl merchants, skl transactions): the Reports
+  // screen's rows, ranked and listed; read-only.
+  r.get("/merchant-spending", (req, res) => answer(res, () => merchantsReport({ month: req.query.month, year: req.query.year, from: req.query.from, to: req.query.to, line: req.query.line, merchant: req.query.merchant })));
+  r.get("/transaction-list", (req, res) => answer(res, () => transactionsList({ month: req.query.month, year: req.query.year, from: req.query.from, to: req.query.to, line: req.query.line, merchant: req.query.merchant, limit: req.query.limit })));
   // Spending against budget for a year so far (skl spending): totals only, figured as the Year view does.
   r.get("/spending", (req, res) => {
     try {

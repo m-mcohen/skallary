@@ -18,6 +18,7 @@ import type { BankFeed } from "../../server/feeds/bankFeed.js";
 import type { Scenario } from "../../src/domain/scenario.js";
 import type { forecastReport } from "../../server/services/answersService.js";
 import type { SpendingReport } from "../../src/domain/spending-report.js";
+import type { MerchantsReport, TransactionsList } from "../../src/domain/merchant-report.js";
 import type { BackupStatus } from "../../server/services/backupService.js";
 import type { PackSummary } from "../../server/services/packService.js";
 import { shapeOf, type Shape } from "../../server/api/contract.js";
@@ -73,6 +74,10 @@ export const nullableExamples: Record<string, unknown> = {
   lastSyncedAt: example<ReturnType<BankFeed["state"]>["lastSyncedAt"]>("2026-12-01"), earliestBackfilled: example<ReturnType<BankFeed["state"]>["earliestBackfilled"]>("2026-01-01"),
   period: example<Scenario["expenseDeltas"][number]["period"]>("2026-12"), untilPeriod: example<WhatIfChange["untilPeriod"]>("2027-12"), note: example<SnapshotHistoryEntry["note"]>("Invented"),
   budgetCents: example<SpendingReport["lines"][number]["budgetCents"]>(100), differenceCents: example<SpendingReport["lines"][number]["differenceCents"]>(100),
+  line: example<MerchantsReport["line"]>("Groceries"), merchant: example<TransactionsList["merchant"]>("Invented shop"),
+  refundsCents: example<MerchantsReport["refundsCents"]>(-100),
+  // A field name shared with other routes gets its own example here, keyed by route and field.
+  "GET /merchant-spending detail": example<MerchantsReport["detail"]>({ merchant: "Invented shop", months: [{ month: "2026-03", spentCents: 100 }], purchasesCents: 100, refundsCents: 0, spentCents: 100, charges: 1 }),
   filing: example<StarterFiling>("categories-only"),
   problem: example<PackSummary["problem"]>("Invented reason the pack file cannot be used"),
   whatIf: example<ReturnType<typeof forecastReport>["whatIf"]>({ id: "invented", name: "Invented" }),
@@ -99,17 +104,18 @@ export function nullableExampleShape(field: string): Shape {
 
 // These lists may legitimately have no entries even in a populated response.
 const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds"]);
-export function declaredShape(shape: Shape, field = ""): Shape {
+export function declaredShape(shape: Shape, field = "", route = ""): Shape {
   if (shape === "null" && field) {
-    if (!(field in nullableExamples)) throw new Error(`Provide a typed non-null example for ${field}.`);
-    return { nullable: nullableExampleShape(field) };
+    const key = `${route} ${field}` in nullableExamples ? `${route} ${field}` : field;
+    if (!(key in nullableExamples)) throw new Error(`Provide a typed non-null example for ${field}.`);
+    return { nullable: nullableExampleShape(key) };
   }
   if (typeof shape === "string") return shape;
   if ("array" in shape) {
     if (emptyStringLists.has(field)) return { array: "string", allowEmpty: true };
-    return shape.array === "empty" ? shape : { array: declaredShape(shape.array, field) };
+    return shape.array === "empty" ? shape : { array: declaredShape(shape.array, field, route) };
   }
-  if ("object" in shape) return { object: Object.fromEntries(Object.entries(shape.object).map(([key, value]) => [key, declaredShape(value, key)])) };
-  if ("oneOf" in shape) return { oneOf: shape.oneOf.map(value => declaredShape(value, field)) };
+  if ("object" in shape) return { object: Object.fromEntries(Object.entries(shape.object).map(([key, value]) => [key, declaredShape(value, key, route)])) };
+  if ("oneOf" in shape) return { oneOf: shape.oneOf.map(value => declaredShape(value, field, route)) };
   return shape;
 }

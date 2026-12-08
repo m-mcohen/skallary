@@ -500,6 +500,50 @@
       }
     }
   },
+  "GET /merchant-spending": {
+    "object": {
+      "from": "string",
+      "to": "string",
+      "today": "string",
+      "line": {
+        "nullable": "string"
+      },
+      "merchants": {
+        "array": {
+          "object": {
+            "merchant": "string",
+            "spentCents": "number",
+            "charges": "number",
+            "share": "string"
+          }
+        }
+      },
+      "refundsCents": {
+        "nullable": "number"
+      },
+      "purchasesCents": "number",
+      "totalCents": "number",
+      "detail": {
+        "nullable": {
+          "object": {
+            "merchant": "string",
+            "months": {
+              "array": {
+                "object": {
+                  "month": "string",
+                  "spentCents": "number"
+                }
+              }
+            },
+            "purchasesCents": "number",
+            "refundsCents": "number",
+            "spentCents": "number",
+            "charges": "number"
+          }
+        }
+      }
+    }
+  },
   "GET /merchant-suggestion-dismissals": {
     "array": {
       "object": {
@@ -1469,6 +1513,34 @@
         "toCategory": "string",
         "note": "string"
       }
+    }
+  },
+  "GET /transaction-list": {
+    "object": {
+      "from": "string",
+      "to": "string",
+      "today": "string",
+      "line": {
+        "nullable": "string"
+      },
+      "merchant": {
+        "nullable": "string"
+      },
+      "rows": {
+        "array": {
+          "object": {
+            "date": "string",
+            "merchant": "string",
+            "amountCents": "number",
+            "line": "string",
+            "account": "string"
+          }
+        }
+      },
+      "count": "number",
+      "totalCents": "number",
+      "limit": "number",
+      "leftOut": "number"
     }
   },
   "GET /transaction-notes": {

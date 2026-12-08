@@ -271,6 +271,7 @@ test("no stable route has lost a field", async () => {
     if (r.method === "GET") {
       if (path.includes(":")) { expect(PARAM_VALUES[path], `No value to try for ${path}.`).toBeDefined(); path = await PARAM_VALUES[path](); }
       if (path === "/what-if-check") path += "?name=" + encodeURIComponent((await get(`/plans/${await planId()}/scenarios`)).find((s: { isDefault: boolean }) => !s.isDefault).name);
+      if (["/merchant-spending", "/transaction-list"].includes(path)) path += "?year=2026";
       if (["/holidays", "/yearly/occurrences"].includes(path)) path += "?from=2026-01&to=2026-12";
     } else {
       expect(WRITE_REQUESTS[key], `No value to try for ${key}.`).toBeDefined();
@@ -296,7 +297,7 @@ test("no stable route has lost a field", async () => {
     }
   }
   registry.useFeedForTests(null);
-  const sorted = Object.fromEntries(Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key, declaredShape(value)]));
+  const sorted = Object.fromEntries(Object.entries(actual).sort(([a], [b]) => a.localeCompare(b)).map(([key, value]) => [key, declaredShape(value, "", key)]));
   if (process.env.UPDATE_API_SHAPES === "1") {
     const previous: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
     // Updating is explicit, but never quietly erases a breaking change.
@@ -403,18 +404,18 @@ test("the CLI honors --json on all promised app reads and --dry-run on writes", 
 test("populated examples satisfy the checked-in promises for previously null fields", () => {
   const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
   let checked = 0;
-  const walk = (shape: Shape, field = ""): void => {
+  const walk = (shape: Shape, field = "", route = ""): void => {
     if (typeof shape === "string") return;
     if ("nullable" in shape) {
-      const value = nullableExamples[field];
+      const value = nullableExamples[`${route} ${field}` in nullableExamples ? `${route} ${field}` : field];
       expect(value, field).toBeDefined();
       expect(lostFields(shape, shapeOf(value)), field).toEqual([]);
       checked++;
-    } else if ("object" in shape) for (const [key, value] of Object.entries(shape.object)) walk(value, key);
-    else if ("array" in shape && shape.array !== "empty") walk(shape.array, field);
-    else if ("oneOf" in shape) for (const value of shape.oneOf) walk(value, field);
+    } else if ("object" in shape) for (const [key, value] of Object.entries(shape.object)) walk(value, key, route);
+    else if ("array" in shape && shape.array !== "empty") walk(shape.array, field, route);
+    else if ("oneOf" in shape) for (const value of shape.oneOf) walk(value, field, route);
   };
-  for (const shape of Object.values(promises)) walk(shape);
+  for (const [route, shape] of Object.entries(promises)) walk(shape, "", route);
   expect(checked).toBeGreaterThan(100);
   expect(lostFields(declaredShape(shapeOf([]), "candidateTxnIds"), shapeOf([7]))).toEqual(["[]"]);
 });

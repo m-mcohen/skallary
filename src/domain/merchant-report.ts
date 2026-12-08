@@ -84,6 +84,7 @@ export function resolveMerchant(asked: string, names: string[]): string {
 
 /** The budget line a person meant: exact name, any case. */
 export function resolveLine(asked: string, lines: string[]): string {
+  if (lines.length === 0) throw new SpendingRefused("No spending in the app yet.", 404);
   const a = asked.trim().toLowerCase();
   const exact = lines.find((l) => l.toLowerCase() === a);
   if (exact) return exact;

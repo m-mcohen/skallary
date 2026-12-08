@@ -8,6 +8,8 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/spending" },
   { method: "GET", path: "/forecast" },
   { method: "GET", path: "/what-if-check" },
+  { method: "GET", path: "/merchant-spending" },
+  { method: "GET", path: "/transaction-list" },
   { method: "GET", path: "/account-balance-readings" },
   { method: "GET", path: "/account-balances" },
   { method: "GET", path: "/accounts" },

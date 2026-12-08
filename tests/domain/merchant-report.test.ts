@@ -113,4 +113,22 @@ describe("shared figures for merchants and transactions", () => {
     expect(limitFrom("240")).toBe(240);
     for (const bad of ["0", "1.5", "abc", "10001"]) expect(() => limitFrom(bad)).toThrow("Give --limit as a whole number from 1 to 10000, such as 200.");
   });
+  test("no spending at all refuses a budget line plainly, not with an empty closest list", () => {
+    expect(() => resolveLine("Groceries", [])).toThrow("No spending in the app yet.");
+    try { resolveLine("Groceries", []); } catch (e) { expect((e as { status: number }).status).toBe(404); }
+    expect(() => buildMerchantsReport({ rows: [], allNames: [], range: march, today, line: "Groceries", merchant: null })).toThrow("No spending in the app yet.");
+  });
+  test("two rows on one date list newest id first", () => {
+    const pair = [spend("a1", "chk", "2026-03-10", -100, "Groceries", "Corner Grocer"), spend("b2", "chk", "2026-03-10", -200, "Groceries", "Corner Grocer")];
+    const list = buildTransactionsList({ ...base, rows: reportRows(pair, accounts, {}, "expense", nameOf), prepared: pair, range: march, line: null, merchant: null, limit: 100 });
+    expect(list.rows.map((r) => r.amountCents)).toEqual([200, 100]);
+  });
+  test("a bad year, a date that does not exist and more than five matches are refused in plain words", () => {
+    expect(() => answerRange({ year: "26" }, "year", today)).toThrow("Give the year as four digits, such as 2026.");
+    expect(() => answerRange({ year: "twenty" }, "year", today)).toThrow("Give the year as four digits, such as 2026.");
+    expect(() => answerRange({ from: "2026-02-30", to: "2026-03-01" }, "year", today)).toThrow("Give both --from and --to as YYYY-MM-DD");
+    const shops = ["Shop A", "Shop B", "Shop C", "Shop D", "Shop E", "Shop F", "Shop G"];
+    expect(() => resolveMerchant("shop", shops)).toThrow('Several merchants match "shop": Shop A, Shop B, Shop C, Shop D, Shop E and 2 more. Use one full name.');
+    expect(() => resolveMerchant("shop", shops.slice(0, 5))).toThrow('Shop D, Shop E. Use one full name.');
+  });
 });
