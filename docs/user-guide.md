@@ -306,7 +306,7 @@ The same layout is used for this month and for earlier months. From a terminal: 
 The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
 
 1. Open **Settings, Pages and layout**, **Features**.
-2. Switch an extra off to hide its screens, Dashboard cards, interview steps and commands. Its saved data is kept and no figure changes; switching it back on restores everything.
+2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything.
 
 From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
 

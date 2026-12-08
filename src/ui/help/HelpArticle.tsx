@@ -3,13 +3,21 @@
 // help reads the same wherever it is opened. Pure view over src/help data.
 import { findTerm, termShown } from "../../help/glossary";
 import type { HelpScreen } from "../../help/types";
+import { switchedOffHelpNote } from "../../help/switched-off";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 
 const EYEBROW = "text-[10px] uppercase tracking-wider text-muted-foreground";
 
 export default function HelpArticle({ screen }: { screen: HelpScreen }) {
   const terms = screen.termIds.filter(termShown).map((id) => findTerm(id)).filter((t) => t !== undefined);
+  const offNote = switchedOffHelpNote(screen.key, useHouseholdFeatures());
   return (
     <article className="flex flex-col gap-5 text-sm" aria-label={`Help for ${screen.title}`}>
+      {offNote && (
+        <p role="note" className="rounded-md border bg-muted/40 px-3 py-2">
+          {offNote} <a href="#/settings/layout" className="underline underline-offset-4">Open Pages and layout</a>
+        </p>
+      )}
       <section>
         <h3 className={EYEBROW}>What this screen answers</h3>
         <p className="mt-1">{screen.purpose}</p>

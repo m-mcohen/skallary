@@ -95,10 +95,17 @@ if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
 }
 
 if (cmd === "help" || cmd === "--help" || cmd === "-h") {
-  await printHouseholdHelp({ base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`, sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
-  process.exit(0);
-}
-if (cmd === "--open-sample") {
+  try {
+    await printHouseholdHelp({ base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`, sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
+  } catch (e) {
+    // The sample's refusal (not running, not the sample) in its own words, not a stack trace.
+    if (!isRefusal(e)) throw e;
+    console.error(e.message);
+    process.exitCode = 1;
+  }
+  // Not process.exit() after a refusal: see the note on runAppVerb below.
+  if (process.exitCode !== 1) process.exit(0);
+} else if (cmd === "--open-sample") {
   try {
     if (!sample) throw new Error(`Open the sample with ${sampleStartFile()}.`);
     await assertSampleServer(`http://127.0.0.1:${sample.port}`);

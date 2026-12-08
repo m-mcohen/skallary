@@ -15,6 +15,8 @@ import { GETTING_STARTED_KEY, HELP_SCREENS, helpByKey } from "../../src/help";
 import { GLOSSARY, findTerm } from "../../src/help/glossary";
 import { rememberPotForHelp } from "../../src/help/household-words";
 import { NAV } from "../../src/ui/shell/nav";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
+import { STANDARD_HOUSEHOLD_FEATURES } from "../../src/domain/household-features";
 
 afterEach(cleanup);
 
@@ -231,5 +233,26 @@ describe("HelpSection follows the saved page layout", () => {
       vi.unstubAllGlobals();
       configurePageLayoutStore();
     }
+  });
+});
+
+describe("an article whose steps name controls a switched-off extra hides", () => {
+  afterEach(() => { vi.unstubAllGlobals(); configureHouseholdFeaturesStore(); });
+  test("Settings, Salary with Tax estimate off says the controls are missing and how to get them back", async () => {
+    configureHouseholdFeaturesStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/household-features") ? { ...STANDARD_HOUSEHOLD_FEATURES, taxEstimate: false } : { hidden: [], order: {} })));
+    const { findByRole } = render(<HelpSection selectedKey="settings.salary" />);
+    const note = await findByRole("note");
+    expect(note.textContent).toContain("Tax estimate is switched off");
+    expect(note.textContent).toContain("Monthly take-home pay");
+    expect(within(note).getByRole("link", { name: "Open Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
+  });
+  test("with every extra on, the article has no note", async () => {
+    configureHouseholdFeaturesStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/household-features") ? STANDARD_HOUSEHOLD_FEATURES : { hidden: [], order: {} })));
+    const { findByText, queryByRole } = render(<HelpSection selectedKey="settings.salary" />);
+    await findByText(helpByKey("settings.salary")!.purpose);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(queryByRole("note")).toBeNull();
   });
 });

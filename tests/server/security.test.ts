@@ -84,6 +84,6 @@ describe("Express app", () => {
   test("serves the health probe on the actual listening port", async () => {
     const res = await fetch(`${baseUrl}/api/health`);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, reopen: reopenInstruction(false) });
+    expect(await res.json()).toEqual({ ok: true, reopen: reopenInstruction("app") });
   });
 });

@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
 import { spawnSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createConnection } from "node:net";
+import { sampleStartFile } from "../../server/platform.js";
 
 function help(): string {
   const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", "help", "--port", "1"], { encoding: "utf8", env: { ...process.env, SKALLARY_SAMPLE: "0" } });
@@ -37,4 +42,21 @@ test("help has the Starter packs group with its commands", () => {
   const text = help();
   expect(text).toMatch(/^Starter packs$/m);
   for (const line of ["skl pack list", "skl pack check <file>", "skl pack apply \"<pack>\" [--rules all|none]"]) expect(text).toContain(line);
+});
+
+// The sample's port (4330) is fixed in the CLI and cannot be pointed elsewhere, so this test can only
+// run when nothing is listening there; with the sample open it is skipped instead of failing falsely.
+const portBusy = (port: number) => new Promise<boolean>((done) => {
+  const socket = createConnection({ port, host: "127.0.0.1" });
+  socket.once("connect", () => { socket.destroy(); done(true); });
+  socket.once("error", () => done(false));
+});
+const sampleOpen = await portBusy(4330);
+
+test.skipIf(sampleOpen)("in the sample commands window, help with the sample closed passes on the refusal, with no stack trace", () => {
+  // Only the sample's fixed port is asked; nothing answers there in tests.
+  const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", "help"], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: mkdtempSync(join(tmpdir(), "skl-help-")), SKALLARY_SAMPLE: "1" } });
+  expect(result.status).toBe(1);
+  expect(result.stderr.trim()).toBe(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
+  expect(result.stdout).toBe("");
 });

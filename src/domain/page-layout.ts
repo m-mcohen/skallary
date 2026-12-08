@@ -27,6 +27,19 @@ export function resetPageLayout(layout: PageLayout): PageLayout {
   return { hidden: layout.hidden.filter((id) => id === "goals" || id === "whatif"), order: {} };
 }
 
+/**
+ * The start of the note a direct link (a bookmark) shows when it opens a part that is switched off,
+ * or null when that part is on. Any hidden page counts, not only the extras.
+ */
+export function switchedOffPart(section: string, tab: string | null, hidden: readonly string[], yearlyBills: boolean): string | null {
+  if (hidden.includes(section)) {
+    if (section === "goals") return "Goals and wish list is";
+    if (section === "whatif") return "What-ifs are";
+    return `${pageById(section)?.label ?? section} is`;
+  }
+  return section === "recurring" && tab === "yearly" && !yearlyBills ? "Yearly bills are" : null;
+}
+
 /** Pages that cannot be hidden. */
 export const ALWAYS_SHOWN: readonly string[] = ["dashboard", "settings", "help"];
 /** Pages that keep their place: Dashboard first in Record, Settings and Help last, in that order. */

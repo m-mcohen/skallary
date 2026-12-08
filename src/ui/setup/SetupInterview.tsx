@@ -22,6 +22,9 @@ import { useHouseholdExtras } from "../lib/household-features-store";
 
 type Where = SetupStepId | "finish";
 
+/** How long finishing waits for the optional first-steps request before making the budget anyway. */
+export const FIRST_STEPS_WAIT_MS = 5000;
+
 export default function SetupInterview({ startAt, onFinished, firstRun = false }: { startAt?: SetupStepId; onFinished?: () => void; firstRun?: boolean }): JSX.Element {
   const extras = useHouseholdExtras();
   const [progress, setProgress] = useState<SetupProgress | null>(null);
@@ -38,15 +41,26 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
   // that fails, answers and the finish retry without blocking setup. An announced note explains recovery.
   // The server decides: it switches the card on only for a household with no data yet.
   const begun = useRef(false);
-  const begin = async () => {
-    if (!firstRun || begun.current) return;
-    try {
-      await beginFirstStepsUI();
-      begun.current = true;
-      setEnrollmentNote(null);
-    } catch {
-      setEnrollmentNote("The first steps card could not be switched on. You can switch it on in Settings, Guide.");
-    }
+  // One request at a time: a second ask while one is under way joins it rather than starting another.
+  const pending = useRef<Promise<void> | null>(null);
+  // Set once finish has started; no new request starts after that.
+  const finishing = useRef(false);
+  const begin = (): Promise<void> => {
+    if (pending.current) return pending.current;
+    if (!firstRun || begun.current || finishing.current) return Promise.resolve();
+    const attempt = (async () => {
+      try {
+        await beginFirstStepsUI();
+        begun.current = true;
+        setEnrollmentNote(null);
+      } catch {
+        setEnrollmentNote("The first steps card could not be switched on. You can switch it on in Settings, Guide.");
+      } finally {
+        pending.current = null;
+      }
+    })();
+    pending.current = attempt;
+    return attempt;
   };
   useEffect(() => {
     begin().catch(() => {});
@@ -90,8 +104,14 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
   const finish = async () => {
     setBusy(true);
     setError(null);
-    // The retry settles first (it never throws), so it can never land after the budget is made.
-    await begin();
+    // The first-steps request settles first (it never throws), so it does not land after the budget is
+    // made. It is optional, so a request that stalls is waited for only so long; the server ignores one
+    // that arrives once setup is finished.
+    const settling = begin();
+    finishing.current = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    await Promise.race([settling, new Promise<void>((resolve) => { timer = setTimeout(resolve, FIRST_STEPS_WAIT_MS); })]);
+    clearTimeout(timer);
     try {
       await finishSetupUI();
       // Budget, Set up budget, on the budget just made.
@@ -99,6 +119,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
       onFinished?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "The budget could not be made.");
+      finishing.current = false;
       setBusy(false);
     }
   };
@@ -128,7 +149,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
                   <button
                     type="button"
                     aria-current={current ? "step" : undefined}
-                    disabled={!requiredDone || revisit}
+                    disabled={!requiredDone || revisit || busy}
                     onClick={() => setWhere(s.id)}
                     className={
                       "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-default " +
@@ -154,7 +175,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
               <button
                 type="button"
                 aria-current={where === "finish" ? "step" : undefined}
-                disabled={!requiredDone || revisit}
+                disabled={!requiredDone || revisit || busy}
                 onClick={() => setWhere("finish")}
                 className={
                   "flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm transition-colors disabled:cursor-default " +

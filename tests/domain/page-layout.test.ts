@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { PAGES } from "../../src/domain/pages";
 import {
-  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting, pageMoveFrom, placePage,
+  STANDARD_PAGE_LAYOUT, applyPageLayout, cleanPageLayout, findPage, hidePage, movePage, pageLayoutFromSetting, pageMoveFrom, placePage, switchedOffPart,
 } from "../../src/domain/page-layout";
 
 test("the standard layout shows every page in today's order", () => {
@@ -62,4 +62,14 @@ test("a move is said relative to the page it passed, so another window's move is
   expect(placePage(latest, "accounts", moved!)).toEqual({ hidden: [], order: { record: ["reports", "transactions", "accounts"] } });
   expect(pageMoveFrom(STANDARD_PAGE_LAYOUT, "accounts", 0)).toBeNull();
   expect(placePage(STANDARD_PAGE_LAYOUT, "settings", { place: "before", other: "notes" })).toBe("Settings and Help stay where they are.");
+});
+
+test("a link to a switched-off part names it: any hidden page, the two extras, and Yearly bills", () => {
+  expect(switchedOffPart("forecast", null, ["forecast"], true)).toBe("Forecast is");
+  expect(switchedOffPart("reports", null, ["reports"], true)).toBe("Reports is");
+  expect(switchedOffPart("goals", "wishlist", ["goals"], true)).toBe("Goals and wish list is");
+  expect(switchedOffPart("whatif", null, ["whatif"], true)).toBe("What-ifs are");
+  expect(switchedOffPart("recurring", "yearly", [], false)).toBe("Yearly bills are");
+  expect(switchedOffPart("recurring", "charges", [], false)).toBeNull();
+  expect(switchedOffPart("forecast", null, ["reports"], true)).toBeNull();
 });

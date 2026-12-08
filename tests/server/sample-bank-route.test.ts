@@ -54,8 +54,9 @@ describe("the sample bank route", () => {
 
   it("the sample's health answer names its build; a real install's is unchanged", async () => {
     for (const [kind, expected] of [
-      ["real", { ok: true, reopen: reopenInstruction(false) }],
-      ["walkthrough", { ok: true, build: "build-walkthrough", reopen: reopenInstruction(true) }],
+      ["real", { ok: true, reopen: reopenInstruction("app") }],
+      ["filled", { ok: true, build: "build-filled", reopen: reopenInstruction("filled-sample") }],
+      ["walkthrough", { ok: true, build: "build-walkthrough", reopen: reopenInstruction("walkthrough-sample") }],
     ] as const) {
       const { server, url } = await serve(kind);
       try {

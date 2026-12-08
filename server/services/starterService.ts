@@ -1,7 +1,6 @@
 // server/services/starterService.ts -- applies the starter set the household chose. Called only from the filing step; nothing runs it at start-up, so an existing
 // database is never touched unless its owner asks.
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
-import { openRepo } from "../db/openDb.js";
 import { setStarterFiling } from "./settingsService.js";
 import { getHouseholdFeatures } from "./householdFeaturesService.js";
 import { selectStarterFeatures } from "../../src/domain/starter-feature-selection.js";
@@ -13,16 +12,9 @@ import { isStarterFiling, type StarterFiling } from "../../src/domain/setup-prog
 
 const key = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 
+/** What decides whether a starter set may add Charity: only whether the charity pot is on. */
 export function starterFeatureContext() {
-  const repo = sqliteFinanceRepository();
-  const charity = (name: string | null | undefined) => key(name) === "charity";
-  const mappings = repo.getCategoryMappings();
-  const hasCharity = Object.entries(mappings).some(([from, to]) => charity(from) || charity(to))
-    || repo.getCategorizationRules().some((r) => charity(r.toCategory))
-    || repo.getTransactionAdjustments().some((a) => charity(a.toCategory))
-    || repo.listPlans().some((p) => repo.getBudgetLines(p.id).some((l) => charity(l.planningCategory)) || repo.listBudgetChanges(p.id).some((l) => charity(l.planningCategory)))
-    || openRepo().connection().prepare("SELECT 1 FROM transactions WHERE lower(trim(source_category, ' ' || char(9) || char(10) || char(13))) = 'charity' LIMIT 1").get() !== undefined;
-  return { charityPot: getHouseholdFeatures().charityPot, hasCharity };
+  return { charityPot: getHouseholdFeatures().charityPot };
 }
 
 /** The starter set a pack stands for: its categories by name and its rules. The standard set when no pack is given. */

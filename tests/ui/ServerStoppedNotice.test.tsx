@@ -10,8 +10,9 @@ import userEvent from "@testing-library/user-event";
 import { HEARTBEAT_MS, startHeartbeat } from "../../src/ui/lib/heartbeat";
 import { ServerStoppedNotice } from "../../src/ui/ServerStoppedNotice";
 
-const GENERAL = "Skallary has stopped because no window was open for a while. Open it again from the Start menu.";
-const SAMPLE = "Skallary has stopped because no window was open for a while. Open it again with Start-Sample.cmd.";
+// With no answer from the server ever, the page names no file: it cannot know the system or which sample.
+const GENERAL = "Skallary has stopped because no window was open for a while. Open it again the same way you opened it before.";
+const SAMPLE = GENERAL;
 
 let stopHeartbeat: (() => void) | null = null;
 
@@ -73,7 +74,7 @@ test("a failure, then a success, then a failure does not show it", async () => {
   expect(screen.queryByText(GENERAL)).toBeNull();
 });
 
-test("the notice cannot be dismissed, and the sample names its own launcher", async () => {
+test("the notice cannot be dismissed, and the sample names no file it cannot know", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const s = server();
   render(<ServerStoppedNotice sample />);

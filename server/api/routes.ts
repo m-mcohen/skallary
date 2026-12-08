@@ -21,7 +21,7 @@ import { validateFiling } from "../../src/domain/categorizations.js";
 import { isLockedCategory } from "../../src/domain/starter-set.js";
 import { getMortgageRates } from "../services/mortgageRateService.js";
 import { getTheme, setTheme } from "../services/settingsService.js";
-import { isSampleInstance, isWalkthroughInstance, sampleBuild } from "../instance.js";
+import { appKind, isSampleInstance, isWalkthroughInstance, sampleBuild } from "../instance.js";
 import { settingsRoutes } from "./settingsRoutes.js";
 import { backupRoutes } from "./backupRoutes.js";
 import { reopenInstruction } from "../idleStop.js";
@@ -37,7 +37,7 @@ export function routes(): Router {
   // It also says how this system reopens the app, so a page can still tell once the server has stopped.
   r.get("/health", (_req, res) => {
     const build = sampleBuild();
-    const reopen = reopenInstruction(isSampleInstance());
+    const reopen = reopenInstruction(appKind());
     res.json(build ? { ok: true, build, reopen } : { ok: true, reopen });
   });
   // Which app answered: the start files open a window only when this says what they expect.

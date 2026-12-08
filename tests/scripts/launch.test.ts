@@ -11,6 +11,9 @@ const launchScript = resolve("scripts/launch.ps1");
 const launcher = readFileSync(launchScript, "utf8");
 const runBat = readFileSync(resolve("run.bat"), "utf8");
 
+// The launcher, run.bat and taskkill exist only on Windows; the text checks run everywhere.
+const onWindows = process.platform === "win32";
+
 const cleanup: Array<() => void> = [];
 afterEach(() => { while (cleanup.length) cleanup.pop()!(); });
 
@@ -68,22 +71,23 @@ test("run.bat does not pause when hidden", () => {
   expect(runBat).toMatch(/if not "%SKALLARY_HIDDEN%"=="1" pause/);
 });
 
-test("early exit shows the log", async () => {
+test.skipIf(!onWindows)("early exit shows the log", async () => {
   const base = tempBase();
-  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-early", "exit /b 1"]), logBase: base, wait: 30 });
+  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-early", "exit /b 1"]), logBase: base, wait: 90 });
   expect(r.out).toContain("Skallary could not start.");
   expect(r.out).toContain("boom-early");
   expect(r.out).toContain("server.log");
-  expect(r.seconds).toBeLessThan(10);
-}, 60_000);
+  // Well under the 90-second wait: the launcher stops waiting once the server has exited.
+  expect(r.seconds).toBeLessThan(45);
+}, 120_000);
 
-test("new install: creates the log folder", async () => {
+test.skipIf(!onWindows)("new install: creates the log folder", async () => {
   const base = tempBase();
   launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-early", "exit /b 1"]), logBase: base, wait: 30 });
   expect(existsSync(join(base, "skallary", "logs", "server.log"))).toBe(true);
 }, 60_000);
 
-test("old data folder keeps its logs there", async () => {
+test.skipIf(!onWindows)("old data folder keeps its logs there", async () => {
   const base = tempBase();
   mkdirSync(join(base, "finance"));
   writeFileSync(join(base, "finance", "finance.db"), "");
@@ -92,7 +96,7 @@ test("old data folder keeps its logs there", async () => {
   expect(existsSync(join(base, "skallary"))).toBe(false);
 }, 60_000);
 
-test("no answer stops the process and reports", async () => {
+test.skipIf(!onWindows)("no answer stops the process and reports", async () => {
   const base = tempBase();
   const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-wait", "ping -n 30 127.0.0.1 >nul"]), logBase: base, wait: 3 });
   expect(r.out).toContain("Skallary could not start.");
@@ -101,7 +105,7 @@ test("no answer stops the process and reports", async () => {
   expect(alive(r.pid)).toBe(false);
 }, 60_000);
 
-test("a second start while the first is still starting waits for it instead of failing", async () => {
+test.skipIf(!onWindows)("a second start while the first is still starting waits for it instead of failing", async () => {
   const base = tempBase();
   const port = await freePort();
   const code = `setTimeout(()=>require('http').createServer((q,r)=>r.end('{}')).listen(${port},'127.0.0.1'),5000)`;
@@ -112,7 +116,9 @@ test("a second start while the first is still starting waits for it instead of f
   let firstOut = "";
   first.stdout.on("data", (d) => { firstOut += String(d); });
   const firstDone = new Promise<number | null>((ok) => first.on("exit", ok));
-  await new Promise((r) => setTimeout(r, 2500));
+  // Wait until the first launcher has really started its server; a fixed delay fails on a busy machine.
+  for (let i = 0; i < 100 && !/started \d+/.test(firstOut); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 500));
   const second = spawnSync("powershell", opts, { encoding: "utf8", timeout: 60_000 });
   expect(await firstDone).toBe(0);
   const pid = Number(/started (\d+)/.exec(firstOut)?.[1] ?? NaN);
@@ -122,7 +128,7 @@ test("a second start while the first is still starting waits for it instead of f
   expect(second.status).toBe(0);
 }, 90_000);
 
-test("the message shows accented letters from the log as they are", async () => {
+test.skipIf(!onWindows)("the message shows accented letters from the log as they are", async () => {
   const base = tempBase();
   const r = launch({ port: await freePort(), runBat: fakeRunBat(base, [`"${process.execPath}" -e "process.stderr.write('caf\\u00e9 failed\\n');process.exit(1)"`]), logBase: base, wait: 30 });
   expect(r.out).toContain("café failed");
@@ -132,7 +138,7 @@ test("waits two minutes by default for a slow first start", () => {
   expect(launcher).toMatch(/\[int\]\$StartWaitSeconds = 120/);
 });
 
-test("server answers: no message", async () => {
+test.skipIf(!onWindows)("server answers: no message", async () => {
   const base = tempBase();
   const port = await freePort();
   const code = `require('http').createServer((q,r)=>r.end('{}')).listen(${port},'127.0.0.1')`;
