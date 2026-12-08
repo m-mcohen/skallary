@@ -7,6 +7,9 @@ import EquationBar from "../../src/ui/shell/EquationBar";
 import YearlyHeadsUp from "../../src/ui/dashboard/YearlyHeadsUp";
 import RaiseDialog from "../../src/ui/yearly/RaiseDialog";
 import AccountsSection from "../../src/ui/AccountsSection";
+import { monthEquation, type EquationInput } from "../../src/domain/equation";
+import { budgetLeftOver } from "../../src/domain/budget-month";
+import { demoSalary } from "../demo";
 let features = { ...ON };
 let raisesUnavailable = false;
 vi.mock("../../src/ui/lib/household-features-store", () => ({ useHouseholdFeatures: () => features, useHouseholdExtras: () => householdExtras(features, { hidden: [], order: {} }) }));
@@ -38,15 +41,33 @@ test("legacy finished reminders never offer Features and hidden setup steps disa
   expect(screen.queryByText("Your tax estimate")).toBeNull();
   expect(screen.queryByText("Holidays")).toBeNull();
 });
-test.each([0, 20000])("pot-off equation keeps arithmetic and unchanged figures for retained amount %s", (maaserCents) => {
+// The figures come from the real calculation (monthEquation), and the left-over figure is checked
+// against the Budget screen's own function, so a change to the calculation cannot slip past this test.
+const P = "plan-2026";
+const budgetLine = (planningCategory: string, amountCents: number) => ({ planId: P, planningCategory, period: null, amountCents, source: "you" as const });
+const equationInput = (retainedPot: boolean): EquationInput => ({
+  prepared: [], accounts: [], changes: [], bigMonths: [],
+  mapping: { Groceries: "Groceries", Rent: "Rent", Charity: "Charity", Paychecks: "Paychecks" },
+  lines: [budgetLine("Groceries", 85000), budgetLine("Rent", 200000)],
+  salary: { ...demoSalary(), ...(retainedPot ? {} : { maaserRate: 0, pot: null }), currentSalary: { kind: "gross", grossAnnualCents: 12_000_000, fromPeriod: "2026-11" } },
+});
+const shownCents = (id: string): number => {
+  const figure = /\$([\d,]+)\.(\d{2})/.exec(screen.getByTestId(id).textContent ?? "");
+  if (!figure) throw new Error(`No dollar figure in ${id}`);
+  return Number(figure[1].replace(/,/g, "")) * 100 + Number(figure[2]);
+};
+test.each([false, true])("pot-off equation shows the real figures, and they add up; retained pot amount %s", (retainedPot) => {
   features.charityPot = false;
-  render(<EquationBar equation={{ potName: "Giving", month: { kind: "month", month: "2026-12", day: 3, daysInMonth: 31, noSalaryMonth: null, bankCents: 420000, maaserCents, budgetCents: 300000, leftOverCents: 120000 - maaserCents, spentSoFarCents: 0, spentAgainstCents: 300000, bigMonths: [] }, year: null, paySteps: { monthly: [], yearly: [], estimated: { monthly: false, yearly: false } } }} />);
-  expect(screen.getByTestId("eq-bank").textContent).toContain("$4,200.00");
-  expect(screen.getByTestId("eq-budget").textContent).toContain("$3,000.00");
-  expect(screen.getByTestId("eq-left").textContent).toContain(maaserCents ? "$1,000.00" : "$1,200.00");
-  if (maaserCents) expect(screen.getByTestId("eq-maaser").textContent).toContain("$200.00");
-  else expect(screen.queryByTestId("eq-maaser")).toBeNull();
-  expect(screen.getAllByText("−")).toHaveLength(maaserCents ? 2 : 1);
+  const input = equationInput(retainedPot);
+  const month = monthEquation(input, "2026-12", "2026-12-03");
+  expect(month.maaserCents! > 0).toBe(retainedPot);
+  render(<EquationBar equation={{ potName: "Giving", month, year: null, paySteps: { monthly: [], yearly: [], estimated: { monthly: false, yearly: false } } }} />);
+  const maaser = retainedPot ? shownCents("eq-maaser") : 0;
+  if (!retainedPot) expect(screen.queryByTestId("eq-maaser")).toBeNull();
+  expect(shownCents("eq-bank")).toBe(month.bankCents);
+  expect(shownCents("eq-left")).toBe(budgetLeftOver(input, "2026-12").leftOverCents);
+  expect(shownCents("eq-bank") - maaser - shownCents("eq-budget")).toBe(shownCents("eq-left"));
+  expect(screen.getAllByText("−")).toHaveLength(retainedPot ? 2 : 1);
   expect(screen.getByText("=")).toBeTruthy();
 });
 test.each([false, true])("holiday prompts disappear while ordinary bill prompts keep their amounts; raises unavailable %s", async (unavailable) => {
