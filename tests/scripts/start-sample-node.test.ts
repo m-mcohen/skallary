@@ -96,6 +96,16 @@ test("refusals never build, launch, open, or stop another process", async () => 
   }
 });
 
+test("a refusal tells a Mac or Linux user how to stop the windowless sample, never to close a console window", async () => {
+  for (const instance of ["sample", "walkthrough"]) {
+    const io = starter([instance, instance]);
+    vi.mocked(io.read).mockReturnValue(null);
+    const refusal = await startSample([], { LOCALAPPDATA: "/invented" }, "linux", io).then(() => "", (e: Error) => e.message);
+    expect(refusal).not.toMatch(/console window|minimized/);
+    expect(refusal).toContain("Close the sample's browser tabs. It stops by itself about 10 minutes after the last one closes. Then start this file again.");
+  }
+});
+
 test("a remembered walk-through stops before building, and a still-busy port prevents rebuilding", async () => {
   const io = starter(["walkthrough", "none", "sample"]);
   await startSample(["--filled"], { LOCALAPPDATA: "/invented" }, "linux", io);

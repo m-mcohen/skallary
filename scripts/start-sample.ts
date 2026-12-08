@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { freshAppDataBase } from "../src/data/data-folder.node.js";
 import { openUrlCommand } from "../server/platform.js";
+import { IDLE_STOP_MINUTES } from "../server/idleStop.js";
 import { missingSetup } from "./start-app.js";
 
 export type Mode = "walkthrough" | "filled";
@@ -67,7 +68,9 @@ export function commandsHint(sampleBase: string): string[] {
 }
 
 const url = "http://127.0.0.1:4330";
-const couldNotStop = "A walk-through sample is running on port 4330, but this file did not start it, or it did not stop in time.\nClose its minimized console window, then start this file again.";
+// The sample runs with no window here; with no app tab open it stops by itself (server/idleStop.ts).
+const closeTabs = `Close the sample's browser tabs. It stops by itself about ${IDLE_STOP_MINUTES} minutes after the last one closes. Then start this file again.`;
+const couldNotStop = `A walk-through sample is running on port 4330, but this file did not start it, or it did not stop in time.\n${closeTabs}`;
 export interface SampleStarter {
   exists: (path: string) => boolean;
   probe: () => Promise<Instance>;
@@ -103,7 +106,7 @@ export async function startSample(argv: string[], env: Env, platform: NodeJS.Pla
   const pidFile = join(root, "skallary-walkthrough", "walkthrough.pid");
   const step = nextStep(options.mode, await io.probe());
   if (step === "refuse-not-sample") throw new Error("Something other than the sample app answers on port 4330, so nothing was opened.\nClose it, then start this file again.");
-  if (step === "refuse-filled-running") throw new Error("The filled sample is running on port 4330, and this file did not start a walk-through there.\nClose the filled sample's minimized console window, then start this file again.\nTo open the filled sample instead, run start-sample.sh --filled.");
+  if (step === "refuse-filled-running") throw new Error(`The filled sample is running on port 4330, and this file did not start a walk-through there.\n${closeTabs}\nTo open the filled sample instead, run start-sample.sh --filled.`);
   if (step === "stop-walkthrough") {
     // The instance response above establishes that this port is a walk-through.
     if (stopWalkthrough(io.run, { pidFileText: io.read(pidFile), kill: io.kill }) !== "stopping") throw new Error(couldNotStop);
