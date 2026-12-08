@@ -25,10 +25,16 @@ export const STANDARD_PACK_ID = "standard-us-household";
 export interface PackAdditions {
   categories: string[];
   rules: { name: string; category: string }[];
+  /** Names a rule would leave unfiled, so a store's rule does not file them (Uber Eats inside Uber). */
+  unfiled: { name: string; store: string }[];
 }
 
 /** The additions from the planned categories and rules: one entry per store and category (alternate spellings share one). */
-export function packAdditions(categories: readonly string[], rules: readonly Pick<StarterRule, "name" | "planningCategory">[]): PackAdditions {
+export function packAdditions(
+  categories: readonly string[],
+  rules: readonly Pick<StarterRule, "name" | "planningCategory">[],
+  unfiled: readonly { name: string; store: string }[] = [],
+): PackAdditions {
   const seen = new Set<string>();
   const named: PackAdditions["rules"] = [];
   for (const r of rules) {
@@ -37,7 +43,7 @@ export function packAdditions(categories: readonly string[], rules: readonly Pic
     seen.add(key);
     named.push({ name: r.name, category: r.planningCategory });
   }
-  return { categories: [...categories], rules: named };
+  return { categories: [...categories], rules: named, unfiled: unfiled.map((u) => ({ ...u })) };
 }
 
 const listed = (names: string[]): string =>
@@ -58,12 +64,13 @@ export function packAdditionWords(a: PackAdditions, done: boolean): string[] {
     m === 0
       ? "No new rules for filing purchases."
       : `${add} ${m} ${m === 1 ? "rule that files" : "rules that file"} purchases for you: ${listed(a.rules.map((r) => `${r.name} under ${r.category}`))}.`,
+    ...a.unfiled.map((u) => `${done ? "Also added" : "It would also add"} a rule that leaves ${u.name} unfiled, so the ${u.store} rule does not file it.`),
   ];
 }
 
 /** The words for a preview or apply answer; an older app gives only counts, and the counts are said instead. */
 export function packOutcomeWords(o: { categoriesAdded: number; rulesAdded: number } & Partial<PackAdditions>, done: boolean): string[] {
-  if (o.categories && o.rules) return packAdditionWords({ categories: o.categories, rules: o.rules }, done);
+  if (o.categories && o.rules) return packAdditionWords({ categories: o.categories, rules: o.rules, unfiled: o.unfiled ?? [] }, done);
   const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
   return [`${done ? "Added" : "This would add"} ${n(o.categoriesAdded, "category", "categories")} and ${n(o.rulesAdded, "rule", "rules")}.`];
 }

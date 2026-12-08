@@ -606,6 +606,9 @@
           }
         }
       },
+      "unfiled": {
+        "array": "empty"
+      },
       "groups": "string",
       "note": {
         "nullable": "string"
@@ -1965,6 +1968,9 @@
             "category": "string"
           }
         }
+      },
+      "unfiled": {
+        "array": "empty"
       },
       "groups": "string",
       "note": {

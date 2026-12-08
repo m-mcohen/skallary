@@ -274,3 +274,21 @@ test("a pack's own categories and rules stand in for the standard ones", async (
   expect(Object.keys(repo.getCategoryMappings())).toContain("Property Tax");
   expect(repo.getCategorizationRules().filter((r) => r.memoContains === "costco").length).toBe(1);
 });
+
+test("a preview names every rule the apply adds, the one that leaves Uber Eats unfiled included", async () => {
+  const { packs, repo } = await load();
+  const before = repo.getCategorizationRules().length;
+  const p = packs.previewPack("standard-us-household", "checklist", ["uber"]);
+  expect(p.rules).toEqual([{ name: "Uber", category: "Taxi & Ride Shares" }]);
+  expect(p.unfiled).toEqual([{ name: "Uber Eats", store: "Uber" }]);
+  const { packOutcomeWords } = await import("../../src/domain/starter-pack");
+  expect(packOutcomeWords(p, false)).toContain("It would also add a rule that leaves Uber Eats unfiled, so the Uber rule does not file it.");
+  const applied = packs.applyPack("standard-us-household", "checklist", ["uber"]);
+  expect(applied.unfiled).toEqual(p.unfiled);
+  const added = repo.getCategorizationRules().slice(before);
+  expect(added).toHaveLength(p.rules.length + p.unfiled.length);
+  expect(added.find((r) => r.toCategory === null)?.memoContains).toBe("uber eats");
+  // Ticking Uber Eats too leaves nothing unfiled.
+  const both = (await load()).packs.previewPack("standard-us-household", "checklist", ["uber", "uber-eats"]);
+  expect(both.unfiled).toEqual([]);
+});
