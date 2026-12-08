@@ -98,7 +98,9 @@ export function firstSteps(facts: FirstStepsFacts, includeAccounts: boolean): Fi
     });
   }
   if (pageShown("budget")) {
-    steps.push({ id: "budget", label: "Set up your budget", href: "#/budget/month", done: facts.budgetLineCount > 0 });
+    // Until the budget is set up, the link opens Set up budget; afterwards it only opens Budget.
+    const done = facts.budgetLineCount > 0;
+    steps.push({ id: "budget", label: "Set up your budget", href: done ? "#/budget/month" : "#/budget/month?setup=1", done });
   }
   if (pageShown("goals")) {
     steps.push({ id: "goal", label: "Add a goal or a wish-list item", href: "#/goals/goals", done: facts.goalCount + facts.wishCount > 0 });

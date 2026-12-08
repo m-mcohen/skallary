@@ -65,3 +65,9 @@ test("switching on clears a dismissal; anything but a yes or no is refused", () 
     expect(applyFirstStepsChange(dismissed, bad)).toBe("First steps are either shown or hidden.");
   }
 });
+
+test("Set up your budget opens the Set up budget dialog until the budget is set up, then just Budget", () => {
+  const link = (budgetLineCount: number) => firstSteps(facts({ budgetLineCount }), true).find((s) => s.id === "budget")!.href;
+  expect(link(0)).toBe("#/budget/month?setup=1");
+  expect(link(3)).toBe("#/budget/month");
+});
