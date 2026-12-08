@@ -1,6 +1,7 @@
 // src/help/screens/layout.ts -- the help articles for Settings, Pages and layout, and Settings, Starter packs.
 // Kept in its own file so the other help files stay as they are.
 import type { HelpScreen } from "../types";
+import { PACK_WHERE_TO_FIND } from "../../domain/starter-pack";
 
 export const LAYOUT_HELP: HelpScreen[] = [
   {
@@ -51,6 +52,7 @@ export const LAYOUT_HELP: HelpScreen[] = [
       },
     ],
     limits: [
+      PACK_WHERE_TO_FIND,
       "A pack only adds. A category you already have, in any spelling of upper and lower case, is kept as it is, and a store that already has a rule is not given a second one.",
       "If the pack has its own lifestyle groups (the headings What if gathers spending lines under) and you have not saved your own, its groups become yours. No amounts change.",
       "With the Charity pot switched off, no pack adds the Charity category or a rule that files under it.",

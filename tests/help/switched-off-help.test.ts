@@ -102,3 +102,8 @@ test("Partner off: the household, accounts, salary and forecast articles leave o
   }
   rememberHouseholdForHelp(null);
 });
+
+test("the Starter packs article says where new rules and categories show up", () => {
+  const packs = HELP_SCREENS.find((s) => s.key === "settings.packs")!;
+  expect(packs.limits).toContain("New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.");
+});

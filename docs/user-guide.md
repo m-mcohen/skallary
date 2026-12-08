@@ -316,7 +316,7 @@ A starter pack is a set of categories, groups and store rules. Skallary comes wi
 - **Later, in the app:** open **Settings**, **Starter packs**. Pick a pack and how much of it to use; **What it would add** names each new category and store rule before anything changes. Press **Add from this pack**, then **Add** to confirm.
 - **Later, from a terminal:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
 
-A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
+A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
 
 ### Start the sample
 

@@ -60,6 +60,7 @@ test("the preview names the categories and rules before anything changes, and Ad
   await user.click(screen.getByRole("button", { name: "Add from this pack" }));
   const dialog = await screen.findByRole("alertdialog");
   expect(within(dialog).getByText('Add from "Single renter"?')).toBeVisible();
+  expect(dialog).toHaveTextContent("New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.");
   await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
   expect(writes()).toEqual([]);
 

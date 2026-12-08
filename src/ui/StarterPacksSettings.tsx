@@ -11,7 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { StarterFiling } from "../domain/setup-progress";
-import { STANDARD_PACK_ID, packOutcomeWords, packRulesAsStarter, type StarterPack } from "../domain/starter-pack";
+import { PACK_WHERE_TO_FIND, STANDARD_PACK_ID, packOutcomeWords, packRulesAsStarter, type StarterPack } from "../domain/starter-pack";
 import { useConfirm } from "./ConfirmDialog";
 import { applyPackUI, getPackUI, listPacksUI, previewPackUI, type PackOutcomeUI, type PackSummaryUI } from "./lib/db-layout";
 import { FILING_CHOICES, standardSummary } from "./setup/FilingStep";
@@ -107,7 +107,7 @@ export default function StarterPacksSettings({ onChanged }: { onChanged?: () => 
 
   const ask = (p: Preview) => confirm.ask({
     title: `Add from "${summary.name}"?`,
-    description: [...packOutcomeWords(p.outcome, false), ...(p.outcome.note ? [p.outcome.note] : []), "Nothing you have is removed or renamed."].join(" "),
+    description: [...packOutcomeWords(p.outcome, false), ...(p.outcome.note ? [p.outcome.note] : []), "Nothing you have is removed or renamed.", PACK_WHERE_TO_FIND].join(" "),
     confirmLabel: "Add",
     onConfirm: () => void apply(p),
   });

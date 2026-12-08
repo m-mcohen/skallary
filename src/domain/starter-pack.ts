@@ -90,6 +90,9 @@ export function packGroupsNote(groups: "saved" | "kept" | "standard", done: bool
     ? "Your lifestyle groups, the headings What if gathers spending lines under, are now the pack's groups. No amounts changed."
     : "It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.";
 }
+/** Where a pack's additions show up afterwards, said in the apply confirmation and in Help. */
+export const PACK_WHERE_TO_FIND = "New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.";
+
 export const MAX_PACK_BYTES = 262144;
 export const PACK_INCOME_NAMES: readonly string[] = ["Paychecks", "Interest", "Dividends", "Other Income"];
 export const PACK_SAVING_NAMES: readonly string[] = ["Investing", "Retirement"];
