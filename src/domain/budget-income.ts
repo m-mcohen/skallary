@@ -13,8 +13,10 @@ import { isIncomeCategory } from "./dedup";
 import { isInvestmentIncomeCategory, isSavingCategory } from "./savings";
 import { addMonths, MAASER_CATEGORY } from "./scenario";
 import { RUNWAY_HORIZON_MONTHS } from "./runway-projection";
+import { linesAcrossPlans } from "./plans-across";
+import { planForMonth } from "./plan-choice";
 import type { LineSide } from "./budget-colors";
-import type { BigMonth, BudgetChange, BudgetLine } from "./plan-types";
+import type { BigMonth, BudgetChange, BudgetLine, Plan } from "./plan-types";
 import type { SalaryAssumptions } from "./salary";
 
 export const PAYCHECKS_LINE = "Paychecks";
@@ -53,6 +55,37 @@ export function potStillTakes(a: SalaryAssumptions, thisMonth: string): { cents:
     if (cents > 0) return { cents, fromMonth: month };
   }
   return null;
+}
+
+/**
+ * What the Charity budget line still plans once the pot is stopped, as the Forecast reads it: each
+ * month from `thisMonth` through the Forecast's last month, read from its own year's budget
+ * (linesAcrossPlans). Gives the first month it plans money and how much, and, for each budget year
+ * still open that plans it, the month from which a change to $0 would stop it (this month at the
+ * earliest, so finished months keep their budget). Null when it plans nothing in those months or no
+ * open budget year holds it. Writes nothing; the second button on the Charity pot message uses it.
+ */
+export function charityLineStillPlans(
+  budgets: { plan: Plan; lines: BudgetLine[] }[],
+  thisMonth: string,
+): { cents: number; fromMonth: string; stops: { planId: string; fromMonth: string }[] } | null {
+  const plans = budgets.map((b) => b.plan);
+  if (plans.length === 0) return null;
+  const months = Array.from({ length: RUNWAY_HORIZON_MONTHS + 1 }, (_, i) => addMonths(thisMonth, i));
+  const lines = linesAcrossPlans(plans, new Map(budgets.map((b) => [b.plan.id, b.lines])), months);
+  let first: { cents: number; fromMonth: string } | null = null;
+  const stops = new Map<string, string>();
+  for (const month of months) {
+    const cents = resolveMonthlyPlan(lines, MAASER_CATEGORY, month);
+    if (cents <= 0) continue;
+    first ??= { cents, fromMonth: month };
+    const plan = planForMonth(plans, month);
+    if (!plan || plan.endDate.slice(0, 7) < thisMonth || stops.has(plan.id)) continue;
+    const start = plan.startDate.slice(0, 7);
+    stops.set(plan.id, start > thisMonth ? start : thisMonth);
+  }
+  if (!first || stops.size === 0) return null;
+  return { ...first, stops: [...stops].map(([planId, fromMonth]) => ({ planId, fromMonth })) };
 }
 
 export interface LineBudget {

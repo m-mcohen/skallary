@@ -8,7 +8,7 @@ import userEvent from "@testing-library/user-event";
 import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
 import { settingsMoneyIn } from "../../src/domain/budget-income";
 import { formatCents } from "../../src/domain/money";
-import { localDateIso } from "../../src/domain/period";
+import { formatPeriodLabel, localDateIso } from "../../src/domain/period";
 import type { SalaryAssumptions } from "../../src/domain/salary";
 import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
 import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
@@ -20,6 +20,10 @@ let pot: typeof stored;
 let features = { ...ON };
 let puts: { url: string; body: any }[];
 let noSalary = false;
+// The Charity budget line, every month, in this year's budget.
+let charityLine = 0;
+const thisMonth = localDateIso().slice(0, 7);
+const plan = { id: "p1", name: "This year", startDate: `${thisMonth.slice(0, 4)}-01-01`, endDate: `${thisMonth.slice(0, 4)}-12-31`, createdAt: "" };
 const salary = (): SalaryAssumptions => ({
   ...demoSalary(),
   currentSalary: noSalary ? null : { kind: "gross", grossAnnualCents: 7_300_000, fromPeriod: "2026-01" },
@@ -28,7 +32,7 @@ const salary = (): SalaryAssumptions => ({
 });
 beforeEach(() => {
   configureHouseholdFeaturesStore(); configurePageLayoutStore();
-  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = []; noSalary = false;
+  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = []; noSalary = false; charityLine = 0;
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(String(init.body)) : undefined;
@@ -37,6 +41,9 @@ beforeEach(() => {
     if (url.endsWith("page-layout")) return Response.json({ hidden: [], order: {} });
     if (url.endsWith("/settings/salary")) return Response.json(salary());
     if (url.endsWith("/settings/charity-pot")) { if (body) pot = { ...pot, ...body }; return Response.json(pot); }
+    if (url === "/api/plans") return Response.json([plan]);
+    if (url === "/api/plans/p1/budget-lines") return Response.json([{ planId: "p1", planningCategory: "Charity", period: null, amountCents: charityLine }, { planId: "p1", planningCategory: "Groceries", period: null, amountCents: 61_000 }]);
+    if (url === "/api/plans/p1/lines/Charity/change") return Response.json({ replaced: [] });
     return new Response(null, { status: 204 });
   }));
 });
@@ -88,4 +95,34 @@ test("turning the Charity pot back on while the pot is stopped says so, links to
   expect(screen.getByRole("link", { name: "Settings, Salary" })).toHaveAttribute("href", "#/settings/salary");
   expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features"]);
   expect(pot.on).toBe(false);
+});
+
+test("stopping the pot while the Charity line still plans money offers a second button; each press changes only its own part", async () => {
+  charityLine = 25_000;
+  const onChanged = vi.fn();
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings onChanged={onChanged} />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  // Before any press: no offer for the line, and nothing but the switch saved.
+  await screen.findByRole("button", { name: "Also stop putting money aside" });
+  expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull();
+  // The first press stops the pot and nothing else.
+  await user.click(screen.getByRole("button", { name: "Also stop putting money aside" }));
+  expect(await screen.findByText("Your Charity budget line still plans $250.00 a month, and your figures still count it.")).toBeVisible();
+  expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features", "/api/settings/charity-pot"]);
+  expect(onChanged).toHaveBeenCalledOnce();
+  // The second press sets the line to $0 from this month on, and touches the pot no further.
+  await user.click(screen.getByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
+  expect(await screen.findByText(`Your Charity budget line now plans nothing from ${formatPeriodLabel(thisMonth)} on. Earlier months keep their budget.`)).toBeVisible();
+  expect(puts.slice(2)).toEqual([{ url: "/api/plans/p1/lines/Charity/change", body: { fromMonth: thisMonth, amountCents: 0 } }]);
+  expect(onChanged).toHaveBeenCalledTimes(2);
+});
+
+test("no second button when the Charity line plans nothing once the pot is stopped", async () => {
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
+  await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.");
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull();
+  expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features", "/api/settings/charity-pot"]);
 });
