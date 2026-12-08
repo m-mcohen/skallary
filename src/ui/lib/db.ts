@@ -249,8 +249,9 @@ export async function changeBudgetLineUI(db: Db, planId: string, line: string, f
   return apiShowingRefusal(`/plans/${encodeURIComponent(planId)}/lines/${encodeURIComponent(line)}/change`, { method: "POST", body: JSON.stringify({ fromMonth, amountCents }) });
 }
 /** What "Also stop planning $X a month for Charity" would do (stop is null when there is nothing to stop). Refused when no open year has a Charity line. */
+/** Throws the server's own words when it refuses, so "no Charity line" can be told from a failed read. */
 export async function getCharityLineUI(): Promise<{ line: string; stop: CharityLineStop | null }> {
-  return api("/charity-line");
+  return apiShowingRefusal("/charity-line", { method: "GET" });
 }
 /** The Charity line plans nothing of its own from this month on, in every open budget year, or nothing changes. */
 export async function stopCharityLineUI(stop: Pick<CharityLineStop, "cents" | "token">): Promise<{ stopped: CharityLineStop; still: CharityStillPlanned }> {

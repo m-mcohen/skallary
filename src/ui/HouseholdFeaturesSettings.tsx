@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { potStillTakes } from "../domain/budget-income";
-import type { CharityLineStop, CharityStillPlanned } from "../domain/charity-line";
+import { NO_CHARITY_LINE, type CharityLineStop, type CharityStillPlanned } from "../domain/charity-line";
 import { potLabel, potTakingNothing } from "../domain/charity-pot";
 import { formatCents } from "../domain/money";
 import { formatPeriodLabel, localDateIso } from "../domain/period";
@@ -55,13 +55,14 @@ function CharityLineStill({ line, onChanged }: { line: LineStill; onChanged?: ()
   </div>;
 }
 
-/** What a stop of the Charity line would do; null when there is nothing to stop or it cannot be read. */
+/** What a stop of the Charity line would do; null when there is nothing to stop. Throws when it cannot be read. */
 async function readCharityLine(): Promise<LineStill | null> {
   try {
     const { line, stop } = await getCharityLineUI();
     return stop ? { line, stop } : null;
-  } catch {
-    return null; // No Charity line, or no answer: no offer, and nothing about the line changed.
+  } catch (e) {
+    if (e instanceof Error && e.message === NO_CHARITY_LINE) return null; // No Charity line: nothing to stop.
+    throw e;
   }
 }
 
@@ -88,8 +89,8 @@ function CharityStillOn({ cents, name, fromPay, startsLater, onStopped }: PotSti
   </div>;
 }
 
-/** What is still true while the Charity pot extra is off, read from the saved data each time. */
-type CharityOffers = { pot: (PotStill & { startsLater: string | null }) | null; line: LineStill | null };
+/** What is still true while the Charity pot extra is off, read from the saved data each time. `failed` when a read had no answer. */
+type CharityOffers = { pot: (PotStill & { startsLater: string | null }) | null; line: LineStill | null; failed?: true };
 
 /**
  * While the Charity pot extra is off: if the pot still takes money, that; otherwise, if the Charity
@@ -97,15 +98,16 @@ type CharityOffers = { pot: (PotStill & { startsLater: string | null }) | null; 
  * screen says the same after a reload, after leaving and coming back, or after switching again.
  */
 async function readCharityOffers(): Promise<CharityOffers> {
+  // Either read failing offers nothing: an offer from half the answer could be the wrong one.
   try {
     const salary = await getSalarySettingsUI(await loadDb());
     const thisMonth = localDateIso().slice(0, 7);
     const takes = potStillTakes(salary, thisMonth);
     if (takes) return { pot: { cents: takes.cents, name: potLabel(salary.pot), fromPay: salary.pot?.kind === "percent", startsLater: takes.fromMonth > thisMonth ? takes.fromMonth : null }, line: null };
+    return { pot: null, line: await readCharityLine() };
   } catch {
-    // No answer about the pot: say nothing about it; nothing changed.
+    return { pot: null, line: null, failed: true };
   }
-  return { pot: null, line: await readCharityLine() };
 }
 
 // Registry reviewed: @shadcn/switch. Reuse the installed Switch, Card and Button.
@@ -159,6 +161,10 @@ export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (
     </div>)}
     {charityOff && potJustStopped && <p role="status" className="text-sm text-muted-foreground">{potJustStopped} now puts nothing aside. Its settings are kept for when you turn it back on.</p>}
     {charityOff && offers?.pot && <CharityStillOn {...offers.pot} onStopped={potStoppedHere} />}
+    {charityOff && offers?.failed && <div role="alert" className="flex flex-col gap-2 text-sm">
+      <p>Could not read your Charity pot or your Charity budget line, so nothing is offered here. Nothing was changed.</p>
+      <div><Button type="button" variant="outline" size="sm" onClick={() => { setOffers(null); setReads((n) => n + 1); }}>Try again</Button></div>
+    </div>}
     {charityOff && offers?.line && <CharityLineStill key={offers.line.stop.token} line={offers.line} onChanged={onChanged} />}
     {potStopped && extras.charityPot && <p role="status" className="text-sm">{potStopped} is stopped, so nothing is put aside. To start it again, go to <a href="#/settings/salary" className="underline underline-offset-4">Settings, Salary</a>.</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

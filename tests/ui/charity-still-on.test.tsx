@@ -209,3 +209,39 @@ test("with the extra off and nothing still taken or planned, nothing extra is sh
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByRole("status")).toBeNull();
 });
+
+const READ_FAILED = "Could not read your Charity pot or your Charity budget line, so nothing is offered here. Nothing was changed.";
+// Either read failing: say so, offer nothing, and Try again reads both again.
+for (const failing of ["/api/settings/salary", "/api/charity-line"]) {
+  test(`when ${failing === "/api/charity-line" ? "the Charity line" : "the pot's settings"} cannot be read, the screen says so with Try again and offers nothing`, async () => {
+    features = { ...ON, charityPot: false };
+    pot.on = false; charityLine = 25_000;
+    let down = true;
+    const real = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => down && url === failing
+      ? Response.json({ ok: false, error: "Invented read failure" }, { status: 500 })
+      : real(url, init)));
+    const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+    expect(await screen.findByText(READ_FAILED)).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Also stop/ })).toBeNull();
+    down = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
+    expect(screen.queryByText(READ_FAILED)).toBeNull();
+    expect(puts).toEqual([]);
+  });
+}
+
+test("with no Charity line at all, nothing extra is shown and no read failure is claimed", async () => {
+  features = { ...ON, charityPot: false };
+  pot.on = false;
+  const real = globalThis.fetch;
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => url === "/api/charity-line"
+    ? Response.json({ ok: false, error: "There is no Charity line in this year's budget or a later one, so there is nothing to stop." }, { status: 400 })
+    : real(url, init)));
+  render(<HouseholdFeaturesSettings />);
+  await screen.findByRole("switch", { name: "Charity pot" });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByText(READ_FAILED)).toBeNull();
+  expect(screen.queryByRole("status")).toBeNull();
+});

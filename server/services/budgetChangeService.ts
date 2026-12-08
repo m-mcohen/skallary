@@ -6,7 +6,7 @@ import { yearlyCostsRepository } from "../repositories/yearlyCostsRepository.js"
 import { getAccounts } from "./readService.js";
 import { yearlyCostsService } from "./yearlyCostsService.js";
 import { inFinanceTransaction, sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
-import { charityLineStop, charityStillPlanned, hasOpenCharityLine, type CharityBudget, type CharityLineStop, type CharityStillPlanned } from "../../src/domain/charity-line.js";
+import { charityLineStop, charityStillPlanned, hasOpenCharityLine, NO_CHARITY_LINE, type CharityBudget, type CharityLineStop, type CharityStillPlanned } from "../../src/domain/charity-line.js";
 import { MAASER_CATEGORY } from "../../src/domain/scenario.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { addMonths } from "../../src/domain/scenario.js";
@@ -22,7 +22,7 @@ export const LOCKED = "Months before this month are locked.";
 const YEAR_OVER = "That budget's year is over. Start the new year's budget instead.";
 // The note box's limit on the Month tab (LineNote.tsx).
 const NOTE_MAX = 200;
-export const NO_CHARITY_LINE = "There is no Charity line in this year's budget or a later one, so there is nothing to stop.";
+export { NO_CHARITY_LINE };
 const CHARITY_NOTHING = "Your Charity line already plans nothing of its own from this month on, so nothing was changed.";
 const CHARITY_MOVED = "Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.";
 const CHARITY_FAILED = "Could not stop the Charity line, so nothing was changed.";

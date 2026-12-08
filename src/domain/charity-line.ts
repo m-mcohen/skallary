@@ -52,6 +52,9 @@ export interface CharityLineStop {
   token: string;
 }
 
+/** The answer when no open budget year has a Charity line: nothing to stop. Shared so the screen can tell it from a failed read. */
+export const NO_CHARITY_LINE = "There is no Charity line in this year's budget or a later one, so there is nothing to stop.";
+
 const isCharity = (name: string) => name === MAASER_CATEGORY;
 const open = (plan: Plan, thisMonth: string) => plan.endDate.slice(0, 7) >= thisMonth;
 const sorted = (budgets: CharityBudget[]) => [...budgets].sort((a, b) => a.plan.startDate.localeCompare(b.plan.startDate));
