@@ -47,6 +47,31 @@ export interface DateRange {
 /** The line that holds every refund and credit on spending categories. */
 export const REFUNDS_LABEL = "Refunds and credits";
 
+/** The one loop that decides what counts: each counted transaction on one side, with its row. */
+function walkEntries(
+  prepared: NormalizedTxn[],
+  accounts: Account[],
+  mapping: Record<string, string>,
+  side: ReportSide,
+  emit: (t: NormalizedTxn, entry: ReportEntry) => void
+): void {
+  const counted = countedByAccount(accounts);
+  const potIds = potAccountIds(accounts);
+  for (const t of prepared) {
+    // The pot's rows are never spending or income (rule 3), except a gift paid straight from the
+    // pot: it reached a charity, so it lists as Charity under the bank's own words.
+    if (potIds.has(t.accountId)) {
+      if (side === "expense" && potRowKind(t, potIds, mapping) === "gift") {
+        emit(t, { date: t.date.slice(0, 10), category: MAASER_CATEGORY, cents: -t.amountCents });
+      }
+      continue;
+    }
+    const c = classify(t, mapping);
+    if (c.kind !== side || !inSpendScope(t.accountId, c.kind, counted)) continue;
+    emit(t, { date: t.date.slice(0, 10), category: c.planningCategory, cents: side === "expense" ? -t.amountCents : t.amountCents });
+  }
+}
+
 /** Every counted transaction on one side, as an entry. Transfers and accounts that are not counted are out. */
 export function reportEntries(
   prepared: NormalizedTxn[],
@@ -56,27 +81,41 @@ export function reportEntries(
   /** Names each entry's merchant; the category never depends on it. */
   nameOf?: (t: NormalizedTxn) => string
 ): ReportEntry[] {
-  const counted = countedByAccount(accounts);
-  const potIds = potAccountIds(accounts);
   const out: ReportEntry[] = [];
-  for (const t of prepared) {
-    // The pot's rows are never spending or income (rule 3), except a gift paid straight from the
-    // pot: it reached a charity, so it lists as Charity under the bank's own words.
-    if (potIds.has(t.accountId)) {
-      if (side === "expense" && potRowKind(t, potIds, mapping) === "gift") {
-        const entry: ReportEntry = { date: t.date.slice(0, 10), category: MAASER_CATEGORY, cents: -t.amountCents };
-        if (nameOf) entry.merchant = nameOf(t);
-        out.push(entry);
-      }
-      continue;
-    }
-    const c = classify(t, mapping);
-    if (c.kind !== side || !inSpendScope(t.accountId, c.kind, counted)) continue;
-    const entry: ReportEntry = { date: t.date.slice(0, 10), category: c.planningCategory, cents: side === "expense" ? -t.amountCents : t.amountCents };
+  walkEntries(prepared, accounts, mapping, side, (t, entry) => {
     if (nameOf) entry.merchant = nameOf(t);
     out.push(entry);
-  }
+  });
   return out;
+}
+
+export interface ReportRow extends ReportEntry {
+  id: string;
+  accountId: string;
+  merchant: string;
+}
+
+/** The same rows reportEntries yields, each with its transaction id, account and shown merchant. */
+export function reportRows(
+  prepared: NormalizedTxn[],
+  accounts: Account[],
+  mapping: Record<string, string>,
+  side: ReportSide,
+  nameOf: (t: NormalizedTxn) => string
+): ReportRow[] {
+  const out: ReportRow[] = [];
+  walkEntries(prepared, accounts, mapping, side, (t, entry) => {
+    out.push({ ...entry, id: t.sourceTransactionId, accountId: t.accountId, merchant: nameOf(t) });
+  });
+  return out;
+}
+
+/** Whole percent of purchases; a sliver reads "<1%" rather than a misleading 0%. */
+export function shareText(cents: number, purchasesCents: number): string {
+  if (purchasesCents <= 0) return "";
+  const pct = (cents / purchasesCents) * 100;
+  if (pct > 0 && pct < 0.5) return "<1%";
+  return `${Math.round(pct)}%`;
 }
 
 /**

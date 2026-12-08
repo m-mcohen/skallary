@@ -41,6 +41,7 @@ import {
   byMerchant,
   flowBaseline,
   monthlyAverage,
+  shareText,
   spendingView,
   type DateRange,
   type ReportEntry,
@@ -65,13 +66,7 @@ const OTHER_LABEL = "Other";
 // Total stays in view at the right edge while the months scroll under it.
 const TOTAL_PIN = "sticky right-0 z-10 bg-card";
 
-/** Whole percent of purchases; a sliver reads "<1%" rather than a misleading 0%. */
-export function shareText(cents: number, purchasesCents: number): string {
-  if (purchasesCents <= 0) return "";
-  const pct = (cents / purchasesCents) * 100;
-  if (pct > 0 && pct < 0.5) return "<1%";
-  return `${Math.round(pct)}%`;
-}
+export { shareText };
 
 /** "the 2 complete months, Aug 2026 to Sep 2026", "the 1 complete month, Jul 2026". */
 function completeMonthsText(months: string[]): string {
