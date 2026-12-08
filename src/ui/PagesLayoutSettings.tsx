@@ -96,7 +96,7 @@ function PageRow({ page, shown, movable, canMove, index, count, onToggle, onMove
   );
 }
 
-export default function PagesLayoutSettings() {
+export default function PagesLayoutSettings({ onChanged }: { onChanged?: () => void }) {
   const layout = usePageLayout();
   const [error, setError] = useState<string | null>(null);
   // Opening this tab ticks the last first step. A failure is ignored: it is only a tick.
@@ -142,7 +142,7 @@ export default function PagesLayoutSettings() {
           Pages stay in their own group.
         </p>
       </div>
-      <HouseholdFeaturesSettings />
+      <HouseholdFeaturesSettings onChanged={onChanged} />
       {GROUPS.map(({ group, heading }) => {
         const rows = all.filter((p) => p.group === group);
         const movableIds = rows.filter((p) => !FIXED_PLACE.includes(p.id)).map((p) => p.id);

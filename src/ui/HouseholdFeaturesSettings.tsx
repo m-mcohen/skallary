@@ -1,36 +1,79 @@
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
+import { potMonthFromPayCents } from "../domain/budget-income";
+import { potLabel, potTakingNothing } from "../domain/charity-pot";
+import { formatCents } from "../domain/money";
+import { localDateIso } from "../domain/period";
+import { getSalarySettingsUI, loadDb } from "./lib/db";
+import { getCharityPotUI, setCharityPotUI } from "./lib/db-setup";
 import { EXTRA_DESCRIPTIONS, EXTRA_LABELS, type ExtraId } from "../domain/household-features";
 import { hidePage, showPage } from "../domain/page-layout";
 import { saveHouseholdFeatures, useHouseholdExtras } from "./lib/household-features-store";
 import { savePageLayout } from "./lib/page-layout-store";
 
+/**
+ * Hiding the Charity pot extra keeps the pot's figures. When the pot still puts money aside from
+ * this month's pay, say how much (the top bar's figure) and offer to stop the pot itself.
+ */
+function CharityStillOn({ cents, name, onChanged }: { cents: number; name: string; onChanged?: () => void }) {
+  const [state, setState] = useState<"ask" | "busy" | "done" | "failed">("ask");
+  const stop = async () => {
+    setState("busy");
+    try {
+      const pot = await getCharityPotUI();
+      if (pot) await setCharityPotUI(potTakingNothing(pot));
+      setState("done"); onChanged?.();
+    } catch { setState("failed"); }
+  };
+  if (state === "done") return <p role="status" className="text-sm text-muted-foreground">{name} now puts nothing aside. Its settings are kept for when you turn it back on.</p>;
+  return <div role="status" className="flex flex-col gap-2 rounded-md border p-3 text-sm">
+    <p>The Charity pot is hidden, but {name} still puts {formatCents(cents)} a month aside from your pay, and your figures still count it.</p>
+    <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void stop()}>Also stop putting money aside</Button></div>
+    {state === "failed" && <p className="text-destructive">Could not save. Try again.</p>}
+  </div>;
+}
+
 // Registry reviewed: @shadcn/switch. Reuse the installed Switch, Card and Button.
-export function FeatureChoices({ onStateChange }: { onStateChange?: (blocked: boolean) => void }) {
+export function FeatureChoices({ onStateChange, onChanged }: { onStateChange?: (blocked: boolean) => void; onChanged?: () => void }) {
   const extras = useHouseholdExtras();
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [potStillOn, setPotStillOn] = useState<{ cents: number; name: string } | null>(null);
   useEffect(() => { onStateChange?.(pending > 0 || error !== null); }, [pending, error, onStateChange]);
   const change = async (id: ExtraId, on: boolean) => {
     setPending((n) => n + 1); setError(null);
     try {
       if (id === "goals" || id === "whatif") await savePageLayout((current) => on ? showPage(current, id) : hidePage(current, id));
       else await saveHouseholdFeatures((current) => ({ ...current, [id]: on }));
+      if (id === "charityPot") void checkPot(on);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save. Try again."); }
     finally { setPending((n) => n - 1); }
+  };
+  const checkPot = async (on: boolean) => {
+    setPotStillOn(null);
+    if (on) return;
+    try {
+      const salary = await getSalarySettingsUI(await loadDb());
+      const cents = potMonthFromPayCents(salary, localDateIso().slice(0, 7));
+      if (cents > 0) setPotStillOn({ cents, name: potLabel(salary.pot) });
+    } catch {
+      // No message: the pot's figures are unchanged either way.
+    }
   };
   return <div className="flex flex-col gap-3">
     {(Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => <div key={id} className="flex items-center justify-between gap-3 text-sm">
       <div className="flex flex-col gap-0.5"><span>{EXTRA_LABELS[id]}</span><span id={`extra-${id}-about`} className="text-muted-foreground">{EXTRA_DESCRIPTIONS[id]}</span></div>
       <Switch aria-label={EXTRA_LABELS[id]} aria-describedby={`extra-${id}-about`} checked={extras[id]} disabled={pending > 0} onCheckedChange={(on) => void change(id, on)} />
     </div>)}
+    {potStillOn && !extras.charityPot && <CharityStillOn cents={potStillOn.cents} name={potStillOn.name} onChanged={onChanged} />}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
   </div>;
 }
-export default function HouseholdFeaturesSettings() {
+export default function HouseholdFeaturesSettings({ onChanged }: { onChanged?: () => void }) {
   return <Card><CardHeader><CardTitle>Features</CardTitle></CardHeader><CardContent className="flex flex-col gap-4">
     <p className="text-sm text-muted-foreground">Choose the extras you want to see. Switching one off keeps its saved data and every figure. You can restore it here.</p>
-    <FeatureChoices />
+    <FeatureChoices onChanged={onChanged} />
   </CardContent></Card>;
 }

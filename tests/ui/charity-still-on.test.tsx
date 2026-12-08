@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+// tests/ui/charity-still-on.test.tsx -- hiding the Charity pot extra while the pot still takes money
+// from pay says how much a month and offers to stop the pot itself. Values invented.
+import "@testing-library/jest-dom/vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-features";
+import { settingsMoneyIn } from "../../src/domain/budget-income";
+import { formatCents } from "../../src/domain/money";
+import { localDateIso } from "../../src/domain/period";
+import type { SalaryAssumptions } from "../../src/domain/salary";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
+import { configurePageLayoutStore } from "../../src/ui/lib/page-layout-store";
+import HouseholdFeaturesSettings from "../../src/ui/HouseholdFeaturesSettings";
+import { demoSalary } from "../demo";
+
+const stored = { on: true, name: "Giving", kind: "percent", fixedCents: null, fixedFrom: null, counts: { me: true, partner: false, joint: true }, rateBps: 600 };
+let pot: typeof stored;
+let features = { ...ON };
+let puts: { url: string; body: any }[];
+const salary = (): SalaryAssumptions => ({
+  ...demoSalary(),
+  currentSalary: { kind: "gross", grossAnnualCents: 7_300_000, fromPeriod: "2026-01" },
+  pot: { ...pot, kind: "percent", floorCents: 0 },
+});
+beforeEach(() => {
+  configureHouseholdFeaturesStore(); configurePageLayoutStore();
+  pot = { ...stored, counts: { ...stored.counts } }; features = { ...ON }; puts = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    const method = init?.method ?? "GET";
+    const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+    if (method !== "GET") puts.push({ url, body });
+    if (url.endsWith("household-features")) { if (body) features = body; return Response.json(features); }
+    if (url.endsWith("page-layout")) return Response.json({ hidden: [], order: {} });
+    if (url.endsWith("/settings/salary")) return Response.json(salary());
+    if (url.endsWith("/settings/charity-pot")) { if (body) pot = { ...pot, ...body }; return Response.json(pot); }
+    return new Response(null, { status: 204 });
+  }));
+});
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+test("hiding the pot says what it still puts aside, and only the button stops it", async () => {
+  const month = settingsMoneyIn(salary(), localDateIso().slice(0, 7)).maaserCents;
+  expect(month).toBeGreaterThan(0);
+  const onChanged = vi.fn();
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings onChanged={onChanged} />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
+  expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features"]);
+  expect(pot.on).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Also stop putting money aside" }));
+  expect(await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.")).toBeVisible();
+  expect(puts.at(-1)).toEqual({ url: "/api/settings/charity-pot", body: { on: false, name: "Giving", kind: "percent", fixedCents: null, fixedFrom: null, counts: { me: true, partner: false, joint: true } } });
+  expect(pot.rateBps).toBe(600);
+  expect(onChanged).toHaveBeenCalledOnce();
+});
+
+test("no message when the pot is already off", async () => {
+  pot.on = false;
+  const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
+  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await waitFor(() => expect(features.charityPot).toBe(false));
+  await new Promise((r) => setTimeout(r, 50));
+  expect(screen.queryByRole("button", { name: "Also stop putting money aside" })).toBeNull();
+});

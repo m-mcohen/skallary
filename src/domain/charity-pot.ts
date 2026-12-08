@@ -135,6 +135,15 @@ export function potIsOn(pot: Pick<CharityPot, "on"> | null | undefined): boolean
   return !!pot && pot.on;
 }
 
+/**
+ * The pot set to take nothing, as "Also stop putting money aside" saves it: switched off, with its
+ * name, kind, amount, start month and whose accounts count kept, so switching it back on in
+ * Settings, Salary starts from the same choices. Its saved rate is left as it is.
+ */
+export function potTakingNothing(pot: StoredCharityPot): StoredCharityPot {
+  return { on: false, name: pot.name, kind: pot.kind, fixedCents: pot.fixedCents, fixedFrom: pot.fixedFrom, counts: { ...pot.counts } };
+}
+
 /** The pot's name on screen; "Charity" when there is no pot. */
 export function potLabel(pot: Pick<CharityPot, "name"> | null | undefined): string {
   return pot?.name ?? "Charity";

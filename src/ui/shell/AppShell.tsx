@@ -441,7 +441,7 @@ function MainShell() {
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}
               {section === "settings" && tabId === "appearance" && <AppearanceSettings />}
-              {section === "settings" && tabId === "layout" && <PagesLayoutSettings />}
+              {section === "settings" && tabId === "layout" && <PagesLayoutSettings onChanged={plan.refresh} />}
               {section === "settings" && tabId === "backups" && <BackupSettings />}
               {section === "settings" && tabId === "about" && <AboutSettings />}
               {section === "help" && <HelpSection selectedKey={route.tab} />}

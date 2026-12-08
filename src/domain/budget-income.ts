@@ -35,6 +35,16 @@ export function settingsMoneyIn(a: SalaryAssumptions, period: string): { paychec
   return { paycheckCents: pay.bankCents, maaserCents: pay.maaserCents };
 }
 
+/**
+ * What the charity pot still puts aside from a month's pay: the top bar's figure for the month,
+ * or 0 when no pot is saved or it is off. Hiding the Charity pot extra changes nothing here;
+ * only switching the pot itself off does (see potTakingNothing).
+ */
+export function potMonthFromPayCents(a: SalaryAssumptions, period: string): number {
+  if (!a.pot || !a.pot.on) return 0;
+  return settingsMoneyIn(a, period).maaserCents;
+}
+
 export interface LineBudget {
   /** The line's budget that month, big months included; null = no budget (shown blank). */
   cents: number | null;
