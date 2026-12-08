@@ -12,6 +12,7 @@ import { resolveMonthlyPlan } from "./budget";
 import { isIncomeCategory } from "./dedup";
 import { isInvestmentIncomeCategory, isSavingCategory } from "./savings";
 import { addMonths, MAASER_CATEGORY } from "./scenario";
+import { RUNWAY_HORIZON_MONTHS } from "./runway-projection";
 import type { LineSide } from "./budget-colors";
 import type { BigMonth, BudgetChange, BudgetLine } from "./plan-types";
 import type { SalaryAssumptions } from "./salary";
@@ -38,14 +39,15 @@ export function settingsMoneyIn(a: SalaryAssumptions, period: string): { paychec
 /**
  * What the charity pot still puts aside, month by month as the Forecast counts it (monthIncome),
  * for the message shown when the Charity pot extra is hidden: the first month from `thisMonth`
- * on, within a year, in which the pot takes money, and how much. A share of pay counts only
- * while a salary is saved; a set amount counts with or without one. Null when no pot is saved,
- * it is off, or it takes nothing in that year. Hiding the extra changes nothing here; only
- * switching the pot itself off does (see potTakingNothing).
+ * through the Forecast's last month (it projects RUNWAY_HORIZON_MONTHS months from next month)
+ * in which the pot takes money, and how much. A share of pay counts only while a salary is
+ * saved; a set amount counts with or without one. Null when no pot is saved, it is off, or it
+ * takes nothing in those months. Hiding the extra changes nothing here; only switching the pot
+ * itself off does (see potTakingNothing).
  */
 export function potStillTakes(a: SalaryAssumptions, thisMonth: string): { cents: number; fromMonth: string } | null {
   if (!a.pot || !a.pot.on) return null;
-  for (let i = 0; i <= 12; i++) {
+  for (let i = 0; i <= RUNWAY_HORIZON_MONTHS; i++) {
     const month = addMonths(thisMonth, i);
     const cents = monthIncome(month, forecastEarners(a, null, month), a).maaserCents;
     if (cents > 0) return { cents, fromMonth: month };

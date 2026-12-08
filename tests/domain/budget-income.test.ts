@@ -75,3 +75,18 @@ test("the pot's month for the hidden-pot message is what the Forecast counts, a 
   // A share of pay with no salary takes nothing.
   expect(potStillTakes({ ...noPay, pot: { ...fixed, kind: "percent", rateBps: 600, fixedCents: null } }, "2026-10")).toBeNull();
 });
+
+test("the hidden-pot message looks as far ahead as the Forecast does, and no further", async () => {
+  const { potStillTakes } = await import("../../src/domain/budget-income");
+  const { cashForecast } = await import("../../src/domain/cash-forecast");
+  const fixed = { on: true, name: "Giving", kind: "monthly" as const, rateBps: null, fixedCents: 13_700, fixedFrom: null, counts: { me: true, partner: false, joint: true }, floorCents: 0 };
+  const from = (fixedFrom: string): SalaryAssumptions => ({ ...demoSalary(), currentSalary: null, additionalSalary: null, pot: { ...fixed, fixedFrom } });
+  // The Forecast seen in October 2026: November 2026 through October 2028.
+  const months = cashForecast({ budgetLines: [], asOfDate: "2026-10-15", assumptions: from("2028-10"), noIncome: false });
+  expect(months.at(-1)).toMatchObject({ period: "2028-10", costCents: 13_700 });
+  // Fourteen months ahead, and the Forecast's last month, both count; a month past it does not.
+  expect(potStillTakes(from("2027-12"), "2026-10")).toEqual({ cents: 13_700, fromMonth: "2027-12" });
+  expect(potStillTakes(from("2028-10"), "2026-10")).toEqual({ cents: 13_700, fromMonth: "2028-10" });
+  expect(cashForecast({ budgetLines: [], asOfDate: "2026-10-15", assumptions: from("2028-11") }).every((m) => m.costCents === 0)).toBe(true);
+  expect(potStillTakes(from("2028-11"), "2026-10")).toBeNull();
+});
