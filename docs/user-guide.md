@@ -237,7 +237,7 @@ To see how the budget is doing, use `skl spending`. It lists each spending line'
 
 What will happen: the budget plans for the bill in its months, and the app marks it paid when it matches a payment by the payee's name. **Tick as paid** and **Pick the payment** fix a match by hand. When a bill cost a different amount, **Accept the new amount** plans next year with it.
 
-For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or an `.ics` file imported under **Import a calendar file**.
+For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or a calendar file (.ics) saved from Google Calendar, Outlook or Apple Calendar and imported under **Import a calendar file**.
 
 For charges that repeat monthly, weekly and so on, use **Recurring, Charges** instead. Commands: `skl recurring list` lists your marks; `skl recurring mark "<merchant>" <dollars|all> <cadence>` marks a charge recurring (cadence: monthly, weekly, biweekly, quarterly or annual); `skl recurring unmark "<merchant>"` removes a mark; `skl recurring hide "<merchant>"` marks it not recurring. Add `--account "<name part>"` when the merchant charges more than one account.
 
