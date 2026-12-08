@@ -70,11 +70,11 @@ test("a pack with its own groups saves them once, and a second apply keeps the h
   const { packs, settings } = await load();
   const first = packs.applyPack("single-renter", "categories-only");
   expect(first.groups).toBe("saved");
-  expect(first.note).toBe("The pack's groups are now your groups. This changes how spending is grouped on What if.");
+  expect(first.note).toBe("Your lifestyle groups, the headings What if gathers spending lines under, are now the pack's groups. No amounts changed.");
   settings.setLifestyleGroups([{ id: 1, name: "Mine", categories: ["Groceries"] }]);
   const again = packs.applyPack("family-with-a-mortgage", "categories-only");
   expect(again.groups).toBe("kept");
-  expect(again.note).toBe("Your own groups were kept. The pack's groups were not applied.");
+  expect(again.note).toBe("You have your own lifestyle groups, so they were kept and the pack's groups were not used.");
   expect(settings.getLifestyleGroupsStored()).toEqual([{ id: 1, name: "Mine", categories: ["Groceries"] }]);
 });
 
@@ -90,12 +90,30 @@ test("a preview reports the same counts and writes nothing", async () => {
   const { packs, repo, settings } = await load();
   const before = JSON.stringify(snapshot(repo));
   const p = packs.previewPack("single-renter", "standard-rules");
-  expect(p.note).toBe("The pack's groups would become your groups. This would change how spending is grouped on What if.");
+  expect(p.note).toBe("It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.");
   expect(JSON.stringify(snapshot(repo))).toBe(before);
   expect(settings.getLifestyleGroupsStored()).toBeNull();
   expect(settings.getStarterFiling()).toBeNull();
   expect(repo.getSetting("starter_pack")).toBeNull();
-  expect(packs.applyPack("single-renter", "standard-rules")).toEqual({ ...p, note: "The pack's groups are now your groups. This changes how spending is grouped on What if." });
+  expect(packs.applyPack("single-renter", "standard-rules")).toEqual({ ...p, note: "Your lifestyle groups, the headings What if gathers spending lines under, are now the pack's groups. No amounts changed." });
+});
+
+test("a preview names the categories and store rules it would add, and leaves Charity out with the Charity pot off", async () => {
+  const { packs, repo } = await load();
+  repo.setCategoryMapping("Groceries", "Groceries");
+  const p = packs.previewPack("single-renter", "standard-rules");
+  expect(p.categories).toHaveLength(p.categoriesAdded);
+  expect(p.categories).not.toContain("Groceries");
+  expect(p.categories).toContain("Rent");
+  expect(p.rules.length).toBeGreaterThan(0);
+  expect(p.rules.length).toBeLessThanOrEqual(p.rulesAdded);
+  expect(p.rules.every((r) => typeof r.name === "string" && typeof r.category === "string")).toBe(true);
+  expect(packs.previewPack("single-renter", "categories-only").rules).toEqual([]);
+  const features = await import("../../server/services/householdFeaturesService.js");
+  features.setHouseholdFeatures({ ...features.getHouseholdFeatures(), charityPot: false });
+  const off = packs.previewPack("single-renter", "standard-rules");
+  expect(off.categories).not.toContain("Charity");
+  expect(off.rules.some((r) => r.category === "Charity")).toBe(false);
 });
 
 test("a household's own pack file is listed, and a broken one is listed with its problem", async () => {

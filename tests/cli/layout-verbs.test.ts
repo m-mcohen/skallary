@@ -268,14 +268,19 @@ test("pack apply previews first, then applies", async () => {
   expect(previewPath).toBe("/api/packs/single-renter/preview?choice=standard-rules");
   expect(writes).toEqual([{ path: "/api/packs/single-renter/apply", body: { choice: "standard-rules" } }]);
   expect(out[0]).toBe("This would add 57 categories and 65 rules.");
-  expect(out[out.length - 1]).toBe("Added 57 categories and 65 rules from \"Single renter\".");
+  expect(out[out.length - 1]).toBe("Added 57 categories and 65 rules.");
 });
-test("pack apply --dry-run previews, names the grouping effect, and sends no POST", async () => {
-  const note = "The pack's groups are now your groups. This changes how spending is grouped on What if.";
-  previewBody = { categoriesAdded: 57, rulesAdded: 65, groups: "saved", note };
+test("pack apply --dry-run names what it would add, says what the groups change means, and sends no POST", async () => {
+  const note = "It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.";
+  previewBody = { categoriesAdded: 2, rulesAdded: 2, groups: "saved", note, categories: ["Rent", "Pets"], rules: [{ name: "Costco", category: "Groceries" }, { name: "Uber", category: "Taxi & Ride Shares" }] };
   await run("pack", "apply", "single-renter", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out).toContain(note);
+  expect(out).toEqual([
+    "It would add 2 categories: Rent and Pets.",
+    "It would add 2 rules that file purchases for you: Costco under Groceries and Uber under Taxi & Ride Shares.",
+    note,
+    "This was a dry run, so nothing was changed.",
+  ]);
   expect(out.at(-1)).toBe("This was a dry run, so nothing was changed.");
   expect(out.join("\n")).not.toMatch(/POST|\/packs/);
 });

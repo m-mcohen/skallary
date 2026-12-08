@@ -7,7 +7,7 @@ import { selectStarterFeatures } from "../../src/domain/starter-feature-selectio
 import {
   STANDARD_CATEGORIES, STARTER_RULES, STARTER_RULE_PRIORITY, starterRuleNote, type StarterRule,
 } from "../../src/domain/starter-set.js";
-import { packRulesAsStarter, type StarterPack } from "../../src/domain/starter-pack.js";
+import { packAdditions, packRulesAsStarter, type PackAdditions, type StarterPack } from "../../src/domain/starter-pack.js";
 import { isStarterFiling, type StarterFiling } from "../../src/domain/setup-progress.js";
 
 const key = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
@@ -78,6 +78,14 @@ export function previewStarterFiling(
 ): { categoriesAdded: number; rulesAdded: number } {
   const plan = planStarterFiling(choice, ruleIds, pack);
   return { categoriesAdded: plan.categories.length, rulesAdded: plan.fresh.length };
+}
+
+/** The categories and store rules applying this way would add, by name. Writes nothing. */
+export function starterFilingAdditions(
+  choice: StarterFiling, ruleIds?: string[], pack?: StarterPack,
+): PackAdditions {
+  const plan = planStarterFiling(choice, ruleIds, pack);
+  return packAdditions(plan.categories, plan.fresh);
 }
 
 /** The choices this household would receive, planned at the same boundary as Apply. */

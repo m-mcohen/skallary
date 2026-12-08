@@ -595,6 +595,17 @@
     "object": {
       "categoriesAdded": "number",
       "rulesAdded": "number",
+      "categories": {
+        "array": "string"
+      },
+      "rules": {
+        "array": {
+          "object": {
+            "name": "string",
+            "category": "string"
+          }
+        }
+      },
       "groups": "string",
       "note": {
         "nullable": "string"
@@ -1944,6 +1955,17 @@
     "object": {
       "categoriesAdded": "number",
       "rulesAdded": "number",
+      "categories": {
+        "array": "string"
+      },
+      "rules": {
+        "array": {
+          "object": {
+            "name": "string",
+            "category": "string"
+          }
+        }
+      },
       "groups": "string",
       "note": {
         "nullable": "string"
