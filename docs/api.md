@@ -117,11 +117,13 @@ The record definitions are [Account and NormalizedTxn](../src/domain/types.ts), 
 
 ## skl commands
 
-Run skl help for the same command spellings. Running-app writes accept --dry-run: it prints the proposed write without sending it, though it can still read the app. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
+Run skl help for the same command spellings. Running-app writes accept --dry-run: it prints the proposed write without sending it, though it can still read the app. File commands expect the app closed; --db chooses the file and --json gives structured results for reads. File commands do not promise --dry-run. Spending, merchants, transactions, forecast, runway and what-if check also accept --json. Quote names containing spaces. A successful command exits 0; a refusal prints its reason and exits 1. Prefer the running-app command when both forms exist.
 
 | Command | What it does and answers | App or file |
 | --- | --- | --- |
 | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far; one line shows each month. | Open app |
+| `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. The period is --month YYYY-MM, --year YYYY, or --from with --to; default: this year. | Open app |
+| `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. The period is as for skl merchants; default: this month, 100 rows. | Open app |
 | `skl what-if check "<name>"` | Shows the What if screen's verdict, salary needed, steps and rows. Changes nothing. | Open app |
 | `skl accounts` | Lists active account names, balances and whether they count, are drawable, hold the pot or receive savings. | Open app |
 | `skl account list\|include\|exclude [<accountId>] (file)` | Lists stored account flags or sets whether one account counts. Writes return its id and inclusion flag. | File |

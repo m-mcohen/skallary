@@ -78,6 +78,23 @@ test("--json from the sample stays valid JSON, with the answer under result", as
   expect(JSON.parse((await app("spending", "--json")).join("\n"))).toEqual({ year: "2026", lines: [] });
 });
 
+test("skl merchants and skl transactions say they read the sample first, and --json carries the mark", async () => {
+  const merchants = { from: "2026-03-01", to: "2026-03-31", today: "2026-12-07", line: null, merchants: [], refundsCents: null, purchasesCents: 0, totalCents: 0, detail: null };
+  const list = { from: "2026-03-01", to: "2026-03-31", today: "2026-12-07", line: null, merchant: null, rows: [], count: 0, totalCents: 0, limit: 100, leftOut: 0 };
+  const merchantsApp = (sample: boolean) => vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const path = new URL(url).pathname;
+    return new Response(JSON.stringify(path === "/api/instance" ? { sample } : path === "/api/merchant-spending" ? merchants : list));
+  }));
+  merchantsApp(true);
+  expect((await app("merchants", "--month", "2026-03"))[0]).toBe(SAMPLE_BANNER);
+  expect((await app("transactions", "--month", "2026-03"))[0]).toBe(SAMPLE_BANNER);
+  expect(JSON.parse((await app("merchants", "--json")).join("\n"))).toEqual({ sampleData: SAMPLE_BANNER, result: merchants });
+  expect(JSON.parse((await app("transactions", "--json")).join("\n"))).toEqual({ sampleData: SAMPLE_BANNER, result: list });
+  merchantsApp(false);
+  expect(await app("merchants", "--month", "2026-03")).toEqual(["No spending in March 2026."]);
+  expect(JSON.parse((await app("transactions", "--json")).join("\n"))).toEqual(list);
+});
+
 test("skl forecast and skl runway refuse --db or a budget id before sending anything, the sample question included", async () => {
   const fetcher = vi.fn(async () => new Response(JSON.stringify({ sample: false })));
   vi.stubGlobal("fetch", fetcher);

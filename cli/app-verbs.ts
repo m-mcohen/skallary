@@ -20,6 +20,7 @@ import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
+import { answerRange, limitFrom, periodWords, MAX_LIMIT, type MerchantsReport, type PeriodQuery, type TransactionsList } from "../src/domain/merchant-report.js";
 import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
 import type { PageLayout } from "../src/domain/page-layout.js";
 
@@ -42,6 +43,16 @@ skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
 skl plan list                                               (file)
 skl pot floor <dollars>
 skl pot account "<account name part>"
+
+Reports
+skl merchants ["<merchant>"] [<period>] [--line "<line>"]
+Spending by merchant, as Reports shows it grouped by Merchant. One merchant shows each month.
+Period: --month YYYY-MM, --year YYYY, or --from YYYY-MM-DD --to YYYY-MM-DD. Default: this year.
+
+Transactions
+skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]
+The transactions that count as spending, newest first. Default: this month, 100 rows.
+Take totals from the last lines, not by adding rows. Period: as for skl merchants.
 
 Recurring charges
 skl recurring list
@@ -509,6 +520,111 @@ async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): P
   ctx.out(row("Total", r.totals));
 }
 
+/** Runs a check from the shared figures that refuses, and passes its words on as the CLI's own refusal. */
+function askedWords(check: () => unknown): void {
+  try {
+    check();
+  } catch (error) {
+    throw new Refused(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** The period, line and merchant arguments of skl merchants and skl transactions, as the route's query. A flag with no value is refused in the words the route would use. */
+function answerQuery(argv: string[], today: string, names: { merchant?: boolean; limit?: boolean }): URLSearchParams {
+  const q = new URLSearchParams();
+  const given = (name: string) => {
+    if (!argv.includes(name)) return undefined;
+    const v = flag(argv, name);
+    return v === undefined || v.startsWith("--") ? null : v;
+  };
+  for (const key of ["month", "year", "from", "to"] as const) {
+    const v = given(`--${key}`);
+    // An empty value is never a good date, so answerRange refuses it in its own words.
+    if (v === null) askedWords(() => answerRange({ [key]: "" } as PeriodQuery, "month", today));
+    else if (v !== undefined) q.set(key, v);
+  }
+  const line = given("--line");
+  if (line === null) throw new Refused('Give the budget line after --line, such as --line "Groceries".');
+  if (line !== undefined) q.set("line", line);
+  if (names.merchant) {
+    const merchant = given("--merchant");
+    if (merchant === null) throw new Refused('Give the name after --merchant, such as --merchant "Corner Grocer".');
+    if (merchant !== undefined) q.set("merchant", merchant);
+  }
+  if (names.limit) {
+    const limit = given("--limit");
+    if (limit === null) askedWords(() => limitFrom("none"));
+    else if (limit !== undefined) q.set("limit", limit);
+  }
+  return q;
+}
+
+/** skl merchants ["<merchant>"]: the Reports screen's Spending tab grouped by Merchant, from GET /api/merchant-spending. */
+async function merchantsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  const q = answerQuery(argv, today, {});
+  const merchant = words.slice(1).join(" ").trim();
+  if (merchant) q.set("merchant", merchant);
+  const r = await call<MerchantsReport>(ctx, "GET", `/merchant-spending${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  const period = periodWords({ from: r.from, to: r.to }, r.today);
+  const lineWords = r.line ? ` Budget line: ${r.line}.` : "";
+  const d = r.detail;
+  if (d) {
+    ctx.out(`Spending at ${d.merchant}, ${period}.${lineWords}`);
+    ctx.out("");
+    // A range that crosses a year names the year, so two Marches cannot be mistaken for one.
+    const manyYears = new Set(d.months.map((m) => m.month.slice(0, 4))).size > 1;
+    const width = Math.max(24, ...d.months.map((m) => (manyYears ? formatPeriodLabel(m.month) : monthName(m.month)).length + 2));
+    const row = (name: string, spent: string) => `${name.padEnd(width)}${spent.padStart(14)}`;
+    ctx.out(row("Month", "Spent"));
+    for (const m of d.months) ctx.out(row(manyYears ? formatPeriodLabel(m.month) : monthName(m.month), formatCents(m.spentCents)));
+    ctx.out(row("Total", formatCents(d.spentCents)));
+    ctx.out(`${d.charges} ${d.charges === 1 ? "charge" : "charges"}.${d.refundsCents !== 0 ? ` Purchases ${formatCents(d.purchasesCents)}, refunds ${formatCents(d.refundsCents)}.` : ""}`);
+    return;
+  }
+  if (r.merchants.length === 0 && r.refundsCents === null) {
+    ctx.out(`No spending in ${period}.`);
+    return;
+  }
+  ctx.out(`Spending by merchant, ${period}.${lineWords}`);
+  ctx.out("");
+  // The name column fits the longest merchant name, so the figures stay lined up and no name is cut.
+  const width = Math.max(24, ...r.merchants.map((m) => m.merchant.length + 2));
+  const row = (name: string, spent: string, charges: string, share: string) => `${name.padEnd(width)}${spent.padStart(14)}${charges.padStart(10)}${share.padStart(8)}`.trimEnd();
+  ctx.out(row("Merchant", "Spent", "Charges", "Share"));
+  for (const m of r.merchants) ctx.out(row(m.merchant, formatCents(m.spentCents), String(m.charges), m.share));
+  if (r.refundsCents !== null) ctx.out(row("Refunds and credits", formatCents(r.refundsCents), "", ""));
+  ctx.out(row("Total", formatCents(r.totalCents), "", ""));
+}
+
+/** skl transactions: the rows that count as spending, from GET /api/transaction-list. */
+async function transactionsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  const q = answerQuery(argv, today, { merchant: true, limit: true });
+  if (words.length > 1) throw new Refused(`skl transactions takes no name. Drop "${words.slice(1).join(" ")}". To narrow it, add --merchant "<merchant>" or --line "<line>".`);
+  const r = await call<TransactionsList>(ctx, "GET", `/transaction-list${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  const period = periodWords({ from: r.from, to: r.to }, r.today);
+  ctx.out(`Transactions that count as spending, ${period}.${r.merchant ? ` Merchant: ${r.merchant}.` : ""}${r.line ? ` Budget line: ${r.line}.` : ""}`);
+  ctx.out("");
+  if (r.count === 0) {
+    ctx.out(`No spending in ${period}.`);
+  } else {
+    const merchantWidth = Math.max(24, ...r.rows.map((x) => x.merchant.length + 2));
+    const lineWidth = Math.max(6, ...r.rows.map((x) => x.line.length + 2));
+    const row = (date: string, merchant: string, amount: string, line: string, account: string) =>
+      `${date.padEnd(12)}${merchant.padEnd(merchantWidth)}${amount.padStart(12)}  ${line.padEnd(lineWidth)}${account}`.trimEnd();
+    ctx.out(row("Date", "Merchant", "Amount", "Line", "Account"));
+    for (const x of r.rows) ctx.out(row(x.date, x.merchant, formatCents(x.amountCents), x.line, x.account));
+    if (r.rows.length < r.count) ctx.out(`Showing the newest ${r.rows.length} of ${r.count}.${r.count > MAX_LIMIT ? "" : ` Add --limit ${r.count} to see them all.`}`);
+    ctx.out(`${r.count} ${r.count === 1 ? "transaction" : "transactions"}, total ${formatCents(r.totalCents)}.`);
+  }
+  if (r.leftOut > 0) {
+    ctx.out(r.leftOut === 1
+      ? "1 other row in this period is not spending (a transfer, income, or an account that is not counted). The Transactions screen shows it."
+      : `${r.leftOut} other rows in this period are not spending (transfers, income, or accounts that are not counted). The Transactions screen shows them.`);
+  }
+}
+
 /**
  * Runs one app verb. Returns false when the words are not an app verb (finance.ts then tries
  * its own). Throws Refused with plain words for anything the app or the input refuses.
@@ -517,7 +633,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
+  const appVerb = cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
@@ -534,6 +650,14 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   }
   if (cmd === "spending") {
     await spendingVerb(argv, ctx, words);
+    return true;
+  }
+  if (cmd === "merchants") {
+    await merchantsVerb(argv, ctx, words, today);
+    return true;
+  }
+  if (cmd === "transactions") {
+    await transactionsVerb(argv, ctx, words, today);
     return true;
   }
   if (cmd === "forecast" || cmd === "runway") {

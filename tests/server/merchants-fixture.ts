@@ -45,6 +45,7 @@ export async function startMerchantsFixture(prefix: string): Promise<MerchantsFi
     txn("pp", "card-p", "2026-03-12", -4000, "Groceries", "Corner Grocer"),
     txn("c1", "chk", "2026-03-18", -2500, "Dining", "Noodle Bar"),
     txn("gift", "pot", "2026-03-22", -3600, null, "Food Bank"),
+    txn("long", "chk", "2026-03-11", -2317, "Shopping", "The Extraordinarily Long Named Hardware And Garden Supply Company"),
   ]);
   repo.addTransactionAdjustment({ matchKind: "id", sourceTransactionId: "c1", action: "recategorize", toCategory: "Groceries", note: "test" });
   repo.upsertMerchantRename({ sourceName: "CORNER GROCER #12", displayName: "Corner Grocer", createdAt: "2026-03-30T12:00:00.000Z" });

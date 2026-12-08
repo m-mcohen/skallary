@@ -62,6 +62,8 @@ Click a row's category to file it (see [File a charge](#file-a-charge)). Click t
 
 This list includes accounts that are not counted, so its totals can differ from the budget's.
 
+Commands: `skl transactions` lists only the transactions that count as spending, newest first, for this month unless you add `--month`, `--year`, or `--from` with `--to`. Add `--merchant "<merchant>"` or `--line "<line>"` to narrow it and `--limit N` to see more than 100 rows. Its last lines give the count and total of every match, and say how many other rows this screen shows that are not spending.
+
 ### Reports
 
 How much you spent or earned over the period, where it went, what was saved and left over, and how it compares with an earlier period. Four tabs: **Spending**, **Income**, **Cash flow** and **Left over**.
@@ -74,6 +76,8 @@ How much you spent or earned over the period, where it went, what was saved and 
 6. Click any figure to see the transactions behind it.
 
 Refunds on a spending category are on their own line, **Refunds and credits**. Transfers and accounts that are not counted are left out.
+
+Commands: `skl merchants` prints this screen's Spending tab grouped by Merchant, for this year unless you add `--month`, `--year`, or `--from` with `--to`; `skl merchants "<merchant>"` shows one merchant month by month. Add `--line "<line>"` to look at one budget line.
 
 ### Budget
 
@@ -328,7 +332,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -347,6 +351,8 @@ The commands, as `skl help` lists them:
 | Budget | `skl pot floor <dollars>` | Sets the least the charity pot's account keeps. |
 | Budget | `skl pot account "<account name part>"` | Makes an account the charity pot's account. |
 | Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
+| Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
+| Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |

@@ -64,6 +64,8 @@ async function expectScreenMatches(r: MerchantsReport, categories: string[]) {
     expect(text(`rank-share-${idOf(m.merchant)}`)).toBe(m.share);
   }
   expect(text("summary-total")).toBe(formatCents(r.totalCents));
+  // A vanished refund must not pass by accident: the fixture's refund is on Groceries, in both cases.
+  expect(r.refundsCents).toBeLessThan(0);
   expect(text("summary-purchases")).toContain(formatCents(r.purchasesCents));
   // The screen words refunds as "less $X that came back"; the route keeps the sign of money back.
   expect(text("summary-refunds")).toContain(formatCents(-r.refundsCents!));
