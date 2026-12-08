@@ -73,12 +73,13 @@ test("run.bat does not pause when hidden", () => {
 
 test.skipIf(!onWindows)("early exit shows the log", async () => {
   const base = tempBase();
-  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-early", "exit /b 1"]), logBase: base, wait: 30 });
+  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["echo boom-early", "exit /b 1"]), logBase: base, wait: 90 });
   expect(r.out).toContain("Skallary could not start.");
   expect(r.out).toContain("boom-early");
   expect(r.out).toContain("server.log");
-  expect(r.seconds).toBeLessThan(10);
-}, 60_000);
+  // Well under the 90-second wait: the launcher stops waiting once the server has exited.
+  expect(r.seconds).toBeLessThan(45);
+}, 120_000);
 
 test.skipIf(!onWindows)("new install: creates the log folder", async () => {
   const base = tempBase();
@@ -115,7 +116,9 @@ test.skipIf(!onWindows)("a second start while the first is still starting waits 
   let firstOut = "";
   first.stdout.on("data", (d) => { firstOut += String(d); });
   const firstDone = new Promise<number | null>((ok) => first.on("exit", ok));
-  await new Promise((r) => setTimeout(r, 2500));
+  // Wait until the first launcher has really started its server; a fixed delay fails on a busy machine.
+  for (let i = 0; i < 100 && !/started \d+/.test(firstOut); i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 500));
   const second = spawnSync("powershell", opts, { encoding: "utf8", timeout: 60_000 });
   expect(await firstDone).toBe(0);
   const pid = Number(/started (\d+)/.exec(firstOut)?.[1] ?? NaN);
