@@ -24,19 +24,19 @@ afterAll(async () => {
 test("GET /api/health says it is ok and how this system reopens the app", async () => {
   const res = await fetch(`${baseUrl}/api/health`);
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({ ok: true, reopen: reopenInstruction(false) });
+  expect(await res.json()).toEqual({ ok: true, reopen: reopenInstruction("app") });
 });
 
-test("the reopen wording is one sentence for each system, regular and sample, and the console line uses it", () => {
+test("the reopen wording is one sentence for each system, regular and both samples, and the console line uses it", () => {
   const expected = {
-    win32: ["Open it again from the Start menu.", "Open it again with Start-Sample.cmd."],
-    darwin: ["Open it again with start.sh.", "Open it again with start-sample.sh."],
-    linux: ["Open it again with start.sh.", "Open it again with start-sample.sh."],
+    win32: ["Open it again from the Start menu.", "Open it again with Start-Sample.cmd.", "Open it again with Start-Sample.cmd --filled."],
+    darwin: ["Open it again with start.sh.", "Open it again with start-sample.sh.", "Open it again with start-sample.sh --filled."],
+    linux: ["Open it again with start.sh.", "Open it again with start-sample.sh.", "Open it again with start-sample.sh --filled."],
   } as const;
   for (const platform of ["win32", "darwin", "linux"] as const) {
-    expect(reopenInstruction(false, platform)).toBe(expected[platform][0]);
-    expect(reopenInstruction(true, platform)).toBe(expected[platform][1]);
-    expect(idleStopMessage(true, platform)).toContain(expected[platform][1]);
-    expect(idleStopMessage(false, platform)).toContain(expected[platform][0]);
+    (["app", "walkthrough-sample", "filled-sample"] as const).forEach((kind, i) => {
+      expect(reopenInstruction(kind, platform)).toBe(expected[platform][i]);
+      expect(idleStopMessage(kind, platform)).toContain(expected[platform][i]);
+    });
   }
 });

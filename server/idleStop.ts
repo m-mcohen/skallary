@@ -92,14 +92,18 @@ export function watchForIdle({ isBusy, onIdle, idleMs = IDLE_STOP_MS }: IdleWatc
   };
 }
 
+/** Which app this server is: the household's own, the filled sample, or the walk-through sample. */
+export type AppKind = "app" | "filled-sample" | "walkthrough-sample";
+
 /** How to open the app again after it stopped; the page shows the same words (sent in /api/health). */
-export function reopenInstruction(sample: boolean, platform: NodeJS.Platform = process.platform): string {
+export function reopenInstruction(kind: AppKind, platform: NodeJS.Platform = process.platform): string {
   // Windows installs a Start menu entry; a Mac or Linux starts the app with start.sh.
-  return sample ? `Open it again with ${sampleStartFile(platform)}.`
-    : platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
+  // The filled sample keeps --filled, so reopening it does not start a fresh walk-through instead.
+  if (kind !== "app") return `Open it again with ${sampleStartFile(platform)}${kind === "filled-sample" ? " --filled" : ""}.`;
+  return platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
 }
 
 /** The line the server prints as it stops. */
-export function idleStopMessage(sample: boolean, platform: NodeJS.Platform = process.platform): string {
-  return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${sample ? " sample" : ""} stopped. ${reopenInstruction(sample, platform)}`;
+export function idleStopMessage(kind: AppKind, platform: NodeJS.Platform = process.platform): string {
+  return `No app window open for ${IDLE_STOP_MINUTES} minutes; Skallary${kind === "app" ? "" : " sample"} stopped. ${reopenInstruction(kind, platform)}`;
 }

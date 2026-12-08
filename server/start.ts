@@ -8,10 +8,10 @@ import { buildApp } from "./app.js";
 import { openAppWindow } from "./launch.js";
 import { autoSyncIfStale, syncInProgress } from "./services/connectorService.js";
 import { openRepo } from "./db/openDb.js";
-import { isSampleInstance } from "./instance.js";
+import { appKind, isSampleInstance } from "./instance.js";
 import { getLaunchBrowser } from "./services/settingsService.js";
 import { backupInProgress, backupSettled, backupWhenDue } from "./services/backupService.js";
-import { idleStopMessage, idleStopOffReason, watchForIdle } from "./idleStop.js";
+import { idleStopMessage, idleStopOffReason, watchForIdle, type AppKind } from "./idleStop.js";
 
 export interface StartOptions {
   port: number;
@@ -47,7 +47,7 @@ export function startServer({ port, env, fetchFn = fetch, idleMs, exit = (code) 
       openAppWindow(bound, browser);
       // The daily backup, in the background (server/services/backupService.ts).
       backupWhenDue(env);
-      stopWhenIdle(server, sample, env, idleMs, exit);
+      stopWhenIdle(server, appKind(), env, idleMs, exit);
       resolve({ server, sample, startupSync: startupSync(sample, env, fetchFn) });
     });
   });
@@ -57,7 +57,7 @@ export function startServer({ port, env, fetchFn = fetch, idleMs, exit = (code) 
 // Every request counts, the page's heartbeat and the command line's calls alike. A bank sync or
 // the daily backup holds the stop. The stop closes the port, lets any backup finish, closes the
 // database, then ends the process, so the console window closes.
-function stopWhenIdle(server: Server, sample: boolean, env: Record<string, string | undefined>, idleMs: number | undefined, exit: (code: number) => void): void {
+function stopWhenIdle(server: Server, kind: AppKind, env: Record<string, string | undefined>, idleMs: number | undefined, exit: (code: number) => void): void {
   const off = idleStopOffReason(env);
   if (off) {
     console.log(`Idle stop: ${off}`);
@@ -67,7 +67,7 @@ function stopWhenIdle(server: Server, sample: boolean, env: Record<string, strin
     idleMs,
     isBusy: () => syncInProgress() || backupInProgress(),
     onIdle: async () => {
-      console.log(idleStopMessage(sample));
+      console.log(idleStopMessage(kind));
       server.close();
       server.closeAllConnections();
       // A backup still writing its copy finishes first; the database stays open until then.
