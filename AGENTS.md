@@ -58,8 +58,15 @@ rather than editing the database or the code.
 - For questions about spending against budget, such as "How did we do on
   groceries this year?", run `skl spending` or `skl spending "<line>"`. Add
   `--year YYYY` for another year.
-- For questions about a merchant, such as "How much did we spend at the grocery store in March?", run `skl merchants` or `skl merchants "<merchant>"`. Add `--month YYYY-MM`, `--year YYYY`, or `--from` with `--to`.
-- For questions about single purchases, such as "What did we buy last weekend?" or "Were we charged twice?", run `skl transactions` with the same period options, and `--merchant "<merchant>"` or `--line "<line>"` to narrow. It lists only what counts as spending. Take totals from its last lines; do not add up rows yourself, because the list can be cut short.
+- For questions about a merchant, such as "How much did we spend at the grocery
+  store in March?", run `skl merchants "<merchant>"`. It gives that merchant's
+  total after refunds. `skl merchants` alone ranks every merchant by purchases,
+  before refunds. Add `--month YYYY-MM`, `--year YYYY`, or `--from` with `--to`.
+- For questions about single purchases, such as "What did we buy last weekend?"
+  or "Were we charged twice?", run `skl transactions` with the same period
+  options, and `--merchant "<merchant>"` or `--line "<line>"` to narrow. It
+  lists only what counts as spending. Take totals from its last lines; do not
+  add up rows yourself, because the list can be cut short.
 - For "Could we afford X?", add X as a what-if (after a yes), then run
   `skl what-if check "<name>"`. It prints the What if screen's verdict and the
   salary needed, and changes nothing.

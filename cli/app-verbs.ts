@@ -529,6 +529,24 @@ function askedWords(check: () => unknown): void {
   }
 }
 
+/** The options every app command accepts, besides the ones a verb lists for itself. */
+const GLOBAL_OPTIONS = ["--json", "--port", "--db", "--dry-run"];
+
+/**
+ * Refuses, before anything is sent, a `--` word that this verb does not take: a mistyped name, the
+ * --name=value form (which the CLI does not read), or --merchant on skl merchants.
+ */
+function checkOptions(argv: string[], verb: "merchants" | "transactions"): void {
+  const own = verb === "merchants" ? ["--month", "--year", "--from", "--to", "--line"] : ["--merchant", "--month", "--year", "--from", "--to", "--line", "--limit"];
+  for (const word of argv) {
+    if (!word.startsWith("--")) continue;
+    const name = word.split("=")[0];
+    if (verb === "merchants" && name === "--merchant") throw new Refused(`skl merchants takes the merchant's name without --merchant, such as skl merchants "Corner Grocer".`);
+    if (![...own, ...GLOBAL_OPTIONS].includes(name)) throw new Refused(`skl ${verb} has no option ${name}. Its options: ${own.join(", ")}.`);
+    if (word.includes("=")) throw new Refused(`Write ${name} ${word.slice(name.length + 1)}, with a space, not ${word}.`);
+  }
+}
+
 /** The period, line and merchant arguments of skl merchants and skl transactions, as the route's query. A flag with no value is refused in the words the route would use. */
 function answerQuery(argv: string[], today: string, names: { merchant?: boolean; limit?: boolean }): URLSearchParams {
   const q = new URLSearchParams();
@@ -561,6 +579,7 @@ function answerQuery(argv: string[], today: string, names: { merchant?: boolean;
 
 /** skl merchants ["<merchant>"]: the Reports screen's Spending tab grouped by Merchant, from GET /api/merchant-spending. */
 async function merchantsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  checkOptions(argv, "merchants");
   const q = answerQuery(argv, today, {});
   const merchant = words.slice(1).join(" ").trim();
   if (merchant) q.set("merchant", merchant);
@@ -570,20 +589,29 @@ async function merchantsVerb(argv: string[], ctx: AppContext, words: string[], t
   const lineWords = r.line ? ` Budget line: ${r.line}.` : "";
   const d = r.detail;
   if (d) {
+    if (d.purchasesCents === 0 && d.refundsCents === 0) {
+      ctx.out(`No spending at ${d.merchant}${r.line ? ` on ${r.line}` : ""} in ${period}.`);
+      return;
+    }
     ctx.out(`Spending at ${d.merchant}, ${period}.${lineWords}`);
     ctx.out("");
+    // A month after today with no money is not worth a row; a later month that has money still prints.
+    const months = [...d.months];
+    while (months.length > 0 && months[months.length - 1].month > r.today.slice(0, 7) && months[months.length - 1].spentCents === 0) months.pop();
+    const soFar = months.length > 0 && months[months.length - 1].month === r.today.slice(0, 7) && r.to > r.today ? months[months.length - 1].month : null;
     // A range that crosses a year names the year, so two Marches cannot be mistaken for one.
     const manyYears = new Set(d.months.map((m) => m.month.slice(0, 4))).size > 1;
-    const width = Math.max(24, ...d.months.map((m) => (manyYears ? formatPeriodLabel(m.month) : monthName(m.month)).length + 2));
+    const label = (m: { month: string }) => `${manyYears ? formatPeriodLabel(m.month) : monthName(m.month)}${m.month === soFar ? " (so far)" : ""}`;
+    const width = Math.max(24, ...months.map((m) => label(m).length + 2));
     const row = (name: string, spent: string) => `${name.padEnd(width)}${spent.padStart(14)}`;
     ctx.out(row("Month", "Spent"));
-    for (const m of d.months) ctx.out(row(manyYears ? formatPeriodLabel(m.month) : monthName(m.month), formatCents(m.spentCents)));
+    for (const m of months) ctx.out(row(label(m), formatCents(m.spentCents)));
     ctx.out(row("Total", formatCents(d.spentCents)));
-    ctx.out(`${d.charges} ${d.charges === 1 ? "charge" : "charges"}.${d.refundsCents !== 0 ? ` Purchases ${formatCents(d.purchasesCents)}, refunds ${formatCents(d.refundsCents)}.` : ""}`);
+    ctx.out(`${d.charges} ${d.charges === 1 ? "charge" : "charges"}.${d.refundsCents !== 0 ? ` Purchases ${formatCents(d.purchasesCents)}, refunds ${formatCents(-d.refundsCents)}.` : ""}`);
     return;
   }
   if (r.merchants.length === 0 && r.refundsCents === null) {
-    ctx.out(`No spending in ${period}.`);
+    ctx.out(`No spending${r.line ? ` on ${r.line}` : ""} in ${period}.`);
     return;
   }
   ctx.out(`Spending by merchant, ${period}.${lineWords}`);
@@ -595,10 +623,15 @@ async function merchantsVerb(argv: string[], ctx: AppContext, words: string[], t
   for (const m of r.merchants) ctx.out(row(m.merchant, formatCents(m.spentCents), String(m.charges), m.share));
   if (r.refundsCents !== null) ctx.out(row("Refunds and credits", formatCents(r.refundsCents), "", ""));
   ctx.out(row("Total", formatCents(r.totalCents), "", ""));
+  if (r.refundsCents !== null) {
+    ctx.out("");
+    ctx.out("Each merchant's figure is its purchases. Money that came back is on the Refunds and credits row. Name a merchant to see its total after refunds.");
+  }
 }
 
 /** skl transactions: the rows that count as spending, from GET /api/transaction-list. */
 async function transactionsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  checkOptions(argv, "transactions");
   const q = answerQuery(argv, today, { merchant: true, limit: true });
   if (words.length > 1) throw new Refused(`skl transactions takes no name. Drop "${words.slice(1).join(" ")}". To narrow it, add --merchant "<merchant>" or --line "<line>".`);
   const r = await call<TransactionsList>(ctx, "GET", `/transaction-list${q.size ? `?${q}` : ""}`);
@@ -620,8 +653,8 @@ async function transactionsVerb(argv: string[], ctx: AppContext, words: string[]
   }
   if (r.leftOut > 0) {
     ctx.out(r.leftOut === 1
-      ? "1 other row in this period is not spending (a transfer, income, or an account that is not counted). The Transactions screen shows it."
-      : `${r.leftOut} other rows in this period are not spending (transfers, income, or accounts that are not counted). The Transactions screen shows them.`);
+      ? "1 other row in this period is not spending (a transfer, income, or an account that is not counted). The Transactions screen shows it; choose Show transfers if it is a transfer."
+      : `${r.leftOut} other rows in this period are not spending (transfers, income, or accounts that are not counted). The Transactions screen shows them; choose Show transfers to see transfers.`);
   }
 }
 

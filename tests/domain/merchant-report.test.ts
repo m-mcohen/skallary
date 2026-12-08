@@ -59,7 +59,8 @@ describe("shared figures for merchants and transactions", () => {
   test("a named merchant is shown month by month, as its page figures", () => {
     const q1 = { from: "2026-01-01", to: "2026-03-31" };
     const r = buildMerchantsReport({ rows, allNames, range: q1, today, line: null, merchant: "corner grocer" });
-    expect(r.detail).toEqual({ merchant: "Corner Grocer", months: [{ month: "2026-01", spentCents: 0 }, { month: "2026-02", spentCents: 0 }, { month: "2026-03", spentCents: 12605 }], purchasesCents: 13605, refundsCents: 1000, spentCents: 12605, charges: 2 });
+    expect(r.detail).toEqual({ merchant: "Corner Grocer", months: [{ month: "2026-01", spentCents: 0 }, { month: "2026-02", spentCents: 0 }, { month: "2026-03", spentCents: 12605 }], purchasesCents: 13605, refundsCents: -1000, spentCents: 12605, charges: 2 });
+    expect(r.detail!.spentCents).toBe(r.detail!.purchasesCents + r.detail!.refundsCents);
   });
   test("the list is newest first, cut at the limit, with a total over every match", () => {
     const all = buildTransactionsList({ ...base, range: march, line: null, merchant: null, limit: 100 });
@@ -130,5 +131,31 @@ describe("shared figures for merchants and transactions", () => {
     const shops = ["Shop A", "Shop B", "Shop C", "Shop D", "Shop E", "Shop F", "Shop G"];
     expect(() => resolveMerchant("shop", shops)).toThrow('Several merchants match "shop": Shop A, Shop B, Shop C, Shop D, Shop E and 2 more. Use one full name.');
     expect(() => resolveMerchant("shop", shops.slice(0, 5))).toThrow('Shop D, Shop E. Use one full name.');
+  });
+});
+
+describe("a name typed exactly wins over a name that differs only in case", () => {
+  const twins = ["BOOK BARN", "Book Barn", "City Power"];
+  test("the same-case name wins; several case matches are refused", () => {
+    expect(resolveMerchant("Book Barn", twins)).toBe("Book Barn");
+    expect(resolveMerchant("BOOK BARN", twins)).toBe("BOOK BARN");
+    expect(resolveMerchant("city power", twins)).toBe("City Power");
+    expect(() => resolveMerchant("book barn", twins)).toThrow('Several merchants match "book barn": BOOK BARN, Book Barn. Use one full name.');
+    try { resolveMerchant("book barn", twins); } catch (e) { expect((e as { status: number }).status).toBe(404); }
+  });
+  test("each name gets its own figures in the merchant list and the transactions list", () => {
+    const pair = [
+      spend("u1", "chk", "2026-03-04", -1111, "Shopping", "BOOK BARN"),
+      spend("u2", "chk", "2026-03-06", -2222, "Shopping", "Book Barn"),
+    ];
+    const ownRows = reportRows(pair, accounts, {}, "expense", nameOf);
+    const names = ["BOOK BARN", "Book Barn"];
+    const own = { rows: ownRows, allNames: names, prepared: pair, nameOf, accounts, today, range: march, line: null };
+    expect(buildMerchantsReport({ ...own, merchant: "Book Barn" }).detail).toMatchObject({ merchant: "Book Barn", spentCents: 2222, charges: 1 });
+    expect(buildMerchantsReport({ ...own, merchant: "BOOK BARN" }).detail).toMatchObject({ merchant: "BOOK BARN", spentCents: 1111, charges: 1 });
+    const list = buildTransactionsList({ ...own, merchant: "Book Barn", limit: 100 });
+    expect([list.merchant, list.count, list.totalCents]).toEqual(["Book Barn", 1, 2222]);
+    const upper = buildTransactionsList({ ...own, merchant: "BOOK BARN", limit: 100 });
+    expect([upper.merchant, upper.count, upper.totalCents]).toEqual(["BOOK BARN", 1, 1111]);
   });
 });

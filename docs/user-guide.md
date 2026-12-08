@@ -62,7 +62,7 @@ Click a row's category to file it (see [File a charge](#file-a-charge)). Click t
 
 This list includes accounts that are not counted, so its totals can differ from the budget's.
 
-Commands: `skl transactions` lists only the transactions that count as spending, newest first, for this month unless you add `--month`, `--year`, or `--from` with `--to`. Add `--merchant "<merchant>"` or `--line "<line>"` to narrow it and `--limit N` to see more than 100 rows. Its last lines give the count and total of every match, and say how many other rows this screen shows that are not spending.
+Commands: `skl transactions` lists only the transactions that count as spending, newest first, for this month unless you add `--month`, `--year`, or `--from` with `--to`. Add `--merchant "<merchant>"` or `--line "<line>"` to narrow it and `--limit N` to see more than 100 rows. Its last lines give the count and total of every match, and say how many other rows this screen shows that are not spending; with `--line` it does not count the rows it left out.
 
 ### Reports
 
@@ -77,7 +77,7 @@ How much you spent or earned over the period, where it went, what was saved and 
 
 Refunds on a spending category are on their own line, **Refunds and credits**. Transfers and accounts that are not counted are left out.
 
-Commands: `skl merchants` prints this screen's Spending tab grouped by Merchant, for this year unless you add `--month`, `--year`, or `--from` with `--to`; `skl merchants "<merchant>"` shows one merchant month by month. Add `--line "<line>"` to look at one budget line.
+Commands: `skl merchants` prints this screen's Spending tab grouped by Merchant, for this year unless you add `--month`, `--year`, or `--from` with `--to`; `skl merchants "<merchant>"` shows one merchant month by month and gives its total after refunds, while the list gives each merchant's purchases before refunds, with refunds on their own row. Add `--line "<line>"` to look at one budget line. A period given to these commands includes any transaction dated after today, so a "so far" figure can differ from this screen's Year to date when a charge is dated ahead.
 
 ### Budget
 

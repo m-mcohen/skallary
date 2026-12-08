@@ -65,13 +65,16 @@ export function limitFrom(raw: unknown): number {
   return n;
 }
 
-/** The merchant a person meant: exact name (any case), else the one name containing the words. */
+/** The merchant a person meant: the name exactly as typed, else the one name equal ignoring case, else the one name containing the words. */
 export function resolveMerchant(asked: string, names: string[]): string {
   const pool = [...new Set(names)];
   if (pool.length === 0) throw new SpendingRefused("No transactions in the app yet.", 404);
-  const a = asked.trim().toLowerCase();
-  const exact = pool.find((n) => n.toLowerCase() === a);
-  if (exact) return exact;
+  const typed = asked.trim();
+  if (pool.includes(typed)) return typed;
+  const a = typed.toLowerCase();
+  const sameIgnoringCase = pool.filter((n) => n.toLowerCase() === a).sort();
+  if (sameIgnoringCase.length === 1) return sameIgnoringCase[0];
+  if (sameIgnoringCase.length > 1) throw new SpendingRefused(`Several merchants match "${asked}": ${sameIgnoringCase.join(", ")}. Use one full name.`, 404);
   const containing = pool.filter((n) => n.toLowerCase().includes(a)).sort((x, y) => x.localeCompare(y));
   if (containing.length === 1) return containing[0];
   if (containing.length > 1) {
@@ -100,7 +103,7 @@ export interface MerchantsReport {
   refundsCents: number | null;
   purchasesCents: number;
   totalCents: number;
-  detail: null | { merchant: string; months: { month: string; spentCents: number }[]; purchasesCents: number; refundsCents: number; spentCents: number; charges: number };
+  detail: null | { merchant: string; months: { month: string; spentCents: number }[]; purchasesCents: number; /** Negative: money that came back. spentCents = purchasesCents + refundsCents. */ refundsCents: number; spentCents: number; charges: number };
 }
 export interface MerchantsInput { rows: ReportRow[]; allNames: string[]; range: DateRange; today: string; line: string | null; merchant: string | null }
 
@@ -128,7 +131,7 @@ export function buildMerchantsReport(input: MerchantsInput): MerchantsReport {
       merchant: name,
       months: f.months.map((month) => ({ month, spentCents: f.byMonth[month] ?? 0 })),
       purchasesCents: f.purchasesCents,
-      refundsCents: f.refundsCents,
+      refundsCents: -f.refundsCents,
       spentCents: f.spentCents,
       charges: charges.get(name) ?? 0,
     };
