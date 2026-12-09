@@ -132,7 +132,7 @@ export const SHORT_HELP: HelpScreen[] = [
         steps: [
           "Pick the period in the top bar, and what to compare it with.",
           "Choose a tab: Spending, Income, Cash flow, or Left over.",
-          "Read the total at the top, then the ranked list: the biggest categories come first. Click Other to see the categories folded into it.",
+          "Read the total at the top, then the ranked list: the biggest categories come first. Click Other to see the categories folded into it. On Spending, click a category's name to see the merchants inside it for the same dates, each with its part of the category and its share; All transactions opens the category's transactions, and Back to every line returns to the list as it was.",
           "Press Merchant beside Group by to rank by merchant instead of category. Click a merchant's name to open its page.",
           "Click any figure to open the transactions behind it.",
         ],
@@ -220,7 +220,7 @@ export const SHORT_HELP: HelpScreen[] = [
     ],
     limits: [
       "Paychecks reads its budget from Settings, Salary. A month before your salary there starts has no Paychecks budget, so Income and Left over have none that month either.",
-      "While a charity pot is on, Charity's budget is the larger of its own amount and the pot's month, as the Forecast counts it. What Charity spent is what reached a charity that month: gifts on your own cards and checking, plus gifts paid straight from the pot's account. Money set aside into that account, and money it pays back to you, are never spending, and the line is never red because of the pot. The line's panel shows the pot's ledger since your records begin, and each figure in it opens the transactions behind it.",
+      "While a charity pot is on, Charity's budget is the larger of its own amount and the pot's month, as the Forecast counts it. What Charity spent is what reached a charity that month: gifts on your own cards and checking, plus gifts paid straight from the pot's account, if you keep the pot in one. An account is optional: without one, the panel compares what you owe with what you gave. Money set aside into that account, and money it pays back to you, are never spending, and the line is never red because of the pot. The line's panel shows the pot's ledger since your records begin, and each figure in it opens the transactions behind it.",
       "Months before this month are locked: their budget changes only through Every month of the year in Change budget, or when Set up budget or Go back to suggested sets a line's usual amount, and what you spent never changes.",
       "Saving lines are not on the Budget.",
     ],
@@ -305,7 +305,7 @@ export const SHORT_HELP: HelpScreen[] = [
       {
         title: "How to use this page",
         steps: [
-          "Add a goal, give it a target amount and a target date.",
+          "Add a goal, give it a target amount and a target date. Three templates suggest a target you can change. Emergency fund starts at six months of your every-month spending budget, or stays blank until you have a budget. Down payment asks the home price and starts at 20% of it; Work out the payment then starts from that price and target, with property tax and insurance, and Use this puts the monthly cost in Ongoing cost. Retirement offers only retirement accounts to link. A target you typed is never replaced, and a saved goal keeps its own. Vacation, Wedding, Car and Education fill in the name only.",
           "Link accounts to it, as either the entire balance or a fixed amount.",
           "Read Needed per month and Projected finish for whether you are on pace.",
           "To set what What if saves for the goal, type a Planned per month; leave it blank to save what the target date needs. The card's On What if line says which it is.",
@@ -460,11 +460,11 @@ export const SHORT_HELP: HelpScreen[] = [
       {
         title: "How to use this page",
         steps: [
-          "Under Current salary, pick Yearly base salary and type it with the month it starts, or pick Monthly pay into the bank and type the amount that hits the bank.",
+          "Under Current salary, pick Yearly base salary and type it, or pick Monthly pay into the bank and type the amount that hits the bank. Enter the pay you get now: Already being paid counts it from this month, or from the month you saved before. Starts in a later month is allowed, but this salary is counted only from that month; if you are starting a new job, keep your current pay here and add the new job as a what-if.",
           "Under Additional salary, pick None, a W-2 salary (taxed with yours (on one return when married filing jointly, otherwise on its own single return)), or a monthly amount, with the month it starts.",
           "Under From your pay stub, a paycheck, pick how often you are paid: Weekly, Every two weeks, Twice a month or Monthly. Then type the federal income tax and the Social Security and Medicare from one paycheck, as the pay stub shows them, and any state and local taxes; under each box is what each comes to a month and a year. The tax boxes are there with a yearly base salary. Typed figures replace the estimate for those lines; anything still estimated is labelled as an estimate. Leave a box blank to keep a figure typed earlier, or to estimate when there is none; the grey text in a blank box says which. Press Save salary.",
           "Under Benefits, add one row per benefit you pay for: its name, the amount, a paycheck or a month, and Before tax, ticked unless it is taken after tax. Under the rows is what they come to a month and a year. Remove a row with Remove. Press Save salary.",
-          "Under Tax, choose your filing status (single, married filing jointly, or head of household) and type the number of children, and press Save; the charity pot is set on the Charity card below it. Salary needed and Take-home needed, on every screen, use them right away. Until both are set, every estimated tax figure shows a Set this up card instead.",
+          "Under Tax, choose your filing status (single, married filing jointly, or head of household) and type the number of children, and press Save; the charity pot is set on the Charity card below it, and an account for the pot is optional. Salary needed and Take-home needed, on every screen, use them right away. Until both are set, every estimated tax figure shows a Set this up card instead.",
         ],
       },
     ],

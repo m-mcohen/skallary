@@ -79,7 +79,8 @@ test.each(["tab", "ledger"])("a bookmarked comparison survives a %s link", async
   configurePeriodStore({ asOf: () => "2026-09-20" });
   window.history.replaceState(null, "", "#/reports?period=last-month&compare=previous");
   render(<ReportsSection dataLayer={layer()} />);
-  const category = await screen.findByTestId("report-link-Groceries");
+  await screen.findByTestId("report-link-Groceries");
+  const category = screen.getByTestId("report-total-Groceries").querySelector("a[data-ledger]")!;
   if (destination === "tab") {
     await userEvent.setup().click(screen.getByRole("tab", { name: "Income" }));
     expect(new URLSearchParams(window.location.hash.split("?")[1]).get("compare")).toBe("previous");
@@ -151,9 +152,11 @@ describe("ReportsSection", () => {
     expect(row.querySelector("td")!.textContent).toBe("Jul 2026");
   });
 
-  test("clicking a category row links into Transactions as a ledger of that category", async () => {
+  test("a category row's Total links into Transactions as a ledger of that category; its name opens its merchants", async () => {
     render(<ReportsSection dataLayer={layer()} period={ALL_TIME} compare="none" />);
-    const link = await screen.findByTestId("report-link-Groceries");
+    const name = await screen.findByTestId("report-link-Groceries");
+    expect(name.getAttribute("href")).toBe("#/reports?tab=spending&period=all&line=Groceries");
+    const link = screen.getByTestId("report-total-Groceries").querySelector("a[data-ledger]")!;
     const parsed = parseLedgerQuery(new URLSearchParams(link.getAttribute("href")!.split("?")[1]));
     // Spending links include purchases only.
     expect(parsed.initialFilter).toEqual({ categories: ["Groceries"], kind: "expense", flow: "out", countedAccountsOnly: true });
@@ -236,12 +239,13 @@ describe("ReportsSection click-through ties out", () => {
     expect(links.every((l) => (l.getAttribute("href") ?? "").includes("back=%23%2Freports%3Ftab%3Dspending%26period%3Dall"))).toBe(true);
   });
 
-  test("a category name opens the same ledger as its Total, not the old link that did not tie out", async () => {
+  test("a category name opens its merchants, and its Total still opens a ledger that ties out", async () => {
     render(<ReportsSection dataLayer={tieLayer()} period={ALL_TIME} compare="none" />);
     const name = await screen.findByTestId("report-link-Groceries");
+    expect(name.hasAttribute("data-ledger")).toBe(false);
+    expect(new URLSearchParams(name.getAttribute("href")!.split("?")[1]).get("line")).toBe("Groceries");
     const total = screen.getByTestId("report-total-Groceries").querySelector("a[data-ledger]")!;
-    expect(name.getAttribute("href")).toBe(total.getAttribute("href"));
-    expect(landedTotal(name)).toBe(shown(total));
+    expect(landedTotal(total)).toBe(shown(total));
   });
 
   test("a zero is plain text, because there is nothing behind it to open", async () => {

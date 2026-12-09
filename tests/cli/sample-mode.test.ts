@@ -63,6 +63,16 @@ test("--port and --db refused in sample mode", () => {
     expect(result.stderr).toContain("In the sample commands window, commands only reach the sample.");
   }
 });
+test("skl review and skl review file refuse --port and --db in sample mode, before asking the app anything", () => {
+  for (const words of [["review"], ["review", "file", "1", "Invented line", "--batch", "0a1b2c3d4e"]]) {
+    for (const flag of ["--port", "--db"]) {
+      const result = spawnSync(process.execPath, ["--import", "tsx", "cli/finance.ts", ...words, flag, "invented"], { encoding: "utf8", env: { ...process.env, LOCALAPPDATA: mkdtempSync(join(tmpdir(), "skl-options-")), SKALLARY_SAMPLE: "1" } });
+      expect(result.status, words.concat(flag).join(" ")).toBe(1);
+      expect(result.stderr.trim()).toBe("In the sample commands window, commands only reach the sample.");
+      expect(result.stdout).toBe("");
+    }
+  }
+});
 test("without SKALLARY_SAMPLE nothing changes", async () => {
   expect(sampleMode({ LOCALAPPDATA: "C:/invented" })).toBeNull();
   const fetcher = vi.fn().mockImplementation(async (url: string) => new Response(url.endsWith("/api/instance") ? JSON.stringify({ sample: false }) : "[]"));

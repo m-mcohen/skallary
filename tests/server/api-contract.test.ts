@@ -152,6 +152,8 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
     const t = (await get("/transactions"))[0];
     return { path: "/categorizations", body: { sourceTransactionId: t.sourceTransactionId, label: "Invented shop", fromCategory: t.sourceCategory ?? "", toCategory: "Groceries", rule: null, adjustment: { matchKind: "id", sourceTransactionId: t.sourceTransactionId, action: "recategorize", toCategory: "Groceries", note: "Contract example" } } };
   },
+  // Files the first row of a fresh review list; the list's own row is the invented unfiled one.
+  "POST /review/file": async () => { const { batch, rows } = await get("/review"); return { path: "/review/file", body: { batch, numbers: [rows[0].number], category: "Groceries" } }; },
   "POST /settings/maaser-floor": async () => ({ path: "/settings/maaser-floor", body: { floorCents: 10000 } }),
   "POST /bank/sync": async () => { registry.useFeedForTests(pretendFeed()); return { path: "/bank/sync" }; },
   "POST /wishlist": async () => ({ path: "/wishlist", body: { id: "contract-wish", name: "New desk", costCents: 25000, kind: "wish", priority: 1, targetDate: null, planningCategory: null } }),
@@ -294,6 +296,7 @@ test("no stable route has lost a field", async () => {
       "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
       "POST /plans/:planId/lines/:line/change": ["replaced"],
       "GET /merchant-spending": ["merchants"], "GET /transaction-list": ["rows"],
+      "GET /review": ["rows"], "POST /review/file": ["rows"],
       "GET /packs/:id/preview": ["unfiled"], "POST /packs/:id/apply": ["unfiled"],
       "GET /charity-line": ["stop.years"], "POST /charity-line/stop": ["stopped.years"],
     };
@@ -430,6 +433,29 @@ test("populated examples satisfy the checked-in promises for previously null fie
   expect(lostFields(declaredShape(shapeOf([]), "candidateTxnIds"), shapeOf([7]))).toEqual(["[]"]);
 });
 
+
+test("the review routes answer 400 for a request that cannot be right and 409 for a list that no longer holds", async () => {
+  const post = (body: unknown) => fetch(base + "/review/file", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  // A fresh invented row with no category, since the shape check above filed the first one.
+  const { openRepo } = await import("../../server/db/openDb.js");
+  const t = (await get("/transactions"))[0];
+  openRepo().upsertTransactions([{ ...t, sourceTransactionId: "contract-review-status", payee: "Invented status shop", merchant: "Invented status shop", sourceCategory: null, amountCents: -4321, isTransfer: false }]);
+  const { batch, rows } = await get("/review");
+  expect(rows.length).toBeGreaterThan(0);
+  expect((await post({ batch, numbers: [rows.length + 1], category: "Groceries" })).status).toBe(400);
+  expect((await post({ batch, numbers: [1], category: "Invented missing category" })).status).toBe(400);
+  expect((await post({ batch: "invented", numbers: [1], category: "Groceries" })).status).toBe(409);
+  const dry = await post({ batch, numbers: [1], category: "Groceries", dryRun: true });
+  expect(dry.status).toBe(200);
+  const dryAnswer = await dry.json();
+  expect(dryAnswer).toMatchObject({ dryRun: true, rows: [{ number: 1, filingId: null }] });
+  // A dry run's answer keeps the promised shape: filingId may be null.
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  expect(lostFields(promises["POST /review/file"], promisedShape("POST /review/file", dryAnswer))).toEqual([]);
+  expect((await post({ batch, numbers: [1], category: "Groceries" })).status).toBe(200);
+  // The same row again: it has a category now, so the list has changed.
+  expect((await post({ batch, numbers: [1], category: "Groceries" })).status).toBe(409);
+});
 
 test("salary, loan, forecast and backup answers keep their promised fields when populated", async () => {
   // Refuse any test setup that did not select this suite's invented temporary database.

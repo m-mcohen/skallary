@@ -7,9 +7,10 @@ import { localDateIso } from "../../domain/period";
 import { api } from "../lib/db";
 import type { SalaryAssumptions } from "../../domain/salary";
 import { rememberSalaryForHelp } from "../../help/household-words";
+import { futureSalaryNote, NEW_JOB_SETUP_NOTE } from "../../domain/salary-guidance";
 export const saveMonthlyTakeHomeUI = (input: { currentSalary: Extract<CurrentSalary, { kind: "take-home" }> }) =>
   api<void>("/settings/income", { method: "POST", body: JSON.stringify(input) });
-export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), onSaved }: { today?: string; onSaved?: () => void }) {
+export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), onSaved, inSetup = false }: { today?: string; onSaved?: () => void; inSetup?: boolean }) {
   const [salary, setSalary] = useState<CurrentSalary | null>(null);
   const [amount, setAmount] = useState("");
   const [loaded, setLoaded] = useState(false);
@@ -31,6 +32,7 @@ export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), 
   const save = async () => {
     setError(null); setSaved(false); setBusy(true);
     try {
+      // Pay already coming in: a first save counts it from this month; a saved start month is kept.
       const currentSalary = { kind: "take-home" as const, monthlyCents: parseDollarsToCents(amount), fromPeriod: salary?.fromPeriod ?? today.slice(0, 7) };
       const problem = currentSalaryProblem(currentSalary);
       if (problem) throw new Error(problem);
@@ -41,6 +43,7 @@ export default function MonthlyTakeHomeForm({ today = localDateIso(new Date()), 
   if (salary?.kind === "gross") return <p className="text-sm text-muted-foreground">Your saved salary, taxes and benefits still count. To edit them, turn Tax estimate on in <a href="#/settings/layout" className="underline">Settings, Pages and layout</a>.</p>;
   return <div className="flex flex-col gap-3">
     <label className="flex flex-col gap-1 text-sm">Monthly take-home pay<Input aria-label="Monthly take-home pay" inputMode="decimal" disabled={!loaded || busy} value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
+    {salary && futureSalaryNote(salary.fromPeriod, today) && <p data-testid="salary-future-note" className="text-xs text-muted-foreground">{futureSalaryNote(salary.fromPeriod, today)}{inSetup && ` ${NEW_JOB_SETUP_NOTE}`}</p>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {saved && <p role="status" className="text-sm text-muted-foreground">Saved.</p>}
     <div><Button disabled={!loaded || busy} onClick={() => void save()}>Save</Button></div>

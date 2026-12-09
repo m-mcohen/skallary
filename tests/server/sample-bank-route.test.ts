@@ -102,6 +102,22 @@ describe("the sample bank route", () => {
     }
   });
 
+  it("the loaded sample bank leaves exactly ten rows in the review list, eight in the latest month and two older", async () => {
+    const { server, url } = await serve("walkthrough");
+    try {
+      expect((await load(url)).status).toBe(200);
+      const { demoReviewRowIds } = await import("../demo.js");
+      const queue = await (await fetch(`${url}/api/transactions/uncategorized`)).json() as { sourceTransactionId: string; date: string }[];
+      expect(queue.map((t) => t.sourceTransactionId).sort()).toEqual(demoReviewRowIds().sort());
+      const latest = queue.map((t) => t.date.slice(0, 7)).sort().at(-1)!;
+      expect(latest).toBe(localDateIso().slice(0, 7));
+      expect(queue.filter((t) => t.date.startsWith(latest))).toHaveLength(8);
+      expect(queue.filter((t) => !t.date.startsWith(latest))).toHaveLength(2);
+    } finally {
+      server.close();
+    }
+  });
+
   it("refuses on a real install", async () => {
     const { server, url, repo } = await serve("real");
     try {

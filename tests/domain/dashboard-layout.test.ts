@@ -8,7 +8,7 @@ import {
 
 test("the standard layout is today's order with nothing hidden", () => {
   const r = resolveDashboard(STANDARD_DASHBOARD_LAYOUT, []);
-  expect(r.map((s) => s.id)).toEqual(["chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "goals", "budget"]);
+  expect(r.map((s) => s.id)).toEqual(["chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "recurring", "goals", "budget"]);
   expect(r.every((s) => s.shown && s.cards.every((c) => !c.hidden))).toBe(true);
 });
 
@@ -53,7 +53,7 @@ test("stored junk reads as the standard layout, and unknown names are dropped", 
 
 test("a card a later version adds, and one the saved order leaves out, shows in its standard place", () => {
   const r = resolveDashboard({ hidden: [], shownAnyway: [], sections: ["goals"], cards: { tiles: ["burn"] } }, []);
-  expect(r.map((s) => s.id)).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]);
+  expect(r.map((s) => s.id)).toEqual(["goals", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "recurring", "budget"]);
   expect(r.find((s) => s.id === "tiles")!.cards.map((c) => c.id)).toEqual(["burn", "drawable", "held-back", "trailing"]);
 });
 
@@ -94,9 +94,9 @@ test("showing a card so the draft matches the standard layout does not undo anot
 });
 
 test("a section move keeps a different section another window moved", () => {
-  const edits = addDashboardEdit(L(), [], sectionMoveEdit(L(), "goals", 7)!); // Goals down, past Budget figures
+  const edits = addDashboardEdit(L(), [], sectionMoveEdit(L(), "goals", 8)!); // Goals down, past Budget figures
   const latest = ok(moveSection(L(), "recurring", 0)); // the other window put Recurring first
-  expect(order(ok(applyDashboardEdits(latest, edits)))).toEqual(["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "budget", "goals"]);
+  expect(order(ok(applyDashboardEdits(latest, edits)))).toEqual(["recurring", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "budget", "goals"]);
 });
 
 test("card moves in the same section from two windows are both kept", () => {
@@ -127,7 +127,7 @@ test("switching a card back, or moving an item back, leaves nothing to save; Res
   expect(edits).toEqual([]);
   edits = addDashboardEdit(L(), edits, sectionMoveEdit(L(), "goals", 0)!);
   const moved = ok(applyDashboardEdits(L(), edits));
-  edits = addDashboardEdit(L(), edits, sectionMoveEdit(moved, "goals", 6)!);
+  edits = addDashboardEdit(L(), edits, sectionMoveEdit(moved, "goals", 7)!);
   expect(edits).toEqual([]);
   edits = addDashboardEdit(L(), edits, { kind: "reset" });
   expect(applyDashboardEdits(L({ hidden: ["burn"], sections: ["goals"] }), edits)).toEqual(STANDARD_DASHBOARD_LAYOUT);

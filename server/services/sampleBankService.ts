@@ -2,7 +2,7 @@ import { sampleStartFile } from "../platform.js";
 // server/services/sampleBankService.ts
 //
 // The walk-through sample's pretend bank: the bank step's "Use the sample bank" button loads
-// the invented household's accounts, a year of transactions ending today and the month-end
+// the invented household's accounts, two years of transactions ending today and the month-end
 // balances, through the same loader the filled sample build uses (demo/sample-bank.ts).
 // Only a sample built for the walk-through may do this; a real install or the filled sample
 // is refused, whatever the request says.

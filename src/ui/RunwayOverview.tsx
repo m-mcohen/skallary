@@ -54,6 +54,7 @@ import { type WhatIf } from "../domain/what-if";
 import { emptyBudgetWords, forecastView, type EmptyBudgetPot, type EmptyBudgetWhatIf, type ForecastViewInput, type IncomeNote } from "../domain/forecast-view";
 import type { Goal } from "../domain/plan-types";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../domain/salary";
+import { futureSalaryNote } from "../domain/salary-guidance";
 import { formatCents } from "../domain/money";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -370,6 +371,10 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
             ) : (
               <>
                 Money in: <span className="font-mono tabular-nums">{formatCents(income.monthlyCents)} a month</span> from {formatPeriodLong(income.fromPeriod)}, from {income.source}.
+                {/* Only while the Forecast counts the salary from Settings, Salary, not a what-if's own. */}
+                {income.source.startsWith("your current salary") && futureSalaryNote(salaryAssumptions.currentSalary?.fromPeriod ?? "", effectiveAsOfDate) && (
+                  <span data-testid="forecast-future-salary"> {futureSalaryNote(salaryAssumptions.currentSalary?.fromPeriod ?? "", effectiveAsOfDate)}</span>
+                )}
               </>
             )}
           </p>

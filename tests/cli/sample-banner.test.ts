@@ -95,6 +95,23 @@ test("skl merchants and skl transactions say they read the sample first, and --j
   expect(JSON.parse((await app("transactions", "--json")).join("\n"))).toEqual(list);
 });
 
+test("skl review says it reads the sample first, and --json carries the mark, for the list and for filing", async () => {
+  const list = { batch: "0a1b2c3d4e", rows: [{ number: 1, sourceTransactionId: "s1", date: "2026-03-04", merchant: "Invented Cafe", amountCents: -1200, account: "Invented Card", likelyCategory: null }] };
+  const filed = { dryRun: false, category: "Dining", rows: [{ ...list.rows[0], filingId: 7 }], rules: [] };
+  const reviewApp = (sample: boolean) => vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+    const path = new URL(url).pathname;
+    return new Response(JSON.stringify(path === "/api/instance" ? { sample } : path === "/api/review" ? list : filed));
+  }));
+  reviewApp(true);
+  const lines = await app("review");
+  expect(lines[0]).toBe(SAMPLE_BANNER);
+  expect(lines.filter((l) => l === SAMPLE_BANNER)).toHaveLength(1);
+  expect(JSON.parse((await app("review", "--json")).join("\n"))).toEqual({ sampleData: SAMPLE_BANNER, result: list });
+  expect(JSON.parse((await app("review", "file", "1", "Dining", "--batch", list.batch, "--json")).join("\n"))).toEqual({ sampleData: SAMPLE_BANNER, result: filed });
+  reviewApp(false);
+  expect(JSON.parse((await app("review", "--json")).join("\n"))).toEqual(list);
+});
+
 test("skl forecast and skl runway refuse --db or a budget id before sending anything, the sample question included", async () => {
   const fetcher = vi.fn(async () => new Response(JSON.stringify({ sample: false })));
   vi.stubGlobal("fetch", fetcher);

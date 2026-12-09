@@ -17,6 +17,8 @@ test.each(["missing", "failed", "success"])("--open-sample reports %s without st
   });
   await import("../../cli/finance.js");
   expect(spawn).toHaveBeenCalledOnce();
+  // Always the sample's own port, never the app's.
+  expect(JSON.stringify(vi.mocked(spawn).mock.calls[0])).toContain("http://127.0.0.1:4330");
   expect(process.exitCode).toBe(result === "success" ? 0 : 1);
   if (result !== "success") expect(error).toHaveBeenCalledWith("Could not open the sample. Open http://127.0.0.1:4330 in your browser.");
 });

@@ -12,6 +12,8 @@ export const STABLE_COMMANDS: string[] = [
   "skl pot account \"<account name part>\"",
   "skl merchants [\"<merchant>\"] [<period>] [--line \"<line>\"]",
   "skl transactions [--merchant \"<merchant>\"] [<period>] [--line \"<line>\"] [--limit N]",
+  "skl review",
+  "skl review file <numbers> \"<category>\" --batch <batch>",
   "skl recurring list",
   "skl recurring mark \"<merchant>\" <dollars|all> <cadence> [--account \"<name part>\"]",
   "skl recurring unmark|hide \"<merchant>\" [<dollars>] [--account \"<name part>\"]",

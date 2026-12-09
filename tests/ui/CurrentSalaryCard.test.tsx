@@ -69,6 +69,8 @@ test("a salary with no start month is caught before saving, in words", async () 
   const { findByText, getByText, getByLabelText } = render(<CurrentSalaryCard dataLayer={dataLayer} />);
   fireEvent.click(await findByText("Monthly pay into the bank"));
   fireEvent.change(getByLabelText("Monthly pay, the amount that hits the bank"), { target: { value: "9000" } });
+  // The month starts as this month (already being paid); emptied, it is caught.
+  fireEvent.change(getByLabelText("Salary starts"), { target: { value: "" } });
   fireEvent.click(getByText("Save salary"));
   await findByText("Pick the month your salary starts.");
   expect(setIncome).not.toHaveBeenCalled();
@@ -108,4 +110,47 @@ test("with Partner off, the additional salary note says each salary, not each of
     vi.unstubAllGlobals();
     configureHouseholdFeaturesStore();
   }
+});
+
+// Current pay, and a later start month (the Forecast counts no pay before it).
+const TODAY = "2026-12-09";
+const FUTURE_NOTE = "This salary is counted starting in February 2027. If you are paid now, enter your current pay and add the new job as a what-if.";
+
+test("a new salary is already being paid: it saves from this month", async () => {
+  const { setIncome, dataLayer } = layer(BASE);
+  const { findByText, getByText, getByLabelText, getByRole, queryByTestId } = render(<CurrentSalaryCard dataLayer={dataLayer} today={TODAY} />);
+  fireEvent.click(await findByText("Monthly pay into the bank"));
+  expect(getByRole("button", { name: "Already being paid" }).getAttribute("aria-pressed")).toBe("true");
+  expect((getByLabelText("Salary starts") as HTMLInputElement).value).toBe("2026-12");
+  expect(queryByTestId("salary-future-note")).toBeNull();
+  fireEvent.change(getByLabelText("Monthly pay, the amount that hits the bank"), { target: { value: "9000" } });
+  fireEvent.click(getByText("Save salary"));
+  await waitFor(() => expect(setIncome).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ currentSalary: { kind: "take-home", monthlyCents: 900_000, fromPeriod: "2026-12" } })));
+});
+
+test("a saved start month is kept, and Already being paid goes back to it", async () => {
+  const { setIncome, dataLayer } = layer({ ...BASE, currentSalary: { kind: "take-home", monthlyCents: 900_000, fromPeriod: "2026-03" } });
+  const { findByLabelText, getByText, getByLabelText, getByRole } = render(<CurrentSalaryCard dataLayer={dataLayer} today={TODAY} />);
+  await waitFor(async () => expect(((await findByLabelText("Salary starts")) as HTMLInputElement).value).toBe("2026-03"));
+  fireEvent.click(getByRole("button", { name: "Starts in a later month" }));
+  expect((getByLabelText("Salary starts") as HTMLInputElement).value).toBe("2027-01");
+  fireEvent.click(getByRole("button", { name: "Already being paid" }));
+  expect((getByLabelText("Salary starts") as HTMLInputElement).value).toBe("2026-03");
+  fireEvent.click(getByText("Save salary"));
+  await waitFor(() => expect(setIncome).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ currentSalary: { kind: "take-home", monthlyCents: 900_000, fromPeriod: "2026-03" } })));
+});
+
+test("a later start month is allowed, with the note; setup adds how to keep current pay", async () => {
+  const { setIncome, dataLayer } = layer(BASE);
+  const view = render(<CurrentSalaryCard dataLayer={dataLayer} today={TODAY} />);
+  fireEvent.click(await view.findByText("Yearly base salary"));
+  fireEvent.change(view.getByLabelText("Yearly base salary, before tax"), { target: { value: "120,000" } });
+  fireEvent.change(view.getByLabelText("Salary starts"), { target: { value: "2027-02" } });
+  expect(view.getByRole("button", { name: "Starts in a later month" }).getAttribute("aria-pressed")).toBe("true");
+  expect(view.getByTestId("salary-future-note").textContent).toBe(FUTURE_NOTE);
+  fireEvent.click(view.getByText("Save salary"));
+  await waitFor(() => expect(setIncome).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ currentSalary: { kind: "gross", grossAnnualCents: 12_000_000, fromPeriod: "2027-02" } })));
+  cleanup();
+  const setup = render(<CurrentSalaryCard dataLayer={layer({ ...BASE, currentSalary: { kind: "gross", grossAnnualCents: 12_000_000, fromPeriod: "2027-02" } }).dataLayer} today={TODAY} inSetup />);
+  await waitFor(() => expect(setup.getByTestId("salary-future-note").textContent).toBe(`${FUTURE_NOTE} Starting a new job? Keep your current pay here and add the new job as a what-if.`));
 });

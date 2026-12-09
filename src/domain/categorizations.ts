@@ -162,7 +162,8 @@ export function buildFiling(a: {
   txn: NormalizedTxn;
   choice: string;
   isTransfer: boolean;
-  from: "Now" | "Transactions";
+  /** Where it was filed from, for the rule's and change's note ("Set from ..."). */
+  from: "Now" | "Transactions" | "skl review";
   needsCategory: boolean;
   alsoRule: boolean;
 }): Pick<FilingInput, "rule" | "adjustment"> | null {

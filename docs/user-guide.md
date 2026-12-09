@@ -36,6 +36,7 @@ How is this month going, how did an earlier month end, and how close am I to my 
 - **Top categories** starts folded to one line. Press it to see every category, each with what it had by the same day last month. Click an amount to see the transactions behind it.
 - **Budget against actual** compares the month's budget with what you spent.
 - **Income this month** shows what came in and from whom.
+- **Compare periods** puts two ranges side by side as a month on average: spending, income, left over and each spending line, with the difference. Pick This month, Last month, Last 3, 6 or 12 months, This year or Last year in each box. A range that ends today counts this month so far, and the other range counts the same days.
 - **Waiting on you** lists transactions with no category and, when the budget has not been reviewed for 90 days, **Review your budget**.
 - At the bottom: **Synced** (the last bank sync), **Rules**, **Reviewed** (the last time you applied Set up budget) and **Accounts**.
 
@@ -69,7 +70,7 @@ Commands: `skl transactions` lists only the transactions that count as spending,
 How much you spent or earned over the period, where it went, what was saved and left over, and how it compares with an earlier period. Four tabs: **Spending**, **Income**, **Cash flow** and **Left over**.
 
 1. Pick the period in the top bar, and what to compare it with.
-2. Read the total, the chart, then every category ranked by its total, with its share and monthly average.
+2. Read the total, the chart, then every category ranked by its total, with its share and monthly average. On Spending, click a category's name to see the merchants inside it for the same dates, each with its part of the category. **All transactions** opens the category's transactions; **Back to every line** returns to the list as it was.
 3. Press **Merchant** beside **Group by** to rank by who was paid. A merchant's name opens its own page, with its spending by month and its transactions.
 4. On Spending, type in the **Show** box to look at only some budget lines. **All categories** brings everything back.
 5. Click a month or week in the chart to narrow the whole page to it. **Back to the whole period** undoes that.
@@ -101,6 +102,7 @@ Only money going out counts as a recurring charge. A charge the app found by its
 ### Goals and Wish List
 
 - **Goals** shows how much is saved toward each goal, whether you are on pace (**Needed per month**, **Projected finish**), and how much balance no goal has claimed yet (**Available for goals**). A goal can be funded by linked accounts, either their **entire balance** or a **fixed amount**, plus anything saved outside them. A goal can also carry an ongoing cost, such as a mortgage, which joins the budget when you press **Start this cost** or **Mark complete**. Each card's **On What if** line says what the goal saves a month on What if.
+- **Add goal** templates: **Emergency fund** suggests six months of your every-month spending budget; **Down payment** asks the **Home price** and suggests 20% of it, and **Work out the payment** starts from that price; **Retirement** offers only retirement accounts to link. Every suggestion can be changed, and a target you typed is never replaced.
 - **Wish List** is a list of one-time things you want to buy, each with its cost, in the order you would buy them, with the total at the bottom. Nothing on it reaches the Budget, the Forecast or the top bar.
 
 Goals are for tracking. Saving for a goal never changes the budget or the Forecast.
@@ -152,7 +154,7 @@ The first time you start the app, it asks a short set of questions. Only the fir
 
 1. **What do you want to use?** A switch for each extra: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
 2. **Who is in your household.** Your name, and a partner's if there is one (with Partner off, just yours).
-3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank.
+3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank. Enter the pay you get now: it starts as **Already being paid**. A later start month is allowed, but the Forecast counts no pay before it; starting a new job, keep your current pay here and add the new job as a what-if.
 4. **Your tax estimate.** Filing status and number of children.
 5. **Charity.** Off until you switch it on. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**.
 6. **Holidays.** Switch on US national holidays, or import a calendar file.
@@ -197,6 +199,15 @@ To fix a bank listed in red under **Settings, Bank connection**: press **Open Si
 What will happen: the row is filed. A message at the bottom says what was filed; press **Undo** in it, or use **Recent categorizations** on Transactions within 30 days. Picking a category on a row with no category files every transaction from that payee the same way, past and future.
 
 Command: `skl file "<merchant>" "<category>"` files the latest charge from that merchant. Add `--all` to file every charge from that merchant from now on (a rule). Use `"Transfer"` as the category for a transfer.
+
+### Review charges with no category by number
+
+Useful from a terminal, or with an AI tool such as Claude Code walking through the list with you.
+
+1. Run `skl review`. It lists every transaction with no category, newest first, numbered from 1, with its date, merchant, amount, account and a likely category when every earlier charge from that merchant was filed the same way. It also prints a batch word for this list.
+2. Run `skl review file <numbers> "<category>" --batch <batch>` with that batch word, for one row (`3`) or several (`1,3,4`). It files only the numbers you choose; to file a store's other charges too, make a rule with `skl file "<store>" "<category>" --all`. Add `--dry-run` to check first without filing.
+
+What will happen: the rows you chose are filed, all of them or none. A likely category is only a suggestion; nothing is filed until you file it. The numbers belong to that one list and last 30 minutes. If a bank sync has changed, removed or filed one of the chosen rows since the list was printed, nothing is filed and you are asked to run `skl review` again, so a number never files a different transaction. Each filing is listed under **Recent categorizations** on Transactions, with **Undo**. If an earlier correction would put a chosen row somewhere other than the category you named, nothing is filed and the refusal names the row and where it would land.
 
 ### Make a rule
 
@@ -336,7 +347,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl review`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -357,6 +368,8 @@ The commands, as `skl help` lists them:
 | Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
 | Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
 | Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |
+| Review | `skl review` | Lists the transactions with no category, numbered, with a likely category where the history is clear. Changes nothing. |
+| Review | `skl review file <numbers> "<category>" --batch <batch>` | Files rows of that list by number, all or none. A rule for a store comes from `skl file --all`. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |

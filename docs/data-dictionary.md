@@ -62,6 +62,10 @@ A **budget year** is a row in `plans`. The app makes plans with id `plan-YYYY`, 
 
 A **merchant key** is the payee (or, when there is none, the merchant) lower-cased and trimmed (`ruleKeyFor` in `src/domain/rules.ts`). Rules, recurring choices and yearly bills match charges by it.
 
+### Review numbers
+
+The numbers `skl review` prints, and the batch word beside them, are temporary references to one list, not transaction ids or database keys. Nothing about them is stored in the database: the running app keeps each list in memory for 30 minutes (at most 100 lists) and forgets them when it restarts. Each number is tied to the transaction id and to the date, account, amount and merchant that were shown, so `skl review file` refuses, filing nothing, when any chosen row has changed, gone or been filed since. Use `source_transaction_id` (`sourceTransactionId` in `--json`) to name a transaction anywhere else.
+
 ## Easy to get wrong
 
 1. **Budget amounts are stored gross.** `budget_lines.amount_cents`, and `budget_changes.amount_cents` on rows with reason `changed`, include the line's yearly bill shares (`yearly_bill_shares.cents` for that plan and line). The app adds the shares when it writes (`setBudgetLine` in `src/data/repo.node.ts`) and subtracts them when it reads (`applyYearlyShares` and `applyYearlySharesToChanges` in `src/domain/budget-changes.ts`). A raw query over-states every line with a yearly bill. In `change_log`, only `budget_line` rows (written by `setBudgetLine`) have the shares taken out. `budget_change` rows log the gross amount, shares included, both for a new dated change and for the changes it replaced or cleared (`changeLineFrom` and `dropChanged` in `src/data/repo.node.ts`, called from `server/services/budgetChangeService.ts`).
@@ -336,7 +340,7 @@ One row per filing made with the category picker, so it can be undone and listed
 
 - **Key**: `id`.
 - **Links**, all soft: `source_transaction_id` to `transactions`, `rule_id` to `categorization_rules`, `adjustment_id` to `transaction_adjustments`, and `recurring_payee_key` with `recurring_account_id` to `recurring_choices`.
-- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, and `skl file`. **Undo** sets `undone_at`.
+- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, `skl file` and `skl review file` (one row per transaction filed). **Undo** sets `undone_at`.
 - **Read by**: `listRecentCategorizations` (the last 30 days), and undo.
 
 | Column | Type | Meaning |

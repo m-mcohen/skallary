@@ -98,6 +98,11 @@ export interface CategoryPanelProps {
   onGroup?: (next: ReportGroup) => void;
   /** A merchant's page, for its name, with the dates the panel shows. */
   merchantLink?: (name: string, shown: Period) => string;
+  /**
+   * Grouped by category: where a line's name goes, the merchants inside that line for the dates
+   * the panel shows. Without it, the name opens the line's ledger as before.
+   */
+  lineLink?: (line: string, shown: Period) => string;
   /** The month or week the whole panel is narrowed to, or null for the whole period. */
   drill?: Drill | null;
   onDrill?: (next: Drill | null) => void;
@@ -118,6 +123,7 @@ export default function CategoryPanel({
   group = "category",
   onGroup,
   merchantLink,
+  lineLink,
   drill = null,
   onDrill,
 }: CategoryPanelProps) {
@@ -230,10 +236,14 @@ export default function CategoryPanel({
     flow: flowOf(s),
     ...dates,
   });
-  /** A merchant's name opens its page; a category's name stays as it was. */
+  /** A merchant's name opens its page; a line's name opens the merchants inside it, when it can. */
   const nameCell = (s: CategoryMonthSeries) =>
     byShop && merchantLink ? (
       <a href={merchantLink(s.category, shownPeriod)} className="text-foreground underline-offset-4 hover:underline">
+        {s.category}
+      </a>
+    ) : !byShop && lineLink ? (
+      <a data-testid={`open-line-${s.category}`} href={lineLink(s.category, shownPeriod)} className="text-foreground underline-offset-4 hover:underline">
         {s.category}
       </a>
     ) : (
@@ -495,9 +505,15 @@ export default function CategoryPanel({
                           <span className="text-muted-foreground">{isOther(s) ? OTHER_LABEL : REFUNDS_LABEL}</span>
                         ) : (
                           <a
-                            data-ledger={byShop && merchantLink ? undefined : "1"}
+                            data-ledger={(byShop && merchantLink) || (!byShop && lineLink) ? undefined : "1"}
                             data-testid={`report-link-${s.category}`}
-                            href={byShop && merchantLink ? merchantLink(s.category, shownPeriod) : ledgerHref(lineSpec(s, periodDates))}
+                            href={
+                              byShop && merchantLink
+                                ? merchantLink(s.category, shownPeriod)
+                                : !byShop && lineLink
+                                  ? lineLink(s.category, shownPeriod)
+                                  : ledgerHref(lineSpec(s, periodDates))
+                            }
                             className="text-foreground underline-offset-4 hover:underline"
                           >
                             {s.category}

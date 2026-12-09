@@ -15,10 +15,10 @@ export interface LifestyleGroup {
 
 /** The groups used until the household saves its own: generic names over common US categories. */
 export const STARTER_LIFESTYLE_GROUPS: LifestyleGroup[] = [
-  { id: 1, name: "Housing", categories: ["Rent", "Mortgage", "Gas & Electric", "Water", "Home Improvement", "Renter's Insurance", "Furniture & Housewares", "Internet & Cable", "Phone"] },
+  { id: 1, name: "Housing", categories: ["Rent", "Mortgage", "Utilities", "Water", "Home Improvement", "Renter's Insurance", "Furniture & Housewares", "Internet & Cable", "Phone"] },
   { id: 2, name: "Family and care", categories: ["Child Care", "Education", "Pets"] },
   { id: 3, name: "Food", categories: ["Groceries", "Restaurants & Bars", "Coffee Shops"] },
-  { id: 4, name: "Transportation", categories: ["Gas", "Parking & Tolls", "Taxi & Ride Shares", "Auto Maintenance", "Auto Payment", "Public Transit"] },
+  { id: 4, name: "Transportation", categories: ["Gasoline", "Parking & Tolls", "Taxi & Ride Shares", "Auto Maintenance", "Auto Payment", "Public Transit"] },
   { id: 5, name: "Shopping and personal", categories: ["Shopping", "Gifts", "Electronics", "Personal", "Clothing", "Laundry", "Dry cleaning", "Returns"] },
   { id: 6, name: "Health and fitness", categories: ["Medical", "Dental", "Life Insurance", "Fitness", "Health Insurance"] },
   { id: 7, name: "Money and admin", categories: ["Financial & Legal Services", "Financial Fees", "Miscellaneous", "Cash & ATM", "Uncategorized", "Taxes"] },
@@ -28,7 +28,20 @@ export const STARTER_LIFESTYLE_GROUPS: LifestyleGroup[] = [
 
 export const OTHER_GROUP: LifestyleGroup = { id: 99, name: "Other", categories: [] };
 
-/** The group a planning category belongs to in `groups` (the starter groups by default), or Other. */
+/**
+ * The names the starter groups used before Gasoline and Utilities. A household whose categories
+ * still carry them (a database the start-up rename skipped, or a file opened with --db) is
+ * grouped as before, so they never fall under Other.
+ */
+const OLD_STARTER_NAMES: Record<string, string> = { "Gas": "Gasoline", "Gas & Electric": "Utilities" };
+
+/**
+ * The group a planning category belongs to in `groups` (the starter groups by default), or Other.
+ * With the starter groups, the old names of the two renamed categories count as the new ones.
+ */
 export function groupFor(planningCategory: string, groups: LifestyleGroup[] = STARTER_LIFESTYLE_GROUPS): LifestyleGroup {
-  return groups.find((g) => g.categories.includes(planningCategory)) ?? OTHER_GROUP;
+  const direct = groups.find((g) => g.categories.includes(planningCategory));
+  if (direct) return direct;
+  const renamed = groups === STARTER_LIFESTYLE_GROUPS ? OLD_STARTER_NAMES[planningCategory] : undefined;
+  return (renamed && groups.find((g) => g.categories.includes(renamed))) || OTHER_GROUP;
 }

@@ -14,7 +14,7 @@
 //                                                         no interview step marked done
 //   either one with --if-needed                        -> the filled sample, built only if the folder has none
 //                                                         (a walk-through left there is replaced)
-//   either one with --end-month YYYY-MM                -> the twelve months ending there (default: this
+//   either one with --end-month YYYY-MM                -> the twenty-four months ending there (default: this
 //                                                         month, up to today, so a sample built today looks current)
 //
 // Any other destination is refused, and so is anything that is, or sits inside, the real
@@ -29,7 +29,9 @@ import { ACCOUNT_IDS, buildDemo, householdOf } from "./household.js";
 import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
 import { randomUUID } from "node:crypto";
 import { localDateIso } from "../src/domain/period.js";
+import { addMonths } from "../src/domain/scenario.js";
 import { writeYearly } from "./write-yearly.js";
+import { writeSampleHistory } from "./sample-history.js";
 import { loadSampleBank } from "./sample-bank.js";
 import { DATA_FOLDER, OLD_DATA_FOLDER, dbFile, sampleBuildBase } from "../src/data/data-folder.node.js";
 
@@ -214,8 +216,9 @@ async function main(): Promise<void> {
     `${DEMO.plan.startDate}T12:00:00.000Z`,
   );
 
-  // Yearly bills, a holiday raise and the US holiday calendar.
-  await writeYearly(repo, ACCOUNT_IDS.checking, today);
+  // The earlier years' budgets, then the yearly bills inside the history, a holiday raise and the US holiday calendar.
+  writeSampleHistory(repo, DEMO, DEMO.plan.id);
+  await writeYearly(repo, ACCOUNT_IDS.checking, today, { firstMonth: DEMO.firstMonth, endMonth: addMonths(DEMO.firstMonth, DEMO.months - 1) });
 
   // The what-ifs.
   for (const w of DEMO.whatIfs) {
