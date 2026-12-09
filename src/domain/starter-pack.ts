@@ -20,6 +20,79 @@ export interface StarterPack {
 }
 
 export const STANDARD_PACK_ID = "standard-us-household";
+
+/** What applying a pack adds, by name: new categories, and new store rules with the category each files under. */
+export interface PackAdditions {
+  categories: string[];
+  rules: { name: string; category: string }[];
+  /** Names a rule would leave unfiled, so a store's rule does not file them (Uber Eats inside Uber). */
+  unfiled: { name: string; store: string }[];
+}
+
+/** The additions from the planned categories and rules: one entry per store and category (alternate spellings share one). */
+export function packAdditions(
+  categories: readonly string[],
+  rules: readonly Pick<StarterRule, "name" | "planningCategory">[],
+  unfiled: readonly { name: string; store: string }[] = [],
+): PackAdditions {
+  const seen = new Set<string>();
+  const named: PackAdditions["rules"] = [];
+  for (const r of rules) {
+    const key = JSON.stringify([r.name, r.planningCategory]);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    named.push({ name: r.name, category: r.planningCategory });
+  }
+  return { categories: [...categories], rules: named, unfiled: unfiled.map((u) => ({ ...u })) };
+}
+
+const listed = (names: string[]): string =>
+  names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+
+/**
+ * What a pack adds, in plain sentences: a preview (`done` false) says what it would add, an apply
+ * what it added. The skl command and Settings, Starter packs both use these words.
+ */
+export function packAdditionWords(a: PackAdditions, done: boolean): string[] {
+  const add = done ? "Added" : "It would add";
+  const n = a.categories.length;
+  const m = a.rules.length;
+  return [
+    n === 0
+      ? "No new categories: you already have every category in this pack."
+      : `${add} ${n} ${n === 1 ? "category" : "categories"}: ${listed(a.categories)}.`,
+    m === 0
+      ? "No new rules for filing purchases."
+      : `${add} ${m} ${m === 1 ? "rule that files" : "rules that file"} purchases for you: ${listed(a.rules.map((r) => `${r.name} under ${r.category}`))}.`,
+    ...a.unfiled.map((u) => `${done ? "Also added" : "It would also add"} a rule that leaves ${u.name} unfiled, so the ${u.store} rule does not file it.`),
+  ];
+}
+
+/** The words for a preview or apply answer; an older app gives only counts, and the counts are said instead. */
+export function packOutcomeWords(o: { categoriesAdded: number; rulesAdded: number } & Partial<PackAdditions>, done: boolean): string[] {
+  if (o.categories && o.rules) return packAdditionWords({ categories: o.categories, rules: o.rules, unfiled: o.unfiled ?? [] }, done);
+  const n = (c: number, one: string, many: string) => `${c} ${c === 1 ? one : many}`;
+  return [`${done ? "Added" : "This would add"} ${n(o.categoriesAdded, "category", "categories")} and ${n(o.rulesAdded, "rule", "rules")}.`];
+}
+
+/**
+ * The note about the pack's lifestyle groups (the headings What if gathers spending lines under):
+ * null when the pack uses the standard ones. A preview says what would happen, an apply what did.
+ */
+export function packGroupsNote(groups: "saved" | "kept" | "standard", done: boolean): string | null {
+  if (groups === "standard") return null;
+  if (groups === "kept") {
+    return done
+      ? "You have your own lifestyle groups, so they were kept and the pack's groups were not used."
+      : "You have your own lifestyle groups, so they would be kept and the pack's groups would not be used.";
+  }
+  return done
+    ? "Your lifestyle groups, the headings What if gathers spending lines under, are now the pack's groups. No amounts changed."
+    : "It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.";
+}
+/** Where a pack's additions show up afterwards, said in the apply confirmation and in Help. */
+export const PACK_WHERE_TO_FIND = "New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.";
+
 export const MAX_PACK_BYTES = 262144;
 export const PACK_INCOME_NAMES: readonly string[] = ["Paychecks", "Interest", "Dividends", "Other Income"];
 export const PACK_SAVING_NAMES: readonly string[] = ["Investing", "Retirement"];

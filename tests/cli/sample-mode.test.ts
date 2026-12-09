@@ -3,6 +3,7 @@ import { mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
+import { createConnection } from "node:net";
 import Database from "better-sqlite3";
 import { sampleMode, assertSampleServer, assertSampleDb } from "../../cli/sample-mode.js";
 import { runAppVerb } from "../../cli/app-verbs.js";
@@ -79,6 +80,16 @@ test("sample mode without LOCALAPPDATA gives a plain message, not a stack trace"
   expect(result.stderr.trim()).toBe(process.platform === "win32" ? "LOCALAPPDATA is not set, so the sample folder cannot be found."
     : "The sample app is not running. Start it with start-sample.sh, then try again.");
 });
+// The sample's port (4330) is fixed in the CLI and cannot be pointed elsewhere, so "the sample is
+// not running" can only be checked when nothing listens there. With the sample open, that one
+// check is skipped (never asking the real sample anything); the --port refusal still runs.
+const portBusy = (port: number) => new Promise<boolean>((done) => {
+  const socket = createConnection({ port, host: "127.0.0.1" });
+  socket.once("connect", () => { socket.destroy(); done(true); });
+  socket.once("error", () => done(false));
+});
+const sampleOpen = await portBusy(4330);
+
 test("in sample mode, FINANCE_PORT and --port never reach another app", async () => {
   // A stand-in for the real app on its own port; it must never be asked anything.
   const { createServer } = await import("node:http");
@@ -94,10 +105,12 @@ test("in sample mode, FINANCE_PORT and --port never reach another app", async ()
     child.on("close", (status) => ok({ status, stderr }));
   });
   try {
-    const plain = await run("accounts");
-    expect(plain.status).toBe(1);
-    // The sample port is not answering in the test, so the start message; never the other app.
-    expect(plain.stderr).toContain(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
+    if (!sampleOpen) {
+      const plain = await run("accounts");
+      expect(plain.status).toBe(1);
+      // The sample port is not answering in the test, so the start message; never the other app.
+      expect(plain.stderr).toContain(`The sample app is not running. Start it with ${sampleStartFile()}, then try again.`);
+    }
     const flagged = await run("accounts", "--port", port);
     expect(flagged.status).toBe(1);
     expect(flagged.stderr).toContain("In the sample commands window, commands only reach the sample.");

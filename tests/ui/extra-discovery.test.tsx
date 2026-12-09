@@ -8,7 +8,7 @@ import { STANDARD_HOUSEHOLD_FEATURES as ON } from "../../src/domain/household-fe
 import { SidebarProvider } from "../../src/components/ui/sidebar";
 let features = { ...ON };
 let pages = { hidden: [] as string[], order: {} };
-vi.mock("../../src/ui/lib/household-features-store", () => ({ useHouseholdFeatures: () => features }));
+vi.mock("../../src/ui/lib/household-features-store", () => ({ useHouseholdFeatures: () => features, refreshHouseholdFeatures: () => {} }));
 vi.mock("../../src/ui/lib/page-layout-store", () => ({ usePageLayout: () => pages }));
 afterEach(() => { cleanup(); features = { ...ON }; pages = { hidden: [], order: {} }; });
 test("Help hides extra discovery while old articles and restoration still open", () => {

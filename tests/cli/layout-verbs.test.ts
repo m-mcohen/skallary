@@ -83,7 +83,10 @@ test("pages hide What if is allowed and prints the usual words only", async () =
 test("--dry-run reads but does not write", async () => {
   await run("pages", "hide", "Goals", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain("Would send PUT /settings/page-layout");
+  expect(out).toEqual([
+    "This was a dry run, so nothing was changed.",
+    "Without --dry-run, the result would be: Goals is hidden. Its data is kept, and Settings, Pages and layout brings it back.",
+  ]);
 });
 test("pages show brings a page back", async () => {
   layout = { hidden: ["goals", "notes"], order: {} };
@@ -104,15 +107,29 @@ test("pages order needs every page of the group", async () => {
   await expect(run("pages", "order", "plan", "Goals", "Goals", "Budget")).rejects.toThrow("Name every page in Plan once");
 });
 test("pages reset puts the standard layout back", async () => {
+  layout = { hidden: ["notes"], order: { record: ["reports", "transactions", "accounts"] } };
   await run("pages", "reset");
   expect(writes[0].body).toEqual({ hidden: [], order: {} });
-  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
+  expect(out).toEqual(["Notes is shown again in the sidebar. Every page is in its standard place in the sidebar."]);
+});
+test("pages reset with nothing to put back says so", async () => {
+  await run("pages", "reset");
+  expect(out).toEqual(["Nothing to put back: every page is shown, in its standard place in the sidebar."]);
+});
+test("pages reset --dry-run names what would come back and changes nothing", async () => {
+  layout = { hidden: ["goals", "reports"], order: {} };
+  await run("pages", "reset", "--dry-run");
+  expect(writes).toEqual([]);
+  expect(out).toEqual([
+    "This was a dry run, so nothing was changed.",
+    "Without --dry-run, the result would be: Reports is shown again in the sidebar. Every page is in its standard place in the sidebar. Goals stays hidden, because it is an extra you switched off. Turn it on in Settings, Pages and layout.",
+  ]);
 });
 test("pages reset leaves Goals and What if switched off", async () => {
   layout = { hidden: ["goals", "whatif", "reports"], order: { plan: ["goals"] } };
   await run("pages", "reset");
   expect(writes[0].body).toEqual({ hidden: ["goals", "whatif"], order: {} });
-  expect(out).toEqual(["Every other page is shown, in the standard order. Goals and What if stay as you set them."]);
+  expect(out).toEqual(["Reports is shown again in the sidebar. Every page is in its standard place in the sidebar. Goals and What if stay hidden, because they are extras you switched off. Turn them on in Settings, Pages and layout."]);
 });
 test("pages list shows each group, and hidden pages", async () => {
   layout = { hidden: ["goals"], order: {} };
@@ -141,7 +158,7 @@ test("dashboard show of disabled Goals explains restoration", async () => {
   expect(writes).toEqual([]);
 });
 test("dashboard order sections needs every section once, and saves the order", async () => {
-  await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow("Name every section once: Spending chart,");
+  await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow('Name every section once: "Spending chart", ');
   await run("dashboard", "order", "sections", "Goals", "Spending chart", "This month and income", "Waiting on you", "Yearly bills coming up", "Figures", "Recurring", "Budget figures");
   expect((writes[0].body as { sections: string[] }).sections).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]);
   expect(out[0]).toMatch(/^The Dashboard now reads: Goals, Spending chart,/);
@@ -150,7 +167,7 @@ test("dashboard order of a section saves the card order and says how it reads", 
   await run("dashboard", "order", "Figures", "Average spent, last 12 months", "Drawable", "Monthly budget", "Held back");
   expect((writes[0].body as { cards: unknown }).cards).toEqual({ tiles: ["trailing", "drawable", "burn", "held-back"] });
   expect(out).toEqual(["Figures now reads: Average spent, last 12 months, Drawable, Monthly budget, Held back."]);
-  await expect(run("dashboard", "order", "Figures", "Drawable")).rejects.toThrow("Name every card in Figures once:");
+  await expect(run("dashboard", "order", "Figures", "Drawable")).rejects.toThrow(/^Name every card in Figures once: "[^"]+"(, "[^"]+")*\.$/);
 });
 test("dashboard list shows sections, hidden cards, and cards hidden with their page", async () => {
   dashLayout = { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} };
@@ -169,7 +186,8 @@ test("dashboard reset puts the standard layout back; an unknown card is named", 
 test("dashboard --dry-run reads but does not write", async () => {
   await run("dashboard", "hide", "Monthly budget", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain("Would send PUT /settings/dashboard-layout");
+  expect(out[0]).toBe("This was a dry run, so nothing was changed.");
+  expect(out.join("\n")).not.toMatch(/PUT|\/settings|\{/);
 });
 
 test("first-steps prints each step and the count", async () => {
@@ -250,15 +268,27 @@ test("pack apply previews first, then applies", async () => {
   expect(previewPath).toBe("/api/packs/single-renter/preview?choice=standard-rules");
   expect(writes).toEqual([{ path: "/api/packs/single-renter/apply", body: { choice: "standard-rules" } }]);
   expect(out[0]).toBe("This would add 57 categories and 65 rules.");
-  expect(out[out.length - 1]).toBe("Added 57 categories and 65 rules from \"Single renter\".");
+  expect(out.at(-2)).toBe("Added 57 categories and 65 rules.");
+  expect(out.at(-1)).toBe("New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it.");
 });
-test("pack apply --dry-run previews, names the grouping effect, and sends no POST", async () => {
-  const note = "The pack's groups are now your groups. This changes how spending is grouped on What if.";
-  previewBody = { categoriesAdded: 57, rulesAdded: 65, groups: "saved", note };
+test("pack apply --dry-run names what it would add, says what the groups change means, and sends no POST", async () => {
+  const note = "It would also make the pack's groups your lifestyle groups, the headings What if gathers spending lines under. No amounts would change.";
+  previewBody = { categoriesAdded: 2, rulesAdded: 2, groups: "saved", note, categories: ["Rent", "Pets"], rules: [{ name: "Costco", category: "Groceries" }, { name: "Uber", category: "Taxi & Ride Shares" }] };
   await run("pack", "apply", "single-renter", "--dry-run");
   expect(writes).toEqual([]);
-  expect(out).toContain(note);
-  expect(out.join("\n")).toContain("Would send POST /packs/single-renter/apply");
+  expect(out).toEqual([
+    "It would add 2 categories: Rent and Pets.",
+    "It would add 2 rules that file purchases for you: Costco under Groceries and Uber under Taxi & Ride Shares.",
+    note,
+    "This was a dry run, so nothing was changed.",
+  ]);
+  expect(out.at(-1)).toBe("This was a dry run, so nothing was changed.");
+  expect(out.join("\n")).not.toMatch(/POST|\/packs/);
+});
+test("pack apply --rules none says no rules would be added, unlike the default preview", async () => {
+  previewBody = { categoriesAdded: 1, rulesAdded: 0, groups: "standard", note: null, categories: ["Pets"], rules: [] };
+  await run("pack", "apply", "single-renter", "--rules", "none", "--dry-run");
+  expect(out).toEqual(["It would add 1 category: Pets.", "No rules for filing purchases would be added, as --rules none asks.", "This was a dry run, so nothing was changed."]);
 });
 test("pack apply --rules none sends categories-only", async () => {
   await run("pack", "apply", "single-renter", "--rules", "none");
@@ -317,4 +347,22 @@ test("pack apply refuses an ambiguous name before preview or writing", async () 
   await expect(run("pack", "apply", " Student ")).rejects.toThrow('More than one starter pack is called " Student ". Use its id from skl pack list.');
   expect(writes).toEqual([]);
   expect(previewPath).toBeNull();
+});
+
+test("the list commands print one JSON value with --json", async () => {
+  layout = { hidden: ["goals"], order: {} };
+  await run("pages", "list", "--json");
+  const pages = JSON.parse(out.join("\n"));
+  expect(pages.find((g: { group: string }) => g.group === "Plan").pages).toContainEqual({ id: "goals", name: "Goals", hidden: true });
+  out = [];
+  dashLayout = { hidden: ["burn"], shownAnyway: [], sections: [], cards: {} };
+  pageLayout = { hidden: ["goals"], order: {} };
+  await run("dashboard", "list", "--json");
+  const cards = JSON.parse(out.join("\n")).flatMap((x: { cards: unknown[] }) => x.cards);
+  expect(cards).toContainEqual({ id: "burn", name: "Monthly budget", hidden: true, hiddenWithPage: null });
+  expect(cards).toContainEqual(expect.objectContaining({ name: "Goals", hiddenWithPage: "Goals" }));
+  out = [];
+  await run("pack", "list", "--json");
+  expect(JSON.parse(out.join("\n"))).toEqual(packList);
+  expect(writes).toEqual([]);
 });

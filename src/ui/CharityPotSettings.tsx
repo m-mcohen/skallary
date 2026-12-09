@@ -1,8 +1,8 @@
 // src/ui/CharityPotSettings.tsx -- Settings, Salary: the optional charity pot. Its switch, its
 // name, what it is (a share of pay into the bank, or a set amount a month or a year), whose
 // accounts count toward it, the floor kept in its account, and a link to pick that account.
-// With the household extra Partner off, the partner's own accounts are not offered here, but
-// their saved choice is kept as it is, so no figure moves.
+// With the household extra Partner off, the choice of whose accounts count is not offered here,
+// but the saved choice is kept as it is, so no figure moves.
 // Off, every pot line, panel, column and help entry is absent across the app. The starting
 // points and name suggestions (src/domain/pot-presets.ts) only fill in the boxes; Save saves.
 // Installed Button only, no new component.
@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Switch } from "@/components/ui/switch";
 import { formatCentsNoSymbol, parseDollarsToCents, percentInputValue } from "../domain/money";
 import { localDateIso } from "../domain/period";
-import type { CharityPotSetting, PotKind, StoredCharityPot } from "../domain/charity-pot";
+import { hiddenPotCountsWords, type CharityPotSetting, type PotKind, type StoredCharityPot } from "../domain/charity-pot";
 import { GIVING_PRESETS, POT_NAME_SUGGESTIONS } from "../domain/pot-presets";
 import type { Household, OwnerSlot } from "../domain/household";
 import { getMaaserFloorUI, loadDb, setMaaserFloorUI, type Db } from "./lib/db";
@@ -219,7 +219,8 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
                 <Input aria-label={kind === "monthly" ? "Amount each month" : "Amount each year"} inputMode="decimal" className="w-40 font-mono" value={amount} onChange={(e) => setAmount(e.target.value)} />
               </label>
             )}
-            <fieldset className="flex flex-col gap-2">
+            {/* Partner off: no choice of whose accounts count; the saved choice is kept as it is. */}
+            {features.partner && <fieldset className="flex flex-col gap-2">
               <legend className="text-sm font-medium">Whose accounts count toward the pot</legend>
               {whose.map((w) => (
                 <label key={w.slot} className="flex items-center gap-2 text-sm">
@@ -227,7 +228,13 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
                   <span aria-hidden="true">{w.label}</span>
                 </label>
               ))}
-            </fieldset>
+            </fieldset>}
+            {!features.partner && hiddenPotCountsWords(counts, household?.partnerName ?? null) && (
+              <p className="text-xs text-muted-foreground">
+                {hiddenPotCountsWords(counts, household?.partnerName ?? null)} To change this, turn Partner on in{" "}
+                <a className="underline underline-offset-4" href="#/settings/layout">Settings, Pages and layout</a>.
+              </p>
+            )}
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Floor kept in the pot's account
               <Input aria-label="Floor kept in the pot's account" inputMode="decimal" className="w-40 font-mono" value={floor} onChange={(e) => setFloor(e.target.value)} />

@@ -24,8 +24,12 @@ function merchantRows(rules: StarterRule[]): Row[] {
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-export function StarterRulesChecklist({ rules, onApply, onApplied }: {
+export function StarterRulesChecklist({ rules, onApply, onApplied, buttonLabel, onTickedChange }: {
   rules: StarterRule[];
+  /** Called whenever the ticks change, so a preview of the old ticks can be cleared. */
+  onTickedChange?: () => void;
+  /** The button's words for this many ticked stores; setup's own words when left out. */
+  buttonLabel?: (ticked: number) => string;
   /** Saves the ticked rules' ids (an empty list is the categories only). A failure shows here. */
   onApply(ruleIds: string[]): Promise<void>;
   onApplied(): void;
@@ -40,8 +44,9 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const retick = (next: (t: Set<string>) => Set<string>) => { setTicked(next); onTickedChange?.(); };
   const toggle = (name: string, on: boolean) =>
-    setTicked((t) => { const next = new Set(t); if (on) next.add(name); else next.delete(name); return next; });
+    retick((t) => { const next = new Set(t); if (on) next.add(name); else next.delete(name); return next; });
 
   const apply = async () => {
     setBusy(true);
@@ -67,8 +72,8 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" onClick={() => setTicked(new Set(rows.map((r) => r.key)))}>Tick all</Button>
-          <Button size="sm" variant="outline" onClick={() => setTicked(new Set())}>Clear</Button>
+          <Button size="sm" variant="outline" onClick={() => retick(() => new Set(rows.map((r) => r.key)))}>Tick all</Button>
+          <Button size="sm" variant="outline" onClick={() => retick(() => new Set())}>Clear</Button>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {byCategory.map(([category, merchants]) => (
@@ -86,7 +91,7 @@ export function StarterRulesChecklist({ rules, onApply, onApplied }: {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <div>
           <Button disabled={busy} onClick={() => void apply()}>
-            {ticked.size === 0 ? "Add the categories only" : `File ${count(ticked.size, "store", "stores")} this way`}
+            {buttonLabel ? buttonLabel(ticked.size) : ticked.size === 0 ? "Add the categories only" : `File ${count(ticked.size, "store", "stores")} this way`}
           </Button>
         </div>
       </CardContent>

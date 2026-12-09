@@ -34,3 +34,7 @@ test("the guide has no stale stable route or command rows", () => {
   const promised = [...STABLE_ROUTES.map(r => `${r.method} /api${r.path}`), ...STABLE_COMMANDS];
   expect(rows.sort()).toEqual(promised.sort());
 });
+
+test("the list commands that print JSON say so in skl help and the contract", () => {
+  for (const c of ["features", "pages", "dashboard", "pack"]) expect(STABLE_COMMANDS).toContain(`skl ${c} list [--json]`);
+});

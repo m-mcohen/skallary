@@ -341,7 +341,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<C
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            {features.charityPot ? "A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare for each of you, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share." : "A W-2 salary is taxed with yours when filing jointly, or on its own single return otherwise. Your benefits count once. A monthly amount is counted as typed, with no tax estimate."}
+            {features.charityPot ? `A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare ${features.partner ? "for each of you" : "on each salary"}, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.` : "A W-2 salary is taxed with yours when filing jointly, or on its own single return otherwise. Your benefits count once. A monthly amount is counted as typed, with no tax estimate."}
           </p>
         </div>
 

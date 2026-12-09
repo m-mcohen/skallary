@@ -335,6 +335,47 @@
       }
     }
   },
+  "GET /charity-line": {
+    "object": {
+      "line": "string",
+      "stop": {
+        "nullable": {
+          "object": {
+            "cents": "number",
+            "centsFrom": "string",
+            "fromMonth": "string",
+            "years": {
+              "array": {
+                "object": {
+                  "planId": "string",
+                  "fromMonth": "string",
+                  "wholeYear": "boolean",
+                  "clearMonths": {
+                    "array": "string",
+                    "allowEmpty": true
+                  }
+                }
+              }
+            },
+            "after": {
+              "object": {
+                "goals": {
+                  "nullable": {
+                    "object": {
+                      "cents": "number",
+                      "fromMonth": "string"
+                    }
+                  }
+                },
+                "bigMonths": "number"
+              }
+            },
+            "token": "string"
+          }
+        }
+      }
+    }
+  },
   "GET /first-steps": {
     "object": {
       "show": "boolean",
@@ -401,6 +442,25 @@
           "monthlyCents": "number",
           "fromPeriod": "string",
           "source": "string"
+        }
+      },
+      "budgetEmpty": "boolean",
+      "emptyBudgetPot": {
+        "nullable": {
+          "object": {
+            "name": "string",
+            "cents": "number",
+            "fromPeriod": "string"
+          }
+        }
+      },
+      "emptyBudgetWhatIf": {
+        "nullable": {
+          "object": {
+            "name": "string",
+            "cents": "number",
+            "fromPeriod": "string"
+          }
         }
       }
     }
@@ -639,6 +699,25 @@
     "object": {
       "categoriesAdded": "number",
       "rulesAdded": "number",
+      "categories": {
+        "array": "string"
+      },
+      "rules": {
+        "array": {
+          "object": {
+            "name": "string",
+            "category": "string"
+          }
+        }
+      },
+      "unfiled": {
+        "array": {
+          "object": {
+            "name": "string",
+            "store": "string"
+          }
+        }
+      },
       "groups": "string",
       "note": {
         "nullable": "string"
@@ -2012,10 +2091,80 @@
       "id": "number"
     }
   },
+  "POST /charity-line/stop": {
+    "object": {
+      "stopped": {
+        "object": {
+          "cents": "number",
+          "centsFrom": "string",
+          "fromMonth": "string",
+          "years": {
+            "array": {
+              "object": {
+                "planId": "string",
+                "fromMonth": "string",
+                "wholeYear": "boolean",
+                "clearMonths": {
+                  "array": "string",
+                  "allowEmpty": true
+                }
+              }
+            }
+          },
+          "after": {
+            "object": {
+              "goals": {
+                "nullable": {
+                  "object": {
+                    "cents": "number",
+                    "fromMonth": "string"
+                  }
+                }
+              },
+              "bigMonths": "number"
+            }
+          },
+          "token": "string"
+        }
+      },
+      "still": {
+        "object": {
+          "goals": {
+            "nullable": {
+              "object": {
+                "cents": "number",
+                "fromMonth": "string"
+              }
+            }
+          },
+          "bigMonths": "number"
+        }
+      }
+    }
+  },
   "POST /packs/:id/apply": {
     "object": {
       "categoriesAdded": "number",
       "rulesAdded": "number",
+      "categories": {
+        "array": "string"
+      },
+      "rules": {
+        "array": {
+          "object": {
+            "name": "string",
+            "category": "string"
+          }
+        }
+      },
+      "unfiled": {
+        "array": {
+          "object": {
+            "name": "string",
+            "store": "string"
+          }
+        }
+      },
       "groups": "string",
       "note": {
         "nullable": "string"

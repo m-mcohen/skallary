@@ -31,6 +31,7 @@ beforeEach(() => {
     if (url.endsWith("/first-steps")) return Response.json({ show: true, enabled: true, dismissed: false, doneCount: 1, steps: [{ id: "layout", done: true }, ...(!pages.hidden.includes("goals") ? [{ id: "goal", done: false }] : [])] });
     if (url.endsWith("/settings/household")) return Response.json({ youName: "Alex", partnerName: "Taylor" });
     if (url.endsWith("/include-partner")) return Response.json({ includePartner: false });
+    if (url.endsWith("/charity-line")) return Response.json({ line: "Charity", stop: null });
     if (url.endsWith("/settings/salary")) return Response.json({ currentSalary: gross ? { kind: "gross", grossAnnualCents: 9000000, fromPeriod: "2026-10" } : takeHomeCents !== null ? { kind: "take-home", monthlyCents: takeHomeCents, fromPeriod: "2026-10" } : null });
     return new Response(null, { status: 204 });
   }));
@@ -86,7 +87,7 @@ test("monthly take-home saves only current salary in the current local month", a
 });
 test("saved gross pay is retained and restoration is offered without an income write", async () => {
   gross = true; render(<MonthlyTakeHomeForm today="2026-12-03" />);
-  expect(await screen.findByRole("link", { name: /Tax estimate/ })).toHaveAttribute("href", "#/settings/layout");
+  expect(await screen.findByRole("link", { name: "Settings, Pages and layout" })).toHaveAttribute("href", "#/settings/layout");
   expect(screen.queryByLabelText("Monthly take-home pay")).toBeNull();
   expect(calls.filter((c) => c.method !== "GET")).toEqual([]);
 });
@@ -106,4 +107,18 @@ test("a page visibility save immediately refreshes the first steps count", async
   await act(async () => savePageLayout((current) => ({ ...current, hidden: ["goals"] })));
   await waitFor(() => expect(result.current.steps).toHaveLength(1));
   expect(result.current.doneCount).toBe(1);
+});
+
+test("each switch has its one-line description, in Settings and in the setup step", async () => {
+  const { EXTRA_DESCRIPTIONS, EXTRA_LABELS } = await import("../../src/domain/household-features");
+  for (const view of [<HouseholdFeaturesSettings key="s" />, <FeaturesStep key="f" onDone={() => {}} onSkip={() => {}} />]) {
+    render(view);
+    for (const id of Object.keys(EXTRA_LABELS) as (keyof typeof EXTRA_LABELS)[]) {
+      const toggle = screen.getByRole("switch", { name: EXTRA_LABELS[id] });
+      expect(toggle).toHaveAccessibleDescription(EXTRA_DESCRIPTIONS[id]);
+      expect(screen.getByText(EXTRA_DESCRIPTIONS[id])).toBeVisible();
+    }
+    cleanup();
+  }
+  expect(EXTRA_DESCRIPTIONS.taxEstimate).toBe("Work out taxes from your yearly salary. Off: you enter your take-home pay instead.");
 });

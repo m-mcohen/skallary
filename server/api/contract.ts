@@ -78,6 +78,7 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/packs" },
   { method: "GET", path: "/packs/:id" },
   { method: "GET", path: "/packs/:id/preview" },
+  { method: "GET", path: "/charity-line" },
   { method: "POST", path: "/categorizations" },
   { method: "POST", path: "/settings/maaser-floor" },
   { method: "POST", path: "/bank/sync" },
@@ -93,6 +94,7 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "PUT", path: "/settings/dashboard-layout" },
   { method: "PUT", path: "/settings/first-steps" },
   { method: "POST", path: "/packs/:id/apply" },
+  { method: "POST", path: "/charity-line/stop" },
 ];
 export const INTERNAL_READ_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/health" }, // The page's heartbeat.

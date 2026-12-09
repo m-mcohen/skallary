@@ -289,6 +289,13 @@ export function routes(): Router {
   r.post("/plans/:planId/lines/:line/change", (req, res) => {
     try { res.json(budgetChangeService().changeLine(req.params.planId, req.params.line, req.body ?? {})); } catch (e) { fail(res, e); }
   });
+  // "Also stop planning $X a month for Charity": what it would do, then the stop itself, every open year in one transaction.
+  r.get("/charity-line", (_req, res) => {
+    try { res.json(budgetChangeService().charityLine()); } catch (e) { fail(res, e); }
+  });
+  r.post("/charity-line/stop", (req, res) => {
+    try { res.json(budgetChangeService().stopCharityLine(req.body)); } catch (e) { fail(res, e); }
+  });
   r.post("/plans/:planId/lines/:line/reset", (req, res) => {
     try { res.json(budgetChangeService().resetLine(req.params.planId, req.params.line)); } catch (e) { fail(res, e); }
   });

@@ -9,6 +9,7 @@ import { useEffect, useId, useMemo, useState, type JSX } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { LIFESTYLE_GROUPS_MEANING } from "../../domain/lifestyle-groups";
 import type { StarterFiling } from "../../domain/setup-progress";
 import { STANDARD_PACK_ID, packRulesAsStarter, standardPack, type StarterPack } from "../../domain/starter-pack";
 import { applyPackUI, getPackUI, listPacksUI, type PackSummaryUI } from "../lib/db-layout";
@@ -16,7 +17,8 @@ import { StarterRulesChecklist } from "./StarterRulesChecklist";
 import { saveThen, StepActions } from "./StepActions";
 import type { SetupStepProps } from "./steps";
 
-const CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
+/** How much of a starting set to use: the same three choices in setup and in Settings, Starter packs. */
+export const FILING_CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
   {
     value: "standard-rules",
     label: "Categories, with purchases at well-known stores filed for you",
@@ -29,7 +31,7 @@ const CHOICES: { value: StarterFiling; label: string; detail: string }[] = [
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** The standard pack as the list shows it, for when the server's list cannot be read. */
-function standardSummary(): PackSummaryUI {
+export function standardSummary(): PackSummaryUI {
   const p = standardPack();
   return { id: p.id, name: p.name, description: p.description, builtIn: true, categoryCount: p.categories.length, ruleCount: p.rules.length, problem: null };
 }
@@ -73,7 +75,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
 
   const summary = packs.find((p) => p.id === packId) ?? standardSummary();
   const hasRules = (loaded?.rules.length ?? summary.ruleCount) > 0;
-  const choices = hasRules ? CHOICES : CHOICES.filter((c) => c.value === "categories-only");
+  const choices = hasRules ? FILING_CHOICES : FILING_CHOICES.filter((c) => c.value === "categories-only");
   const effective: StarterFiling = choices.some((c) => c.value === choice) ? choice : "categories-only";
   const rules = useMemo(() => (loaded ? packRulesAsStarter(loaded) : []), [loaded]);
 
@@ -110,7 +112,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
             {loaded ? `${count(loaded.categories.length, "category", "categories")}, ${count(loaded.rules.length, "store rule", "store rules")}` : "Reading the choices for your household…"}
           </p>
           {extras.whatif && <p className="text-sm text-muted-foreground">
-            If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.
+            {LIFESTYLE_GROUPS_MEANING} If this set has its own groups and you have not saved yours, its groups become yours, whichever filing choice you pick.
           </p>}
         </CardContent>
       </Card>

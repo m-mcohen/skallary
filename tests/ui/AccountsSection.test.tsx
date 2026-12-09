@@ -360,3 +360,54 @@ test("an archived row keeps its Charity account switch when a live row is switch
   expect(view.getByLabelText(/^Charity account: Giving \(/).getAttribute("aria-checked")).toBe("true");
   expect(await view.findByLabelText("Keep at least in Giving")).toBeTruthy();
 });
+
+test("with Partner off, a saved switch that leaves the partner's own accounts out says so, with where to change it", async () => {
+  const { configureHouseholdFeaturesStore } = await import("../../src/ui/lib/household-features-store");
+  const { STANDARD_HOUSEHOLD_FEATURES } = await import("../../src/domain/household-features");
+  const partnerName = demoHousehold().partnerName!;
+  const THEIRS: Account = { ...IRA, id: "a9", name: "Their Savings", owner: "partner" };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/household-features")
+    ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner: false })
+    : new Response(null, { status: 404 })));
+  const words = `${partnerName}'s own accounts are left out of spending, the budget and Drawable, as saved. To change this, turn Partner on in Settings, Pages and layout.`;
+  try {
+    configureHouseholdFeaturesStore();
+    const out = render(<AccountsSection dataLayer={makeStubDataLayer([IRA, THEIRS], false).dataLayer} />);
+    const line = await out.findByText(/are left out of spending, the budget and Drawable, as saved/);
+    expect(line.textContent).toBe(words);
+    expect(out.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
+    expect(out.queryByRole("switch", { name: /^Include / })).toBeNull();
+    cleanup();
+    // The plain default (included), or no account of theirs: nothing to say.
+    const included = render(<AccountsSection dataLayer={makeStubDataLayer([IRA, THEIRS], true).dataLayer} />);
+    await included.findByText("Their Savings");
+    expect(included.queryByText(/as saved/)).toBeNull();
+    cleanup();
+    const none = render(<AccountsSection dataLayer={makeStubDataLayer([IRA], false).dataLayer} />);
+    await none.findByText("Roth IRA");
+    expect(none.queryByText(/as saved/)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+    configureHouseholdFeaturesStore();
+  }
+});
+
+test("with Partner off, the grouping line goes when every account is yours, and stays for shared accounts", async () => {
+  const { configureHouseholdFeaturesStore } = await import("../../src/ui/lib/household-features-store");
+  const { STANDARD_HOUSEHOLD_FEATURES } = await import("../../src/domain/household-features");
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/household-features")
+    ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner: false })
+    : new Response(null, { status: 404 })));
+  try {
+    configureHouseholdFeaturesStore();
+    const own = render(<AccountsSection dataLayer={makeStubDataLayer([IRA]).dataLayer} />);
+    await own.findByText("Roth IRA");
+    await waitFor(() => expect(own.queryByText(/Grouped by owner/)).toBeNull());
+    cleanup();
+    const shared = render(<AccountsSection dataLayer={makeStubDataLayer([IRA, CHECKING]).dataLayer} />);
+    expect(await shared.findByText("Grouped by owner: you, then shared.")).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+    configureHouseholdFeaturesStore();
+  }
+});

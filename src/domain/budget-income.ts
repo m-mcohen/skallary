@@ -11,10 +11,12 @@ import { forecastEarners, monthIncome } from "./cash-forecast";
 import { resolveMonthlyPlan } from "./budget";
 import { isIncomeCategory } from "./dedup";
 import { isInvestmentIncomeCategory, isSavingCategory } from "./savings";
-import { MAASER_CATEGORY } from "./scenario";
+import { addMonths, MAASER_CATEGORY } from "./scenario";
+import { RUNWAY_HORIZON_MONTHS } from "./runway-projection";
 import type { LineSide } from "./budget-colors";
 import type { BigMonth, BudgetChange, BudgetLine } from "./plan-types";
 import type { SalaryAssumptions } from "./salary";
+import { assumptionsUnder, type WhatIf } from "./what-if";
 
 export const PAYCHECKS_LINE = "Paychecks";
 
@@ -33,6 +35,29 @@ export function settingsMoneyIn(a: SalaryAssumptions, period: string): { paychec
   if (!salaryCovers(a, period)) return { paycheckCents: null, maaserCents: 0 };
   const pay = monthIncome(period, forecastEarners(a, null, period), a);
   return { paycheckCents: pay.bankCents, maaserCents: pay.maaserCents };
+}
+
+/**
+ * What the charity pot still puts aside, month by month as the Forecast counts it (monthIncome),
+ * for the message shown when the Charity pot extra is hidden: the first month from `thisMonth`
+ * through the Forecast's last month (it projects RUNWAY_HORIZON_MONTHS months from next month)
+ * in which the pot takes money, and how much. A share of pay counts only while a salary is
+ * saved (or, with `whatIf`, while that what-if's salary counts, as the Forecast counts it); a set
+ * amount counts with or without one. Null when no pot is saved, it is off, or it
+ * takes nothing in those months. Hiding the extra changes nothing here; only switching the pot
+ * itself off does (see potTakingNothing).
+ */
+export function potStillTakes(a: SalaryAssumptions, thisMonth: string, whatIf: WhatIf | null = null): { cents: number; fromMonth: string } | null {
+  if (!a.pot || !a.pot.on) return null;
+  // As cashForecast does: a what-if's salary and additional salary count from its own months.
+  const earners = forecastEarners(a, whatIf, thisMonth);
+  const under = assumptionsUnder(a, whatIf);
+  for (let i = 0; i <= RUNWAY_HORIZON_MONTHS; i++) {
+    const month = addMonths(thisMonth, i);
+    const cents = monthIncome(month, earners, under).maaserCents;
+    if (cents > 0) return { cents, fromMonth: month };
+  }
+  return null;
 }
 
 export interface LineBudget {

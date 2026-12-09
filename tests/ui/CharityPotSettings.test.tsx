@@ -108,19 +108,20 @@ test("a percent sign in the percent box is caught before the data layer, no save
   expect(l.setPot).not.toHaveBeenCalled();
 });
 
-// Partner off (a household extra) hides the partner's own accounts but keeps their saved choice.
+// Partner off (a household extra) hides the choice of whose accounts count but keeps the saved choice.
 function stubFeatures(partner: boolean) {
   configureHouseholdFeaturesStore();
   vi.stubGlobal("fetch", vi.fn(async (url: string) =>
     String(url).endsWith("/household-features") ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner }) : new Response(null, { status: 204 })));
 }
 
-test("with Partner off the partner's own accounts are hidden and their saved choice is kept", async () => {
+test("with Partner off the choice of whose accounts count is hidden and the saved choice is kept", async () => {
   stubFeatures(false);
   const { l, r } = await opened();
   await waitFor(() => expect(r.queryByRole("checkbox", { name: "Sam's own accounts" })).toBeNull(), { timeout: 5000 });
-  expect(r.getByRole("checkbox", { name: "Your own accounts" })).toBeTruthy();
-  expect(r.getByRole("checkbox", { name: "Shared accounts" })).toBeTruthy();
+  expect(r.queryByText("Whose accounts count toward the pot")).toBeNull();
+  expect(r.queryByRole("checkbox", { name: "Your own accounts" })).toBeNull();
+  expect(r.queryByRole("checkbox", { name: "Shared accounts" })).toBeNull();
   fireEvent.click(r.getByText("Save"));
   await waitFor(() => expect(l.setPot).toHaveBeenCalledWith({ ...stored }), { timeout: 5000 });
   vi.unstubAllGlobals();
@@ -130,5 +131,24 @@ test("with Partner on the partner's own accounts are offered", async () => {
   stubFeatures(true);
   const { r } = await opened();
   await waitFor(() => expect(r.getByRole("checkbox", { name: "Sam's own accounts" })).toBeTruthy(), { timeout: 5000 });
+  vi.unstubAllGlobals();
+});
+
+test("with Partner off a saved choice that is not the plain default says what counts, read-only, with where to change it", async () => {
+  stubFeatures(false);
+  const l = { ...layer(), getPot: async () => ({ ...stored, counts: { me: true, partner: false, joint: true } }) };
+  const r = render(<CharityPotSettings dataLayer={l} />);
+  const line = await r.findByText(/Accounts that count toward the pot, as saved/, undefined, { timeout: 5000 });
+  expect(line.textContent).toBe("Accounts that count toward the pot, as saved: your own and shared accounts. To change this, turn Partner on in Settings, Pages and layout.");
+  expect(r.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
+  expect(r.queryByRole("checkbox", { name: "Your own accounts" })).toBeNull();
+  vi.unstubAllGlobals();
+});
+
+test("with Partner off the plain default says nothing extra", async () => {
+  stubFeatures(false);
+  const { r } = await opened();
+  await new Promise((done) => setTimeout(done, 50));
+  expect(r.queryByText(/Accounts that count toward the pot, as saved/)).toBeNull();
   vi.unstubAllGlobals();
 });

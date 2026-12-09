@@ -143,7 +143,8 @@ const PARAM_VALUES: Record<string, () => Promise<string>> = {
   "/scenarios/:id/what-if": async () => `/scenarios/${await scenarioId()}/what-if`,
   "/yearly/bills/:id/charges": async () => `/yearly/bills/${(await get("/yearly/bills"))[0].id}/charges`,
   "/packs/:id": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}`,
-  "/packs/:id/preview": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/preview?choice=standard-rules`,
+  // Uber alone, so the answer lists Uber Eats as left unfiled and each unfiled entry's shape is promised.
+  "/packs/:id/preview": async () => `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/preview?choice=checklist&ruleIds=uber`,
 };
 type WriteRequest = { path: string; body?: unknown };
 const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
@@ -165,7 +166,9 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "PUT /settings/household-features": async () => ({ path: "/settings/household-features", body: await get("/settings/household-features") }),
   "PUT /settings/dashboard-layout": async () => ({ path: "/settings/dashboard-layout", body: await get("/settings/dashboard-layout") }),
   "PUT /settings/first-steps": async () => ({ path: "/settings/first-steps", body: { enabled: true } }),
-  "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "standard-rules" } }),
+  "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "checklist", ruleIds: ["uber"] } }),
+  // The amount and token the Charity line was offered to stop at, as the read answers it.
+  "POST /charity-line/stop": async () => { const { stop } = await get("/charity-line"); return { path: "/charity-line/stop", body: { cents: stop.cents, token: stop.token } }; },
 };
 
 test("the app says which API version it speaks", async () => {
@@ -291,6 +294,8 @@ test("no stable route has lost a field", async () => {
       "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
       "POST /plans/:planId/lines/:line/change": ["replaced"],
       "GET /merchant-spending": ["merchants"], "GET /transaction-list": ["rows"],
+      "GET /packs/:id/preview": ["unfiled"], "POST /packs/:id/apply": ["unfiled"],
+      "GET /charity-line": ["stop.years"], "POST /charity-line/stop": ["stopped.years"],
     };
     for (const field of required[key] ?? []) {
       const list = field.split(".").reduce<unknown>((value, key) => Reflect.get(value as object, key), answer);
@@ -315,6 +320,10 @@ test("no stable route has lost a field", async () => {
     expect(Object.keys(sorted).sort()).toEqual(Object.keys(promised).sort());
     for (const [key, shape] of Object.entries(promised)) expect(lostFields(shape, actual[key]), key).toEqual([]);
   }
+});
+test("the Charity line's stop is promised as possibly null, as it is once there is nothing to stop", () => {
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  expect(lostFields(promises["GET /charity-line"], shapeOf({ line: "Charity", stop: null }))).toEqual([]);
 });
 test("nothing in the contract tests reaches the network", async () => {
   await expect(fetch("https://example.test/")).rejects.toThrow("A test tried to reach https://example.test/.");

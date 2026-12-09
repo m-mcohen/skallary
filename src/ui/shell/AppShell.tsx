@@ -16,7 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { getTransactionsUI, loadDb, type Db } from "../lib/db";
 import { usePlanState } from "../lib/usePlanState";
 import { usePageLayout } from "../lib/page-layout-store";
-import { switchedOffPart } from "../../domain/page-layout";
+import { SHOW_AGAIN_PLACE, switchedOffNote } from "../../domain/page-layout";
 import { parseLedgerQuery } from "../lib/ledger-link";
 import AppSidebar, { readSidebarCookie } from "./AppSidebar";
 import SiteHeader from "./SiteHeader";
@@ -61,6 +61,7 @@ const CurrentSalaryCard = lazy(() => import("../CurrentSalaryCard"));
 const GuideSettings = lazy(() => import("../GuideSettings"));
 const AppearanceSettings = lazy(() => import("../AppearanceSettings"));
 const PagesLayoutSettings = lazy(() => import("../PagesLayoutSettings"));
+const StarterPacksSettings = lazy(() => import("../StarterPacksSettings"));
 const BackupSettings = lazy(() => import("../BackupSettings"));
 const AboutSettings = lazy(() => import("../AboutSettings"));
 const LifestyleGroupsCard = lazy(() => import("../LifestyleGroupsCard"));
@@ -345,11 +346,11 @@ function MainShell() {
                 screen, from the same help data the "?" panel reads. */}
             {(() => {
               // A bookmark to a part that is switched off still opens it; this says why its tabs are missing.
-              const off = switchedOffPart(section, tabId, pageLayout.hidden, features.yearlyBills);
+              const off = switchedOffNote(section, tabId, pageLayout.hidden, features.yearlyBills);
               return off && (
                 <p className="text-sm text-muted-foreground">
-                  {off} switched off, so this part is not in the menus. What you saved here is kept.{" "}
-                  <a href="#/settings/layout" className="underline underline-offset-4">Turn it on in Settings</a>
+                  {off.said} {off.again}{" "}
+                  <a href="#/settings/layout" className="underline underline-offset-4">{SHOW_AGAIN_PLACE}</a>.
                 </p>
               );
             })()}
@@ -430,6 +431,7 @@ function MainShell() {
                   <LifestyleGroupsCard />
                 </div>
               )}
+              {section === "settings" && tabId === "packs" && <StarterPacksSettings onChanged={plan.refresh} />}
               {section === "settings" && tabId === "merchants" && <MerchantSettings />}
               {section === "settings" && tabId === "salary" && (
                 <div className="flex flex-col gap-4">
@@ -441,7 +443,7 @@ function MainShell() {
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}
               {section === "settings" && tabId === "appearance" && <AppearanceSettings />}
-              {section === "settings" && tabId === "layout" && <PagesLayoutSettings />}
+              {section === "settings" && tabId === "layout" && <PagesLayoutSettings onChanged={plan.refresh} />}
               {section === "settings" && tabId === "backups" && <BackupSettings />}
               {section === "settings" && tabId === "about" && <AboutSettings />}
               {section === "help" && <HelpSection selectedKey={route.tab} />}

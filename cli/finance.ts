@@ -12,7 +12,7 @@ import { withEffectiveInclude } from "../src/domain/account-filter.js";
 import { householdFromSetting, includePartnerFromSetting, HOUSEHOLD_KEY, INCLUDE_PARTNER_KEY } from "../src/domain/household.js";
 import { rememberHouseholdPeople } from "../src/domain/account-display.js";
 import type { Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
-import { APP_USAGE, isRefusal, runAppVerb, printHouseholdHelp, SAMPLE_BANNER, sampleJson } from "./app-verbs.js";
+import { APP_USAGE, commandUsage, isRefusal, runAppVerb, printHouseholdHelp, SAMPLE_BANNER, sampleJson } from "./app-verbs.js";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 import { runWhy } from "./why.js";
 import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
@@ -295,7 +295,8 @@ if (handledByApp) {
   if (process.argv.includes("--json")) printJson(items, 2);
   else for (const i of items) print(`${i.priority}. ${i.name.padEnd(24)} cost=${formatCents(i.costCents)}`);
 } else {
-  console.error(USAGE);
+  // A known first word with a missing or unknown next word gets its own commands, not the whole list.
+  console.error(commandUsage(cmd) ?? USAGE);
   process.exit(1);
 }
 

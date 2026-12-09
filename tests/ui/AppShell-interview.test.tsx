@@ -327,7 +327,7 @@ test("yearly-off hides its tab and retains Charges and the old yearly bookmark",
   render(<AppShell />);
   await screen.findByText("Saved yearly bills");
   expect(screen.getByText(/Yearly bills are switched off/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+  expect(screen.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
   expect(screen.getByRole("tab", { name: "Charges" })).toBeTruthy();
   expect(screen.queryByRole("tab", { name: "Yearly bills" })).toBeNull();
   expect(screen.getByRole("link", { name: "Recurring" })).toBeTruthy();
@@ -338,7 +338,7 @@ test("hidden Goals keeps a wish-list bookmark while omitting both tab discovery 
   hiddenPages = ["goals"]; window.location.hash = "#/goals/wishlist";
   render(<AppShell />);
   await screen.findByText("Saved wishes");
-  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+  expect(screen.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
   expect(screen.queryByRole("link", { name: "Goals" })).toBeNull();
   expect(screen.queryByRole("tab", { name: "Goals" })).toBeNull();
   expect(screen.queryByRole("tab", { name: "Wish List" })).toBeNull();
@@ -349,7 +349,7 @@ test("a direct link to a What if page that is switched off explains it, and an o
   hiddenPages = ["whatif"]; window.location.hash = "#/whatif";
   const first = render(<AppShell />);
   await screen.findByText(/What-ifs are switched off/);
-  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+  expect(screen.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
   first.unmount();
   hiddenPages = []; window.location.hash = "#/goals/wishlist";
   render(<AppShell />);
@@ -361,8 +361,9 @@ test("a direct link to any hidden page explains it, not only the extras: Forecas
   household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
   hiddenPages = ["forecast"]; window.location.hash = "#/forecast";
   render(<AppShell />);
-  expect(await screen.findByText(/Forecast is switched off, so this part is not in the menus/)).toBeTruthy();
-  expect(screen.getByRole("link", { name: "Turn it on in Settings" }).getAttribute("href")).toBe("#/settings/layout");
+  const note = await screen.findByText(/The Forecast page is hidden from the sidebar/);
+  expect(note.textContent).toBe("The Forecast page is hidden from the sidebar. What you saved is kept. To show it again, go to Settings, Pages and layout.");
+  expect(screen.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
 });
 
 test("a tab left on the interview is blocked once the sample is started again", async () => {

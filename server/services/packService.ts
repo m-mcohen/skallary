@@ -9,11 +9,11 @@ import { dataFolder } from "../../src/data/data-folder.node.js";
 import { STARTER_LIFESTYLE_GROUPS } from "../../src/domain/lifestyle-groups.js";
 import type { StarterFiling } from "../../src/domain/setup-progress.js";
 import {
-  MAX_PACK_BYTES, PACK_ID_PATTERN, packGroupsToLifestyle, parsePackText, sameGroups, type StarterPack,
+  MAX_PACK_BYTES, PACK_ID_PATTERN, packGroupsNote, packGroupsToLifestyle, parsePackText, sameGroups, type PackAdditions, type StarterPack,
 } from "../../src/domain/starter-pack.js";
 import { inFinanceTransaction, sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { getLifestyleGroupsStored, setLifestyleGroups } from "./settingsService.js";
-import { applyStarterFiling, previewStarterFiling } from "./starterService.js";
+import { applyStarterFiling, previewStarterFiling, starterFilingAdditions } from "./starterService.js";
 
 export const STARTER_PACK_KEY = "starter_pack";
 
@@ -27,7 +27,7 @@ export interface PackSummary {
   problem: string | null;
 }
 
-export interface PackOutcome {
+export interface PackOutcome extends PackAdditions {
   categoriesAdded: number;
   rulesAdded: number;
   groups: "saved" | "kept" | "standard";
@@ -115,23 +115,20 @@ export function getPack(id: string): StarterPack {
 /** One function for both: `write` false counts what would happen and changes nothing. */
 function run(id: string, choice: StarterFiling, ruleIds: string[] | undefined, write: boolean): PackOutcome {
   const pack = getPack(id);
+  // Named before anything is written, so an apply names what it added.
+  const added = starterFilingAdditions(choice, ruleIds, pack);
   const counts = write ? applyStarterFiling(choice, ruleIds, pack) : previewStarterFiling(choice, ruleIds, pack);
   let groups: PackOutcome["groups"];
-  let note: string | null = null;
   if (sameGroups(pack.groups, STARTER_LIFESTYLE_GROUPS)) {
     groups = "standard";
   } else if (getLifestyleGroupsStored() !== null) {
     groups = "kept";
-    note = "Your own groups were kept. The pack's groups were not applied.";
   } else {
     groups = "saved";
-    note = write
-      ? "The pack's groups are now your groups. This changes how spending is grouped on What if."
-      : "The pack's groups would become your groups. This would change how spending is grouped on What if.";
     if (write) setLifestyleGroups(packGroupsToLifestyle(pack.groups));
   }
   if (write) sqliteFinanceRepository().setSetting(STARTER_PACK_KEY, pack.id);
-  return { ...counts, groups, note };
+  return { ...counts, ...added, groups, note: packGroupsNote(groups, write) };
 }
 
 export const previewPack = (id: string, choice: StarterFiling, ruleIds?: string[]): PackOutcome => run(id, choice, ruleIds, false);

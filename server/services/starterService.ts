@@ -7,7 +7,7 @@ import { selectStarterFeatures } from "../../src/domain/starter-feature-selectio
 import {
   STANDARD_CATEGORIES, STARTER_RULES, STARTER_RULE_PRIORITY, starterRuleNote, type StarterRule,
 } from "../../src/domain/starter-set.js";
-import { packRulesAsStarter, type StarterPack } from "../../src/domain/starter-pack.js";
+import { packAdditions, packRulesAsStarter, type PackAdditions, type StarterPack } from "../../src/domain/starter-pack.js";
 import { isStarterFiling, type StarterFiling } from "../../src/domain/setup-progress.js";
 
 const key = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
@@ -60,8 +60,9 @@ function planStarterFiling(choice: StarterFiling, ruleIds: string[] | undefined,
   // A hold-back for a merchant now chosen goes, so the chosen rule files its rows.
   const staleHolds = holds.filter((h) => fresh.some((r) => key(r.match) === key(h.memoContains)));
   const held = new Set(holds.map((h) => key(h.memoContains)));
-  const holdBacks = fresh
-    .filter((r) => r.skips && !rules.some((o) => key(o.match) === key(r.skips)) && !covered.has(key(r.skips)) && !held.has(key(r.skips)))
+  const holding = fresh
+    .filter((r) => r.skips && !rules.some((o) => key(o.match) === key(r.skips)) && !covered.has(key(r.skips)) && !held.has(key(r.skips)));
+  const holdBacks = holding
     .map((r) => ({
       priority: priorityOf(set.rules, r.skips!),
       memoContains: r.skips!,
@@ -69,7 +70,9 @@ function planStarterFiling(choice: StarterFiling, ruleIds: string[] | undefined,
       toCategory: null,
       note: `${starterRuleNote(r)} (leaves ${r.skips} unfiled)`,
     }));
-  return { set, categories, fresh, staleHolds, holdBacks };
+  // Each name a hold-back would leave unfiled, with the store whose rule would otherwise file it.
+  const unfiled = holding.map((r) => ({ name: candidate.rules.find((o) => key(o.match) === key(r.skips))?.name ?? r.skips!, store: r.name }));
+  return { set, categories, fresh, staleHolds, holdBacks, unfiled };
 }
 
 /** How many categories and rules applying this way would add. Writes nothing. */
@@ -78,6 +81,14 @@ export function previewStarterFiling(
 ): { categoriesAdded: number; rulesAdded: number } {
   const plan = planStarterFiling(choice, ruleIds, pack);
   return { categoriesAdded: plan.categories.length, rulesAdded: plan.fresh.length };
+}
+
+/** The categories, store rules and hold-backs applying this way would add, by name. Writes nothing. */
+export function starterFilingAdditions(
+  choice: StarterFiling, ruleIds?: string[], pack?: StarterPack,
+): PackAdditions {
+  const plan = planStarterFiling(choice, ruleIds, pack);
+  return packAdditions(plan.categories, plan.fresh, plan.unfiled);
 }
 
 /** The choices this household would receive, planned at the same boundary as Apply. */

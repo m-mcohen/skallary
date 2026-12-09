@@ -14,7 +14,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # windows-2022 has Visual Studio 2022; the newer image's Visual Studio is not yet recognized
+        # when the database package is compiled.
+        os: [windows-2022, macos-latest, ubuntu-latest]
     env:
       NODE_OPTIONS: --no-experimental-webstorage
     steps:

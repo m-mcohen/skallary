@@ -20,10 +20,10 @@ test("features off Goals delegates to the existing page choice", async () => {
   expect(await runAppVerb(["features", "off", "Goals and wish list"], ctx())).toBe(true);
   expect(writes).toEqual([{ path: "/api/settings/page-layout", body: { hidden: ["goals"], order: {} } }]);
 });
-test("feature dry-run prints its narrow body and sends no mutation", async () => {
+test("feature dry-run says in plain words what would change and sends no mutation", async () => {
   await runAppVerb(["features", "off", "Tax estimate", "--dry-run"], { ...ctx(), dryRun: true });
   expect(writes).toEqual([]);
-  expect(out.join("\n")).toContain('"taxEstimate":false');
+  expect(out.slice(-2)).toEqual(["This was a dry run, so nothing was changed.", "Without --dry-run, the result would be: Tax estimate is off. Saved data and figures are kept."]);
 });
 test("household Help filters optional commands and keeps recovery and core commands", () => {
   const usage = renderHouseholdUsage({ partner: false, charityPot: false, holidays: false, yearlyBills: false, taxEstimate: false, goals: false, whatif: false });
@@ -44,4 +44,14 @@ test.each(["offline", "wrong app"])("sample Help passes on its refusal: %s", asy
   fail = reason === "offline";
   await expect(printHouseholdHelp({ ...ctx(), sample: true })).rejects.toThrow(reason === "offline" ? "The sample app is not running." : "That is not the sample app, so nothing was done.");
   expect(out).toEqual([]);
+});
+test("an unknown extra is named in the refusal, then the list hint", async () => {
+  await expect(runAppVerb(["features", "on", "Bogus"], ctx())).rejects.toThrow('There is no extra called "Bogus". Run skl features list, or skl features on|off "<extra>".');
+  expect(writes).toEqual([]);
+});
+test("features list --json prints each extra and whether it is on", async () => {
+  await runAppVerb(["features", "list", "--json"], ctx());
+  const extras = JSON.parse(out.join("\n"));
+  expect(extras).toContainEqual({ id: "partner", name: "Partner", on: true });
+  expect(extras).toHaveLength(7);
 });

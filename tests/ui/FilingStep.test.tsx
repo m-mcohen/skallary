@@ -143,5 +143,5 @@ test("the starting set and filing choices have associated explanations and discl
   expect(within(group).getByRole("radio", { name: "Categories only" })).toHaveAccessibleDescription("You file each purchase yourself.");
   expect(within(group).getByRole("radio", { name: "Categories, with purchases at well-known stores filed for you" })).toHaveAccessibleDescription("For example, a purchase at a national grocery chain goes under Groceries.");
   expect(within(group).getByRole("radio", { name: "Categories, and I pick the stores" })).toHaveAccessibleDescription("Tick the stores you use from a list.");
-  expect(screen.getByText("If this set has different groups and you have not saved your own, its groups would become yours on What if, whichever filing choice you pick.")).toBeTruthy();
+  expect(screen.getByText("Lifestyle groups are the headings What if gathers spending lines under. They change no amounts. If this set has its own groups and you have not saved yours, its groups become yours, whichever filing choice you pick.")).toBeTruthy();
 });

@@ -14,7 +14,7 @@ const steps = () => text().split(/\r?\n/).filter((line) => !line.trim().startsWi
 test("the workflow installs, type checks and tests on Windows, Mac and Linux with Node 22", () => {
   expect(existsSync(file)).toBe(true);
   for (const part of [
-    "windows-latest", "macos-latest", "ubuntu-latest", "node-version: 22",
+    "windows-2022", "macos-latest", "ubuntu-latest", "node-version: 22",
     "NODE_OPTIONS: --no-experimental-webstorage", "run: npm ci", "run: npm run typecheck", "run: npm test",
     "pull_request:", "branches: [main]", "contents: read", "fail-fast: false",
   ]) expect(steps(), part).toContain(part);

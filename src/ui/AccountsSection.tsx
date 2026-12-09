@@ -46,7 +46,7 @@ import {
 } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, getIncludePartnerUI, setIncludePartnerUI } from "./lib/db-setup";
 import { potLabel, type CharityPot } from "../domain/charity-pot";
-import { ownerLabel, type Household, type OwnerSlot } from "../domain/household";
+import { hiddenPartnerInclusionWords, ownerGroupingWords, ownerLabel, type Household, type OwnerSlot } from "../domain/household";
 import { ledgerHref } from "./lib/ledger-link";
 import { getRememberedPeriod } from "./lib/period-store";
 import type { Period } from "../domain/period";
@@ -420,6 +420,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   );
 
   const partnerName = household?.partnerName ?? null;
+  const groupingWords = ownerGroupingWords(household, features.partner, sortedAccounts.map((a) => a.owner));
 
   let body: React.ReactNode;
   if (phase === "loading") {
@@ -448,6 +449,12 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   } else {
     body = (
       <div className="flex flex-col gap-4">
+        {!features.partner && hiddenPartnerInclusionWords(partnerName, includePartner, accounts.map((a) => a.owner)) && (
+          <p className="text-sm text-muted-foreground">
+            {hiddenPartnerInclusionWords(partnerName, includePartner, accounts.map((a) => a.owner))} To change this, turn Partner on in{" "}
+            <a href="#/settings/layout" className="underline underline-offset-4">Settings, Pages and layout</a>.
+          </p>
+        )}
         {features.partner && partnerName && (
           <Card>
             <CardHeader>
@@ -498,9 +505,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Accounts</CardTitle>
-              <CardDescription>
-                {partnerName ? `Grouped by owner: you, shared, then ${partnerName}.` : "Grouped by owner: you, then shared."}
-              </CardDescription>
+              {groupingWords && <CardDescription>{groupingWords}</CardDescription>}
             </CardHeader>
             <CardContent>
               {archivedCount > 0 && (

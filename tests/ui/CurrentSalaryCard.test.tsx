@@ -92,3 +92,20 @@ test("None clears both", async () => {
     })
   );
 });
+
+test("with Partner off, the additional salary note says each salary, not each of you", async () => {
+  const { configureHouseholdFeaturesStore } = await import("../../src/ui/lib/household-features-store");
+  const { STANDARD_HOUSEHOLD_FEATURES } = await import("../../src/domain/household-features");
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.endsWith("/household-features")
+    ? Response.json({ ...STANDARD_HOUSEHOLD_FEATURES, partner: false })
+    : new Response(null, { status: 404 })));
+  try {
+    configureHouseholdFeaturesStore();
+    const { findByText, queryByText } = render(<CurrentSalaryCard dataLayer={layer(BASE).dataLayer} />);
+    expect(await findByText(/Social Security and Medicare on each salary/)).toBeTruthy();
+    expect(queryByText(/each of you/)).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+    configureHouseholdFeaturesStore();
+  }
+});

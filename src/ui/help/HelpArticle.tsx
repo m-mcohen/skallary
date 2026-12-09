@@ -1,16 +1,23 @@
 // src/ui/help/HelpArticle.tsx -- renders one help article. Shared by the
 // slide-in panel (HelpPanel) and the Help section (HelpSection) so a screen's
 // help reads the same wherever it is opened. Pure view over src/help data.
-import { findTerm, termShown } from "../../help/glossary";
+import { useEffect } from "react";
 import type { HelpScreen } from "../../help/types";
-import { switchedOffHelpNote } from "../../help/switched-off";
-import { useHouseholdFeatures } from "../lib/household-features-store";
+import { articleForFeatures, articleTerms, switchedOffHelpNote } from "../../help/switched-off";
+import { yearlySalarySaved } from "../../help/household-words";
+import { refreshHouseholdFeatures, useHouseholdFeatures } from "../lib/household-features-store";
 
 const EYEBROW = "text-[10px] uppercase tracking-wider text-muted-foreground";
 
-export default function HelpArticle({ screen }: { screen: HelpScreen }) {
-  const terms = screen.termIds.filter(termShown).map((id) => findTerm(id)).filter((t) => t !== undefined);
-  const offNote = switchedOffHelpNote(screen.key, useHouseholdFeatures());
+export default function HelpArticle({ screen: written }: { screen: HelpScreen }) {
+  const features = useHouseholdFeatures();
+  // Read the extras again each time an article opens: an skl features command may have switched
+  // one since the page loaded, with no window focus change to notice it.
+  useEffect(() => { refreshHouseholdFeatures(); }, [written.key]);
+  // Sentences about an extra that is switched off are left out, as the screen leaves them out.
+  const screen = articleForFeatures(written, features);
+  const terms = articleTerms(written, features);
+  const offNote = switchedOffHelpNote(screen.key, features, { yearlySalarySaved: yearlySalarySaved() });
   return (
     <article className="flex flex-col gap-5 text-sm" aria-label={`Help for ${screen.title}`}>
       {offNote && (

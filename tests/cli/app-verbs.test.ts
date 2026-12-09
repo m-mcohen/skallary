@@ -92,17 +92,41 @@ describe("recurring marks", () => {
   test("--dry-run prints the call and sends nothing", async () => {
     const before = (await get("/recurring-choices")).length;
     const out = await run("recurring", "mark", "Publix", "all", "weekly", "--dry-run");
-    expect(out).toContain("Would send PUT /recurring-choices");
+    expect(out).toContain("This was a dry run, so nothing was changed.");
+    expect(out).toContain("Without --dry-run, the result would be: Marked");
+    expect(out).not.toMatch(/PUT|recurring-choices|payeeKey/);
     expect((await get("/recurring-choices")).length).toBe(before);
+  });
+
+  test("unmark with no such mark is refused in plain words, in a dry run too, and changes nothing", async () => {
+    const before = await get("/recurring-choices");
+    const words = 'There is no mark on Publix on Rewards Card (0303) to remove, so nothing was changed. skl recurring list shows the marks you made.';
+    await expect(run("recurring", "unmark", "Publix", "--dry-run")).rejects.toThrow(words);
+    await expect(run("recurring", "unmark", "Publix")).rejects.toThrow(words);
+    expect(await get("/recurring-choices")).toEqual(before);
   });
 });
 
 describe("the pot, the budget and filing", () => {
+  test("pot account with several matches asks for more of the name, not an option it does not take", async () => {
+    const err = await run("pot", "account", "0").then(() => "", (e: Error) => e.message);
+    expect(err).toContain("Several accounts fit \"0\"");
+    expect(err).toContain("Type more of the account's name to pick one.");
+    expect(err).not.toContain("--account");
+  });
   test("pot floor and pot account", async () => {
     expect(await run("pot", "floor", "1500")).toContain("keeps at least $1,500.00");
     expect(await get("/settings/maaser-floor")).toEqual({ floorCents: 150000 });
     expect(await run("pot", "account", "giving")).toContain("is the charity pot's account.");
     expect((await get("/accounts/manage")).find((a: { id: string }) => a.id === "pot").maaserPot).toBe(true);
+  });
+  test("skl budget with no next word prints the budget commands only", async () => {
+    const err = await run("budget").then(() => "", (e: Error) => e.message);
+    const lines = err.replace(/^exit 1: /, "").split(/\r?\n/);
+    expect(lines[0]).toMatch(/^skl budget change /);
+    expect(lines.slice(1, -1).every((l) => l.startsWith("skl budget "))).toBe(true);
+    expect(lines.at(-1)).toBe("Run skl help for every command.");
+    expect(err).not.toContain("skl recurring");
   });
   test("budget change from a month on lands on the budget year that holds it", async () => {
     expect(await run("budget", "change", "Groceries", "450", "--from", "2026-11")).toContain("Groceries: $450.00 a month from 2026-11 on.");

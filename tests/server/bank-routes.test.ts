@@ -130,7 +130,7 @@ describe.each([false, true])("bank routes, sample=%s", (sample) => {
       const { runAppVerb } = await import("../../cli/app-verbs.js");
       const lines: string[] = [];
       await runAppVerb(["sync"], { base, sample: false, dryRun: true, out: (line) => lines.push(line) });
-      expect(lines).toContain("Would send POST /bank/sync");
+      expect(lines).toEqual(["This was a dry run, so nothing was changed.", "Without --dry-run, the app would ask your bank for new transactions and balances."]);
     });
   }
 });

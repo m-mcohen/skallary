@@ -31,6 +31,16 @@ export function ownerLabel(slot: OwnerSlot, h: Household | null): string {
   return "Shared";
 }
 
+/**
+ * With Partner off the switch to include the partner's own accounts is hidden, but its saved value
+ * still counts. When it leaves accounts the household really has out (it is off, not the plain
+ * default, and some account is the partner's own), the words saying so; null otherwise.
+ */
+export function hiddenPartnerInclusionWords(partnerName: string | null, includePartner: boolean, owners: Iterable<OwnerSlot>): string | null {
+  if (!partnerName || includePartner || ![...owners].includes("partner")) return null;
+  return `${partnerName}'s own accounts are left out of spending, the budget and Drawable, as saved.`;
+}
+
 /** The stored include setting: nothing saved means the partner's accounts count. */
 export function includePartnerFromSetting(raw: string | null): boolean {
   return raw === null || raw === "true";
@@ -61,4 +71,18 @@ export function householdFromSetting(raw: string | null): Household | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * The line saying how the Accounts list is grouped. With Partner on it names every group the
+ * household can have. With Partner off it names only the groups its accounts really fall in, and
+ * says nothing when every account is the user's own.
+ */
+export function ownerGroupingWords(h: Household | null, partnerOn: boolean, owners: Iterable<OwnerSlot>): string | null {
+  const partnerName = h?.partnerName ?? null;
+  if (partnerOn) return partnerName ? `Grouped by owner: you, shared, then ${partnerName}.` : "Grouped by owner: you, then shared.";
+  const has = new Set(owners);
+  const groups = ["you", ...(has.has("joint") ? ["shared"] : []), ...(has.has("partner") ? [partnerName ?? "your partner"] : [])];
+  if (groups.length === 1) return null;
+  return `Grouped by owner: ${groups.slice(0, -1).join(", ")}, then ${groups[groups.length - 1]}.`;
 }

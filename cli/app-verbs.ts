@@ -17,8 +17,9 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
-import { LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
+import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
+import { emptyBudgetWords, type EmptyBudgetPot, type EmptyBudgetWhatIf } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
 import { answerRange, limitFrom, periodWords, MAX_LIMIT, type MerchantsReport, type PeriodQuery, type TransactionsList } from "../src/domain/merchant-report.js";
 import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
@@ -92,6 +93,13 @@ skl sync
 ${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
+
+/** The help lines for one first word, such as skl budget, or null when skl help has none. */
+export function commandUsage(cmd: string | undefined): string | null {
+  if (!cmd || cmd.startsWith("-")) return null;
+  const lines = APP_USAGE.split("\n").filter((line) => line === `skl ${cmd}` || line.startsWith(`skl ${cmd} `));
+  return lines.length ? [...lines, "Run skl help for every command."].join("\n") : null;
+}
 
 export function renderHouseholdUsage(extras: HouseholdExtras): string {
   return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
@@ -184,16 +192,19 @@ async function appIsSample(base: string): Promise<boolean> {
   return sample;
 }
 
-/** What a verb says once its write is done; in a dry run, what it would have said. */
+/**
+ * What a verb says once its write is done. In a dry run, nothing was sent: it says so in plain
+ * words, then what the result would be without --dry-run.
+ */
 function done(ctx: AppContext, text: string): void {
-  ctx.out(ctx.dryRun ? `Nothing sent (dry run). It would say: ${text}` : text);
+  if (!ctx.dryRun) return ctx.out(text);
+  ctx.out(DRY_RUN_NOTE);
+  ctx.out(`Without --dry-run, the result would be: ${text}`);
 }
 
+/** Reads always go to the app. In a dry run a change is not sent, and the verb's done() says what it would have done. */
 async function call<T>(ctx: AppContext, method: string, path: string, body?: unknown): Promise<T> {
-  if (ctx.dryRun && method !== "GET") {
-    ctx.out(`Would send ${method} ${path}${body === undefined ? "" : " " + JSON.stringify(body)}`);
-    return undefined as T;
-  }
+  if (ctx.dryRun && method !== "GET") return undefined as T;
   let res: Response;
   try {
     res = await fetch(ctx.base + "/api" + path, {
@@ -242,7 +253,8 @@ async function merchantRows(ctx: AppContext, merchant: string): Promise<{ key: s
   return { key: ruleKeyFor(rows[0]), rows };
 }
 
-async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null): Promise<Account> {
+/** `toPick` says how to name one account when several fit: the command's own way to narrow it. */
+async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null, toPick = 'Add --account "<name part>" to pick one.'): Promise<Account> {
   const accounts = await call<Account[]>(ctx, "GET", "/accounts/manage");
   let pool = accounts.filter((a) => !a.archived && (!among || among.has(a.id)));
   if (part) {
@@ -251,7 +263,7 @@ async function accountsByName(ctx: AppContext, part: string | undefined, among: 
   }
   if (pool.length === 1) return pool[0];
   if (pool.length === 0) throw new Refused(part ? `No account named like "${part}".` : "No account found.");
-  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. Add --account "<name part>" to pick one.`);
+  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. ${toPick}`);
 }
 
 function cadenceOf(word: string | undefined): Cadence {
@@ -418,6 +430,12 @@ interface ForecastReport {
   noIncomeRunwayMonths: number | null;
   avgMonthlyNetCents: number | null;
   income: { none: boolean; monthlyCents: number; fromPeriod: string; source: string };
+  /** True when the budget has no costs at all, as the Forecast screen decides it. */
+  budgetEmpty?: boolean;
+  /** With an empty budget, what the charity pot still puts aside, as the Forecast screen says it. */
+  emptyBudgetPot?: EmptyBudgetPot | null;
+  /** With an empty budget, the what-if's own costs, as the Forecast screen says them. */
+  emptyBudgetWhatIf?: EmptyBudgetWhatIf | null;
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
@@ -446,13 +464,16 @@ async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: App
     ? "Money in: none. No current salary is set, so nothing comes in. Add it under Settings, Salary."
     : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
   const avg = r.avgMonthlyNetCents;
-  const runwayWords = r.runway.crossZeroPeriod !== null
+  const runwayWords = r.budgetEmpty
+    ? `no budget yet. ${emptyBudgetWords(r.emptyBudgetPot ?? null, first ?? null, r.runway.crossZeroPeriod, r.emptyBudgetWhatIf ?? null)} Open the Budget screen and choose Set up budget.`
+    : r.runway.crossZeroPeriod !== null
     ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
     : avg !== null && avg >= 0
       ? `cash-flow positive. No runway limit found within the ${r.horizonMonths}-month projection.`
       : `lasts past ${r.horizonMonths} months. The balance is still falling, but it does not reach zero within the ${r.horizonMonths}-month projection.`;
   ctx.out(`Runway: ${runwayWords}`);
-  ctx.out(r.noIncomeRunwayMonths === null
+  // With an empty budget there is no runway to compare against, so no "If no money came in" line, as on the screen.
+  if (!r.budgetEmpty) ctx.out(r.noIncomeRunwayMonths === null
     ? `If no money came in, it would last more than ${r.horizonMonths} months.`
     : `If no money came in, it would last ${r.noIncomeRunwayMonths} month${r.noIncomeRunwayMonths === 1 ? "" : "s"}.`);
   if (avg !== null) ctx.out(`Average monthly change in Drawable: ${formatCents(avg)}.`);
@@ -672,7 +693,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const out = ctx.out;
     ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
   }
-  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional })) return true;
+  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional, json })) return true;
 
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);
@@ -741,6 +762,11 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const amountCents = amountWord && amountWord.toLowerCase() !== "all" ? dollars(amountWord) : null;
     const where = `${label} on ${displayAccountName(account.name)}${amountCents ? `, charges of about ${formatCents(amountCents)}` : ""}`;
     if (sub === "unmark") {
+      // Read first, in a dry run too: a mark that is not there is refused, never reported as removed.
+      const marks = await call<{ payeeKey: string; accountId: string; amountCents?: number | null }[]>(ctx, "GET", "/recurring-choices");
+      if (!marks.some((c) => c.payeeKey === key && c.accountId === account.id && (c.amountCents || null) === (amountCents || null))) {
+        throw new Refused(`There is no mark on ${where} to remove, so nothing was changed. skl recurring list shows the marks you made.`);
+      }
       const q = new URLSearchParams({ payeeKey: key, accountId: account.id });
       if (amountCents) q.set("amountCents", String(amountCents));
       await call(ctx, "DELETE", `/recurring-choices?${q}`);
@@ -761,7 +787,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
 
   if (cmd === "budget" && sub === "change") {
     const [line, amountWord] = rest;
-    if (!line || !amountWord) throw new Refused(APP_USAGE);
+    if (!line || !amountWord) throw new Refused(commandUsage("budget") ?? APP_USAGE);
     const amountCents = dollars(amountWord);
     const from = flag(argv, "--from") ?? null;
     if (from && !/^\d{4}-\d{2}$/.test(from)) throw new Refused("--from takes a month as YYYY-MM, such as 2026-11.");
@@ -778,7 +804,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     return true;
   }
   if (cmd === "pot" && sub === "account") {
-    const account = await accountsByName(ctx, rest[0], null);
+    const account = await accountsByName(ctx, rest[0], null, "Type more of the account's name to pick one.");
     await call(ctx, "POST", `/accounts/${encodeURIComponent(account.id)}/maaser-pot`, { on: true });
     done(ctx, `${displayAccountName(account.name)} is the charity pot's account.`);
     return true;
@@ -808,6 +834,11 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
 
   if (cmd === "sync") {
     const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/bank/sync");
+    if (ctx.dryRun) {
+      ctx.out(DRY_RUN_NOTE);
+      ctx.out("Without --dry-run, the app would ask your bank for new transactions and balances.");
+      return true;
+    }
     if (!r) return true;
     const s = r.summary;
     ctx.out(`Bank sync: ${s.inserted} new, ${s.updated} updated, ${s.accounts} accounts.`);

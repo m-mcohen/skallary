@@ -119,13 +119,13 @@ A what-if never changes the real budget. Editing one never turns it on: only the
 
 Starting from the money you can draw on today, your income from **Settings, Salary** and the budget's costs month by month, where is your cash heading over the next 24 months?
 
-- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began.
+- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began. While the budget has no costs at all, the screen says **No budget yet** instead and links to Set up budget.
 - A second figure says how long the money lasts with no income at all.
 - The chart has one point per month, starting next month, and keeps going below zero so you can see how deep a shortfall gets.
 
 The projection reads balances, income and the budget, not transactions. Saving for a goal is never in the forecast.
 
-Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does.
+Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does. With an empty budget both say so and point to Set up budget on the Budget screen, as the screen does. If a charity pot still puts money aside then, or the what-if counted adds costs of its own, they say how much, and the month Drawable reaches zero if that alone runs it down; the "If no money came in" line is left out.
 
 ### Notes
 
@@ -136,6 +136,7 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Bank connection**: whether the bank feed is connected and current, which banks need a sign-in, each account's type, and the **Categorization rules** list with a search box, delete, and **Rebuild learned rules**.
 - **Accounts**: each account's **Owner**, and the switches **Counted** (its transactions count toward spending), **Drawable** (its balance counts toward cash you can use), **Money put away**, and **Archive**.
 - **Mappings**: which budget line each incoming bank category rolls up into. A mapping cannot be deleted; map the category back to its own name to undo it.
+- **Starter packs**: add a starter pack's categories and store rules after setup. It names what it would add before anything changes, and asks before adding. See [Use a starter pack](#use-a-starter-pack).
 - **Merchants**: renames, **Suggested merges**, and names on Zelle payments.
 - **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and the **Charity** card.
 - **Guide**: the switch for the "This page answers" line, and **Show the first steps card**.
@@ -240,7 +241,7 @@ To see how the budget is doing, use `skl spending`. It lists each spending line'
 
 What will happen: the budget plans for the bill in its months, and the app marks it paid when it matches a payment by the payee's name. **Tick as paid** and **Pick the payment** fix a match by hand. When a bill cost a different amount, **Accept the new amount** plans next year with it.
 
-For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or an `.ics` file imported under **Import a calendar file**.
+For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or a calendar file (.ics) saved from Google Calendar, Outlook or Apple Calendar and imported under **Import a calendar file**.
 
 For charges that repeat monthly, weekly and so on, use **Recurring, Charges** instead. Commands: `skl recurring list` lists your marks; `skl recurring mark "<merchant>" <dollars|all> <cadence>` marks a charge recurring (cadence: monthly, weekly, biweekly, quarterly or annual); `skl recurring unmark "<merchant>"` removes a mark; `skl recurring hide "<merchant>"` marks it not recurring. Add `--account "<name part>"` when the merchant charges more than one account.
 
@@ -306,7 +307,9 @@ The same layout is used for this month and for earlier months. From a terminal: 
 The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
 
 1. Open **Settings, Pages and layout**, **Features**.
-2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything.
+2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything. Each switch has one line under it saying what the extra does.
+3. While the Charity pot is switched off and it still sets money aside (a share of your pay or a set amount), this screen says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it. The screen says this each time you open it, not only when you switch. Once the pot puts nothing aside, if your Charity budget line still plans money of its own from this month on, the screen says how much a month and offers a second button, **Also stop planning $X a month for Charity**, each time you open the screen. That button sets that line to $0 from this month on in this year's budget and every later one, one-month amounts included; earlier months and finished years keep their budget. If a goal adds to Charity or you planned a big month on it, those are kept, and the app says what they still add. Each button changes only its own part. If you later switch the Charity pot back on, the pot stays stopped until you start it again in Settings, Salary, and the app says so.
+4. With Partner off, the partner's choices are hidden but what you saved still counts. If that leaves a partner's own accounts out, Settings, Accounts says so; if the charity pot counts other accounts than your own and shared ones (and a partner's, when you have one), Settings, Salary names the ones it counts. Turn Partner on to change either.
 
 From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
 
@@ -315,9 +318,10 @@ From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl
 A starter pack is a set of categories, groups and store rules. Skallary comes with three: Standard US household (the usual starting set), Single renter and Family with a mortgage. You can add your own pack files to a `packs` folder inside your data folder; [packs.md](packs.md) explains the file.
 
 - **At setup:** pick it under **How to start filing**, **Starting set**.
-- **Later:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
+- **Later, in the app:** open **Settings**, **Starter packs**. Pick a pack and how much of it to use; **What it would add** names each new category and store rule before anything changes. Press **Add from this pack**, then **Add** to confirm. The result, like the confirmation, says where the new rules and categories show up.
+- **Later, from a terminal:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
 
-A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
+A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
 
 ### Start the sample
 
@@ -332,7 +336,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -364,20 +368,20 @@ The commands, as `skl help` lists them:
 | Forecast | `skl runway [--what-if "<name>"]` | The Forecast screen's runway, and Drawable month by month. |
 | Forecast | `skl actuals rollup` (file) | Monthly actual totals by line. |
 | Bank | `skl sync` | Runs a bank sync. |
-| Settings | `skl features list` | Lists each extra and whether it is on. |
+| Settings | `skl features list [--json]` | Lists each extra and whether it is on. |
 | Settings | `skl features on\|off "<extra>"` | Turns an extra on or off. Its data and the figures are kept. |
-| Settings | `skl pages list` | Lists the pages by sidebar group and marks the hidden ones. |
+| Settings | `skl pages list [--json]` | Lists the pages by sidebar group and marks the hidden ones. |
 | Settings | `skl pages hide\|show "<page>"` | Hides or shows a page. |
 | Settings | `skl pages order record\|plan\|model "<page>" ...` | Sets the page order inside one group; name every page in it once. |
 | Settings | `skl pages reset` | Shows every page in the standard order. |
-| Dashboard | `skl dashboard list` | Lists the sections and cards and marks the hidden ones. |
+| Dashboard | `skl dashboard list [--json]` | Lists the sections and cards and marks the hidden ones. |
 | Dashboard | `skl dashboard hide\|show "<card>"` | Hides or shows a card. |
 | Dashboard | `skl dashboard order sections "<section>" ...` | Sets the order of the sections; name every section once. |
 | Dashboard | `skl dashboard order "<section>" "<card>" ...` | Sets the card order inside one section; name every card in it once. |
 | Dashboard | `skl dashboard reset` | Puts every card back in the standard order. |
 | Dashboard | `skl first-steps` | Lists the first steps and which are done. |
 | Dashboard | `skl first-steps show\|hide` | Turns the first steps card on or off. |
-| Settings | `skl pack list` | Lists the starter packs. |
+| Settings | `skl pack list [--json]` | Lists the starter packs. |
 | Settings | `skl pack check <file>` (file) | Checks a pack file you wrote. Needs no app. |
 | Settings | `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and rules. |
 
