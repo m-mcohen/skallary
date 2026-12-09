@@ -390,8 +390,8 @@ export default function ReportsSection({
     const options = [...new Set(expense.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
     return { expense, income, earliest, latest, options };
   }, [loaded]);
-  // A remembered or linked "Gas" follows the starter rename to "Gasoline" (a household that kept the old name keeps it).
-  const chosen = useMemo(() => carryRenamedCategories(chosenRaw, sides?.options ?? null), [chosenRaw, sides]);
+  // A remembered or linked "Gas" follows the starter rename to "Gasoline" when the rename ran (it left Gas to Gasoline in the mappings); a skipped pair keeps its old name.
+  const chosen = useMemo(() => carryRenamedCategories(chosenRaw, loaded?.mapping ?? null), [chosenRaw, loaded]);
   const today = periodAsOf();
   // An open-ended period runs to today, or to the newest transaction when one is dated later.
   const range = useMemo(() => {

@@ -55,6 +55,14 @@ for (const how of ["a cat=Gas link", "a remembered Gas"] as const) {
       await screen.findByTestId("summary-total");
       expect(rows()).toEqual(["Gasoline"]);
     });
+    test("a skipped pair keeps its old name: Gasoline's spending is not shown under a Gas filter", async () => {
+      open();
+      // The budget kept Gas, the rename was skipped (no Gas to Gasoline mapping), only Gasoline has charges.
+      render(<ReportsSection dataLayer={layer({}, [t("n", "2026-08-23", -1000, "Gasoline"), t("r", "2026-08-05", -150000, "Rent")])} period={period} compare="none" />);
+      await screen.findByRole("tab", { name: "Spending" });
+      await new Promise((r) => setTimeout(r, 300));
+      expect(rows()).toEqual([]);
+    });
     test("a household that kept Gas (a skipped pair) still sees Gas", async () => {
       open();
       render(<ReportsSection dataLayer={layer({}, [t("g", "2026-08-22", -6000, "Gas"), t("n", "2026-08-23", -1000, "Gasoline"), t("r", "2026-08-05", -150000, "Rent")])} period={period} compare="none" />);

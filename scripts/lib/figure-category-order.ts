@@ -6,7 +6,9 @@
  * keeps the same number before and after the rename. Ordering only: figures are never
  * merged, and if the old and new names both exist they stay two separate entries.
  */
-export const FIGURE_RENAME_PAIRS: Readonly<Record<string, string>> = { "Gas": "Gasoline", "Gas & Electric": "Utilities" };
+import { STARTER_RENAME_PAIRS } from "../../src/domain/starter-rename-pairs.js";
+
+export const FIGURE_RENAME_PAIRS: Readonly<Record<string, string>> = Object.fromEntries(STARTER_RENAME_PAIRS.map((p) => [p.from, p.to]));
 
 const order = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 const identity = (name: string) => Object.hasOwn(FIGURE_RENAME_PAIRS, name) ? FIGURE_RENAME_PAIRS[name]! : name;

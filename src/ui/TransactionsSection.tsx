@@ -1,3 +1,4 @@
+import { carryRenamedCategories } from "../domain/starter-rename-pairs";
 import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/TransactionsSection.tsx
 //
@@ -251,15 +252,20 @@ export default function TransactionsSection({
   const dbRef = useRef<Db | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
   const [loaded, setLoaded] = useState<Loaded | null>(null);
-  const [filter, setFilter] = useState<TxnFilter>({
+  const [filterRaw, setFilter] = useState<TxnFilter>({
     ...EMPTY_FILTER,
     ...initialFilter,
     from: period.from,
     to: period.to,
   });
+  // A saved link or filter on "Gas" follows the starter rename to "Gasoline" when the rename ran.
+  const filter = useMemo(() => {
+    const categories = carryRenamedCategories(filterRaw.categories, loaded?.mapping ?? null);
+    return categories === filterRaw.categories ? filterRaw : { ...filterRaw, categories };
+  }, [filterRaw, loaded]);
   // The committed search term. Typing updates `searchInput`; this follows 150ms
   // later, so a keystroke does not refilter thousands of rows.
-  const [searchInput, setSearchInput] = useState(filter.search);
+  const [searchInput, setSearchInput] = useState(filterRaw.search);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Recent categorizations: the last 30 days of filings, each with Undo.

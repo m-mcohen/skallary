@@ -337,6 +337,26 @@ describe("TransactionsSection with an initial category filter", () => {
   });
 });
 
+describe("TransactionsSection with a saved filter on Gas", () => {
+  const fuel = [
+    { ...txns[0], sourceTransactionId: "g", sourceCategory: "Gas", payee: "Toy Pump", date: "2026-09-02" },
+    { ...txns[0], sourceTransactionId: "n", sourceCategory: "Gasoline", payee: "Other Pump", date: "2026-09-03" },
+    txns[0],
+  ] as NormalizedTxn[];
+  const link = { categories: ["Gas"] };
+  test("after the rename ran (Gas to Gasoline mapping) a saved Gas link shows the Gasoline charges", async () => {
+    render(<TransactionsSection period={ALL_TIME} dataLayer={layer({ getTransactions: async () => fuel, getCategoryMappings: async () => ({ Gas: "Gasoline" }) })} initialFilter={link} />);
+    expect(await screen.findByText("Toy Pump")).toBeTruthy();
+    expect(screen.getByText("Other Pump")).toBeTruthy();
+    expect(screen.queryByText("Whole Foods")).toBeNull();
+  });
+  test("a skipped pair keeps its Gas filter, so it never shows another line's charges", async () => {
+    render(<TransactionsSection period={ALL_TIME} dataLayer={layer({ getTransactions: async () => fuel })} initialFilter={link} />);
+    expect(await screen.findByText("Toy Pump")).toBeTruthy();
+    expect(screen.queryByText("Other Pump")).toBeNull();
+  });
+});
+
 describe("TransactionsSection as a ledger", () => {
   const ledgerAccounts = [
     ...accounts,
