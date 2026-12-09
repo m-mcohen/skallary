@@ -177,10 +177,16 @@ test.skipIf(!onWindows)("commands window sets SKALLARY_SAMPLE and PATH", () => {
   // Run it for real against a toy repo folder holding a stand-in skl.cmd.
   const repo = mkdtempSync(join(tmpdir(), "toy-repo-"));
   cleanup.push(() => rmSync(repo, { recursive: true, force: true }));
-  writeFileSync(join(repo, "skl.cmd"), "@echo off\r\necho SAMPLE=%SKALLARY_SAMPLE% ARGS=%* CWD=%CD%\r\n");
+  // The stand-in proves where it ran by finding a file only the toy repo holds, because
+  // Windows can spell one folder two ways (C:\Users\RUNNER~1 and C:\Users\runneradmin).
+  writeFileSync(join(repo, "toy-repo-marker.txt"), "");
+  writeFileSync(
+    join(repo, "skl.cmd"),
+    "@echo off\r\nif exist toy-repo-marker.txt (set WHERE=repo) else (set WHERE=elsewhere)\r\necho SAMPLE=%SKALLARY_SAMPLE% ARGS=%* IN=%WHERE%\r\n",
+  );
   const r = ps(["-File", commandsScript, "-Repo", repo]);
   expect(r.status).toBe(0);
-  expect(r.stdout).toContain("SAMPLE=1 ARGS=help CWD=" + repo);
+  expect(r.stdout).toContain("SAMPLE=1 ARGS=help IN=repo");
   expect(r.stdout.match(/ARGS=help/g)!.length).toBe(1);
 });
 
