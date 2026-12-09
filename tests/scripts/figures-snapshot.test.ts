@@ -135,3 +135,20 @@ it("still fails on a one-cent change in one amount", () => {
     expect(compareSnapshots(a, b).changed.length).toBeGreaterThanOrEqual(1);
   } finally { roots.forEach(r => rmSync(r, { recursive: true, force: true })); }
 });
+
+it("with --rename-starter-categories, the figures match the un-renamed ones under the mapping, and the source copy is untouched", () => {
+  const root = namedCopy(["Gas", "Gas & Electric", "Groceries", "Toy blocks"]);
+  try {
+    const file = join(root, "finance", "finance.db");
+    const source = readFileSync(file);
+    const before = snap(root, "before.json");
+    const after = JSON.parse(snapshotOf(root, "after.json", "--rename-starter-categories"));
+    expect(after.labels.categories).toEqual(["Gasoline", "Groceries", "Toy blocks", "Utilities"]);
+    const map = { Gas: "Gasoline", "Gas & Electric": "Utilities" };
+    expect(compareSnapshots(before, after, map)).toMatchObject({ onlyInA: [], onlyInB: [], labelChanges: [],
+      // The rename's own bookkeeping rows, the only figures that move: the completion record and the two bank-name mappings.
+      changed: ["row-counts/app_settings", "row-counts/category_mappings"] });
+    expect(compareSnapshots(before, after).labelChanges.length).toBeGreaterThan(0);
+    expect(readFileSync(file).equals(source)).toBe(true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

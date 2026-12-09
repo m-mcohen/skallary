@@ -251,8 +251,19 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
   return { today, cases, labels };
 }
 
-/** Nothing to change yet. Never called on the folder the user names, only on the duplicate. */
-function prepareDuplicate(_base: string): void {}
+const RENAME_FLAG = "--rename-starter-categories";
+
+/**
+ * With --rename-starter-categories, runs the same once-at-start-up rename the app runs, on the
+ * temporary duplicate only (never the folder the user names), so the figures show what the app will show.
+ */
+async function prepareDuplicate(base: string, rename: boolean): Promise<void> {
+  if (!rename) return;
+  const { NodeRepository } = await import("../src/data/repo.node.js");
+  const { applyStarterCategoryRenames } = await import("../src/data/starter-category-renames.node.js");
+  const repo = new NodeRepository(dbFile(base));
+  try { applyStarterCategoryRenames(repo.connection()); } finally { repo.connection().close(); }
+}
 
 // The app migrates and switches the journal of whatever it opens, so it only ever
 // opens a duplicate in a fresh temporary folder; the folder given is never changed.
@@ -265,7 +276,8 @@ const isChild = process.env.FIGURES_SNAPSHOT_CHILD === "1";
 if (isChild) {
   let work: string | undefined;
   try {
-    const [folder, out, , date] = process.argv.slice(2);
+    const rename = process.argv.includes(RENAME_FLAG);
+    const [folder, out, , date] = process.argv.slice(2).filter(a => a !== RENAME_FLAG);
     // Without a connected parent nobody would remove the copy, so none is made.
     if (!process.send || !process.connected) throw Error();
     const base = assertCopyFolder(folder, "Supply a database copy folder.");
@@ -279,9 +291,7 @@ if (isChild) {
       const file = source + suffix;
       if (existsSync(file)) copyFileSync(file, join(work, DATA_FOLDER, DB_FILE + suffix));
     }
-    // Hook for the starter-category rename (lane 3, task 3.1): when that function exists it is
-    // called here, on this temporary duplicate only, so the figures show what the app will show.
-    prepareDuplicate(work);
+    await prepareDuplicate(work, rename);
     const result = await snapshot(work, date);
     const groups = Object.values(result.cases);
     if (groups.some(g => Object.values(g).some(v => !Number.isFinite(v)))) throw Error();
@@ -296,7 +306,7 @@ if (isChild) {
 } else {
   let work: string | undefined;
   try {
-    const [folder, out, flag, date, ...extra] = process.argv.slice(2);
+    const [folder, out, flag, date, ...extra] = process.argv.slice(2).filter(a => a !== RENAME_FLAG);
     assertCopyFolder(folder, "Supply a database copy folder.");
     if (!out || extra.length || (flag !== undefined && (flag !== "--today" || !date))) throw Error();
     const env = { ...process.env, FIGURES_SNAPSHOT_CHILD: "1" };
