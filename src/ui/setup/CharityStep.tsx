@@ -9,8 +9,7 @@ export default function CharityStep({ onDone, onSkip, dataLayer }: SetupStepProp
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Do you set money aside for charity? If you do, switch it on, name it, say how much, and save. If not, leave it off
-        and press Next. You can change this later in Settings, Salary.
+        Do you set money aside for charity? If so, switch it on and fill it in. If not, press Next.
       </p>
       <CharityPotSettings dataLayer={dataLayer} />
       <StepActions onNext={onDone} onSkip={onSkip} />

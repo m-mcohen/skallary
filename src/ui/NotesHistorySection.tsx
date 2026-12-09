@@ -26,7 +26,7 @@ import { formatCents } from "../domain/money";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatSnapshotDate, plainFlagResolution, plainSnapshotNote } from "../domain/account-display";
@@ -199,7 +199,6 @@ export default function NotesHistorySection({ planId, dataLayer }: NotesHistoryS
                 <LockIcon className="size-4" />
                 Locked decisions
               </CardTitle>
-              <CardDescription>Decisions kept from the budget log.</CardDescription>
             </CardHeader>
             <CardContent>
               {decisions.length === 0 ? (
@@ -225,7 +224,6 @@ export default function NotesHistorySection({ planId, dataLayer }: NotesHistoryS
                 <ScissorsIcon className="size-4" />
                 Spend trims
               </CardTitle>
-              <CardDescription>Committed savings vs. trims still pending a decision.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
               <div>
@@ -273,7 +271,6 @@ export default function NotesHistorySection({ planId, dataLayer }: NotesHistoryS
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Snapshot history</CardTitle>
-            <CardDescription>Point-in-time Drawable and average spending readings.</CardDescription>
           </CardHeader>
           <CardContent>
             {snapshots.length === 0 ? (
@@ -319,7 +316,6 @@ export default function NotesHistorySection({ planId, dataLayer }: NotesHistoryS
               <CheckCircle2Icon className="size-4 text-positive" />
               Data-quality flags, resolved
             </CardTitle>
-            <CardDescription>Problems found in the old budget log, now resolved.</CardDescription>
           </CardHeader>
           <CardContent>
             {resolvedFlags.length === 0 ? (
@@ -344,9 +340,6 @@ export default function NotesHistorySection({ planId, dataLayer }: NotesHistoryS
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="font-heading text-base font-semibold">Notes &amp; History</h2>
-        <p className="text-sm text-muted-foreground">
-          Decisions already made, spending trims, resolved data problems, and the history of readings.
-        </p>
       </div>
       {body}
     </div>

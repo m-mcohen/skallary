@@ -36,3 +36,22 @@ describe("rows 1-57", () => {
 describe("rows 58-96", () => {
   checkRows(58, 96);
 });
+
+describe("rows 97-150", () => {
+  checkRows(97, 150);
+});
+
+describe("ledger completeness", () => {
+  test("every integer 1 through 150 appears exactly once", () => {
+    expect(copyCases.map((c) => c.id).sort((a, b) => a - b)).toEqual(Array.from({ length: 150 }, (_, i) => i + 1));
+  });
+
+  test("the final counts after the owner's overrides: 42 Cut, 77 Trim, 25 Keep, 6 Move to Help", () => {
+    const count = (a: string) => copyCases.filter((c) => c.action === a).length;
+    expect([count("Cut"), count("Trim"), count("Keep"), count("Move to Help")]).toEqual([42, 77, 25, 6]);
+  });
+
+  test("the rows the owner decided to keep are exactly these", () => {
+    expect(copyCases.filter((c) => c.action === "Keep").map((c) => c.id)).toEqual([11, 16, 17, 21, 23, 28, 35, 39, 41, 43, 44, 47, 48, 49, 70, 73, 74, 91, 92, 106, 132, 134, 135, 136, 142]);
+  });
+});

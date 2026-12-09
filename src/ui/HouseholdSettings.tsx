@@ -108,7 +108,7 @@ export default function HouseholdSettings(): JSX.Element {
       <Card size="sm">
         <CardHeader>
           <CardTitle className="text-base">Still to set up</CardTitle>
-          <CardDescription>Steps you skipped or have not reached. Each opens where you left off.</CardDescription>
+          <CardDescription>Steps you skipped or have not reached.</CardDescription>
         </CardHeader>
         <CardContent>
           {progress === null ? null : left.length === 0 ? (

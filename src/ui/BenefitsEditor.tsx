@@ -73,8 +73,7 @@ export default function BenefitsEditor({
     <div className="flex flex-col gap-3 border-t pt-4">
       <p className="text-sm font-medium">Benefits</p>
       <p className="text-xs text-muted-foreground">
-        Each benefit you pay for out of your paycheck, such as health insurance, dental and vision, disability, or an HSA or FSA contribution. Type it a
-        paycheck or a month. Before tax lowers the wages that are taxed; untick it for a benefit taken after tax. Every salary the app works out uses these.
+        Each benefit paid from your paycheck, such as health insurance or an HSA. Untick Before tax for a benefit taken after tax.
       </p>
       {rows.length === 0 ? (
         <p data-testid="benefits-none" className="text-xs text-muted-foreground">

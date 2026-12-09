@@ -67,8 +67,7 @@ export default function SalaryAssumptionsCard({ dataLayer, onChanged }: { dataLa
       <CardHeader>
         <CardTitle>Tax</CardTitle>
         <CardDescription>
-          Behind "Salary needed" in the top bar and on the What if screen. Federal income tax is estimated from 2026 federal figures for your filing status.
-          State and local taxes are not estimated; type them from a pay stub under Current salary. Benefits are typed under Current salary, one row per benefit.
+          Behind Salary needed. Federal income tax is estimated from 2026 figures for your filing status. State and local taxes are not estimated.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-4 sm:grid-cols-3">

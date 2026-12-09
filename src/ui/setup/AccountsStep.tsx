@@ -25,7 +25,7 @@ export default function AccountsStep({ onDone, onSkip }: SetupStepProps): JSX.El
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Say whose each account is and what kind it is. Each change saves as you make it.
+        Say whose each account is and what kind it is.
         {empty && " With no banks linked yet there is nothing here; come back from Settings, Accounts once they are."}
       </p>
       <AccountsSection />

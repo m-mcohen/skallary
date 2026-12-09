@@ -53,8 +53,7 @@ export default function TaxStep({ onDone, onSkip }: SetupStepProps): JSX.Element
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        The app estimates federal income tax, Social Security and Medicare from these. It does not estimate state tax;
-        type it from a pay stub in Settings, Salary to make take-home pay exact.
+        The app estimates federal income tax, Social Security and Medicare from these. State tax is not estimated.
       </p>
       <Card size="sm">
         <CardContent className="flex flex-col gap-4">

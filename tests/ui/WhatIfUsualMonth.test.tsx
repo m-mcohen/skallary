@@ -55,5 +55,5 @@ test("Change a cost shows the line's every-month amount, not next month's one-mo
 
 test("the ladder says it prices a usual month", async () => {
   render(<WhatIfSection planId="p1" dataLayer={layer} />);
-  expect((await screen.findByTestId("price-month")).textContent).toBe("Priced for a usual month: each budget line's every-month amount, with every row that is switched on.");
+  expect((await screen.findByTestId("price-month")).textContent).toBe("Priced for a usual month, with every row that is switched on.");
 });

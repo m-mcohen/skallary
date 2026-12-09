@@ -166,8 +166,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
       <div>
         <h2 className="font-heading text-base font-semibold">Merchants</h2>
         <p className="text-sm text-muted-foreground">
-          Which names are the same merchant, and what should each be called? A rename changes only the name shown, on
-          past and future transactions. Category rules and recurring charges still read the bank's name.
+          A rename changes only the name shown, on past and future transactions.
         </p>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -176,9 +175,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
         <CardHeader>
           <CardTitle className="text-base">Suggested merges</CardTitle>
           <CardDescription>
-            Accept shows the first name as the second, and adds a rename you can remove later. Dismiss keeps the two
-            apart and hides the suggestion for good. Nothing changes until you press one. Zelle payments lose the
-            reference code at the end of their name by themselves, so one person reads as one name.
+            Accept shows the first name as the second. Dismiss hides the suggestion for good. Nothing changes until you press one.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -227,8 +224,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
         <CardHeader>
           <CardTitle className="text-base">Your renames</CardTitle>
           <CardDescription>
-            Each line shows a bank's name as another name. The match is the whole name, whatever its capital letters.
-            Remove one to show the bank's name again.
+            Each line shows a bank's name as another name. Remove one to show the bank's name again.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
@@ -323,8 +319,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
           <CardHeader>
             <CardTitle className="text-base">Names on Zelle payments</CardTitle>
             <CardDescription>
-              Some banks label a payment Zelle and put the sender or recipient in the transaction note. Turn this on
-              to show that name. You can turn it off again to restore the original labels.
+              Some banks label a payment Zelle and put the person's name in the note. Turn this on to show that name.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 text-sm">
@@ -353,7 +348,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
         <Card>
           <CardHeader>
             <CardTitle className="text-base">Dismissed suggestions</CardTitle>
-            <CardDescription>Pairs you chose to keep apart. Show again puts one back in Suggested merges.</CardDescription>
+            <CardDescription>Pairs you chose to keep apart.</CardDescription>
           </CardHeader>
           <CardContent>
             <ul data-testid="dismissed-list" className="flex flex-col divide-y">

@@ -154,7 +154,7 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
       <CardHeader>
         <CardTitle>Charity</CardTitle>
         <CardDescription>
-          Money you set aside for charity. While it is on, the Charity budget line is raised to it, the top bar shows what to put away, and the Charity line's panel keeps its ledger.
+          Money you set aside for charity. While it is on, the Charity budget line is raised to match.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

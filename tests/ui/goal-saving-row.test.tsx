@@ -64,6 +64,6 @@ describe("the goal card's What if line", () => {
 describe("the goal dialog", () => {
   test("Planned per month says it is what What if saves, and that blank means the target date decides", () => {
     render(<GoalDialog open onOpenChange={vi.fn()} editing={null} linkedCents={0} onSave={vi.fn(async () => {})} getRates={async () => null} />);
-    expect(screen.getByText("What if saves this a month for the goal. Leave it blank to save what the target date needs.")).toBeTruthy();
+    expect(screen.getByText("What if saves this a month. Blank saves what the target date needs.")).toBeTruthy();
   });
 });

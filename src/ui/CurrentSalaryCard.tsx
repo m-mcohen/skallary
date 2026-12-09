@@ -43,7 +43,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getSalarySettingsUI, loadDb, setIncomeSettingsUI, type Db } from "./lib/db";
-import { DEFAULT_SALARY_ASSUMPTIONS, hasFirmTaxes, type SalaryAssumptions } from "../domain/salary";
+import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../domain/salary";
 import { taxSetUpNeeded } from "../domain/tax";
 import { SetUpCard } from "./setup/SetUpCard";
 import { incomeProblem, type AdditionalSalary, type CurrentSalary, type IncomeSettings } from "../domain/income";
@@ -240,7 +240,6 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
         : null,
   });
   const previewFirm = figures.firmTaxes;
-  const firmTyped = hasFirmTaxes(previewFirm);
   // Federal income tax, or Social Security and Medicare, still estimated: the estimate waits for the
   // tax step (filing status and children). Typed pay-stub figures need no estimate and still show.
   const estimating = previewFirm?.federalAnnualCents == null || previewFirm?.payrollAnnualCents == null || (typeof preview !== "string" && preview.additionalSalary?.kind === "w2");
@@ -298,7 +297,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
       <CardHeader>
         <CardTitle>Current salary</CardTitle>
         <CardDescription>
-          What you earn now. The Forecast screen counts it from the month it starts. With an additional salary, Salary needed is your salary given that one.
+          What you earn now. The Forecast counts it from the month it starts.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -374,18 +373,13 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
               </label>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            {features.charityPot ? `A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare ${features.partner ? "for each of you" : "on each salary"}, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.` : "A W-2 salary is taxed with yours when filing jointly, or on its own single return otherwise. Your benefits count once. A monthly amount is counted as typed, with no tax estimate."}
-          </p>
         </div>
 
         <div className="flex flex-col gap-3 border-t pt-4">
           <p className="text-sm font-medium">From your pay stub, a paycheck</p>
           <p className="text-xs text-muted-foreground">
-            Type what comes out of one paycheck, as the pay stub shows it, and the app works out the month and the year. Typed figures replace
-            the estimate for those lines; anything still estimated is labelled as an estimate. The tax figures apply to this salary only: Salary
-            needed and any other salary the app tries keep estimated taxes. State and local taxes are not estimated; type them from a pay stub.
-            Benefits are typed below. Leave a box blank to keep a figure typed earlier, or to estimate when there is none.
+            Type what comes out of one paycheck, as the pay stub shows it. Blank boxes keep saved figures or use an estimate. State and local
+            taxes are not estimated.
           </p>
           <ToggleGroup value={schedule ? [schedule] : []} onValueChange={pick<PaySchedule>(setSchedule)} aria-label="How often you are paid">
             {PAY_SCHEDULES.map((s) => (
@@ -405,7 +399,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
             )}
           </div>
           {hisKind !== "gross" && (
-            <p className="text-xs text-muted-foreground">Tax figures from the pay stub go with a yearly base salary. Pick Yearly base salary above to type them.</p>
+            <p className="text-xs text-muted-foreground">Pick Yearly base salary above to type pay stub tax figures.</p>
           )}
         </div>
 
@@ -425,14 +419,12 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
 
         {bank && !waitsForTax && (
           <p data-testid="current-salary-bank" className="text-sm text-muted-foreground">
-            After tax and benefits, about <span className="font-mono tabular-nums">{formatCents(bank.bankCents)} a month</span> reaches the bank once
-            everything has started.{" "}
+            After tax and benefits, about <span className="font-mono tabular-nums">{formatCents(bank.bankCents)} a month</span> reaches the bank.{" "}
             {features.charityPot && (assumptions.pot === undefined || potIsOn(assumptions.pot)) && (
               <>
                 {potLabel(assumptions.pot)} on it: <span className="font-mono tabular-nums">{formatCents(bank.maaserCents)} a month</span>.{" "}
               </>
             )}
-            {firmTyped ? "Taxes: your firm figures, with any box left blank estimated." : "Taxes: estimated."}{" "}
             {(previewFirm?.otherAnnualCents ?? 0) > 0 ? "State and local taxes: from your pay stub." : "State and local taxes: not estimated."}
           </p>
         )}

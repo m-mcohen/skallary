@@ -146,9 +146,7 @@ export default function HolidaysStep({ onDone, onSkip }: SetupStepProps): JSX.El
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Some yearly costs follow a holiday, like gifts or a trip. If you want to plan for those, switch on the US national
-        holidays, or import a calendar file for the holidays you keep. If not, leave them off and press Next. You can change
-        this later in Recurring, Yearly bills.
+        Some yearly costs follow a holiday. To plan for those, switch on a holiday calendar. If not, press Next.
       </p>
       <HolidayCalendars />
       <StepActions onNext={onDone} onSkip={onSkip} />

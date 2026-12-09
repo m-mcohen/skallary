@@ -96,15 +96,31 @@ test("with no household the interview is all there is; after the last step the a
   await user.click(screen.getByRole("button", { name: "Next" }));
   await user.type(await screen.findByLabelText(/your name/i), demoHousehold().youName);
   expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+  // Row 142 (kept): what is required, and that any step can wait.
+  expect(screen.getByText("Confirm your features and save your name to begin. You can come back to any step later.")).toBeTruthy();
   // The household step is required: no skip.
   expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   await user.click(screen.getByRole("button", { name: /next/i }));
 
+  // Task 3.5, rows 144-149: each step's opening line, as the owner trimmed it.
+  const INTRO: Record<string, string> = {
+    "How you are paid": "Type the salary you are paid now and how often you are paid, then save. Pay stub figures make take-home pay exact.",
+    "Your tax estimate": "The app estimates federal income tax, Social Security and Medicare from these. State tax is not estimated.",
+    Charity: "Do you set money aside for charity? If so, switch it on and fill it in. If not, press Next.",
+    Holidays: "Some yearly costs follow a holiday. To plan for those, switch on a holiday calendar. If not, press Next.",
+    "Your accounts": "Say whose each account is and what kind it is.",
+    "How to start filing": "How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can change this later in Settings, Mappings.",
+  };
   for (const title of ["How you are paid", "Your tax estimate", "Charity", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
     await screen.findByRole("heading", { name: title });
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    if (INTRO[title]) expect(screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").replace(/\s+/g, " ").trim().startsWith(INTRO[title]))).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
   }
+  // Row 143: the finish step names what was skipped and where it is listed, and stops there.
+  const skippedLine = await screen.findByText(/^You skipped: /);
+  expect(skippedLine.textContent).toMatch(/Settings, Household lists them\.$/);
+  expect(skippedLine.textContent).not.toMatch(/any screen that needs one says so/);
   await user.click(await screen.findByRole("button", { name: /make this year's budget/i }));
 
   expect(await screen.findByRole("link", { name: "Dashboard" })).toBeTruthy();

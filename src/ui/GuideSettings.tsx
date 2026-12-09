@@ -41,7 +41,6 @@ export default function GuideSettings() {
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="font-heading text-base font-semibold">Guide</h2>
-        <p className="text-sm text-muted-foreground">Should every page say what it answers?</p>
       </div>
       <Card>
         <CardHeader>
@@ -49,8 +48,7 @@ export default function GuideSettings() {
             <div>
               <CardTitle className="text-base">Show the "This page answers" line</CardTitle>
               <CardDescription>
-                Off hides the one-sentence line on every screen at once. The Help button and the
-                Help section still explain each screen either way.
+                Off hides the line on every screen. Help still explains each screen.
               </CardDescription>
             </div>
             <Switch

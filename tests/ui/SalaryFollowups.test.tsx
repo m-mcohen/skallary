@@ -118,7 +118,9 @@ describe("Settings, Salary", () => {
     // (120,000 - 8,000.04 - 9,000 - 6,000) / 12 = 96,999.96 / 12 = 8,083.33 reaches the bank; the charity amount a tenth of
     // that, 9,699.996 / 12 = 808.33
     await waitFor(() => expect(getByTestId("current-salary-bank").textContent).toMatch(/\$8,083\.33 a month/));
-    expect(getByTestId("current-salary-bank").textContent).toMatch(/your firm figures/);
+    // Row 120 (override): the line keeps the state-and-local sentence and drops the Taxes sentence.
+    expect(getByTestId("current-salary-bank").textContent).toMatch(/State and local taxes: not estimated\.$/);
+    expect(getByTestId("current-salary-bank").textContent).not.toMatch(/Taxes: /);
     fireEvent.click(getByText("Save salary"));
     await waitFor(() =>
       expect(setIncome).toHaveBeenCalledWith(expect.anything(), {

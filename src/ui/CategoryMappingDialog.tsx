@@ -249,7 +249,7 @@ export default function CategoryMappingDialog({ dataLayer, defaultOpen, inline =
   }
 
   const description =
-    "Map each source category to a planning category. Unmapped categories fall through to their raw name in the budget.";
+    "Map each bank category to a budget category.";
 
   if (inline) {
     return (
