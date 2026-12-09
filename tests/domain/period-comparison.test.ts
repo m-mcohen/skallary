@@ -97,6 +97,36 @@ describe("dates", () => {
     expect(resolveComparisonPeriods("this-year", "last-year", "2028-02-29", "2000-01-01").right.ranges[1]).toEqual({ from: "2027-02-01", to: "2027-02-28" });
   });
 
+  test("this year so far on a month's last day: last year counts the same months, not the whole year", () => {
+    for (let m = 1; m <= 11; m++) {
+      const mm = String(m).padStart(2, "0");
+      const end = new Date(Date.UTC(2026, m, 0)).toISOString().slice(0, 10);
+      const p = resolveComparisonPeriods("this-year", "last-year", end, "2000-01-01");
+      expect(p.left).toMatchObject({ months: m, soFar: true });
+      expect(p.right.months).toBe(m);
+      expect(p.right.ranges[m - 1]).toEqual({ from: `2025-${mm}-01`, to: new Date(Date.UTC(2025, m, 0)).toISOString().slice(0, 10) });
+      // Whole months on both sides: another range is not cut to days.
+      const q = resolveComparisonPeriods("this-year", "last-3", end, "2000-01-01");
+      expect(q.right.sameDaysThrough).toBeNull();
+      expect(q.right.ranges.every((r) => r.to === new Date(Date.UTC(Number(r.from.slice(0, 4)), Number(r.from.slice(5, 7)), 0)).toISOString().slice(0, 10))).toBe(true);
+    }
+    const feb = resolveComparisonPeriods("this-year", "last-year", "2026-02-28", "2000-01-01");
+    expect(feb.right.ranges).toEqual([
+      { from: "2025-01-01", to: "2025-01-31" },
+      { from: "2025-02-01", to: "2025-02-28" },
+    ]);
+    // A leap February's last day against a short one, and a short one against a leap one.
+    expect(resolveComparisonPeriods("this-year", "last-year", "2028-02-29", "2000-01-01").right.ranges).toEqual([
+      { from: "2027-01-01", to: "2027-01-31" },
+      { from: "2027-02-01", to: "2027-02-28" },
+    ]);
+    expect(resolveComparisonPeriods("this-year", "last-year", "2029-02-28", "2000-01-01").right.ranges[1]).toEqual({ from: "2028-02-01", to: "2028-02-29" });
+    // Dec 31: the year is finished, so both years are whole.
+    const dec = resolveComparisonPeriods("this-year", "last-year", "2026-12-31", "2000-01-01");
+    expect(dec.left).toMatchObject({ months: 12, soFar: false, sameDaysThrough: null });
+    expect(dec.right).toMatchObject({ months: 12, soFar: false, sameDaysThrough: null });
+  });
+
   test("two ranges both so far are both read through today, unchanged", () => {
     const p = resolveComparisonPeriods("this-month", "this-year", "2026-12-09", "2000-01-01");
     expect(p.left.sameDaysThrough).toBeNull();
@@ -152,11 +182,16 @@ describe("figures, worked by hand", () => {
     expect(buildPeriodComparison(source([], "2026-12-09"), "this-month", "this-month").available).toBe(false);
   });
 
-  test("records that begin mid-month leave that month out", () => {
+  test("records that begin mid-month keep that month; only the months before it are left out", () => {
     const rows = [txn("2026-10-15", -2_000, "Groceries"), txn("2026-11-03", -4_000, "Groceries")];
     const c = buildPeriodComparison(source(rows, "2026-12-09"), "last-3", "last-month");
-    expect(c.left.period.ranges).toEqual([{ from: "2026-11-01", to: "2026-11-30" }]);
-    expect(c.left.averages.spendingCents).toBe(4_000);
+    expect(c.left.period.ranges).toEqual([
+      { from: "2026-10-01", to: "2026-10-31" },
+      { from: "2026-11-01", to: "2026-11-30" },
+    ]);
+    expect(c.left.period).toMatchObject({ months: 2, shortened: true });
+    // (20.00 + 40.00) / 2 months.
+    expect(c.left.averages.spendingCents).toBe(3_000);
   });
 });
 
@@ -181,6 +216,14 @@ describe("agrees with skl spending", () => {
     expect(c.left.period.months).toBe(12);
     expect(c.left.totals.spendingCents).toBe(report("2025", "2026-02-14").totals.spentCents);
     expect(c.left.totals.spendingCents).toBeGreaterThan(0);
+  });
+
+  test("records that begin mid-January: last year keeps January, the same total as skl spending", () => {
+    const rows = [txn("2025-01-15", -10_000, "Groceries"), txn("2025-02-10", -20_000, "Groceries")];
+    const c = buildPeriodComparison(source(rows, "2026-03-10"), "last-year", "last-month");
+    const spending = buildSpendingReport({ prepared: rows, accounts, mapping, lines: [], changes: [], bigMonths: [], notes: [], settings: [], salary: DEFAULT_SALARY_ASSUMPTIONS, plan: null, year: "2025", today: "2026-03-10" });
+    expect(spending.totals.spentCents).toBe(30_000);
+    expect(c.left.totals.spendingCents).toBe(30_000);
   });
 
   test("this year so far: the same total as skl spending for the year to date", () => {

@@ -14,6 +14,8 @@
 // that month only "so far", and the other side then counts the same days, so a
 // partial month is never set against a whole one and never projected to a full one:
 //   - this year so far against last year: last year through the same date;
+//   - on a month's last day this month is whole, but this year is still so far until
+//     Dec 31: last year then counts the same whole months, and no other range is cut;
 //   - a one-month side so far (this month, or this year in January): days 1 to today's
 //     day of every month on the other side (the 3- and 12-month averages' rule);
 //   - this year so far over several months against another range: that range's last
@@ -21,8 +23,9 @@
 // A day a shorter month lacks is clamped to its last day (no Feb 30).
 //
 // Months before the records begin are left out, never counted as zero: a range keeps
-// only months that start on or after the earliest transaction (baselineHasHistory's
-// rule), and with no such month on either side there is nothing to compare. A month
+// the month of the earliest transaction and every month after it, so a year that
+// begins mid-January totals what skl spending totals for it. With no such month on
+// either side there is nothing to compare. A month
 // inside the records with no spending counts as a month of zero.
 //
 // Every figure goes through sumForBaseline, so it counts what every other figure
@@ -152,8 +155,11 @@ export function resolveComparisonPeriods(
   today: string,
   earliest: string | null = null,
 ): { left: ComparisonPeriod; right: ComparisonPeriod } {
-  const soFar = !isMonthEnd(today);
-  const partial = (id: ComparisonRangeId) => soFar && (id === "this-month" || id === "this-year");
+  // The month and the year finish separately: on Feb 28 this month is whole but this
+  // year is still so far; only on Dec 31 is the year finished.
+  const monthSoFar = !isMonthEnd(today);
+  const yearSoFar = today.slice(5, 10) !== "12-31";
+  const partial = (id: ComparisonRangeId) => (id === "this-month" && monthSoFar) || (id === "this-year" && yearSoFar);
   const day = Number(today.slice(8, 10));
 
   const sideOf = (id: ComparisonRangeId, other: ComparisonRangeId): ComparisonPeriod => {
@@ -165,10 +171,14 @@ export function resolveComparisonPeriods(
       sameDaysThrough = day;
       if (other === "this-year" && id === "last-year") {
         // Last year through the same date: each month of this year so far, a year back.
+        // A whole month (every month but an unfinished last one) maps to a whole month.
         ranges = otherRanges.map((r, i) => ({
           from: shiftMonths(r.from, -12, false),
-          to: shiftMonths(r.to, -12, i < otherRanges.length - 1),
+          to: shiftMonths(r.to, -12, i < otherRanges.length - 1 || !monthSoFar),
         }));
+      } else if (!monthSoFar) {
+        // This year so far in whole months against another range of whole months: nothing to cut.
+        sameDaysThrough = null;
       } else if (otherRanges.length === 1) {
         ranges = ranges.map((r) => firstDays(r, day));
         everyMonth = true;
@@ -176,7 +186,8 @@ export function resolveComparisonPeriods(
         ranges = ranges.map((r, i) => (i === ranges.length - 1 ? firstDays(r, day) : r));
       }
     }
-    const kept = earliest == null ? [] : ranges.filter((r) => r.from >= earliest.slice(0, 10));
+    // The month of the first transaction is kept; only months before it are left out.
+    const kept = earliest == null ? [] : ranges.filter((r) => periodOf(r.from) >= periodOf(earliest.slice(0, 10)));
     return {
       id,
       ranges: kept,
