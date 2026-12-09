@@ -240,11 +240,12 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
               <Input aria-label="Floor kept in the pot's account" inputMode="decimal" className="w-40 font-mono" value={floor} onChange={(e) => setFloor(e.target.value)} />
             </label>
             <p className="text-xs text-muted-foreground">
-              Pick the account you set the pot aside in under{" "}
+              An account is optional. Without one, the ledger compares what you owe with what you gave. If you keep the
+              pot in its own account, pick it under{" "}
               <a className="underline underline-offset-4" href="#/settings/accounts">
                 Settings, Accounts
               </a>
-              . Without one, the ledger shows what the pot owes against what you gave.
+              .
             </p>
           </>
         )}
