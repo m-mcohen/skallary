@@ -19,7 +19,7 @@ test("the three templates' suggestions", () => {
     { id: "retirement", name: "Invented 401k", type: "401k", institution: null, currency: "USD", isOwned: true, includeInSpend: false, owner: "me" },
     { id: "savings", name: "Savings", type: "savings", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" },
   ];
-  expect(emergencyFundTargetCents(everyMonthExpenseLines(300_000), "2026-12")).toBe(1_800_000);
+  expect(emergencyFundTargetCents(everyMonthExpenseLines(300_000), [], "2026-12")).toBe(1_800_000);
   expect(downPaymentTargetCents(40_000_000)).toBe(8_000_000);
   expect(accountsForGoal("retirement", accounts).map((a) => a.id)).toEqual(["retirement"]);
   expect(accountsForGoal("emergency_fund", accounts).map((a) => a.id)).toEqual(["checking", "retirement", "savings"]);
@@ -35,20 +35,31 @@ test("the emergency fund counts only the every-month spending budget", () => {
     line("Groceries", 99_000, { period: "2026-11" }), // a one-month amount
     line("Home repair", 77_000, { period: "2026-11", origin: "change" }), // a change row for another month
   ];
-  expect(everyMonthSpendingBudgetCents(lines, "2026-12")).toBe(300_000);
-  expect(emergencyFundTargetCents(lines, "2026-12")).toBe(1_800_000);
-  expect(emergencyFundTargetCents([], "2026-12")).toBe(0);
+  expect(everyMonthSpendingBudgetCents(lines, [], "2026-12")).toBe(300_000);
+  expect(emergencyFundTargetCents(lines, [], "2026-12")).toBe(1_800_000);
+  expect(emergencyFundTargetCents([], [], "2026-12")).toBe(0);
 });
 
+const change = (cat: string, fromMonth: string, amountCents: number): BudgetChange =>
+  ({ id: 1, planId: "p", planningCategory: cat, fromMonth, amountCents, reason: "changed", goalId: null, createdAt: "" });
+
 test("the emergency fund follows a budget change in force this month", () => {
-  const change = (cat: string, fromMonth: string, amountCents: number): BudgetChange =>
-    ({ id: 1, planId: "p", planningCategory: cat, fromMonth, amountCents, reason: "changed", goalId: null, createdAt: "" });
   // Rent goes from 1,000.00 to 1,500.00 from October on, with no end.
-  const lines = expandChanges([line("Rent", 100_000)], [change("Rent", "2026-10", 150_000)], "2027-12");
-  expect(everyMonthSpendingBudgetCents(lines, "2026-12")).toBe(150_000);
-  expect(emergencyFundTargetCents(lines, "2026-12")).toBe(900_000);
+  const changes = [change("Rent", "2026-10", 150_000)];
+  const lines = expandChanges([line("Rent", 100_000)], changes, "2027-12");
+  expect(everyMonthSpendingBudgetCents(lines, changes, "2026-12")).toBe(150_000);
+  expect(emergencyFundTargetCents(lines, changes, "2026-12")).toBe(900_000);
   // Before the change, the old amount.
-  expect(emergencyFundTargetCents(lines, "2026-09")).toBe(600_000);
+  expect(emergencyFundTargetCents(lines, changes, "2026-09")).toBe(600_000);
+});
+
+test("a one-month amount never hides a budget change: the base is the usual amount for the month", () => {
+  // Rent 1,000.00, then 1,500.00 from October on with no end; December alone is set to 900.00.
+  const changes = [change("Rent", "2026-10", 150_000)];
+  const lines = expandChanges([line("Rent", 100_000), line("Rent", 90_000, { period: "2026-12" })], changes, "2027-12");
+  expect(emergencyFundTargetCents(lines, changes, "2026-12")).toBe(900_000);
+  // A month with no one-month amount: the same.
+  expect(emergencyFundTargetCents(lines, changes, "2027-01")).toBe(900_000);
 });
 
 test("a down payment rounds to the cent", () => {

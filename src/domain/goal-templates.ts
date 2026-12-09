@@ -4,9 +4,9 @@
 // puts one over a number they typed. Vacation, Wedding, Car and Education suggest a name only.
 //
 // Pure.
-import { usualMonthLines } from "./budget";
+import { recurringMonthLines } from "./budget-changes";
 import { canTakeGoalCost } from "./goal-cost";
-import type { BudgetLine, GoalType } from "./plan-types";
+import type { BudgetChange, BudgetLine, GoalType } from "./plan-types";
 import { isRetirementByNameOrType } from "./runway";
 import type { Account } from "./types";
 
@@ -16,13 +16,14 @@ export const EMERGENCY_FUND_MONTHS = 6;
 export const DOWN_PAYMENT_SHARE = 0.2;
 
 /**
- * The every-month spending budget in `month` (YYYY-MM): each spending line's usual amount that
- * month (usualMonthLines), so a budget change in force then counts and a one-month amount (a
- * dated row, a big month) does not. Left out: income, investment income and saving lines.
+ * The every-month spending budget in `month` (YYYY-MM): each spending line's usual recurring
+ * amount that month (recurringMonthLines), so a budget change in force then counts and a
+ * one-month amount (a dated row, a big month) does not, even in a month it covers. Left out:
+ * income, investment income and saving lines.
  */
-export function everyMonthSpendingBudgetCents(lines: BudgetLine[], month: string): number {
+export function everyMonthSpendingBudgetCents(lines: BudgetLine[], changes: BudgetChange[], month: string): number {
   let total = 0;
-  for (const l of usualMonthLines(lines, month)) {
+  for (const l of recurringMonthLines(lines, changes, month)) {
     if (!canTakeGoalCost(l.planningCategory)) continue;
     total += l.amountCents;
   }
@@ -30,8 +31,8 @@ export function everyMonthSpendingBudgetCents(lines: BudgetLine[], month: string
 }
 
 /** Six months of the every-month spending budget in `month`; 0 with no budget. */
-export function emergencyFundTargetCents(lines: BudgetLine[], month: string): number {
-  return everyMonthSpendingBudgetCents(lines, month) * EMERGENCY_FUND_MONTHS;
+export function emergencyFundTargetCents(lines: BudgetLine[], changes: BudgetChange[], month: string): number {
+  return everyMonthSpendingBudgetCents(lines, changes, month) * EMERGENCY_FUND_MONTHS;
 }
 
 /** 20% of the home price, to the cent. */

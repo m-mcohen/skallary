@@ -113,7 +113,7 @@ test("Down payment feeds the price and target into Work out the payment; only Us
   expect(onSave.mock.calls[0][0]).toMatchObject({ goalType: "home_down_payment", targetAmountCents: 8_000_000, ongoingMonthlyCents: 262_262, ongoingStartedPeriod: null, ongoingBudgetLine: null });
 });
 
-test("the Goals screen reads the every-month budget for the Emergency fund", async () => {
+test("the Goals screen reads the every-month budget, with its changes, for the Emergency fund", async () => {
   const lines: BudgetLine[] = [
     { planId: "p1", planningCategory: "Rent", period: null, amountCents: 200_000 },
     { planId: "p1", planningCategory: "Groceries", period: null, amountCents: 50_000 },
@@ -124,10 +124,46 @@ test("the Goals screen reads the every-month budget for the Emergency fund", asy
     loadDb: async () => ({}) as Db, listGoals: async () => [], upsertGoal: vi.fn(async () => {}), listWishlistItems: async () => [],
     getAccounts: async () => [], getAccountBalances: async () => [], getTransactions: async () => [], listGoalAccountLinks: async () => [],
     getBudgetLines: async () => lines, getMortgageRates: async () => rates,
+    // Rent changed to 2,500.00 long ago, with no end: the usual month is 2,500.00 + 500.00.
+    getBudgetExtras: async () => ({ changes: [{ id: 1, planId: "p1", planningCategory: "Rent", fromMonth: "2000-01", amountCents: 250_000, reason: "changed", goalId: null, createdAt: "" }] }),
   };
   render(<GoalsSection dataLayer={dataLayer} planId="p1" defaultDialogOpen />);
   fireEvent.click(await screen.findByRole("button", { name: "Use the Emergency fund template" }));
-  await waitFor(() => expect(box("Target amount").value).toBe("15000.00"));
+  await waitFor(() => expect(box("Target amount").value).toBe("18000.00"));
+});
+
+test("reopening a saved goal never fills in or clears its target, even when the budget changed between openings", async () => {
+  const saved: Goal = {
+    id: "g1", name: "Rainy day", goalType: "emergency_fund", targetAmountCents: 1_800_000, targetDate: null, priority: 0,
+    currentAmountCents: 0, plannedMonthlyCents: 0, notes: "", archivedAt: null,
+  };
+  const rent = (amountCents: number): BudgetLine[] => [{ planId: "p1", planningCategory: "Rent", period: null, amountCents }];
+  // The first opening reads 3,000.00 a month; the second waits, then reads 4,000.00.
+  let release: (lines: BudgetLine[]) => void = () => {};
+  const later = new Promise<BudgetLine[]>((resolve) => (release = resolve));
+  let reads = 0;
+  const upsertGoal = vi.fn(async (_db: Db, _g: Goal) => {});
+  const dataLayer: Partial<GoalsDataLayer> = {
+    loadDb: async () => ({}) as Db, listGoals: async () => [saved], upsertGoal, listWishlistItems: async () => [],
+    getAccounts: async () => [], getAccountBalances: async () => [], getTransactions: async () => [], listGoalAccountLinks: async () => [],
+    getMortgageRates: async () => rates, getBudgetExtras: async () => ({ changes: [] }),
+    getBudgetLines: async () => (++reads === 1 ? rent(300_000) : later),
+  };
+  render(<GoalsSection dataLayer={dataLayer} planId="p1" />, { wrapper: StrictMode });
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Rainy day" }));
+  await waitFor(() => expect(screen.getByTestId("goal-emergency-note").textContent).toContain("$3,000 a month"));
+  expect(box("Target amount").value).toBe("18000.00");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Edit Rainy day" }));
+  await waitFor(() => expect(box("Name").value).toBe("Rainy day"));
+  expect(box("Target amount").value).toBe("18000.00"); // while the budget reloads
+  release(rent(400_000));
+  await waitFor(() => expect(screen.getByTestId("goal-emergency-note").textContent).toContain("$4,000 a month"));
+  expect(box("Target amount").value).toBe("18000.00");
+  fireEvent.change(box("Name"), { target: { value: "Rainy days" } });
+  fireEvent.click(screen.getByText("Save goal"));
+  await waitFor(() => expect(upsertGoal).toHaveBeenCalledTimes(1));
+  expect(upsertGoal.mock.calls[0][1]).toMatchObject({ name: "Rainy days", targetAmountCents: 1_800_000 });
 });
 
 const acct = (id: string, name: string, type: string): Account => ({ id, name, type, institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" });

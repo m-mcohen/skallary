@@ -44,10 +44,11 @@ import {
   type MortgageRates,
   setGoalStateUI,
   getBudgetLinesUI,
+  getBudgetExtrasUI,
   type GoalStateChange,
   type Db,
 } from "./lib/db";
-import type { BudgetLine, Goal, GoalAccountLink, AccountBalance, WishlistItem } from "../domain/plan-types";
+import type { BudgetChange, BudgetLine, Goal, GoalAccountLink, AccountBalance, WishlistItem } from "../domain/plan-types";
 import { plannedCategories } from "../domain/budget";
 import { canTakeGoalCost } from "../domain/goal-cost";
 import type { Account, NormalizedTxn } from "../domain/types";
@@ -98,6 +99,8 @@ export interface GoalsDataLayer {
   setGoalState: (db: Db, goalId: string, change: GoalStateChange) => Promise<void>;
   /** The plan's budget lines, for "Add to an existing line". */
   getBudgetLines: (db: Db, planId: string) => Promise<BudgetLine[]>;
+  /** The plan's budget changes, for the Emergency fund template's usual month. */
+  getBudgetExtras: (db: Db, planId: string) => Promise<{ changes: BudgetChange[] }>;
 }
 
 const defaultDataLayer: GoalsDataLayer = {
@@ -114,6 +117,7 @@ const defaultDataLayer: GoalsDataLayer = {
   getMortgageRates: getMortgageRatesUI,
   setGoalState: setGoalStateUI,
   getBudgetLines: getBudgetLinesUI,
+  getBudgetExtras: getBudgetExtrasUI,
 };
 
 export interface GoalsSectionProps {
@@ -281,10 +285,9 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     }
     let cancelled = false;
     setEveryMonthBudget(undefined);
-    deps
-      .getBudgetLines(db, planId)
-      .then((lines) => {
-        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines, todayIso().slice(0, 7)) || null);
+    Promise.all([deps.getBudgetLines(db, planId), deps.getBudgetExtras(db, planId)])
+      .then(([lines, extras]) => {
+        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines, extras.changes, todayIso().slice(0, 7)) || null);
       })
       .catch(() => {
         if (!cancelled) setEveryMonthBudget(null);
