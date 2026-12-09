@@ -4,6 +4,7 @@
 // puts one over a number they typed. Vacation, Wedding, Car and Education suggest a name only.
 //
 // Pure.
+import { usualMonthLines } from "./budget";
 import { canTakeGoalCost } from "./goal-cost";
 import type { BudgetLine, GoalType } from "./plan-types";
 import { isRetirementByNameOrType } from "./runway";
@@ -15,24 +16,22 @@ export const EMERGENCY_FUND_MONTHS = 6;
 export const DOWN_PAYMENT_SHARE = 0.2;
 
 /**
- * The every-month spending budget: each spending line's usual amount. Left out: income and
- * investment income, saving lines, one-month amounts (a dated row, a big month), and rows made
- * from a budget change when the budget is read, such as a started goal's cost.
+ * The every-month spending budget in `month` (YYYY-MM): each spending line's usual amount that
+ * month (usualMonthLines), so a budget change in force then counts and a one-month amount (a
+ * dated row, a big month) does not. Left out: income, investment income and saving lines.
  */
-export function everyMonthSpendingBudgetCents(lines: BudgetLine[]): number {
+export function everyMonthSpendingBudgetCents(lines: BudgetLine[], month: string): number {
   let total = 0;
-  for (const l of lines) {
-    if (l.period !== null && l.period !== "") continue;
-    if (l.origin === "change") continue;
+  for (const l of usualMonthLines(lines, month)) {
     if (!canTakeGoalCost(l.planningCategory)) continue;
     total += l.amountCents;
   }
   return total;
 }
 
-/** Six months of the every-month spending budget; 0 with no budget. */
-export function emergencyFundTargetCents(lines: BudgetLine[]): number {
-  return everyMonthSpendingBudgetCents(lines) * EMERGENCY_FUND_MONTHS;
+/** Six months of the every-month spending budget in `month`; 0 with no budget. */
+export function emergencyFundTargetCents(lines: BudgetLine[], month: string): number {
+  return everyMonthSpendingBudgetCents(lines, month) * EMERGENCY_FUND_MONTHS;
 }
 
 /** 20% of the home price, to the cent. */

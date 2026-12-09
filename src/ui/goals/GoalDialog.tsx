@@ -205,10 +205,14 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
   const suggestion = suggestedTarget(draft, everyMonthBudgetCents);
   useEffect(() => {
     if (!open) return;
+    // The updater stays pure (Strict Mode runs it twice): it reads the last suggestion as it
+    // was before this one, and the ref moves on outside it. A typed target never equals the
+    // last suggestion unless it is that number, so it is kept either way.
+    const last = autoTarget.current;
+    autoTarget.current = suggestion;
     setDraft((d) => {
-      const untouched = d.targetDollars.trim() === "" || d.targetDollars === autoTarget.current;
+      const untouched = d.targetDollars.trim() === "" || d.targetDollars === last;
       if (!untouched) return d;
-      autoTarget.current = suggestion;
       const next = suggestion ?? "";
       return next === d.targetDollars ? d : { ...d, targetDollars: next };
     });

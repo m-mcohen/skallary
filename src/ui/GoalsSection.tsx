@@ -284,7 +284,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     deps
       .getBudgetLines(db, planId)
       .then((lines) => {
-        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines) || null);
+        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines, todayIso().slice(0, 7)) || null);
       })
       .catch(() => {
         if (!cancelled) setEveryMonthBudget(null);

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 // tests/ui/GoalTemplates.test.tsx -- the Emergency fund, Down payment and Retirement templates in the goal
 // dialog: suggestions that never replace a number the person typed, a budget or a rate that arrives
-// late, a saved goal that opens as saved, and retirement accounts only. Values invented.
+// late, a saved goal that opens as saved, and retirement accounts only. The dialog renders under
+// React's Strict Mode, as the app does, so a state update that runs twice must give the same result.
+// Values invented.
+import { StrictMode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 
@@ -19,7 +22,7 @@ const rates = { thirtyYear: { ratePct: 6.5, weekOf: "2026-12-03" }, fifteenYear:
 function dialog(over: Partial<Parameters<typeof GoalDialog>[0]> = {}) {
   const onSave = vi.fn(async (_g: Goal) => {});
   const props = { open: true, onOpenChange: () => {}, editing: null, linkedCents: 0, onSave, getRates: async () => rates, ...over };
-  const view = render(<GoalDialog {...props} />);
+  const view = render(<GoalDialog {...props} />, { wrapper: StrictMode });
   return { ...view, onSave, props };
 }
 const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
