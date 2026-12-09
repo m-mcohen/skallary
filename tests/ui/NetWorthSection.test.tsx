@@ -65,14 +65,22 @@ describe("NetWorthSection", () => {
     expect(change.querySelector(".text-positive")).not.toBeNull();
   });
 
-  test("the screen says why earlier days are left off", async () => {
+  test("the screen says what a point is and when the readings start", async () => {
     render(<NetWorthSection period={ALL_TIME} dataLayer={layer()} />);
     const note = await screen.findByTestId("networth-history-note");
     expect(note.textContent).toMatch(/since Aug 20/);
-    expect(note.textContent).toMatch(/left off/i);
+    expect(note.textContent).toMatch(/^One point for each day your banks were read/);
+    expect(note.textContent).not.toMatch(/left off/i);
     // The old lines are gone, and so are their words.
     expect(screen.queryByText(/drawable/i)).toBeNull();
     expect(screen.queryByText(/derived from transactions/i)).toBeNull();
+  });
+
+  test("copy row 13: no small Net worth caption above the headline figure", async () => {
+    render(<NetWorthSection period={ALL_TIME} dataLayer={layer()} />);
+    await screen.findByTestId("networth-headline");
+    const captions = [...document.querySelectorAll('[data-slot="card-description"]')].map((d) => d.textContent);
+    expect(captions).not.toContain("Net worth");
   });
 
   test("no readings yet: says so, and still shows today's balance", async () => {
@@ -137,18 +145,15 @@ describe("NetWorthSection totals", () => {
 });
 
 describe("NetWorthSection follows the period", () => {
-  test("says which days are drawn, and that the headline is still today's balance", async () => {
+  test("the headline is still today's balance whatever period is picked (the period note was cut)", async () => {
     render(<NetWorthSection period={ALL_TIME} dataLayer={layer()} />);
-    const note = await screen.findByTestId("networth-period-note");
-    expect(note.textContent).toMatch(/All time/);
-    expect(note.textContent).toMatch(/today/i);
-    expect(Number(note.getAttribute("data-days"))).toBe(2);
+    await screen.findByTestId("networth-headline");
+    expect(screen.queryByTestId("networth-period-note")).toBeNull();
 
     cleanup();
     render(<NetWorthSection period={customPeriod("2026-08-01", "2026-08-31")} dataLayer={layer()} />);
-    const august = await screen.findByTestId("networth-period-note");
-    expect(august.textContent).toMatch(/Aug 1 to Aug 31, 2026/);
-    expect(Number(august.getAttribute("data-days"))).toBe(1);
+    await screen.findByTestId("networth-headline");
+    expect(screen.queryByTestId("networth-period-note")).toBeNull();
     // The headline is a balance today, not a figure for the period.
     expect(screen.getByTestId("networth-headline").textContent).toMatch(/1,000\.00/);
   });

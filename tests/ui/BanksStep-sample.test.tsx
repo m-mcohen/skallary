@@ -56,6 +56,18 @@ test("walk-through sample shows the button and the SimpleFIN line", async () => 
   expect(screen.queryByText(CANNOT_LINK)).toBeNull();
 });
 
+// Fold-in: the sample now holds two years, so the loading line says two.
+test("copy BanksStep fold-in: while the sample bank loads the step says two years, not a year", async () => {
+  let release: (r: Response) => void = () => {};
+  bank = () => new Promise<Response>((resolve) => { release = resolve; });
+  const user = userEvent.setup();
+  await renderStep();
+  await user.click(await screen.findByRole("button", { name: "Use the sample bank" }));
+  expect((await screen.findByRole("status")).textContent).toBe("Loading two years of sample accounts and transactions.");
+  expect(screen.queryByText(/Loading a year of sample/)).toBeNull();
+  release(json({ accounts: 7, transactions: 500 }));
+});
+
 test("walk-through sample says only to press Use the sample bank", async () => {
   await renderStep();
   await screen.findByRole("button", { name: "Use the sample bank" });

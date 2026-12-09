@@ -54,3 +54,11 @@ test("every rule of a pack files into a category the pack keeps", () => {
     expect(pack.rules.every((r) => have.has(r.category))).toBe(true);
   }
 });
+
+test.each(["standard-us-household", "single-renter", "family-with-a-mortgage"])("%s names the fuel and utility lines Gasoline and Utilities, with Water separate", (id) => {
+  const pack = parsePackText(read(id)) as StarterPack;
+  const all = [...pack.categories.map((c) => c.name), ...pack.groups.flatMap((g) => g.categories), ...pack.rules.map((r) => r.category)];
+  expect(all).not.toContain("Gas");
+  expect(all).not.toContain("Gas & Electric");
+  expect(pack.categories.map((c) => c.name)).toEqual(expect.arrayContaining(["Gasoline", "Utilities", "Water"]));
+});

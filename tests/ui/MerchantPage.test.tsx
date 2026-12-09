@@ -90,8 +90,29 @@ describe("the merchant page", () => {
     await screen.findByTestId("merchant-average");
     // (110.00 + 60.00) / 2 = 85.00. With October (not over) it would read 223.33; with July (cut short), 70.00.
     expect(text("merchant-average")).toBe(formatCents(8500));
-    expect(text("merchant-average-note")).toMatch(/2 complete months/);
-    expect(text("merchant-average-note")).toMatch(/Aug 2026 to Sep 2026/);
+    expect(text("merchant-average-note")).toMatch(/over 2 months\. Partial months are left out of the average/);
+  });
+
+  // Task 3.5, rows 36-43.
+  test("copy rows 36-43: shorter lines, no section captions, the bank name and the partial-month note kept", async () => {
+    show();
+    await screen.findByTestId("merchant-spent");
+    // Row 36: the card's description is the date range alone.
+    const range = [...document.querySelectorAll('[data-slot="card-description"]')].map((d) => d.textContent);
+    expect(range).toContain("Jul 15 to Oct 2, 2026");
+    expect(range.some((d) => /^Merchant, /.test(d ?? ""))).toBe(false);
+    // Row 37: "less {y} in refunds and credits."
+    expect(screen.getByTestId("merchant-refunds").parentElement?.textContent).toBe("$720.00 of purchases, less $10.00 in refunds and credits.");
+    // Row 38: "{x} a month on average over {n} months. Partial months are left out of the average."
+    expect(screen.getByTestId("merchant-average").parentElement?.textContent).toBe("$85.00 a month on average over 2 months. Partial months are left out of the average.");
+    // Rows 40 and 42: the chart hint and the table caption are gone.
+    expect(screen.queryByText("Click a month to see its transactions.")).toBeNull();
+    expect(screen.queryByText("Its transactions, newest first")).toBeNull();
+    expect(screen.getByTestId("merchant-transactions")).toBeTruthy();
+    // Kept: rows 39, 41 and 43.
+    expect(text("merchant-bank-names")).toBe("Bank names: SHOP INC, Shop");
+    expect(screen.getAllByText(/runs through/).length).toBeGreaterThan(0);
+    expect(text("merchant-left-out")).toMatch(/more transactions? with this name/);
   });
 
   test("with no complete month there is no average, and it says why", async () => {

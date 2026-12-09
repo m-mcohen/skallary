@@ -79,16 +79,13 @@ export default function BackupSettings() {
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="font-heading text-base font-semibold">Backups</h2>
-        <p className="text-sm text-muted-foreground">
-          The app saves a copy of your data once a day, so you can go back to an earlier day if something goes wrong.
-        </p>
+        <p className="text-sm text-muted-foreground">A copy of your data is saved once a day.</p>
       </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Where backups are kept</CardTitle>
           <CardDescription>
-            The app keeps the newest backup from each of the {KEEP_DAILY} most recent days it was used, plus one from each of
-            the last {KEEP_MONTHLY} months. It deletes older backups it made itself and never touches other files.
+            Keeps one backup for each of the last {KEEP_DAILY} days used, and one a month for {KEEP_MONTHLY} months. Older backups the app made are deleted.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">
@@ -114,10 +111,7 @@ export default function BackupSettings() {
             <label htmlFor="backup-copy-folder">Also copy backups to:</label>
           </CardTitle>
           <CardDescription>
-            Optional. Type or paste the full path of a second place, such as a USB drive, a cloud-synced folder or a network
-            drive. After each daily backup, the app copies it there and keeps the same number of copies. If the folder cannot
-            be reached that day (say, the USB drive is unplugged), the copy is skipped and the backup on this computer is still
-            made. The copy is not encrypted, so pick a folder only you can reach.
+            Optional second folder, such as a USB drive. The copy is not encrypted, so pick a folder only you can reach.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3 text-sm">

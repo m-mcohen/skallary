@@ -153,6 +153,13 @@ test("with Partner off the plain default says nothing extra", async () => {
   vi.unstubAllGlobals();
 });
 
+// Task 3.5, row 123.
+test("copy row 123: the card says in one short line what the pot does", async () => {
+  const { r } = await opened();
+  expect(r.getByText("Money you set aside for charity. While it is on, the Charity budget line is raised to match.")).toBeTruthy();
+  expect(r.queryByText(/the top bar shows what to put away/)).toBeNull();
+});
+
 const OPTIONAL_ACCOUNT = "An account is optional. Without one, the ledger compares what you owe with what you gave.";
 
 test("with no account set aside for the pot, the card says an account is optional and Save still saves", async () => {

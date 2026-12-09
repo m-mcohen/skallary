@@ -85,8 +85,7 @@ export default function FilingStep({ onDone, onSkip }: SetupStepProps): JSX.Elem
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can rename, add or
-        remove categories and rules later in Settings, Mappings.
+        How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can change this later in Settings, Mappings.
       </p>
       <Card size="sm">
         <CardContent className="flex flex-col gap-3">

@@ -160,3 +160,15 @@ test("a timestamped snapshot shows its date only, and no internal wording reache
   expect(text).not.toMatch(/T15:/);
   expect(text).not.toMatch(/BUDGET_LOG|is_transfer|transaction_adjustments/);
 });
+
+// Task 3.5, rows 137-141: the page and its four cards are named by their titles and carry no description line.
+test("copy rows 137-141: Notes and History cards keep their titles and drop their description lines", async () => {
+  const { dataLayer } = makeStubDataLayer({ notes: NOTES, snapshots: SNAPSHOTS, flags: FLAGS });
+  const { findByText, getByText, container } = render(<NotesHistorySection planId="plan-1" dataLayer={dataLayer} />);
+  await findByText("DIY search — no 5% buy-side retainer");
+  for (const title of ["Locked decisions", "Spend trims", "Snapshot history", "Data-quality flags, resolved"]) expect(getByText(title)).toBeTruthy();
+  expect(container.querySelectorAll('[data-slot="card-description"]').length).toBe(0);
+  for (const gone of [/Decisions already made, spending trims/, /Decisions kept from the budget log/, /Committed savings vs\. trims still pending/, /Point-in-time Drawable and average spending readings/, /Problems found in the old budget log, now resolved/]) {
+    expect(container.textContent).not.toMatch(gone);
+  }
+});

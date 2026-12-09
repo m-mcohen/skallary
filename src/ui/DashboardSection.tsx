@@ -342,7 +342,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
       />
     ),
     recurring: ended ? <RecurringPanel asOfDate={today} pastMonth={month} back={back} /> : <RecurringPanel />,
-    goals: <GoalsCard asOfToday={past} />,
+    goals: <GoalsCard />,
     "fixed-costs": (
       <Figure
         id="recurring"
@@ -374,12 +374,6 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         {source && (
           <div data-dash-section="month" className="flex flex-col gap-1">
             <MonthBar nav={nav} onChoose={choose} />
-            {past && (
-              <p data-testid="dash-month-note" className="text-xs text-muted-foreground">
-                How {formatPeriodLabel(month)} ended. Goals, Waiting on you and the figures below are as of today.
-                {whatIfOn && " A what-if never changes a past month: these are what happened."}
-              </p>
-            )}
           </div>
         )}
         {/* With no month bar, the button sits alone on its own row. */}

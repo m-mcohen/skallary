@@ -113,9 +113,11 @@ describe("the spending chart's views and ranges", () => {
   test("starts on Cumulative; Daily is remembered", async () => {
     const user = userEvent.setup();
     render(<SpendingChartCard curves={curves} endedLabel={null} source={source} asOf={asOf} />);
-    expect(screen.getByText(/added up day by day/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cumulative" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText(/added up day by day/)).toBeNull();
     await user.click(screen.getByRole("button", { name: "Daily" }));
-    expect(screen.getByText(/what each day cost/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Daily" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText(/what each day cost/)).toBeNull();
     expect(window.localStorage.getItem("ff.spending-chart.view")).toBe("daily");
   });
 
@@ -125,8 +127,15 @@ describe("the spending chart's views and ranges", () => {
     fireEvent.change(screen.getByLabelText("Date range"), { target: { value: "3m" } });
     expect(screen.getByText("Spending by week")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Weekly" })).toBeTruthy();
-    expect(screen.getByText(/Last 3 months against the 3 months before/)).toBeTruthy();
+    expect(screen.queryByText(/Last 3 months against the 3 months before/)).toBeNull();
     expect(window.localStorage.getItem("ff.spending-chart.range")).toBe("3m");
+  });
+
+  test("copy row 10: a range with no earlier data says so in five words", () => {
+    render(<SpendingChartCard curves={curves} endedLabel={null} source={source} asOf={asOf} />);
+    fireEvent.change(screen.getByLabelText("Date range"), { target: { value: "12m" } });
+    expect(screen.getByText("No earlier data to compare.")).toBeTruthy();
+    expect(screen.queryByText(/the history does not reach back that far/)).toBeNull();
   });
 
   test("the range list, with This month named for the month shown", () => {

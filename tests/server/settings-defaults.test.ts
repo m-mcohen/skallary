@@ -40,6 +40,17 @@ test("every new setting reads its contract default when absent", async () => {
   expect(settings.getBankGraceDays()).toEqual({});
   expect(settings.getLaunchBrowser()).toBeNull();
   expect(settings.getSetupProgress()).toEqual({});
+  // The "This page answers" line is off until someone turns it on; a saved choice is kept as saved.
+  expect(settings.getShowGuideLines()).toBe(false);
+  settings.setShowGuideLines(true);
+  expect(settings.getShowGuideLines()).toBe(true);
+  settings.setShowGuideLines(false);
+  expect(settings.getShowGuideLines()).toBe(false);
+  (await import("../../server/repositories/sqliteFinanceRepository.js")).sqliteFinanceRepository().setSetting("show_guide_lines", "true");
+  expect(settings.getShowGuideLines()).toBe(true);
+  (await import("../../server/repositories/sqliteFinanceRepository.js")).sqliteFinanceRepository().setSetting("show_guide_lines", "garbage");
+  expect(settings.getShowGuideLines()).toBe(false);
+  (await import("../../server/repositories/sqliteFinanceRepository.js")).sqliteFinanceRepository().setSetting("show_guide_lines", "");
   // A blank child count is absent too (contracts Revision 5), never a count of zero.
   const { sqliteFinanceRepository } = await import("../../server/repositories/sqliteFinanceRepository.js");
   sqliteFinanceRepository().setSetting("salary_child_count", " ");

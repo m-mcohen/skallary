@@ -46,7 +46,7 @@ import {
 } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, getIncludePartnerUI, setIncludePartnerUI } from "./lib/db-setup";
 import { potLabel, type CharityPot } from "../domain/charity-pot";
-import { hiddenPartnerInclusionWords, ownerGroupingWords, ownerLabel, type Household, type OwnerSlot } from "../domain/household";
+import { hiddenPartnerInclusionWords, ownerLabel, type Household, type OwnerSlot } from "../domain/household";
 import { ledgerHref } from "./lib/ledger-link";
 import { getRememberedPeriod } from "./lib/period-store";
 import type { Period } from "../domain/period";
@@ -420,7 +420,6 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
   );
 
   const partnerName = household?.partnerName ?? null;
-  const groupingWords = ownerGroupingWords(household, features.partner, sortedAccounts.map((a) => a.owner));
 
   let body: React.ReactNode;
   if (phase === "loading") {
@@ -505,7 +504,6 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
           <Card>
             <CardHeader>
               <CardTitle className="text-base">Accounts</CardTitle>
-              {groupingWords && <CardDescription>{groupingWords}</CardDescription>}
             </CardHeader>
             <CardContent>
               {archivedCount > 0 && (
@@ -683,7 +681,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
       <div>
         <h2 className="font-heading text-base font-semibold">Accounts</h2>
         <p className="text-sm text-muted-foreground">
-          Which accounts count toward spending, and toward the cash you can use. Retirement and charity set-asides start off; switch any of them on if you consider that money available. Card balances are always subtracted.
+          Which accounts count toward spending and the cash you can use. Card balances are always subtracted.
         </p>
       </div>
       {body}

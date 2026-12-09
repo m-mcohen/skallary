@@ -98,9 +98,10 @@ export const NAV: NavItem[] = [
     icon: CalendarClockIcon,
     group: "plan",
     tabs: [
-      { id: "charges", label: "Charges" },
-      // Yearly bills moved here from Budget (old #/budget/yearly links land here, see TAB_ALIASES).
-      { id: "yearly", label: "Yearly bills" },
+      // Weekly, every-two-weeks and monthly charges. The old Charges tab lands here (TAB_ALIASES).
+      { id: "monthly", label: "Monthly" },
+      // Quarterly and yearly charges, and the yearly bills, which moved here from Budget (old #/budget/yearly links land here, see TAB_ALIASES).
+      { id: "yearly", label: "Yearly" },
     ],
   },
   {
@@ -197,6 +198,7 @@ export const ROUTE_ALIASES: Record<string, Route> = {
 /** Tabs that moved to another screen: "section.tab" to where it lives now. */
 export const TAB_ALIASES: Record<string, Route> = {
   "budget.yearly": { section: "recurring", tab: "yearly" },
+  "recurring.charges": { section: "recurring", tab: "monthly" },
 };
 
 /**

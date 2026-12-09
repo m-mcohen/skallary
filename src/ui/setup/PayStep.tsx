@@ -13,8 +13,7 @@ export default function PayStep({ onDone, onSkip }: SetupStepProps): JSX.Element
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Type the salary you are paid now and how often you are paid, then save. The figures from a pay stub make take-home pay exact.
-        You can change all of this later in Settings, Salary.
+        Type the salary you are paid now and how often you are paid, then save. Pay stub figures make take-home pay exact.
       </p>
       <CurrentSalaryCard inSetup />
       <StepActions onNext={onDone} onSkip={onSkip} />

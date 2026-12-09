@@ -122,23 +122,23 @@ describe("desktop", () => {
     const firmMonthly = { ...EQ, paySteps: { ...EQ.paySteps, estimated: { monthly: false, yearly: true } } };
     const { unmount } = render(<EquationBar equation={EQ} />);
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).toContain("Tax is estimated, without state or local tax. Add your pay stub in Settings, Salary for exact figures.");
     unmount();
     cleanup();
     render(<EquationBar equation={firmMonthly} />);
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Tax is estimated, without state or local tax");
     // The Year steps follow their own flag, both ways.
     cleanup();
     render(<EquationBar equation={{ ...EQ, paySteps: { ...EQ.paySteps, estimated: { monthly: true, yearly: false } } }} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Tax is estimated, without state or local tax");
     cleanup();
     render(<EquationBar equation={firmMonthly} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).toContain("Tax is estimated, without state or local tax. Add your pay stub in Settings, Salary for exact figures.");
   });
 
   // The period is named out loud and the figures need to be easy to tell apart, with no motion.

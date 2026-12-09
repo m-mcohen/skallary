@@ -96,15 +96,31 @@ test("with no household the interview is all there is; after the last step the a
   await user.click(screen.getByRole("button", { name: "Next" }));
   await user.type(await screen.findByLabelText(/your name/i), demoHousehold().youName);
   expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+  // Row 142 (kept): what is required, and that any step can wait.
+  expect(screen.getByText("Confirm your features and save your name to begin. You can come back to any step later.")).toBeTruthy();
   // The household step is required: no skip.
   expect(screen.queryByRole("button", { name: "Skip for now" })).toBeNull();
   await user.click(screen.getByRole("button", { name: /next/i }));
 
+  // Task 3.5, rows 144-149: each step's opening line, as the owner trimmed it.
+  const INTRO: Record<string, string> = {
+    "How you are paid": "Type the salary you are paid now and how often you are paid, then save. Pay stub figures make take-home pay exact.",
+    "Your tax estimate": "The app estimates federal income tax, Social Security and Medicare from these. State tax is not estimated.",
+    Charity: "Do you set money aside for charity? If so, switch it on and fill it in. If not, press Next.",
+    Holidays: "Some yearly costs follow a holiday. To plan for those, switch on a holiday calendar. If not, press Next.",
+    "Your accounts": "Say whose each account is and what kind it is.",
+    "How to start filing": "How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can change this later in Settings, Mappings.",
+  };
   for (const title of ["How you are paid", "Your tax estimate", "Charity", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
     await screen.findByRole("heading", { name: title });
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
+    if (INTRO[title]) expect(screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").replace(/\s+/g, " ").trim().startsWith(INTRO[title]))).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
   }
+  // Row 143: the finish step names what was skipped and where it is listed, and stops there.
+  const skippedLine = await screen.findByText(/^You skipped: /);
+  expect(skippedLine.textContent).toMatch(/Settings, Household lists them\.$/);
+  expect(skippedLine.textContent).not.toMatch(/any screen that needs one says so/);
   await user.click(await screen.findByRole("button", { name: /make this year's budget/i }));
 
   expect(await screen.findByRole("link", { name: "Dashboard" })).toBeTruthy();
@@ -321,16 +337,34 @@ test("a direct disabled setup bookmark explains restoration without mounting its
   expect(screen.queryByText("What do you want to use?")).toBeNull();
 });
 
-test("yearly-off hides its tab and retains Charges and the old yearly bookmark", async () => {
+test("yearly-off keeps the Yearly page for recurring charges, drops only the yearly bill cards, and the old yearly bookmark still lands there", async () => {
   household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
   featureChoices.yearlyBills = false; window.location.hash = "#/budget/yearly";
   render(<AppShell />);
-  await screen.findByText("Saved yearly bills");
+  await screen.findByRole("heading", { name: "Recurring: Yearly" });
   expect(screen.getByText(/Yearly bills are switched off/)).toBeTruthy();
   expect(screen.getByRole("link", { name: "Settings, Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
-  expect(screen.getByRole("tab", { name: "Charges" })).toBeTruthy();
-  expect(screen.queryByRole("tab", { name: "Yearly bills" })).toBeNull();
+  expect(screen.getByRole("tab", { name: "Monthly" })).toBeTruthy();
+  expect(screen.getByRole("tab", { name: "Yearly" })).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Recurring charges" })).toBeTruthy();
+  expect(screen.queryByText("Saved yearly bills")).toBeNull();
   expect(screen.getByRole("link", { name: "Recurring" })).toBeTruthy();
+});
+
+test("Monthly and Yearly each have their own heading, and the old Charges link lands on Monthly", async () => {
+  household = demoHousehold(); progress = { finishedAt: "2026-10-15T12:00:00.000Z" };
+  window.location.hash = "#/recurring/charges";
+  const first = render(<AppShell />);
+  await screen.findByRole("heading", { name: "Recurring: Monthly" });
+  expect(screen.queryByRole("heading", { name: "Recurring: Yearly" })).toBeNull();
+  expect(screen.getByRole("tab", { name: "Monthly" }).getAttribute("aria-selected")).toBe("true");
+  first.unmount();
+  window.location.hash = "#/recurring/yearly";
+  render(<AppShell />);
+  await screen.findByRole("heading", { name: "Recurring: Yearly" });
+  expect(screen.queryByRole("heading", { name: "Recurring: Monthly" })).toBeNull();
+  expect(await screen.findByText("Saved yearly bills")).toBeTruthy();
+  expect(screen.getByRole("heading", { name: "Recurring charges" })).toBeTruthy();
 });
 
 test("hidden Goals keeps a wish-list bookmark while omitting both tab discovery links", async () => {

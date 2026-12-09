@@ -83,6 +83,15 @@ test("renders its two charts from the forecast", async () => {
   expect(charts.last("Running total, left over").series).toHaveLength(1);
 });
 
+// Task 3.5, rows 55 and 56: the two chart cards are named by their titles and carry no description line.
+test("copy rows 55 and 56: Monthly cash flow and Running total carry no description line", async () => {
+  const { findAllByText } = render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-01-31" />);
+  await findAllByText("Monthly cash flow");
+  await findAllByText("Running total, left over");
+  expect(document.body.textContent).not.toMatch(/Forecast income vs\. expense per month/);
+  expect(document.body.textContent).not.toMatch(/Running total of forecast surplus across the plan/);
+});
+
 test("renders a not-connected state when loadDb rejects (headless, no local server)", async () => {
   const dataLayer: Partial<ChartsDataLayer> = {
     loadDb: async () => {

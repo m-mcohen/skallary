@@ -25,6 +25,7 @@ import { whatIfLadder, salaryVerdict, ladderGoalsFrom } from "../src/domain/what
 import { summariseForMasthead } from "../src/ui/lib/instrument.js";
 import { STARTER_LIFESTYLE_GROUPS } from "../src/domain/lifestyle-groups.js";
 import { statementCents } from "../src/domain/income-statement.js";
+import { figureCategoryOrder } from "./lib/figure-category-order.js";
 
 const order = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
 type Figures = Record<string, number>;
@@ -57,6 +58,9 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(today) || new Date(today).toISOString().slice(0, 10) !== today) throw Error();
   const month = today.slice(0, 7);
   const cases: Snapshot["cases"] = {};
+  // Which category each number stands for, so a compare can check a rename by mapping
+  // (Gas to Gasoline) instead of by eye. Position in the list is the number minus one.
+  const labels: Record<string, string[]> = {};
   const group = (id: string): Figures => {
     if (Object.hasOwn(cases, id)) throw new DuplicateId();
     const figures: Figures = cases[id] = {};
@@ -90,7 +94,8 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
     const out = group("budget-" + year + suffix);
     const budgetLines = lines.get(plan.id)!;
     const inputs = { prepared: budgetPrepared, accounts, mapping, salary, settings, lines: budgetLines, ...extras.get(plan.id)! };
-    const names = [...new Set([...budgetLines.map(l => l.planningCategory), ...rollups.map(r => r.planningCategory)])].sort();
+    const names = figureCategoryOrder([...budgetLines.map(l => l.planningCategory), ...rollups.map(r => r.planningCategory)]);
+    labels["budget-" + year + suffix] = names;
     const ordinal = (name: string) => {
       if (!names.includes(name)) names.push(name);
       return names.indexOf(name) + 1;
@@ -179,7 +184,8 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
   }
   const report = group("reports");
   const ledger = group("ledger");
-  const categories = [...new Set(rollups.map(r => r.planningCategory))].sort();
+  const categories = figureCategoryOrder(rollups.map(r => r.planningCategory));
+  labels.categories = categories;
   const rows = toRows(prepared, accounts, mapping);
   const scoped = { ...EMPTY_FILTER, countedAccountsOnly: true };
   const total = (filter: typeof scoped) => ledgerTotal(filterRows(rows, filter));
@@ -242,7 +248,21 @@ async function snapshot(base: string, date?: string): Promise<Snapshot> {
     for (const table of tables) counts[table] = db.prepare('SELECT count(*) FROM "' + table.replace(/"/g, '""') + '"').pluck().get() as number;
   } finally { db.close(); }
   for (const [key, values] of Object.entries(cases)) cases[key] = Object.fromEntries(Object.entries(values).sort(([a], [b]) => order(a, b)));
-  return { today, cases };
+  return { today, cases, labels };
+}
+
+const RENAME_FLAG = "--rename-starter-categories";
+
+/**
+ * With --rename-starter-categories, runs the same once-at-start-up rename the app runs, on the
+ * temporary duplicate only (never the folder the user names), so the figures show what the app will show.
+ */
+async function prepareDuplicate(base: string, rename: boolean): Promise<void> {
+  if (!rename) return;
+  const { NodeRepository } = await import("../src/data/repo.node.js");
+  const { applyStarterCategoryRenames } = await import("../src/data/starter-category-renames.node.js");
+  const repo = new NodeRepository(dbFile(base));
+  try { applyStarterCategoryRenames(repo.connection()); } finally { repo.connection().close(); }
 }
 
 // The app migrates and switches the journal of whatever it opens, so it only ever
@@ -256,7 +276,8 @@ const isChild = process.env.FIGURES_SNAPSHOT_CHILD === "1";
 if (isChild) {
   let work: string | undefined;
   try {
-    const [folder, out, , date] = process.argv.slice(2);
+    const rename = process.argv.includes(RENAME_FLAG);
+    const [folder, out, , date] = process.argv.slice(2).filter(a => a !== RENAME_FLAG);
     // Without a connected parent nobody would remove the copy, so none is made.
     if (!process.send || !process.connected) throw Error();
     const base = assertCopyFolder(folder, "Supply a database copy folder.");
@@ -270,6 +291,7 @@ if (isChild) {
       const file = source + suffix;
       if (existsSync(file)) copyFileSync(file, join(work, DATA_FOLDER, DB_FILE + suffix));
     }
+    await prepareDuplicate(work, rename);
     const result = await snapshot(work, date);
     const groups = Object.values(result.cases);
     if (groups.some(g => Object.values(g).some(v => !Number.isFinite(v)))) throw Error();
@@ -284,7 +306,7 @@ if (isChild) {
 } else {
   let work: string | undefined;
   try {
-    const [folder, out, flag, date, ...extra] = process.argv.slice(2);
+    const [folder, out, flag, date, ...extra] = process.argv.slice(2).filter(a => a !== RENAME_FLAG);
     assertCopyFolder(folder, "Supply a database copy folder.");
     if (!out || extra.length || (flag !== undefined && (flag !== "--today" || !date))) throw Error();
     const env = { ...process.env, FIGURES_SNAPSHOT_CHILD: "1" };

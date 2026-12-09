@@ -83,7 +83,7 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
                 Use the sample bank
               </Button>
             </div>
-            {loading && <p role="status" className="text-muted-foreground">Loading a year of sample accounts and transactions.</p>}
+            {loading && <p role="status" className="text-muted-foreground">Loading two years of sample accounts and transactions.</p>}
             {bankError && <p role="alert" className="text-destructive">{bankError}</p>}
           </CardContent>
         </Card>

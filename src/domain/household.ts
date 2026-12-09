@@ -73,16 +73,3 @@ export function householdFromSetting(raw: string | null): Household | null {
   }
 }
 
-/**
- * The line saying how the Accounts list is grouped. With Partner on it names every group the
- * household can have. With Partner off it names only the groups its accounts really fall in, and
- * says nothing when every account is the user's own.
- */
-export function ownerGroupingWords(h: Household | null, partnerOn: boolean, owners: Iterable<OwnerSlot>): string | null {
-  const partnerName = h?.partnerName ?? null;
-  if (partnerOn) return partnerName ? `Grouped by owner: you, shared, then ${partnerName}.` : "Grouped by owner: you, then shared.";
-  const has = new Set(owners);
-  const groups = ["you", ...(has.has("joint") ? ["shared"] : []), ...(has.has("partner") ? [partnerName ?? "your partner"] : [])];
-  if (groups.length === 1) return null;
-  return `Grouped by owner: ${groups.slice(0, -1).join(", ")}, then ${groups[groups.length - 1]}.`;
-}

@@ -183,7 +183,7 @@ export default function LoanDialog({ open, onOpenChange, kind, editing, defaultF
           )}
           {loan && loan.downPaymentCents > 0 && (
             <p data-testid="loan-down" className="text-muted-foreground">
-              Down payment {formatCents(loan.downPaymentCents)}, paid once. It never counts toward a salary; the Forecast takes it in the month this what-if's costs begin.
+              Down payment {formatCents(loan.downPaymentCents)}, paid once. It never counts toward a salary.
             </p>
           )}
           {!status.problem && status.waiting && (

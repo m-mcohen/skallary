@@ -13,6 +13,14 @@ const view = () => render(<StarterRulesChecklist rules={[...STARTER_RULES]} onAp
 
 afterEach(() => { cleanup(); onApply.mockClear(); onApplied.mockClear(); });
 
+// Task 3.5, row 150: lane 1's "starting set" wording stays; "for you" and the closing sentence go.
+test("copy row 150: the checklist line is two short sentences", () => {
+  view();
+  const line = screen.getByText(/^Tick a store and its purchases are filed under the category shown\./);
+  expect(line.textContent?.replace(/\s+/g, " ")).toBe("Tick a store and its purchases are filed under the category shown. The starting set's categories are added either way.");
+  expect(document.body.textContent).not.toMatch(/You can change any of this later/);
+});
+
 test("ticking a store sends all of its rules and no others", async () => {
   view();
   await userEvent.click(screen.getByRole("checkbox", { name: "Amazon" }));

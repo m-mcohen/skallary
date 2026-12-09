@@ -83,7 +83,7 @@ describe("LadderPanel", () => {
   // The ladder prices a usual month, no longer next month.
   test("says it prices a usual month (no start months)", () => {
     renderPanel();
-    expect(screen.getByTestId("price-month").textContent).toBe("Priced for a usual month: each budget line's every-month amount, with every row that is switched on.");
+    expect(screen.getByTestId("price-month").textContent).toBe("Priced for a usual month, with every row that is switched on.");
   });
 
   test("lists the start, each change in list order, then Salary to live, with the figures the ladder computes", () => {

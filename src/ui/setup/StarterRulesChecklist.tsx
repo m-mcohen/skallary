@@ -66,8 +66,8 @@ export function StarterRulesChecklist({ rules, onApply, onApplied, buttonLabel, 
       <CardHeader>
         <CardTitle className="text-base">Pick the stores you use</CardTitle>
         <CardDescription>
-          Tick a store and its purchases are filed for you under the category shown. The starting set's
-          categories are added either way. You can change any of this later.
+          Tick a store and its purchases are filed under the category shown. The starting set's
+          categories are added either way.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">

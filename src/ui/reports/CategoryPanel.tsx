@@ -371,7 +371,7 @@ export default function CategoryPanel({
               <span data-testid="summary-refunds" className={MONEY}>
                 {formatCents(-view.refunds.total)}
               </span>{" "}
-              that came back as refunds and credits.
+              in refunds and credits.
             </p>
           )}
           <p className="text-sm text-muted-foreground">
@@ -380,12 +380,12 @@ export default function CategoryPanel({
                 <span data-testid="summary-average" className={MONEY}>
                   {formatCents(average.averageCents)}
                 </span>{" "}
-                a month on average,{" "}
+                a month on average{" "}
               </>
             )}
             <span data-testid="summary-average-note">
               {average.averageCents != null
-                ? `over ${completeMonthsText(average.months)}. A month the period cuts short, or one not over yet, is in the total but not the average.`
+                ? `over ${completeMonthsText(average.months)}. Partial months are left out of the average.`
                 : "No complete month in this period yet, so there is no monthly average."}
             </span>
           </p>
@@ -413,16 +413,10 @@ export default function CategoryPanel({
       <Card>
         <CardContent className="p-4">
           <p data-testid="click-hint" className="pb-3 text-xs text-muted-foreground">{CLICK_HINT}</p>
-          {drill && comparisonProp ? (
-            <p data-testid="drill-compare-note" className="pb-3 text-sm text-muted-foreground">
-              The comparison is for the whole period. Press Back to the whole period to see it again.
+          {!(drill && comparisonProp) && caption && (
+            <p data-testid="compare-caption" className="pb-3 text-sm">
+              {caption}
             </p>
-          ) : (
-            caption && (
-              <p data-testid="compare-caption" className="pb-3 text-sm">
-                {caption}
-              </p>
-            )
           )}
           <div className="overflow-x-auto">
             <table data-testid="ranked-list" className="w-full text-sm">
@@ -478,9 +472,6 @@ export default function CategoryPanel({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardDescription>{kindWord}, per month</CardDescription>
-        </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="overflow-x-auto">
             <table data-testid="monthly-table" className="w-full text-sm">

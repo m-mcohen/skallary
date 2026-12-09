@@ -12,22 +12,25 @@ import { useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { formatCents } from "../domain/money";
 import { localDateIso } from "../domain/period";
 import type { RecurringSeries } from "../domain/recurring";
 import { CADENCE_LABELS } from "../domain/recurring-choices";
+import { seriesForTab, type RecurringTab } from "../domain/recurring-tabs";
 import { missedDate, recurringMonth, shortDate } from "../domain/recurring-month";
 import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
 import RecurringMonthList, { SeriesLink } from "./recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "./recurring/useRecurring";
 
 const MONEY = "font-mono tabular-nums";
-const BACK = "#/recurring";
+const BACKS = { monthly: "#/recurring", yearly: "#/recurring/yearly" } as const;
 
 export interface BillsSectionProps {
+  /** Which charges this page lists: Monthly (weekly, every two weeks, monthly) or Yearly (quarterly, yearly). Defaults to Monthly. */
+  tab?: RecurringTab;
   dataLayer?: Partial<RecurringDataLayer>;
   /** Defaults to today; a prop lets tests pin it. */
   asOfDate?: string;
@@ -44,7 +47,7 @@ function Figure({ id, label, cents }: { id: string; label: string; cents: number
   );
 }
 
-export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps) {
+export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: BillsSectionProps) {
   const asOf = asOfDate ?? localDateIso();
   const { phase, data, save, remove } = useRecurring(dataLayer, asOf);
   const [which, setWhich] = useState<WhichMonth>("this");
@@ -62,10 +65,13 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
   }
   if (!data) return null;
 
-  const month = recurringMonth(data.series, monthFor(which, asOf), asOf);
+  const yearly = tab === "yearly";
+  const month = recurringMonth(seriesForTab(data.series, tab), monthFor(which, asOf), asOf);
   const accountName = (id: string) => data.accountNames[id] ?? "Unknown account";
   const hidden = data.choices.filter((c) => c.choice === "not_recurring");
-  const { detectedSeries, unbudgetedSeries, missingActuals } = data.audit;
+  const detectedSeries = seriesForTab(data.audit.detectedSeries, tab);
+  const unbudgetedSeries = seriesForTab(data.audit.unbudgetedSeries, tab);
+  const { missingActuals } = data.audit;
   // "Found by" says something only once the user has marked a charge.
   const anyMarked = detectedSeries.some((s) => s.source === "marked");
 
@@ -105,7 +111,6 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
       <Card data-testid="recurring-month">
         <CardHeader>
           <CardTitle className="text-base">{which === "this" ? "This month" : "Next month"}</CardTitle>
-          <CardDescription>Every recurring charge in the month: what was paid, and what is still to come.</CardDescription>
           <CardAction>
             <MonthSelect value={which} onChange={setWhich} />
           </CardAction>
@@ -119,21 +124,20 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
           {month.items.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing recurring is due {which === "this" ? "this" : "next"} month.</p>
           ) : (
-            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={BACK} />
+            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={BACKS[tab]} />
           )}
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardDescription>All recurring charges</CardDescription>
           <CardTitle className="text-base">
             {detectedSeries.length} {detectedSeries.length === 1 ? "charge" : "charges"} on a rhythm
           </CardTitle>
         </CardHeader>
         <CardContent>
           {detectedSeries.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No recurring charges found yet.</p>
+            <p className="text-sm text-muted-foreground">{yearly ? "No quarterly or yearly charges found yet." : "No recurring charges found yet."}</p>
           ) : (
             // A narrow window scrolls the table inside its card, never the whole page.
             <div className="relative overflow-x-auto">
@@ -159,7 +163,7 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
                         columns did not fit beside the sidebar at 1280 px. */}
                     <td className="py-1.5 pr-3">
                       <div className="flex min-w-0 flex-col">
-                        <SeriesLink s={s} back={BACK} />
+                        <SeriesLink s={s} back={BACKS[tab]} />
                         <span className="text-xs text-muted-foreground">
                           {CADENCE_LABELS[s.cadence]} &middot; {accountName(s.accountId)}
                         </span>
@@ -188,10 +192,9 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
         </CardContent>
       </Card>
 
-      {hidden.length > 0 && (
+      {!yearly && hidden.length > 0 && (
         <Card data-testid="recurring-hidden">
           <CardHeader>
-            <CardDescription>Not recurring</CardDescription>
             <CardTitle className="text-base">Charges you said are not recurring</CardTitle>
           </CardHeader>
           <CardContent>
@@ -221,7 +224,6 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
       <div className="grid gap-4 md:grid-cols-2">
         <Card data-testid="audit-unbudgeted">
           <CardHeader>
-            <CardDescription>Check</CardDescription>
             <CardTitle className="text-base">Recurring charges with no fixed-cost line on your budget</CardTitle>
           </CardHeader>
           <CardContent>
@@ -241,15 +243,13 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
           </CardContent>
         </Card>
 
-        <Card data-testid="audit-missing">
+        {!yearly && <Card data-testid="audit-missing">
           <CardHeader>
-            <CardDescription>Check</CardDescription>
             <CardTitle className="text-base">Fixed costs on your budget with no recurring charge found</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="mb-2 text-xs text-muted-foreground">
-              Lines marked Fixed cost on the Budget screen that no recurring charge here matches. Rent paid by Zelle to
-              different names, or groceries, will show here; that is expected.
+              Fixed cost lines with no matching charge. Rent paid to different names, or groceries, can show here.
             </p>
             {missingActuals.length === 0 ? (
               <p className="text-sm text-muted-foreground">Every fixed-cost line has a recurring charge behind it.</p>
@@ -263,7 +263,7 @@ export default function BillsSection({ dataLayer, asOfDate }: BillsSectionProps)
               </ul>
             )}
           </CardContent>
-        </Card>
+        </Card>}
       </div>
     </div>
   );

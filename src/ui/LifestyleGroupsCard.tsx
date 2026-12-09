@@ -56,8 +56,7 @@ export default function LifestyleGroupsCard() {
       <CardHeader>
         <CardTitle className="text-base">Lifestyle groups</CardTitle>
         <CardDescription>
-          {LIFESTYLE_GROUPS_MEANING} They show in this order. List each group&rsquo;s categories
-          separated by commas. A category in no group goes under Other.
+          {LIFESTYLE_GROUPS_MEANING} They show in this order. A category in no group goes under Other.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">

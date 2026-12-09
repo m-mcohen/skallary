@@ -16,7 +16,7 @@ import ChartBase from "./charts/ChartBase";
 import { useStable } from "./charts/useStable";
 import type { ChartMark, ChartSeries } from "./charts/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -49,6 +49,7 @@ import {
 } from "../domain/compare";
 import { periodAsOf, pickReportCategories, useCompare, usePeriod, useReportCategories } from "./lib/period-store";
 import { ledgerHref, type LedgerSpec } from "./lib/ledger-link";
+import { carryRenamedCategories } from "../domain/starter-rename-pairs";
 import CategoryPanel, { type ReportGroup } from "./reports/CategoryPanel";
 import LineMerchants from "./reports/LineMerchants";
 import type { Drill } from "./reports/ReportChart";
@@ -281,7 +282,7 @@ export default function ReportsSection({
   const sharedCompare = useCompare();
   const compare = pinnedCompare ?? sharedCompare;
   const sharedCategories = useReportCategories();
-  const chosen = pinnedCategories ?? sharedCategories;
+  const chosenRaw = pinnedCategories ?? sharedCategories;
   const deps = useMemo<ReportsDataLayer>(
     () => ({ ...defaultDataLayer, ...dataLayer }),
     [dataLayer]
@@ -406,6 +407,14 @@ export default function ReportsSection({
     const options = [...new Set(expense.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
     return { expense, income, earliest, latest, options };
   }, [loaded]);
+  // A remembered or linked "Gas" follows the starter rename to "Gasoline" when the rename ran (it left Gas to Gasoline in the mappings); a skipped pair keeps its old name.
+  // Only a restored or linked choice is brought up to date; once the person picks, their pick stands as picked.
+  // The choice made on this screen, if any. A later link brings a different choice, which is restored afresh.
+  const picked = useRef<string | null>(null);
+  const chosen = useMemo(
+    () => (picked.current === JSON.stringify(chosenRaw) || pinnedCategories ? chosenRaw : carryRenamedCategories(chosenRaw, loaded?.mapping ?? null, sides?.options ?? [])),
+    [chosenRaw, loaded, sides, pinnedCategories],
+  );
   const today = periodAsOf();
   // An open-ended period runs to today, or to the newest transaction when one is dated later.
   const range = useMemo(() => {
@@ -510,7 +519,7 @@ export default function ReportsSection({
             caption={caption}
             chosen={chosen}
             options={sides?.options ?? []}
-            onChoose={pickReportCategories}
+            onChoose={(c) => { picked.current = JSON.stringify(c); pickReportCategories(c); }}
             group={group}
             onGroup={changeGroup}
             merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill), shown)}
@@ -607,7 +616,6 @@ function NetPanel({
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardDescription>Left over</CardDescription>
           <CardTitle className="text-base">What was left over, per month</CardTitle>
           <p
             data-testid="net-headline"
@@ -838,7 +846,6 @@ function CashFlowPanel({
       )}
       <Card>
         <CardHeader>
-          <CardDescription>Cash flow</CardDescription>
           <CardTitle className="text-base">Income vs expense, per month</CardTitle>
         </CardHeader>
         <CardContent>

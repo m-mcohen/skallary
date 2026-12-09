@@ -457,3 +457,43 @@ test("the Dashboard article says how to choose which cards show, and that the mo
   expect(dash.howTo?.some((h) => h.title === "Choose which cards show")).toBe(true);
   expect(JSON.stringify(dash.limits)).toContain("The month bar always shows");
 });
+
+// Task 3.6: explanations moved off the pages live in Help (copy rows 20, 83, 84, 117, 118, 131).
+describe("explanations moved from pages into Help", () => {
+  const words = (key: string) => {
+    const s = helpByKey(key)!;
+    return JSON.stringify([s.purpose, s.howTo, s.limits, s.numbers]);
+  };
+
+  test("row 20: Transactions says a difference figure lists rows on both sides", () => {
+    const w = words("transactions.all");
+    expect(w).toContain("lists the rows on both sides, so the total beside the list is not that figure");
+    expect(w).toContain("counts only the part marked");
+  });
+
+  test("rows 83 and 84: What if explains the ladder's columns and the Charity line", () => {
+    const w = words("whatif");
+    expect(w).toContain("the yearly base salary needed (gross) once it is added");
+    expect(w).toContain("the take-home (net) it leaves after tax, benefits and the charity pot");
+    expect(w).toContain("A change to the Charity line moves the line above Take-home, not Expenses");
+  });
+
+  test("row 117: Settings, Salary explains how each salary is taxed", () => {
+    const w = words("settings.salary");
+    expect(w).toContain("Social Security and Medicare on each salary");
+    expect(w).toContain("your benefits once");
+    expect(w).toContain("A monthly amount is counted as it is");
+  });
+
+  test("row 118: Settings, Salary explains what typed pay stub figures do", () => {
+    const w = words("settings.salary");
+    expect(w).toContain("Typed figures replace the estimate for those lines");
+    expect(w).toContain("Leave a box blank to keep a figure typed earlier, or to estimate when there is none");
+  });
+
+  test("row 131: Settings, Backups explains the second folder", () => {
+    const w = words("settings.backups");
+    expect(w).toContain("a cloud-synced folder or a network drive");
+    expect(w).toContain("keeps the same number of copies");
+  });
+});

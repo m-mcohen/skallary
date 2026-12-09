@@ -11,7 +11,7 @@
 // ledger's Back returning to that month. Without it, exactly as before.
 import type { ReactNode } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { compareFigures, isMonthEnd } from "../../domain/compare";
@@ -87,7 +87,6 @@ export default function IncomeCard({ income, ended = null }: { income: IncomeMon
     <Card aria-label={full ? `Income, ${full}` : "Income this month"} foldId="dash-income">
       <CardHeader>
         <CardTitle className="text-base">{full ? `Income in ${full}` : "Income this month"}</CardTitle>
-        <CardDescription>{full ? "What came in during the month, and who it came from." : "What has come in since the 1st, and who it came from."}</CardDescription>
       </CardHeader>
       <CardContent>{income ? <IncomeBody income={income} ended={ended} /> : <Skeleton data-testid="income-loading" className="h-32 w-full" />}</CardContent>
     </Card>

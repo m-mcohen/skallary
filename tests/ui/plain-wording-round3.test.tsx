@@ -17,10 +17,10 @@ function serve(answers: Record<string, unknown>) {
   }));
 }
 
-test("the holidays step says what a calendar file (.ics) is and where to get one", async () => {
+test("the holidays step names the .ics file and says only all-day events are read", async () => {
   serve({ "/holiday-calendars": [] });
   render(<HolidaysStep onDone={() => {}} onSkip={() => {}} />);
-  expect(await screen.findByText(/a calendar file \(\.ics\) from Google Calendar, Outlook or Apple Calendar/)).toBeVisible();
+  expect(await screen.findByText("Import a holiday calendar as an .ics file. Only all-day events are read.")).toBeVisible();
 });
 
 test("Salary with Tax estimate off and a yearly salary saved says where to turn it on, with a link", async () => {
@@ -35,4 +35,13 @@ test("Mappings says what lifestyle groups are and that they change no amounts", 
   serve({ "/settings/lifestyle-groups": null });
   render(<LifestyleGroupsCard />);
   expect(await screen.findByText(/Lifestyle groups are the headings What if gathers spending lines under\. They change no amounts\./)).toBeVisible();
+});
+
+// Task 3.5, row 110: lane 1's meaning sentence stands; only the "separated by commas" sentence goes (the input says it).
+test("copy row 110: the Lifestyle groups line keeps the meaning sentence and drops the commas instruction", async () => {
+  serve({ "/settings/lifestyle-groups": null });
+  render(<LifestyleGroupsCard />);
+  const line = await screen.findByText(/Lifestyle groups are the headings What if gathers spending lines under\./);
+  expect(line.textContent).toBe("Lifestyle groups are the headings What if gathers spending lines under. They change no amounts. They show in this order. A category in no group goes under Other.");
+  expect(screen.getAllByPlaceholderText("Categories, separated by commas").length).toBeGreaterThan(0);
 });

@@ -95,6 +95,7 @@ export const SHORT_HELP: HelpScreen[] = [
       "Undo takes back a filing made from the category list in the last 30 days, and leaves its note alone. An older correction, or a rule made under Settings, cannot be undone here: correct the same row again and the later correction wins, or delete the rule under Settings.",
       "This list shows transactions from accounts that are not counted, while the budget leaves them out. Its totals can differ from the budget's.",
       "Picking a category on a row with no category files every transaction from that payee the same way, past and future.",
+      "Opened from a charity pot figure, the list is that figure's ledger. A figure that is a difference, such as what the pot owes you, lists the rows on both sides, so the total beside the list is not that figure. A row marked as part income counts only the part marked.",
       "While a charity pot is on, its column carries two marks. On a gift row, Counts toward the pot switched off keeps the row in Charity for spending and taxes but leaves it out of the pot's ledger. On an income row of a pot that is a share of pay, Income for the pot can leave the row out of the ledger or count only part of it. The row itself never changes.",
     ],
   },
@@ -268,10 +269,10 @@ export const SHORT_HELP: HelpScreen[] = [
     ],
   },
   {
-    key: "recurring.charges",
-    title: "Recurring: Charges",
+    key: "recurring.monthly",
+    title: "Recurring: Monthly",
     depth: "short",
-    purpose: "Which charges repeat and how often, what this month or next still has to come, what was already paid, and whether the budget plans for them. You can correct the list: Not recurring hides a charge, and Mark as recurring on Transactions adds one the app missed, as does ticking This repeats when you file a charge.",
+    purpose: "Which weekly, every-two-weeks and monthly charges repeat, what this month or next still has to come, what was already paid, and whether the budget plans for them. You can correct the list: Not recurring hides a charge, and Mark as recurring on Transactions adds one the app missed, as does ticking This repeats when you file a charge.",
     answers: "What is charged regularly, and what is still due this month?",
     termIds: ["recurring-series", "cadence", "typical-amount", "remaining-due", "recurring-mark"],
     howTo: [
@@ -476,6 +477,8 @@ export const SHORT_HELP: HelpScreen[] = [
       "A tax figure typed earlier as a yearly amount stays in force and is said under its box until you type the paycheck figure that replaces it. A health premium typed earlier as a monthly amount shows as one row named Benefits, and stays as it was until you change a row and save.",
       "With a W-2 additional salary, the extra tax that salary adds stays estimated on top of your firm figures.",
       "Federal income tax is estimated from the 2026 federal tables for your filing status. State and local taxes are not estimated; type them from a pay stub. There are no deductions or credits beyond the standard deduction and the child credit.",
+      "A W-2 additional salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare on each salary, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.",
+      "Typed figures replace the estimate for those lines, and anything still estimated is labelled as an estimate. Leave a box blank to keep a figure typed earlier, or to estimate when there is none.",
       "Monthly pay into the bank and a monthly additional amount have no tax and no charity share worked on them.",
       "When your salary is monthly pay into the bank, a W-2 additional salary is taxed as if it were the only wages, because your own wages are not known.",
     ],
@@ -506,7 +509,7 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.guide",
     title: "Settings: Guide",
     depth: "short",
-    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once. The Help button and the Help section keep explaining each screen either way. A second switch brings back the First steps card on the Dashboard.",
+    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once; it starts off. The Help button and the Help section keep explaining each screen either way. A second switch brings back the First steps card on the Dashboard.",
     answers: "Should every page say what it answers?",
     termIds: ["page-answers", "help-panel", "info-point", "help-section"],
     howTo: [
@@ -561,6 +564,7 @@ export const SHORT_HELP: HelpScreen[] = [
     ],
     limits: [
       "The app keeps the newest backup from each of the 10 most recent days it was used and one from each of the last 12 months, and deletes older ones it made itself.",
+      "The second folder can be a USB drive, a cloud-synced folder or a network drive. After each daily backup the app copies it there and keeps the same number of copies.",
       "Copies are not encrypted. Pick a folder only you can reach.",
       "If the second folder cannot be reached that day, the copy is skipped and a note shows here. The backup on this computer is still made.",
     ],

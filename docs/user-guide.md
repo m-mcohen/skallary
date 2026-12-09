@@ -94,8 +94,8 @@ Months before this month are locked: their budget changes only through **Every m
 
 ### Recurring
 
-- **Charges** lists the charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for.
-- **Yearly bills** holds the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**.
+- **Monthly** (Recurring: Monthly) lists the weekly, every-two-weeks and monthly charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for, and fixed costs that no recurring charge matches (that second check looks at monthly and yearly charges together).
+- **Yearly** (Recurring: Yearly) holds the quarterly and yearly recurring charges under **Recurring charges**, and the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**. With Yearly bills switched off, the page keeps the recurring charges and hides the yearly bill cards. Each charge is on one page only, so splitting them changes no total.
 
 Only money going out counts as a recurring charge. A charge the app found by itself drops off once it has gone a whole extra cycle past its next date, so a canceled subscription leaves by itself. A charge you marked as recurring stays until you change the mark.
 

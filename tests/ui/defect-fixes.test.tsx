@@ -72,7 +72,7 @@ describe("Runway screen", () => {
       <RunwayOverview dataLayer={runwayLayer([line("Living", 200_000)])} planId="plan1" asOfDate="2026-08-31" />
     );
     await findByText("Lasts past 24 months");
-    await findByText(/still falling, but it does not reach zero/);
+    await findByText("Still falling, but not to zero in 24 months.");
     expect(queryByText("Cash-flow positive")).toBeNull();
   });
 

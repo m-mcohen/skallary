@@ -136,3 +136,14 @@ describe("AccountsBalances account wording", () => {
     expect(screen.queryByText("Rewards Savings (0202))")).toBeNull();
   });
 });
+
+// Task 3.5, row 16 (kept): the pointer to Settings, Accounts explains why an account may be missing from the Summary.
+describe("copy row 16: the line under the balances is kept", () => {
+  test("Change which accounts count: Settings, Accounts", async () => {
+    render(<AccountsBalances dataLayer={layer(ACCOUNTS, BALANCES)} />);
+    await screen.findByTestId("position-drawable");
+    const link = screen.getByRole("link", { name: "Settings, Accounts" });
+    expect(link.getAttribute("href")).toBe("#/settings/accounts");
+    expect(link.parentElement?.textContent).toBe("Change which accounts count: Settings, Accounts");
+  });
+});

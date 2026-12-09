@@ -46,6 +46,12 @@ test("it opens in place of the table; every change ticked, small ones labeled, s
   expect(within(page).getAllByText("Bill: Landlord $2,100.00 every month").length).toBeGreaterThan(0);
 });
 
+test("copy row 46: the page says in one line where suggestions come from and when anything changes", async () => {
+  const { page } = await openSetup();
+  expect(within(page).getByText("Suggested amounts use each line's bill or 12-month average. Type over any amount. Nothing changes until you apply.")).toBeTruthy();
+  expect(within(page).queryByText(/with empty months counted/)).toBeNull();
+});
+
 test("Apply sends the ticked lines", async () => {
   const { user, page, layer } = await openSetup();
   await user.click(within(page).getByRole("button", { name: "Apply 2 changes" }));

@@ -357,7 +357,7 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
       <div>
         <h2 className="font-heading text-base font-semibold">Forecast</h2>
         <p className="text-sm text-muted-foreground">
-          Where your cash is heading: your income from Settings, Salary against the budget's costs, month by month from today's Drawable.
+          Where your cash is heading, month by month from today's Drawable.
         </p>
         {scenarioOverlays(scenario) && (
           <p className="mt-1 text-sm text-primary" data-testid="runway-overlay">
@@ -399,7 +399,7 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
             </CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Balances of the accounts that count as cash you can draw on, less every card balance. Settings, Accounts decides which count.
+            Counted accounts, less card balances.
           </CardContent>
         </Card>
 
@@ -452,8 +452,8 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
             {forecastPhase === "ready" && !budgetEmpty && runway && runway.crossZeroPeriod === null && (
               <>
                 {avgMonthlyNetCents !== null && avgMonthlyNetCents >= 0
-                  ? `No runway limit found within the ${RUNWAY_HORIZON_MONTHS}-month projection horizon.`
-                  : `The balance is still falling, but it does not reach zero within the ${RUNWAY_HORIZON_MONTHS}-month projection.`}
+                  ? `Stays above zero for the ${RUNWAY_HORIZON_MONTHS} months shown.`
+                  : `Still falling, but not to zero in ${RUNWAY_HORIZON_MONTHS} months.`}
               </>
             )}
           </CardContent>
@@ -471,7 +471,7 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
             )}
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            Average change in Drawable per future month: money in less money out.
+            Money in less money out, per month.
           </CardContent>
         </Card>
       </div>
@@ -505,7 +505,6 @@ export default function RunwayOverview({ dataLayer, planId, asOfDate, scenario =
         <Card>
           <CardHeader>
             <CardTitle>Drawable over time</CardTitle>
-            <CardDescription>Projected Drawable, month by month, against a zero line</CardDescription>
           </CardHeader>
           <CardContent>
             <ChartBase

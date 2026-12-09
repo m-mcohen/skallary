@@ -112,7 +112,7 @@ describe("on the list", () => {
     render(<WhatIfSection planId="p1" dataLayer={fakeLayer(w)} />);
     const ladder = await screen.findByTestId("ladder-panel");
     expect(within(ladder).queryByText(/Renovation/)).toBeNull();
-    expect(ladder.textContent).toMatch(/One-time costs and down payments are paid once and never count here/);
+    expect(ladder.textContent).toMatch(/One-time costs are not counted\./);
   });
 
   test("its row reads its amount and month", () => {

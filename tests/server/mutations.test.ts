@@ -625,26 +625,27 @@ describe("category settings: recurring vs non-recurring + pinned budget lines", 
 
 // The "This page answers" line's on/off switch.
 describe("GET/POST /api/settings/guide", () => {
-  test("defaults to shown when never set, and persists a change", async () => {
+  test("defaults to hidden when never set, and persists a change", async () => {
     const defaultRes = await fetch(`${baseUrl}/api/settings/guide`);
     expect(defaultRes.status).toBe(200);
-    expect(await defaultRes.json()).toEqual({ show: true });
+    expect(await defaultRes.json()).toEqual({ show: false });
 
     const offRes = await fetch(`${baseUrl}/api/settings/guide`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ show: false }),
+      body: JSON.stringify({ show: true }),
     });
     expect(offRes.status).toBe(204);
 
     const afterOffRes = await fetch(`${baseUrl}/api/settings/guide`);
-    expect(await afterOffRes.json()).toEqual({ show: false });
+    expect(await afterOffRes.json()).toEqual({ show: true });
 
     // Restore the default for the rest of this file's tests.
     await fetch(`${baseUrl}/api/settings/guide`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ show: true }),
+      body: JSON.stringify({ show: false }),
     });
+    expect(await (await fetch(`${baseUrl}/api/settings/guide`)).json()).toEqual({ show: false });
   });
 });

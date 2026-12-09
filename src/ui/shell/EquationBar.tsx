@@ -95,7 +95,7 @@ function PaySteps({ lines, estimated, taxSetUpNeeded }: { lines: StatementLine[]
       ))}
       {estimated && (
         <p className="pt-1 text-xs text-muted-foreground">
-          Some lines are estimates; figures typed from your pay stub in <a className="underline underline-offset-4" href="#/settings/salary">Settings, Salary</a> replace them. State and local taxes are not estimated.
+          Tax is estimated, without state or local tax. Add your pay stub in <a className="underline underline-offset-4" href="#/settings/salary">Settings, Salary</a> for exact figures.
         </p>
       )}
     </dl>

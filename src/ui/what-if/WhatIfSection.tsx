@@ -459,7 +459,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
             {features.taxEstimate && <Card data-testid="ladder-panel">
               <CardHeader>
                 <CardTitle>Salary ladder</CardTitle>
-                <CardDescription>Base salary only. Your salary as an income statement, then the salary you would need. Uses Settings, Salary for tax, benefits and charity. State and local taxes are not estimated; type them from a pay stub.</CardDescription>
+                <CardDescription>Base salary only. State and local tax are not estimated unless you add your pay stub.</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 {ladder && taxSetUpNeeded(loaded.assumptions) && <SetUpCard step="tax" what="Salary needed estimates federal tax, which needs your filing status and children." />}
@@ -484,7 +484,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
               <CardHeader>
                 <CardTitle>What this what-if includes</CardTitle>
                 <CardDescription>
-                  Budget before these changes <span className="font-mono">{formatCents(budgetBeforeCents)}</span>. Switch a row off to leave it out everywhere while this what-if is on. The ladder and Check a salary take the rows in this order.
+                  Budget before these changes <span className="font-mono">{formatCents(budgetBeforeCents)}</span>. Switch a row off to leave it out.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-sm">
@@ -511,7 +511,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
                     ))}
                   </ol>
                 )}
-                <p className="text-xs text-muted-foreground">A goal's saving a month is set up on the Goals screen. New goals arrive switched off.</p>
+                <p className="text-xs text-muted-foreground">Goal savings are set on the Goals screen. New goals start off.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => openForm({ kind: "add", editing: null })} disabled={busy}>
                     Add a cost

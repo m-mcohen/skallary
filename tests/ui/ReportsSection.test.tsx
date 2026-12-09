@@ -743,3 +743,54 @@ describe("Cash flow shows what was put away", () => {
     expect(screen.getByTestId("summary-current-net").textContent).toBe(formatCents(500000 - 180000));
   });
 });
+
+// Task 3.5, rows 24-34: Reports says each thing once. Descriptions that repeated a tab or a card's name are gone;
+// the click hint is one short sentence; the average and refund lines are shorter.
+const descriptions = () => [...document.querySelectorAll('[data-slot="card-description"]')].map((d) => d.textContent ?? "");
+
+describe("copy rows 24-34: Reports", () => {
+  test("Spending: one click hint, a shorter average line, no per-month description, no chart hint", async () => {
+    const user = userEvent.setup();
+    render(<ReportsSection dataLayer={layer()} period={{ preset: "custom", from: "2026-07-01", to: "2026-09-15" }} compare="none" />);
+    await screen.findByTestId("report-total-Groceries");
+    expect(screen.getByTestId("click-hint").textContent).toBe("Click a figure to see its transactions.");
+    expect(document.body.textContent).not.toMatch(/Click any figure/);
+    // Kept (row 28): the scope line names the kind, the dates and any narrowing.
+    expect(screen.getByTestId("summary-scope").textContent).toMatch(/^Spending, /);
+    // Row 30: "over {months}. Partial months are left out of the average."
+    expect(screen.getByTestId("summary-average-note").textContent).toMatch(/^over the \d+ complete months?, .+\. Partial months are left out of the average\.$/);
+    expect(document.body.textContent).not.toMatch(/is in the total but not the average/);
+    // Row 33: the per-month table has no description above it.
+    expect(descriptions().some((d) => /, per month$/.test(d))).toBe(false);
+    expect(screen.getByTestId("monthly-table")).toBeTruthy();
+    // Row 34: no "Click a day/week/month" hint under the chart, by day or by month.
+    expect(screen.queryByText(/Click a day to see its transactions/)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Month" }));
+    expect(screen.queryByText(/Click a month to see it by day/)).toBeNull();
+    expect(screen.queryByText(/Click a week to see it by day/)).toBeNull();
+  });
+
+  test("Income: the same, with Income in the scope line", async () => {
+    const user = userEvent.setup();
+    render(<ReportsSection dataLayer={layer()} period={ALL_TIME} compare="none" />);
+    await screen.findByTestId("report-total-Groceries");
+    await user.click(screen.getByRole("tab", { name: "Income" }));
+    await waitFor(() => expect(screen.getByTestId("summary-scope").textContent).toMatch(/^Income, /));
+    expect(descriptions().some((d) => /, per month$/.test(d))).toBe(false);
+    expect(screen.getByTestId("click-hint").textContent).toBe("Click a figure to see its transactions.");
+  });
+
+  test("Cash flow and Left over: the tab name is not repeated in a description, and the click hint is the short one", async () => {
+    const user = userEvent.setup();
+    render(<ReportsSection dataLayer={layer()} period={ALL_TIME} compare="none" />);
+    await screen.findByTestId("report-total-Groceries");
+    await user.click(screen.getByRole("tab", { name: /Cash flow/ }));
+    await screen.findByTestId("cashflow-2026-07");
+    expect(descriptions()).not.toContain("Cash flow");
+    expect(screen.getByTestId("click-hint").textContent).toBe("Click a figure to see its transactions.");
+    await user.click(screen.getByRole("tab", { name: /^Left over$/ }));
+    await screen.findByTestId("net-headline");
+    expect(descriptions()).not.toContain("Left over");
+    expect(screen.getByText("What was left over, per month")).toBeTruthy();
+  });
+});

@@ -218,8 +218,7 @@ export default function SetupInterview({ startAt, onFinished, firstRun = false }
                   </p>
                   {skipped.length > 0 && (
                     <p className="text-muted-foreground">
-                      You skipped: {skipped.map((s) => s.title.toLowerCase()).join(", ")}. Settings, Household lists them, and
-                      any screen that needs one says so.
+                      You skipped: {skipped.map((s) => s.title.toLowerCase()).join(", ")}. Settings, Household lists them.
                     </p>
                   )}
                 </CardContent>

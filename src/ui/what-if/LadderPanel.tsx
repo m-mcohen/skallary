@@ -95,7 +95,6 @@ function Rung({ rung, view }: { rung: LadderRung; view: StatementView }) {
 function Steps({ rungs, what, view }: { rungs: LadderRung[]; what: string; view: StatementView }) {
   const [open, setOpen] = useState(false);
   if (rungs.length === 0) return null;
-  const touchesCharity = rungs.some((r) => (r.charityDeltaCents ?? 0) !== 0);
   return (
     <div className="flex flex-col pb-1 pl-3">
       <Button variant="ghost" size="sm" className="self-start px-0 text-muted-foreground" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
@@ -104,8 +103,6 @@ function Steps({ rungs, what, view }: { rungs: LadderRung[]; what: string; view:
       </Button>
       {open && (
         <>
-          <p className="text-xs text-muted-foreground">Each step's cost, then the yearly base salary needed (gross) once it is added, and the take-home (net) it leaves after tax, benefits and the charity pot.</p>
-          {touchesCharity && <p className="text-xs text-muted-foreground">A change to the Charity line moves the line above Take-home, not Expenses.</p>}
           <ol className="flex flex-col">
             {rungs.map((r) => (
               <Rung key={r.id} rung={r} view={view} />
@@ -279,7 +276,7 @@ export default function LadderPanel({ ladder }: LadderPanelProps) {
     <div data-testid="ladder-panel-root" className="flex flex-col gap-2 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1 text-muted-foreground">
-          <p data-testid="price-month">Priced for a usual month: each budget line's every-month amount, with every row that is switched on.</p>
+          <p data-testid="price-month">Priced for a usual month, with every row that is switched on.</p>
           <InfoPoint termId="price-month" />
         </div>
         <ToggleGroup
@@ -297,7 +294,7 @@ export default function LadderPanel({ ladder }: LadderPanelProps) {
         </ToggleGroup>
       </div>
       <p className="text-xs text-muted-foreground">
-        Your salary as an income statement, {UNIT[view]}: Take-home, less your expenses and every row switched on, is what is left over. One-time costs and down payments are paid once and never count here.
+        Take-home, less expenses and every row switched on, is what is left over. One-time costs are not counted.
       </p>
 
       {ladder.statements && (
@@ -317,7 +314,7 @@ export default function LadderPanel({ ladder }: LadderPanelProps) {
             {neededOpen && (
               <>
                 <p className="text-xs text-muted-foreground">
-                  The yearly base salary that just covers each total, so Left over is about zero. It is rounded to the whole dollar, so Left over is a few cents either way.
+                  The yearly base salary that just covers each total.
                 </p>
                 <Statement
                   title="Salary to live"

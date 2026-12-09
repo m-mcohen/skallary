@@ -96,6 +96,8 @@ describe("the period total and the ranked list come first (items 1 and 3)", () =
     // Purchases 4,500.00 + 1,200.00 + 100.00 + 123.45 = 5,923.45; back 25.00 + 150.00 = 175.00
     expect(text("summary-purchases")).toBe(formatCents(592345));
     expect(text("summary-refunds")).toBe(formatCents(17500));
+    // Task 3.5, row 29: "{x} of purchases, less {y} in refunds and credits."
+    expect(screen.getByTestId("summary-refunds").parentElement?.textContent).toBe(`${formatCents(592345)} of purchases, less ${formatCents(17500)} in refunds and credits.`);
     // Three whole months: 5,748.45 / 3 = 1,916.15
     expect(text("summary-average")).toBe(formatCents(191615));
   });

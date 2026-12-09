@@ -121,7 +121,7 @@ export function HolidayCalendars({ onChanged }: { onChanged?: () => void }): JSX
       <div className="flex flex-col gap-2 rounded-lg border p-3">
         <p className="text-sm font-medium">Import a calendar file</p>
         <p className="text-xs text-muted-foreground">
-          Save a calendar of holidays as a calendar file (.ics) from Google Calendar, Outlook or Apple Calendar, name it, and import it. Only all-day events are read.
+          Import a holiday calendar as an .ics file. Only all-day events are read.
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm">
@@ -146,9 +146,7 @@ export default function HolidaysStep({ onDone, onSkip }: SetupStepProps): JSX.El
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
-        Some yearly costs follow a holiday, like gifts or a trip. If you want to plan for those, switch on the US national
-        holidays, or import a calendar file for the holidays you keep. If not, leave them off and press Next. You can change
-        this later in Recurring, Yearly bills.
+        Some yearly costs follow a holiday. To plan for those, switch on a holiday calendar. If not, press Next.
       </p>
       <HolidayCalendars />
       <StepActions onNext={onDone} onSkip={onSkip} />
