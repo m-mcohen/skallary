@@ -84,8 +84,8 @@ function positiveCents(text: string): number | null {
  * The target a template suggests, as the box shows it, or null for none: Emergency fund is six
  * months of the every-month spending budget, Down payment is 20% of the home price.
  */
-export function suggestedTarget(draft: GoalDraft, everyMonthBudgetCents: number | null | undefined): string | null {
-  if (draft.goalType === "emergency_fund") return everyMonthBudgetCents ? formatCentsPlain(everyMonthBudgetCents * EMERGENCY_FUND_MONTHS) : null;
+export function suggestedTarget(draft: GoalDraft, everyMonthBudgetCents: number | null | "error" | undefined): string | null {
+  if (draft.goalType === "emergency_fund") return typeof everyMonthBudgetCents === "number" && everyMonthBudgetCents ? formatCentsPlain(everyMonthBudgetCents * EMERGENCY_FUND_MONTHS) : null;
   if (draft.goalType === "home_down_payment") {
     const price = positiveCents(draft.homePriceDollars);
     return price === null ? null : formatCentsPlain(downPaymentTargetCents(price));
@@ -167,9 +167,11 @@ export interface GoalDialogProps {
   getRates?: () => Promise<MortgageRates | null>;
   /**
    * The every-month spending budget, for the Emergency fund template: null with no budget,
-   * undefined while it is still being read.
+   * "error" when it could not be read, undefined while it is still being read.
    */
-  everyMonthBudgetCents?: number | null;
+  everyMonthBudgetCents?: number | null | "error";
+  /** Reads the budget again after a failed read. */
+  onRetryBudget?: () => void;
 }
 
 const defaultGetRates = () => getMortgageRatesUI({ base: "" });
@@ -178,7 +180,7 @@ function todayIso(): string {
   return localDateIso();
 }
 
-export default function GoalDialog({ open, onOpenChange, editing, linkedCents, thisMonthCents = null, onSave, getRates = defaultGetRates, everyMonthBudgetCents }: GoalDialogProps) {
+export default function GoalDialog({ open, onOpenChange, editing, linkedCents, thisMonthCents = null, onSave, getRates = defaultGetRates, everyMonthBudgetCents, onRetryBudget }: GoalDialogProps) {
   const [draft, setDraft] = useState<GoalDraft>(() => draftFor(editing));
   const [helperOpen, setHelperOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -209,17 +211,17 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
   const suggestion = suggestedTarget(draft, everyMonthBudgetCents);
   useEffect(() => {
     if (!open || !suggesting.current) return;
-    // The updater stays pure (Strict Mode runs it twice): it reads the last suggestion as it
-    // was before this one, and the ref moves on outside it. A typed target never equals the
-    // last suggestion unless it is that number, so it is kept either way.
-    const last = autoTarget.current;
+    // Decided on the target as shown, outside the state update, so the update stays pure
+    // (Strict Mode runs it twice). A suggestion is recorded only when the dialog fills the
+    // target with it: one that left a target alone is never taken for an automatic one.
+    const shown = draft.targetDollars;
+    const untouched = shown.trim() === "" || shown === autoTarget.current;
+    if (!untouched) return;
     autoTarget.current = suggestion;
-    setDraft((d) => {
-      const untouched = d.targetDollars.trim() === "" || d.targetDollars === last;
-      if (!untouched) return d;
-      const next = suggestion ?? "";
-      return next === d.targetDollars ? d : { ...d, targetDollars: next };
-    });
+    const next = suggestion ?? "";
+    if (next !== shown) setDraft((d) => (d.targetDollars === shown ? { ...d, targetDollars: next } : d));
+    // Only a new suggestion runs this; typing in the target box does not.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, suggestion]);
 
   const set = useCallback(<K extends keyof GoalDraft>(key: K, value: GoalDraft[K]) => setDraft((d) => ({ ...d, [key]: value })), []);
@@ -297,7 +299,19 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="goal-target">Target amount</Label>
               <Input id="goal-target" inputMode="decimal" value={draft.targetDollars} onChange={(e) => set("targetDollars", e.target.value)} placeholder="$0.00" />
-              {draft.goalType === "emergency_fund" && everyMonthBudgetCents !== undefined && (
+              {draft.goalType === "emergency_fund" && everyMonthBudgetCents === "error" && (
+                <div data-testid="goal-budget-error" role="alert" className="flex flex-col gap-2 text-sm">
+                  <p>Could not read your budget, so there is no suggested target. You can type one, or try again.</p>
+                  {onRetryBudget && (
+                    <div>
+                      <Button type="button" variant="outline" size="sm" onClick={onRetryBudget}>
+                        Try again
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {draft.goalType === "emergency_fund" && everyMonthBudgetCents !== undefined && everyMonthBudgetCents !== "error" && (
                 <span data-testid="goal-emergency-note" className="text-sm text-muted-foreground">
                   {everyMonthBudgetCents
                     ? `Suggested: six months of your every-month spending budget (${formatWholeDollars(everyMonthBudgetCents)} a month). You can change it.`

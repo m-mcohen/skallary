@@ -166,6 +166,48 @@ test("reopening a saved goal never fills in or clears its target, even when the 
   expect(upsertGoal.mock.calls[0][1]).toMatchObject({ name: "Rainy days", targetAmountCents: 1_800_000 });
 });
 
+test("a suggestion that did not fill the target is never taken for one: a saved target survives switching templates", () => {
+  const saved: Goal = {
+    id: "g2", name: "Cushion", goalType: "savings", targetAmountCents: 1_800_000, targetDate: null, priority: 0,
+    currentAmountCents: 0, plannedMonthlyCents: 0, notes: "", archivedAt: null,
+  };
+  dialog({ editing: saved, everyMonthBudgetCents: 300_000 });
+  useTemplate("Emergency fund"); // suggests 18,000.00, the same number as the saved target
+  expect(box("Target amount").value).toBe("18000.00");
+  useTemplate("Vacation");
+  expect(box("Target amount").value).toBe("18000.00");
+  cleanup();
+  // A new goal: an unedited suggestion still goes when the template changes.
+  dialog({ everyMonthBudgetCents: 300_000 });
+  useTemplate("Emergency fund");
+  expect(box("Target amount").value).toBe("18000.00");
+  useTemplate("Vacation");
+  expect(box("Target amount").value).toBe("");
+});
+
+test("a budget that cannot be read says so and offers Try again, not Set up your budget", async () => {
+  const lines: BudgetLine[] = [{ planId: "p1", planningCategory: "Rent", period: null, amountCents: 200_000 }];
+  let extrasReads = 0;
+  const dataLayer: Partial<GoalsDataLayer> = {
+    loadDb: async () => ({}) as Db, listGoals: async () => [], upsertGoal: vi.fn(async () => {}), listWishlistItems: async () => [],
+    getAccounts: async () => [], getAccountBalances: async () => [], getTransactions: async () => [], listGoalAccountLinks: async () => [],
+    getBudgetLines: async () => lines, getMortgageRates: async () => rates,
+    getBudgetExtras: async () => {
+      if (++extrasReads === 1) throw new Error("offline");
+      return { changes: [] };
+    },
+  };
+  render(<GoalsSection dataLayer={dataLayer} planId="p1" defaultDialogOpen />, { wrapper: StrictMode });
+  fireEvent.click(await screen.findByRole("button", { name: "Use the Emergency fund template" }));
+  const alert = await screen.findByTestId("goal-budget-error");
+  expect(alert.textContent).toContain("Could not read your budget");
+  expect(screen.queryByText(/Set up your budget/)).toBeNull();
+  expect(box("Target amount").value).toBe("");
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  await waitFor(() => expect(box("Target amount").value).toBe("12000.00"));
+  expect(screen.queryByTestId("goal-budget-error")).toBeNull();
+});
+
 const acct = (id: string, name: string, type: string): Account => ({ id, name, type, institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" });
 const summary = (account: Account): AccountFundingSummary => ({ account, balanceCents: 1_000_000, allocatedCents: 0, availableCents: 1_000_000, overAllocated: false, entireGoalId: null });
 const RETIRE: Goal = {
