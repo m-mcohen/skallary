@@ -49,6 +49,8 @@ import { SetUpCard } from "./setup/SetUpCard";
 import { incomeProblem, type AdditionalSalary, type CurrentSalary, type IncomeSettings } from "../domain/income";
 import { PAY_SCHEDULES, olderFigures, paycheckProblem, paycheckToMonthAndYear, salaryFigures, type PaySchedule, type PaycheckFigures } from "../domain/paycheck";
 import { monthIncome } from "../domain/cash-forecast";
+import { futureSalaryNote, NEW_JOB_SETUP_NOTE, nextMonth, startsLater } from "../domain/salary-guidance";
+import { localDateIso } from "../domain/period";
 import { potIsOn, potLabel } from "../domain/charity-pot";
 import { formatCents, formatCentsNoSymbol, formatWholeDollarsNoSymbol, parseDollarsToCents, parseLooseDollarsToCents } from "../domain/money";
 import { benefitsProblem, type Benefit } from "../domain/benefits";
@@ -71,17 +73,29 @@ const monthlyText = (cents: number) => formatCentsNoSymbol(cents);
 const LABEL = "flex flex-col gap-1 text-xs text-muted-foreground";
 
 import MonthlyTakeHomeForm from "./setup/MonthlyTakeHomeForm";
-export default function CurrentSalaryCard(props: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
-  const features = useHouseholdFeatures();
-  return features.taxEstimate ? <FullCurrentSalaryCard {...props} /> : <MonthlyTakeHomeForm onSaved={props.onChanged} />;
+interface CurrentSalaryCardProps {
+  dataLayer?: Partial<CurrentSalaryDataLayer>;
+  onChanged?: () => void;
+  /** The local date, YYYY-MM-DD; tests pin it. */
+  today?: string;
+  /** In the setup interview: a later start month also says how to add a new job. */
+  inSetup?: boolean;
 }
-function FullCurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
+export default function CurrentSalaryCard(props: CurrentSalaryCardProps) {
+  const features = useHouseholdFeatures();
+  return features.taxEstimate ? <FullCurrentSalaryCard {...props} /> : <MonthlyTakeHomeForm onSaved={props.onChanged} today={props.today} inSetup={props.inSetup} />;
+}
+function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), inSetup = false }: CurrentSalaryCardProps) {
   const features = useHouseholdFeatures();
   const deps = { ...defaults, ...dataLayer };
   const [assumptions, setAssumptions] = useState<SalaryAssumptions>(DEFAULT_SALARY_ASSUMPTIONS);
   const [hisKind, setHisKind] = useState<HisKind>("none");
   const [hisAmount, setHisAmount] = useState("");
-  const [hisFrom, setHisFrom] = useState("");
+  // A new salary is pay already coming in, from this month; a saved start month is kept as saved.
+  const thisMonth = today.slice(0, 7);
+  const [hisFrom, setHisFrom] = useState(thisMonth);
+  // The saved start month when it is not a later month, so "Already being paid" goes back to it.
+  const [savedPastFrom, setSavedPastFrom] = useState<string | null>(null);
   const [otherKind, setOtherKind] = useState<OtherKind>("none");
   const [otherAmount, setOtherAmount] = useState("");
   const [otherFrom, setOtherFrom] = useState("");
@@ -107,6 +121,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<C
           setHisKind(c.kind);
           setHisAmount(c.kind === "gross" ? yearlyText(c.grossAnnualCents) : monthlyText(c.monthlyCents));
           setHisFrom(c.fromPeriod);
+          if (!startsLater(c.fromPeriod, today)) setSavedPastFrom(c.fromPeriod);
         }
         // The paycheck figures as typed; an older monthly or yearly figure is said under its box instead.
         setSchedule(a.paySchedule ?? null);
@@ -306,10 +321,29 @@ function FullCurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<C
                   <Input aria-label="Monthly pay, the amount that hits the bank" inputMode="decimal" className="font-mono" placeholder="9,000.00" value={hisAmount} onChange={(e) => setHisAmount(e.target.value)} />
                 </label>
               )}
-              <label className={LABEL}>
-                Salary starts
-                <Input aria-label="Salary starts" type="month" className="w-44" value={hisFrom} onChange={(e) => setHisFrom(e.target.value)} />
-              </label>
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <ToggleGroup
+                  value={[startsLater(hisFrom, today) ? "later" : "now"]}
+                  onValueChange={(v: string[]) => {
+                    if (v[0] === "now" && startsLater(hisFrom, today)) setHisFrom(savedPastFrom ?? thisMonth);
+                    if (v[0] === "later" && !startsLater(hisFrom, today)) setHisFrom(nextMonth(today));
+                  }}
+                  aria-label="When this pay starts"
+                >
+                  <ToggleGroupItem value="now">Already being paid</ToggleGroupItem>
+                  <ToggleGroupItem value="later">Starts in a later month</ToggleGroupItem>
+                </ToggleGroup>
+                <label className={LABEL}>
+                  Salary starts
+                  <Input aria-label="Salary starts" type="month" className="w-44" value={hisFrom} onChange={(e) => setHisFrom(e.target.value)} />
+                </label>
+                {futureSalaryNote(hisFrom, today) && (
+                  <p data-testid="salary-future-note" className="text-xs text-muted-foreground">
+                    {futureSalaryNote(hisFrom, today)}
+                    {inSetup && ` ${NEW_JOB_SETUP_NOTE}`}
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </div>

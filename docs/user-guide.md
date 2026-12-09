@@ -154,7 +154,7 @@ The first time you start the app, it asks a short set of questions. Only the fir
 
 1. **What do you want to use?** A switch for each extra: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
 2. **Who is in your household.** Your name, and a partner's if there is one (with Partner off, just yours).
-3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank.
+3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank. Enter the pay you get now: it starts as **Already being paid**. A later start month is allowed, but the Forecast counts no pay before it; starting a new job, keep your current pay here and add the new job as a what-if.
 4. **Your tax estimate.** Filing status and number of children.
 5. **Charity.** Off until you switch it on. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**.
 6. **Holidays.** Switch on US national holidays, or import a calendar file.

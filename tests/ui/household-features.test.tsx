@@ -85,6 +85,18 @@ test("monthly take-home saves only current salary in the current local month", a
   await screen.findByRole("status");
   expect(calls.filter((c) => c.method === "POST")).toEqual([{ url: "/api/settings/income", method: "POST", body: { currentSalary: { kind: "take-home", monthlyCents: 420000, fromPeriod: "2026-12" } } }]);
 });
+test("monthly take-home keeps a saved start month, and a later one gets the note", async () => {
+  takeHomeCents = 400000;
+  const user = userEvent.setup(); render(<MonthlyTakeHomeForm today="2026-09-03" inSetup />);
+  expect((await screen.findByTestId("salary-future-note")).textContent).toBe(
+    "No pay is counted before October 2026. If you are paid now, enter your current pay and add the new job as a what-if. Starting a new job? Keep your current pay here and add the new job as a what-if.",
+  );
+  const input = screen.getByLabelText("Monthly take-home pay");
+  await waitFor(() => expect(input).not.toBeDisabled());
+  await user.clear(input); await user.type(input, "4,100.00"); await user.click(screen.getByRole("button", { name: "Save" }));
+  await screen.findByRole("status");
+  expect(calls.filter((c) => c.method === "POST")[0].body).toEqual({ currentSalary: { kind: "take-home", monthlyCents: 410000, fromPeriod: "2026-10" } });
+});
 test("saved gross pay is retained and restoration is offered without an income write", async () => {
   gross = true; render(<MonthlyTakeHomeForm today="2026-12-03" />);
   expect(await screen.findByRole("link", { name: "Settings, Pages and layout" })).toHaveAttribute("href", "#/settings/layout");

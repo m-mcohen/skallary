@@ -258,3 +258,18 @@ test("an empty budget with a charity pot still putting money aside says so, and 
   expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
   expect(queryByTestId("forecast-safety")).toBeNull();
 });
+
+test("a salary that starts in a later month: the Forecast says no pay is counted before it", async () => {
+  const later = { ...TYPED_8K, currentSalary: { ...TYPED_8K.currentSalary, fromPeriod: "2026-11" } };
+  const { findByTestId } = render(<RunwayOverview dataLayer={makeStubDataLayer(LIVING_ONLY)} planId="plan1" asOfDate="2026-08-31" salaryAssumptions={later} />);
+  expect((await findByTestId("forecast-future-salary")).textContent).toBe(
+    " No pay is counted before November 2026. If you are paid now, enter your current pay and add the new job as a what-if.",
+  );
+});
+
+test("a salary already being paid: no such note", async () => {
+  // TYPED_8K's pay starts in September 2026.
+  const { findByTestId, queryByTestId } = render(<RunwayOverview dataLayer={makeStubDataLayer(LIVING_ONLY)} planId="plan1" asOfDate="2026-09-30" salaryAssumptions={TYPED_8K} />);
+  await findByTestId("forecast-income");
+  expect(queryByTestId("forecast-future-salary")).toBeNull();
+});
