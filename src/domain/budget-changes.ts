@@ -4,6 +4,7 @@
 // origin "change", so every reader of resolveMonthlyPlan sees the amount in force with
 // no change of its own. A real one-month row (old data, a goal freeze from before 0032)
 // still wins for its month.
+import { usualMonthLines } from "./budget";
 import { addMonths } from "./scenario";
 import type { BudgetChange, BudgetLine } from "./plan-types";
 import type { YearlyShare } from "./yearly-costs";
@@ -27,6 +28,16 @@ export function applyYearlySharesToChanges(changes: BudgetChange[], shares: Year
 export function lineChangesIn(changes: BudgetChange[], line: string): { changed: BudgetChange[]; goals: BudgetChange[] } {
   const mine = changes.filter((c) => c.planningCategory === line).sort((a, b) => a.fromMonth.localeCompare(b.fromMonth) || a.id - b.id);
   return { changed: mine.filter((c) => c.reason === "changed"), goals: mine.filter((c) => c.reason === "goal") };
+}
+
+/**
+ * The usual recurring budget in `month`: each line's every-month amount with the changes in force
+ * that month applied (a later amount, a started goal's cost), and every one-month amount ignored,
+ * so a one-month row can never hide a change. Returned as every-month rows (period null).
+ */
+export function recurringMonthLines(lines: BudgetLine[], changes: BudgetChange[], month: string): BudgetLine[] {
+  const everyMonth = lines.filter((l) => (l.period === null || l.period === "") && l.origin !== "change");
+  return usualMonthLines(expandChanges(everyMonth, changes, month), month);
 }
 
 /** The lines plus one row per month each changed line covers, from its first change through `throughMonth`. */

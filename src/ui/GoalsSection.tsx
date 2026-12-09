@@ -44,10 +44,11 @@ import {
   type MortgageRates,
   setGoalStateUI,
   getBudgetLinesUI,
+  getBudgetExtrasUI,
   type GoalStateChange,
   type Db,
 } from "./lib/db";
-import type { BudgetLine, Goal, GoalAccountLink, AccountBalance, WishlistItem } from "../domain/plan-types";
+import type { BudgetChange, BudgetLine, Goal, GoalAccountLink, AccountBalance, WishlistItem } from "../domain/plan-types";
 import { plannedCategories } from "../domain/budget";
 import { canTakeGoalCost } from "../domain/goal-cost";
 import type { Account, NormalizedTxn } from "../domain/types";
@@ -57,6 +58,7 @@ import { formatWholeDollars } from "../domain/money";
 
 import GoalCard from "./goals/GoalCard";
 import GoalDialog from "./goals/GoalDialog";
+import { everyMonthSpendingBudgetCents } from "../domain/goal-templates";
 import GoalAccountsDialog from "./goals/GoalAccountsDialog";
 import StartCostDialog from "./goals/StartCostDialog";
 
@@ -97,6 +99,8 @@ export interface GoalsDataLayer {
   setGoalState: (db: Db, goalId: string, change: GoalStateChange) => Promise<void>;
   /** The plan's budget lines, for "Add to an existing line". */
   getBudgetLines: (db: Db, planId: string) => Promise<BudgetLine[]>;
+  /** The plan's budget changes, for the Emergency fund template's usual month. */
+  getBudgetExtras: (db: Db, planId: string) => Promise<{ changes: BudgetChange[] }>;
 }
 
 const defaultDataLayer: GoalsDataLayer = {
@@ -113,6 +117,7 @@ const defaultDataLayer: GoalsDataLayer = {
   getMortgageRates: getMortgageRatesUI,
   setGoalState: setGoalStateUI,
   getBudgetLines: getBudgetLinesUI,
+  getBudgetExtras: getBudgetExtrasUI,
 };
 
 export interface GoalsSectionProps {
@@ -268,6 +273,32 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   }, []);
 
   const getRates = useCallback(async () => (db ? deps.getMortgageRates(db) : null), [db, deps]);
+
+  // The every-month spending budget for the Emergency fund template, read each time the dialog
+  // opens: undefined while reading, null with no budget, "error" when it cannot be read (Try
+  // again reads it once more).
+  const [everyMonthBudget, setEveryMonthBudget] = useState<number | null | "error" | undefined>(undefined);
+  const [budgetReads, setBudgetReads] = useState(0);
+  const retryBudget = useCallback(() => setBudgetReads((n) => n + 1), []);
+  useEffect(() => {
+    if (!dialogOpen) return;
+    if (!db || !planId) {
+      setEveryMonthBudget(null);
+      return;
+    }
+    let cancelled = false;
+    setEveryMonthBudget(undefined);
+    Promise.all([deps.getBudgetLines(db, planId), deps.getBudgetExtras(db, planId)])
+      .then(([lines, extras]) => {
+        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines, extras.changes, todayIso().slice(0, 7)) || null);
+      })
+      .catch(() => {
+        if (!cancelled) setEveryMonthBudget("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dialogOpen, db, planId, deps, budgetReads]);
 
   const handleSaveGoal = useCallback(
     async (goal: Goal) => {
@@ -597,7 +628,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       {body}
 
       {phase !== "loading" && phase !== "unavailable" && (
-        <GoalDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} linkedCents={linkedCents} thisMonthCents={editingRow?.status.thisMonthCents ?? null} onSave={handleSaveGoal} getRates={getRates} />
+        <GoalDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} linkedCents={linkedCents} thisMonthCents={editingRow?.status.thisMonthCents ?? null} onSave={handleSaveGoal} getRates={getRates} everyMonthBudgetCents={everyMonthBudget} onRetryBudget={retryBudget} />
       )}
       <GoalAccountsDialog
         open={accountsFor !== null}

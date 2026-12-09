@@ -50,6 +50,7 @@ import {
 import { periodAsOf, pickReportCategories, useCompare, usePeriod, useReportCategories } from "./lib/period-store";
 import { ledgerHref, type LedgerSpec } from "./lib/ledger-link";
 import CategoryPanel, { type ReportGroup } from "./reports/CategoryPanel";
+import LineMerchants from "./reports/LineMerchants";
 import type { Drill } from "./reports/ReportChart";
 import { merchantHref } from "./lib/merchant-link";
 import {
@@ -98,7 +99,7 @@ const TABS: Tab[] = ["spending", "income", "cashflow", "net"];
  * showing the period that was in view. Without the period, Back would land on
  * whatever was remembered, which may not be what the figure was clicked under.
  */
-const backTo = (tab: Tab, period: Period, compare: CompareId, categories: string[] = [], group: ReportGroup = "category", drill: string | null = null) => {
+const backTo = (tab: Tab, period: Period, compare: CompareId, categories: string[] = [], group: ReportGroup = "category", drill: string | null = null, line: string | null = null) => {
   const q = new URLSearchParams({ tab, ...periodToQuery(period), ...(compare !== "none" ? { compare } : {}) });
   // The budget lines Spending is narrowed to come back with it.
   for (const c of categories) q.append("cat", c);
@@ -110,6 +111,8 @@ const backTo = (tab: Tab, period: Period, compare: CompareId, categories: string
   if (group === "merchant") q.set("group", group);
   // A clicked month or week comes back narrowed, on Spending and Income.
   if (drill && (tab === "spending" || tab === "income")) q.set("drill", drill);
+  // A Spending line opened to its merchants comes back opened.
+  if (line && tab === "spending") q.set("line", line);
   return `#/reports?${q.toString()}`;
 };
 
@@ -158,6 +161,15 @@ function tabFromHash(): Tab {
   const q = hash.indexOf("?");
   const wanted = new URLSearchParams(q < 0 ? "" : hash.slice(q + 1)).get("tab");
   return TABS.find((t) => t === wanted) ?? "spending";
+}
+
+/** The Spending line opened to its merchants, when the link names one. */
+function lineFromHash(): string | null {
+  const hash = window.location.hash;
+  if (!hash.startsWith("#/reports")) return null;
+  const q = hash.indexOf("?");
+  const line = new URLSearchParams(q < 0 ? "" : hash.slice(q + 1)).get("line");
+  return line && line.trim() ? line : null;
 }
 
 /** Group by Merchant when the link says so; Category otherwise. */
@@ -279,6 +291,9 @@ export default function ReportsSection({
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [tab, setTab] = useState<Tab>(tabFromHash);
   const [group, setGroup] = useState<ReportGroup>(groupFromHash);
+  // A Spending line opened to its merchants. It never changes the chosen lines or the grouping,
+  // so Back returns to them as they were.
+  const [openLine, setOpenLine] = useState<string | null>(lineFromHash);
   // The clicked month or week, kept with the period it
   // was clicked under: a new period starts on the whole period again.
   const periodKey = `${period.preset}|${period.from ?? ""}|${period.to ?? ""}`;
@@ -290,6 +305,7 @@ export default function ReportsSection({
     const readTab = () => {
       setTab(tabFromHash());
       setGroup(groupFromHash());
+      setOpenLine(lineFromHash());
       setDrillState({ raw: drillFromHash(), periodKey: periodKeyRef.current });
     };
     window.addEventListener("hashchange", readTab);
@@ -305,6 +321,7 @@ export default function ReportsSection({
   }, [drillState.periodKey, periodKey]);
   const changeTab = (next: Tab) => {
     setTab(next);
+    setOpenLine(null);
     // replaceState, not a new history entry: the open tab is part of where you
     // are, not a step to walk back through.
     window.history.replaceState(null, "", backTo(next, period, compare, chosen, group, drillRaw));
@@ -316,7 +333,7 @@ export default function ReportsSection({
   const changeDrill = (next: Drill | null) => {
     const raw = next ? drillText(next) : null;
     setDrillState({ raw, periodKey });
-    window.history.replaceState(null, "", backTo(tab, period, compare, chosen, group, raw));
+    window.history.replaceState(null, "", backTo(tab, period, compare, chosen, group, raw, tab === "spending" ? openLine : null));
   };
 
   const reload = useCallback(async () => {
@@ -466,24 +483,42 @@ export default function ReportsSection({
       </TabsList>
 
       <TabsContent value="spending" className="pt-4">
-        <CategoryPanel
-          kind="expense"
-          entries={sides?.expense ?? []}
-          range={range}
-          period={period}
-          today={today}
-          back={backTo("spending", period, compare, chosen, group, shownDrill)}
-          comparison={comparison.active}
-          caption={caption}
-          chosen={chosen}
-          options={sides?.options ?? []}
-          onChoose={pickReportCategories}
-          group={group}
-          onGroup={changeGroup}
-          merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill), shown)}
-          drill={drill}
-          onDrill={changeDrill}
-        />
+        {openLine ? (
+          <LineMerchants
+            line={openLine}
+            entries={sides?.expense ?? []}
+            range={range}
+            period={period}
+            today={today}
+            back={backTo("spending", period, compare, chosen, group, shownDrill, openLine)}
+            closeHref={backTo("spending", period, compare, chosen, group, shownDrill)}
+            comparison={comparison.active}
+            caption={caption}
+            merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill, openLine), shown)}
+            drill={drill}
+            onDrill={changeDrill}
+          />
+        ) : (
+          <CategoryPanel
+            kind="expense"
+            entries={sides?.expense ?? []}
+            range={range}
+            period={period}
+            today={today}
+            back={backTo("spending", period, compare, chosen, group, shownDrill)}
+            comparison={comparison.active}
+            caption={caption}
+            chosen={chosen}
+            options={sides?.options ?? []}
+            onChoose={pickReportCategories}
+            group={group}
+            onGroup={changeGroup}
+            merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill), shown)}
+            lineLink={(line) => backTo("spending", period, compare, chosen, group, shownDrill, line)}
+            drill={drill}
+            onDrill={changeDrill}
+          />
+        )}
       </TabsContent>
 
       <TabsContent value="income" className="pt-4">

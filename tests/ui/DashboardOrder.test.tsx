@@ -85,7 +85,7 @@ const withSource = (over: Partial<MonthSource> = {}) => ({ ...summary, monthSour
 const props = { planId: "p1", onChanged: () => {} };
 
 
-const ORDER = ["month", "chart", "spending-income", "waiting", "tiles", "recurring", "goals", "budget"];
+const ORDER = ["month", "chart", "spending-income", "period-comparison", "waiting", "tiles", "recurring", "goals", "budget"];
 const order = (root: HTMLElement) => [...root.querySelectorAll("[data-dash-section]")].map((e) => e.getAttribute("data-dash-section"));
 const withCurves = () => ({ ...withSource(), spendingCurves: spendingCurves(txns, accounts, {}, TODAY) }) as HeadState;
 

@@ -27,6 +27,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import NowSection from "./NowSection";
 import ThisMonthCard from "./dashboard/ThisMonthCard";
 import SpendingChartCard from "./dashboard/SpendingChartCard";
+import PeriodComparisonCard from "./dashboard/PeriodComparisonCard";
 import RecurringPanel from "./dashboard/RecurringPanel";
 import IncomeCard from "./dashboard/IncomeCard";
 import GoalsCard from "./dashboard/GoalsCard";
@@ -162,6 +163,7 @@ function Figure({
 const SECTION_FRAMES: Record<string, { section: string | undefined; className?: string }> = {
   chart: { section: "chart" },
   "spending-income": { section: "spending-income", className: "grid items-start gap-section lg:grid-cols-2" },
+  "period-comparison": { section: "period-comparison" },
   waiting: { section: "waiting", className: "flex flex-col gap-2" },
   yearly: { section: undefined, className: "empty:hidden" },
   tiles: { section: "tiles", className: "grid gap-section md:grid-cols-2 lg:grid-cols-4" },
@@ -286,7 +288,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const note = (id: string) => (past ? asOfToday(id) : undefined);
 
   // Month bar; then the sections in the household's saved order (standard: the chart alone; spending
-  // and income side by side, stacked on a phone; Waiting on you with its link; the yearly heads-up;
+  // and income side by side, stacked on a phone; Compare periods; Waiting on you with its link; the yearly heads-up;
   // the tiles; Recurring; Goals; the Fixed and Variable budget cards). A past month keeps the order.
   // The month bar is always first and the footer line always last; neither can be hidden or moved.
   const curves = ended ? ended.curves : summary.spendingCurves ?? null;
@@ -311,6 +313,8 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     ) : (
       <IncomeCard income={summary.incomeThisMonth ?? null} />
     ),
+    // Two stretches of history side by side, always read on today, whatever month is shown.
+    "period-comparison": source ? <PeriodComparisonCard source={source} /> : null,
     // The review queue, and the link into the full Transactions screen filtered to the same rows,
     // directly under it (4B).
     waiting: (

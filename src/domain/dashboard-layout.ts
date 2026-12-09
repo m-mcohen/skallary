@@ -38,6 +38,7 @@ export const DASHBOARD_SECTIONS: readonly DashSection[] = [
       { id: "income", label: "Income", page: null },
     ],
   },
+  { id: "period-comparison", label: "Compare periods", cards: [{ id: "period-comparison", label: "Compare periods", page: null }] },
   { id: "waiting", label: "Waiting on you", cards: [{ id: "waiting", label: "Waiting on you", page: "transactions" }] },
   { id: "yearly", label: "Yearly bills coming up", cards: [{ id: "yearly", label: "Yearly bills coming up", page: "recurring" }] },
   {

@@ -74,7 +74,7 @@ const OFF_WORDS: Record<string, Partial<Record<keyof HouseholdFeatures, [string,
   "settings.salary": {
     partner: [EACH_SALARY],
     charityPot: [
-      ["; the charity pot is set on the Charity card below it", ""],
+      ["; the charity pot is set on the Charity card below it, and an account for the pot is optional", ""],
       ["have no tax and no charity share worked on them.", "have no tax worked on them."],
       [", any charity pot share on the combined pay into the bank", ""],
     ],

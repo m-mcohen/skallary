@@ -152,3 +152,13 @@ test("with Partner off the plain default says nothing extra", async () => {
   expect(r.queryByText(/Accounts that count toward the pot, as saved/)).toBeNull();
   vi.unstubAllGlobals();
 });
+
+const OPTIONAL_ACCOUNT = "An account is optional. Without one, the ledger compares what you owe with what you gave.";
+
+test("with no account set aside for the pot, the card says an account is optional and Save still saves", async () => {
+  const { l, r } = await opened();
+  expect(r.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").startsWith(OPTIONAL_ACCOUNT))).toBeTruthy();
+  expect(r.queryByText(/Pick the account you set the pot aside in/)).toBeNull();
+  fireEvent.click(r.getByText("Save"));
+  await waitFor(() => expect(l.setPot).toHaveBeenCalledWith(stored), { timeout: 5000 });
+});
