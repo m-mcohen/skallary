@@ -67,6 +67,14 @@ rather than editing the database or the code.
   options, and `--merchant "<merchant>"` or `--line "<line>"` to narrow. It
   lists only what counts as spending. Take totals from its last lines; do not
   add up rows yourself, because the list can be cut short.
+- For uncategorized transactions, such as "What still needs a category?", run
+  `skl review`. It numbers the rows and prints a batch word. To file, say
+  which rows and category you will file and wait for a yes, then run
+  `skl review file <numbers> "<category>" --batch <batch>`. It files only
+  those numbers; for a rule that files a store's other charges too, use
+  `skl file "<store>" "<category>" --all` after a yes. A likely category is
+  a suggestion; never file one without a yes. If filing refuses because the
+  list changed, run `skl review` again; never reuse old numbers.
 - For "Could we afford X?", add X as a what-if (after a yes), then run
   `skl what-if check "<name>"`. It prints the What if screen's verdict and the
   salary needed, and changes nothing.

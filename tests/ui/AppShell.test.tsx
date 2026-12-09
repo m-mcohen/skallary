@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AppShell from "../../src/ui/shell/AppShell";
+import SampleDataStrip from "../../src/ui/shell/SampleDataStrip";
 import { NAV } from "../../src/ui/shell/nav";
 
 beforeEach(() => {
@@ -186,5 +187,15 @@ describe("AppShell with a hidden page", () => {
       vi.unstubAllGlobals();
       configurePageLayoutStore();
     }
+  });
+});
+
+// The sample's strip names the commands window and the first thing to type there.
+describe("SampleDataStrip", () => {
+  test("says the data is made up and where to type claude", () => {
+    render(<SampleDataStrip />);
+    expect(screen.getByTestId("sample-data-strip").textContent).toBe(
+      "Sample data Every name and figure here is made up. In the \u201cSkallary Sample commands\u201d window, type claude to begin.",
+    );
   });
 });
