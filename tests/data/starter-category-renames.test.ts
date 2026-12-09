@@ -3,6 +3,9 @@ import type Database from "better-sqlite3";
 import { NodeRepository } from "../../src/data/repo.node";
 import { applyStarterCategoryRenames, STARTER_RENAMES_KEY } from "../../src/data/starter-category-renames.node";
 import { classify } from "../../src/domain/dedup";
+import { prepareTransactions } from "../../src/domain/pipeline";
+import { rollupMonthly } from "../../src/domain/rollups";
+import type { Account, NormalizedTxn } from "../../src/domain/types";
 
 // Invented household. Every table that stores a planning category name gets a "Gas" and a
 // "Gas & Electric" row, so one rename covers them all.
@@ -60,8 +63,8 @@ function dump(db: Database.Database, skip: string[] = ["budget_notes", "category
 const fresh = () => new NodeRepository(":memory:").connection();
 const count = (db: Database.Database, sql: string, ...a: unknown[]) => db.prepare(sql).pluck().get(...a) as number;
 const notes = (db: Database.Database) => db.prepare("SELECT id, text FROM budget_notes ORDER BY id").all() as { id: string; text: string }[];
-const names = (db: Database.Database) => new Set(["budget_lines", "budget_changes", "budget_big_months", "budget_month_notes", "category_settings", "yearly_bills", "budget_raises", "yearly_bill_shares", "yearly_bill_terms", "scenario_expense_deltas", "scenario_line_overrides", "what_if_changes", "wishlist_items", "categorization_rules", "category_mappings"]
-  .flatMap(t => db.prepare(`SELECT ${t === "category_mappings" ? "planning_category" : t === "categorization_rules" ? "to_category" : "planning_category"} FROM ${t}`).pluck().all() as string[]));
+const names = (db: Database.Database) => new Set(["budget_lines", "budget_changes", "budget_big_months", "budget_month_notes", "category_settings", "yearly_bills", "budget_raises", "yearly_bill_shares", "yearly_bill_terms", "scenario_expense_deltas", "scenario_line_overrides", "what_if_changes", "wishlist_items", "category_mappings"]
+  .flatMap(t => db.prepare(`SELECT ${"planning_category"} FROM ${t}`).pluck().all() as string[]));
 
 describe("starter category rename", () => {
   test("renames both names everywhere a category is stored, leaving every amount and row alone", () => {
@@ -75,7 +78,10 @@ describe("starter category rename", () => {
     expect(db.prepare("SELECT planning_category FROM category_mappings WHERE source_category='Fuel'").pluck().get()).toBe("Gasoline");
     expect(JSON.parse(db.prepare("SELECT value FROM app_settings WHERE key='lifestyle_groups'").pluck().get() as string)).toEqual([
       { id: 1, name: "Housing", categories: ["Rent", "Utilities"] }, { id: 2, name: "Cars", categories: ["Gasoline", "Parking"] }]);
-    // The bank's own wording is never rewritten.
+    // Bank wording is never rewritten: a transaction's category, what a rule files it under, what an adjustment matches and where it sends a row, the filing log.
+    expect(db.prepare("SELECT DISTINCT to_category FROM categorization_rules ORDER BY 1").pluck().all()).toEqual(["Gas", "Gas & Electric", "Groceries"]);
+    expect(db.prepare("SELECT DISTINCT to_category FROM transaction_adjustments ORDER BY 1").pluck().all()).toEqual(["Gas", "Gas & Electric", "Groceries"]);
+    expect(db.prepare("SELECT DISTINCT to_category FROM categorization_log ORDER BY 1").pluck().all()).toEqual(["Gas", "Gas & Electric", "Groceries"]);
     expect(db.prepare("SELECT DISTINCT source_category FROM transactions ORDER BY 1").pluck().all()).toEqual(["Gas", "Gas & Electric", "Groceries"]);
     expect(db.prepare("SELECT DISTINCT match_category FROM transaction_adjustments ORDER BY 1").pluck().all()).toEqual(["Gas", "Gas & Electric", "Groceries"]);
     expect(notes(db)).toEqual([]);
@@ -182,4 +188,51 @@ test("opening a repository never runs the rename (file commands and fixtures sta
   db.prepare("INSERT INTO budget_lines(plan_id,planning_category,period,amount_cents) VALUES ('p1','Gas','',1)").run();
   expect(db.prepare("SELECT planning_category FROM budget_lines").pluck().get()).toBe("Gas");
   expect(db.prepare("SELECT count(*) FROM app_settings WHERE key=?").pluck().get(STARTER_RENAMES_KEY)).toBe(0);
+});
+
+// What the screens total: rules, adjustments and mappings applied to the stored rows.
+function totals(repo: NodeRepository): Record<string, number> {
+  const accounts = repo.getAccounts() as Account[];
+  const mapping = repo.getCategoryMappings();
+  const prepared = prepareTransactions(repo.getTransactions() as NormalizedTxn[], { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping });
+  const out: Record<string, number> = {};
+  for (const r of rollupMonthly(prepared, accounts, mapping)) out[r.planningCategory + "/" + r.kind] = (out[r.planningCategory + "/" + r.kind] ?? 0) + r.amountCents;
+  return out;
+}
+function household() {
+  const repo = new NodeRepository(":memory:");
+  const db = repo.connection();
+  db.pragma("foreign_keys = OFF");
+  db.prepare("INSERT INTO accounts(id,name) VALUES ('a1','Toy Box')").run();
+  const add = (id: string, cents: number, category: string | null, payee: string) => db.prepare(
+    "INSERT INTO transactions(source_transaction_id,account_id,date,amount_cents,source_category,payee,first_seen_at,last_seen_at) VALUES (?,'a1','2026-03-05',?,?,?,'x','x')").run(id, -cents, category, payee);
+  add("bank", 4000, "Gas", "Toy Fuel");        // the bank sends Gas
+  add("ruled", 2500, null, "Pump Example");     // a rule files it under Gas
+  add("dropped", 900, null, "Pump Example");    // a rule files it under Gas, then an exclusion on Gas drops it
+  add("other", 1200, "Groceries", "Toy Market");
+  db.prepare("INSERT INTO categorization_rules(payee_contains, to_category) VALUES ('Pump', 'Gas')").run();
+  return { repo, db };
+}
+
+describe("figures never move through the rename", () => {
+  test("an exclusion that matched Gas still excludes it after start-up", () => {
+    const { repo, db } = household();
+    db.prepare("INSERT INTO transaction_adjustments(match_kind,match_category,match_amount_cents,action) VALUES ('category_amount','Gas',-900,'exclude')").run();
+    const before = totals(repo);
+    applyStarterCategoryRenames(db);
+    const after = totals(repo);
+    // The 900 stays out, the other Gas charges land on Gasoline, nothing else changes.
+    expect(after).toEqual({ "Gasoline/expense": before["Gas/expense"]!, "Groceries/expense": before["Groceries/expense"]! });
+    expect(before["Gas/expense"]).toBe(6500);
+  });
+
+  test("a household's own mapping Gas to Car costs keeps every Gas charge there, bank-sent or rule-made", () => {
+    const { repo, db } = household();
+    db.prepare("INSERT INTO category_mappings VALUES ('Gas','Car costs')").run();
+    const before = totals(repo);
+    expect(before["Car costs/expense"]).toBe(4000 + 2500 + 900);
+    applyStarterCategoryRenames(db);
+    expect(totals(repo)).toEqual(before);
+    expect(db.prepare("SELECT planning_category FROM category_mappings WHERE source_category='Gas'").pluck().get()).toBe("Car costs");
+  });
 });

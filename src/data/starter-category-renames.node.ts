@@ -2,8 +2,8 @@
 // in a household's existing database: Gas to Gasoline, and Gas & Electric to Utilities.
 // Only the exact old name is renamed, and only where the new name is not already in use
 // anywhere: a pair that would collide is skipped whole (one plain note), so two lines are
-// never combined and no amount ever moves. Raw bank wording (a transaction's own category,
-// and what an adjustment matches on) is never touched: the bank keeps sending "Gas", so a
+// never combined and no amount ever moves. Bank wording (a transaction's own category, rule
+// outputs, adjustment matches and destinations, the filing log) is never touched: the bank keeps sending "Gas", so a
 // name-to-name mapping (Gas to Gasoline) files it under the new line on every later import.
 // It runs once, at app start-up (server/db/openDb.ts), never when a repository opens.
 import type Database from "better-sqlite3";
@@ -17,10 +17,6 @@ export const STARTER_CATEGORY_RENAMES: readonly { from: string; to: string; note
 
 /** Columns holding a planning category name that the rename changes. */
 const RENAMED_COLUMNS: readonly [table: string, column: string][] = [
-  ["categorization_rules", "to_category"],
-  ["transaction_adjustments", "to_category"],
-  ["categorization_log", "from_category"],
-  ["categorization_log", "to_category"],
   ["category_mappings", "planning_category"],
   ["category_settings", "planning_category"],
   ["budget_lines", "planning_category"],
@@ -37,10 +33,17 @@ const RENAMED_COLUMNS: readonly [table: string, column: string][] = [
   ["yearly_bill_shares", "planning_category"],
   ["yearly_bill_terms", "planning_category"],
 ];
-/** Raw bank wording: counted when looking for a clash, never changed. */
+/**
+ * Bank wording: everything the figures read before the category mappings. A transaction's own
+ * category, what a rule files it under, what an adjustment matches and where it sends a row, and
+ * the filing log. Counted when looking for a clash, never changed: the mappings (a household's
+ * own, or the Gas to Gasoline alias) carry it to the planning line, so no figure can move.
+ */
 const RAW_COLUMNS: readonly [string, string][] = [
   ["transactions", "source_category"],
+  ["categorization_rules", "to_category"],
   ["transaction_adjustments", "match_category"],
+  ["transaction_adjustments", "to_category"],
 ];
 const LIFESTYLE_KEY = "lifestyle_groups";
 
