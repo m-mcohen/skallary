@@ -187,11 +187,15 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
   // The target a template last filled in. A target that is blank or still equal to it is the
   // template's to change; anything else was typed and is never replaced (the same rule as the name).
   const autoTarget = useRef<string | null>(null);
+  // Whether suggestions may touch the target: always for a new goal; for a saved goal only after
+  // the person picks a template here. A saved goal's target is otherwise never filled in or cleared.
+  const suggesting = useRef(editing == null);
 
   // A fresh draft each time the dialog opens, for whichever goal it opens on.
   useEffect(() => {
     if (open) {
       autoTarget.current = null;
+      suggesting.current = editing == null;
       setDraft(draftFor(editing));
       setFormError(null);
       setHelperOpen(false);
@@ -201,10 +205,10 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
 
   // A template's suggested target: on a template change, a home price typed, or a budget that
   // finishes loading later. A target the person typed stays, and a saved goal's target is never
-  // recalculated (it is not blank and no template filled it).
+  // recalculated: suggestions reach it only after a template is picked, and then only if blank.
   const suggestion = suggestedTarget(draft, everyMonthBudgetCents);
   useEffect(() => {
-    if (!open) return;
+    if (!open || !suggesting.current) return;
     // The updater stays pure (Strict Mode runs it twice): it reads the last suggestion as it
     // was before this one, and the ref moves on outside it. A typed target never equals the
     // last suggestion unless it is that number, so it is kept either way.
@@ -261,7 +265,10 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
               value={[draft.goalType]}
               onValueChange={(v: string[]) => {
                 const next = v[0] as GoalType | undefined;
-                if (next && next !== draft.goalType) setDraft((d) => applyTemplate(d, next));
+                if (next && next !== draft.goalType) {
+                  suggesting.current = true;
+                  setDraft((d) => applyTemplate(d, next));
+                }
               }}
               aria-label="Goal template"
               variant="outline"
