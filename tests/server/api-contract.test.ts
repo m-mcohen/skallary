@@ -153,7 +153,7 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
     return { path: "/categorizations", body: { sourceTransactionId: t.sourceTransactionId, label: "Invented shop", fromCategory: t.sourceCategory ?? "", toCategory: "Groceries", rule: null, adjustment: { matchKind: "id", sourceTransactionId: t.sourceTransactionId, action: "recategorize", toCategory: "Groceries", note: "Contract example" } } };
   },
   // Files the first row of a fresh review list; the list's own row is the invented unfiled one.
-  "POST /review/file": async () => { const { batch, rows } = await get("/review"); return { path: "/review/file", body: { batch, numbers: [rows[0].number], category: "Groceries", makeRule: true } }; },
+  "POST /review/file": async () => { const { batch, rows } = await get("/review"); return { path: "/review/file", body: { batch, numbers: [rows[0].number], category: "Groceries" } }; },
   "POST /settings/maaser-floor": async () => ({ path: "/settings/maaser-floor", body: { floorCents: 10000 } }),
   "POST /bank/sync": async () => { registry.useFeedForTests(pretendFeed()); return { path: "/bank/sync" }; },
   "POST /wishlist": async () => ({ path: "/wishlist", body: { id: "contract-wish", name: "New desk", costCents: 25000, kind: "wish", priority: 1, targetDate: null, planningCategory: null } }),
@@ -296,7 +296,7 @@ test("no stable route has lost a field", async () => {
       "POST /bank/sync": ["summary.errors", "summary.signInNeeded"],
       "POST /plans/:planId/lines/:line/change": ["replaced"],
       "GET /merchant-spending": ["merchants"], "GET /transaction-list": ["rows"],
-      "GET /review": ["rows"], "POST /review/file": ["rows", "rules"],
+      "GET /review": ["rows"], "POST /review/file": ["rows"],
       "GET /packs/:id/preview": ["unfiled"], "POST /packs/:id/apply": ["unfiled"],
       "GET /charity-line": ["stop.years"], "POST /charity-line/stop": ["stopped.years"],
     };

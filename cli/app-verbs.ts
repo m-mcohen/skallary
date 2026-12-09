@@ -147,7 +147,7 @@ function positional(argv: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith("--")) {
-      if (!["--dry-run", "--json", "--all", "--rule"].includes(argv[i])) i++;
+      if (!["--dry-run", "--json", "--all"].includes(argv[i])) i++;
       continue;
     }
     out.push(argv[i]);

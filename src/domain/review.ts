@@ -34,7 +34,6 @@ export interface ReviewFileRequest {
   batch: string;
   numbers: number[];
   category: string;
-  makeRule: boolean;
   dryRun: boolean;
 }
 
@@ -43,15 +42,13 @@ export interface ReviewFiled {
   dryRun: boolean;
   category: string;
   rows: (ReviewRow & { filingId: number | null })[];
-  /** The merchant key a rule was (or would be) added for: none, or one (--rule takes one merchant). */
-  rules: string[];
-  /** Rows the rule filed (or would file) beyond the chosen ones, past and present, in any account. */
-  alsoFiled: { count: number; accounts: string[]; firstDate: string | null; lastDate: string | null };
 }
 
 /** The words for a list that no longer matches the app. */
 export const REVIEW_CHANGED = "That review list has changed. Run skl review again; nothing was filed.";
 /** The words for a batch the app does not keep (unknown, expired, or from before a restart). */
+/** --rule is not part of skl review: a store rule files more than the numbers chosen. */
+export const REVIEW_NO_RULE = 'skl review files only the numbers you choose. To file a store\'s other charges too, run skl file "<store>" "<category>" --all.';
 export const REVIEW_UNKNOWN = "That review list is not kept any more: lists last 30 minutes and end when the app restarts. Run skl review again; nothing was filed.";
 
 /** The merchant as a review row shows it. */
@@ -70,7 +67,7 @@ export function reviewFingerprint(t: NormalizedTxn, accountShown: string): strin
 }
 
 /** The account's name as a review row shows it. */
-export function accountNames(accounts: Account[]): (id: string) => string {
+function accountNames(accounts: Account[]): (id: string) => string {
   const names = new Map(accounts.map((a) => [a.id, displayAccountName(a.name)]));
   return (id) => names.get(id) ?? id;
 }
@@ -132,9 +129,10 @@ export function validateReviewRequest(input: unknown): ReviewFileRequest | strin
   if (typeof numbers === "string") return numbers;
   const category = typeof raw.category === "string" ? raw.category.trim() : "";
   if (!category) return "Give the category to file the rows under.";
-  if (raw.makeRule !== undefined && typeof raw.makeRule !== "boolean") return "makeRule must be true or false.";
+  // An older client may still ask for a rule; refuse rather than file without one.
+  if (raw.makeRule !== undefined && raw.makeRule !== false) return REVIEW_NO_RULE;
   if (raw.dryRun !== undefined && typeof raw.dryRun !== "boolean") return "dryRun must be true or false.";
-  return { batch, numbers, category, makeRule: raw.makeRule === true, dryRun: raw.dryRun === true };
+  return { batch, numbers, category, dryRun: raw.dryRun === true };
 }
 
 /** A snapshot row: the number, the transaction it names, and what was shown for it. */

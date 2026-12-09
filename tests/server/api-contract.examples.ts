@@ -79,7 +79,6 @@ export const nullableExamples: Record<string, unknown> = {
   line: example<MerchantsReport["line"]>("Groceries"), merchant: example<TransactionsList["merchant"]>("Invented shop"),
   refundsCents: example<MerchantsReport["refundsCents"]>(-100),
   likelyCategory: example<ReviewRow["likelyCategory"]>("Groceries"), filingId: example<ReviewFiled["rows"][number]["filingId"]>(100),
-  firstDate: example<ReviewFiled["alsoFiled"]["firstDate"]>("2026-03-01"), lastDate: example<ReviewFiled["alsoFiled"]["lastDate"]>("2026-03-31"),
   // A field name shared with other routes gets its own example here, keyed by route and field.
   "GET /merchant-spending detail": example<MerchantsReport["detail"]>({ merchant: "Invented shop", months: [{ month: "2026-03", spentCents: 100 }], purchasesCents: 100, refundsCents: 0, spentCents: 100, charges: 1 }),
   filing: example<StarterFiling>("categories-only"),
@@ -115,11 +114,7 @@ const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnId
 // Fields the populated household answers with a value that may also be null (GET /charity-line's stop, null once there is nothing to stop).
 const nullableWhenPopulated = new Set(["stop"]);
 // POST /review/file in a dry run: no filing id yet, and no rules without makeRule.
-const reviewDryRun: Record<string, Shape> = {
-  filingId: { nullable: "number" }, rules: { array: "string", allowEmpty: true },
-  // alsoFiled: empty without --rule, or when the rule filed nothing else.
-  accounts: { array: "string", allowEmpty: true }, firstDate: { nullable: "string" }, lastDate: { nullable: "string" },
-};
+const reviewDryRun: Record<string, Shape> = { filingId: { nullable: "number" } };
 export function declaredShape(shape: Shape, field = "", route = ""): Shape {
   if (nullableWhenPopulated.has(field) && shape !== "null") return { nullable: declaredShape(shape, "", route) };
   if (route === "POST /review/file" && field in reviewDryRun) return reviewDryRun[field];

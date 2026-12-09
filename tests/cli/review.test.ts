@@ -3,9 +3,9 @@
 // and refusals passed on in the app's own words with exit 1.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { execFile } from "node:child_process";
-import { startReviewServer, txn } from "../server/review-fixture";
+import { startReviewServer } from "../server/review-fixture";
 import { runAppVerb, SAMPLE_BANNER } from "../../cli/app-verbs.js";
-import { REVIEW_CHANGED } from "../../src/domain/review";
+import { REVIEW_CHANGED, REVIEW_NO_RULE } from "../../src/domain/review";
 
 let fx: Awaited<ReturnType<typeof startReviewServer>>;
 beforeAll(async () => { fx = await startReviewServer("skl-review-cli-"); });
@@ -45,13 +45,12 @@ describe("skl review", () => {
   });
   test("--dry-run files nothing and says what would be filed, after the app has checked it", async () => {
     const batch = batchOf(await app("review"));
-    const lines = await app("review", "file", "2", "Dining", "--batch", batch, "--rule", "--dry-run");
+    const lines = await app("review", "file", "2,3", "Dining", "--batch", batch, "--dry-run");
     expect(lines).toEqual([
       "This was a dry run, so nothing was changed.",
-      "Without --dry-run, the result would be: 1 transaction filed as Dining.",
+      "Without --dry-run, the result would be: 2 transactions filed as Dining.",
       "2. 2026-03-14 Noodle Bar Uptown, -$33.91, Everyday Checking",
-      'A rule would be added: charges from "noodle bar uptown", past and future, in every account, file as Dining.',
-      'The rule would also file 1 other charge matching "noodle bar uptown" (Everyday Card; Mar 2026).',
+      "3. 2026-03-09 Noodle Bar Uptown, -$22.43, Everyday Card",
     ]);
     expect(adjustments()).toEqual([]);
     // The app still refuses a dry run of a list it does not keep.
@@ -74,20 +73,6 @@ describe("skl review", () => {
     expect(r.rows).toHaveLength(1);
     expect(typeof r.rows[0].filingId).toBe("number");
   });
-  test("--rule says what else its rule filed, and how to undo all of it", async () => {
-    // Earlier tests filed Lantern Books and Mixed Mart, so the two Noodle Bar Uptown rows are left,
-    // after a newer charge the rule must not touch.
-    fx.repo.upsertTransactions([txn("u12", "card", "2026-03-28", -888, null, "Corner Florist")]);
-    const batch = batchOf(await app("review"));
-    const lines = await app("review", "file", "2", "Dining", "--batch", batch, "--rule");
-    expect(lines).toEqual([
-      "Filed 1 transaction as Dining:",
-      "2. 2026-03-14 Noodle Bar Uptown, -$33.91, Everyday Checking",
-      'Rule added: charges from "noodle bar uptown", past and future, in every account, file as Dining.',
-      'The rule also filed 1 other charge matching "noodle bar uptown" (Everyday Card; Mar 2026).',
-      "Undo: the rule is one filing under Recent categorizations on the Transactions screen; undoing it returns every row it filed to no category.",
-    ]);
-  });
 });
 
 describe("refusals", () => {
@@ -96,9 +81,20 @@ describe("refusals", () => {
     await expect(app("review", "file", "one", "Books", "--batch", "x")).rejects.toThrow(/^Give the row numbers/);
     await expect(app("review", "file", "1", "Books")).rejects.toThrow("Add --batch with the batch word skl review printed.");
     await expect(app("review", "file", "1")).rejects.toThrow("Give the row numbers and the category");
-    await expect(app("review", "--everything")).rejects.toThrow("skl review has no option --everything. Its options: --batch, --rule.");
+    await expect(app("review", "--everything")).rejects.toThrow("skl review has no option --everything. Its options: --batch.");
     await expect(app("review", "list")).rejects.toThrow("Use skl review to list");
     await expect(app("review", "--db", "invented.db")).rejects.toThrow("skl review reads the open app, not a database file.");
+  });
+  test("--rule is refused with nothing sent or written", async () => {
+    const batch = batchOf(await app("review"));
+    const before = adjustments();
+    await expect(app("review", "file", "2", "Dining", "--batch", batch, "--rule")).rejects.toThrow(REVIEW_NO_RULE);
+    await expect(app("review", "--rule")).rejects.toThrow(REVIEW_NO_RULE);
+    expect(adjustments()).toEqual(before);
+    expect(fx.repo.getCategorizationRules()).toEqual([]);
+    const { code, stderr } = await run("review", "file", "2", "Dining", "--batch", batch, "--rule", "--port", port());
+    expect([code, stderr.trim()]).toEqual([1, REVIEW_NO_RULE]);
+    expect(adjustments()).toEqual(before);
   });
   test("the app's refusal is passed on in its own words with exit 1", async () => {
     const { code, stdout, stderr } = await run("review", "file", "1", "Invented Nothing", "--batch", "0000000000", "--port", port());

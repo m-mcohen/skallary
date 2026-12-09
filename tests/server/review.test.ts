@@ -6,8 +6,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from "vitest"
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import { openReviewFixture, txn, UNFILED } from "./review-fixture";
-import { REVIEW_CHANGED, REVIEW_UNKNOWN } from "../../src/domain/review";
-import { ruleKeyFor } from "../../src/domain/rules";
+import { REVIEW_CHANGED, REVIEW_NO_RULE, REVIEW_UNKNOWN } from "../../src/domain/review";
 
 type Repo = Awaited<ReturnType<typeof openReviewFixture>>;
 let repo: Repo;
@@ -154,7 +153,6 @@ describe("filing", () => {
     const filed = review.fileReview({ batch, numbers: [3, 2], category: "dining" });
     expect(filed.category).toBe("Dining");
     expect(filed.rows.map((r) => [r.number, r.sourceTransactionId])).toEqual([[3, "u2"], [2, "u3"]]);
-    expect(filed.rules).toEqual([]);
     expect(repo.getCategorizationRules()).toEqual([]);
     expect(unfiledIds()).toEqual(["u1", "u4"]);
     const log = categorizations.listRecentCategorizations();
@@ -163,101 +161,30 @@ describe("filing", () => {
     expect(unfiledIds()).toEqual(["u1", "u2", "u3", "u4"]);
     expect(repo.getTransactionAdjustments()).toEqual([]);
   });
-  test("--rule adds one rule for the merchant, keyed as skl file --all keys it, in one filing", () => {
-    repo.upsertTransactions([txn("u6", "card", "2026-03-25", -777, null, "  Lantern BOOKS ")]);
-    const { batch, rows } = review.listReview();
-    const numbers = rows.filter((r) => r.merchant.toLowerCase().includes("lantern")).map((r) => r.number);
-    const filed = review.fileReview({ batch, numbers, category: "Books", makeRule: true });
-    expect(filed.rules).toEqual(["lantern books"]);
-    expect(filed.rules).toContain(ruleKeyFor(txn("x", "card", "2026-03-25", -1, null, "  Lantern BOOKS ")));
-    expect(repo.getCategorizationRules().map((r) => [r.payeeContains, r.action, r.toCategory])).toEqual([["lantern books", "categorize", "Books"]]);
-    // One filing for the whole command, holding its rule; no one-row changes.
-    expect(new Set(filed.rows.map((r) => r.filingId)).size).toBe(1);
-    expect(repo.getTransactionAdjustments()).toHaveLength(0);
-    expect(unfiledIds()).toEqual(["u1", "u2", "u3"]);
-    // Later charges from the merchant now file on their own.
-    repo.upsertTransactions([txn("u7", "chk", "2026-03-29", -1234, null, "Lantern Books")]);
-    expect(unfiledIds()).not.toContain("u7");
-  });
-  test("--rule takes one merchant at a time, so one rule can never also cover another merchant's rows", () => {
-    repo.upsertTransactions([txn("u10", "card", "2026-03-26", -610, null, "Example Shop"), txn("u11", "chk", "2026-03-27", -620, null, "Example Shop Annex")]);
-    const { batch, rows } = review.listReview();
-    const shop = rows.find((r) => r.sourceTransactionId === "u10")!.number;
-    const annex = rows.find((r) => r.sourceTransactionId === "u11")!.number;
-    const before = written();
-    expect(refusal(() => review.fileReview({ batch, numbers: [annex, shop], category: "Shopping", makeRule: true }))).toEqual({
-      message: "--rule files one merchant at a time, and these rows come from 2: Example Shop Annex, Example Shop. Run skl review file once for each merchant. Nothing was filed.", status: 400,
-    });
-    expect(written()).toEqual(before);
-    // Example Shop's rule also matches Example Shop Annex: it is said, and Undo returns both.
-    const filed = review.fileReview({ batch, numbers: [shop], category: "Shopping", makeRule: true });
-    expect(filed.alsoFiled).toEqual({ count: 1, accounts: ["Everyday Checking"], firstDate: "2026-03-27", lastDate: "2026-03-27" });
-    expect(unfiledIds()).not.toContain("u11");
-    expect(categorizations.undoCategorization(filed.rows[0].filingId!)).toEqual({ undone: true });
-    expect(unfiledIds()).toContain("u10");
-    expect(unfiledIds()).toContain("u11");
-  });
-  test("--rule says how many other rows its rule filed, on which accounts and dates", () => {
-    const { batch } = review.listReview();
-    const dry = review.fileReview({ batch, numbers: [2], category: "Dining", makeRule: true, dryRun: true });
-    expect(dry.alsoFiled).toEqual({ count: 1, accounts: ["Everyday Card"], firstDate: "2026-03-09", lastDate: "2026-03-09" });
-    const filed = review.fileReview({ batch, numbers: [2], category: "Dining", makeRule: true });
-    expect(filed.alsoFiled).toEqual(dry.alsoFiled);
-    expect(review.fileReview({ batch, numbers: [4], category: "Shopping" }).alsoFiled).toEqual({ count: 0, accounts: [], firstDate: null, lastDate: null });
-  });
-  test("--rule refuses Transfer, which would also turn the merchant's past purchases into transfers", () => {
+  test("makeRule is refused with nothing written: skl review files only the numbers chosen", () => {
     const { batch } = review.listReview();
     const before = written();
-    expect(refusal(() => review.fileReview({ batch, numbers: [2], category: "Transfer", makeRule: true }))).toEqual({
-      message: 'A rule from skl review cannot file a merchant as Transfer, because it would also turn that merchant\'s past purchases, already filed, into transfers. File these rows as Transfer without --rule. To make a transfer rule on purpose, use skl file "<merchant>" "Transfer" --all. Nothing was filed.', status: 400,
-    });
+    expect(refusal(() => review.fileReview({ batch, numbers: [2], category: "Dining", makeRule: true }))).toEqual({ message: REVIEW_NO_RULE, status: 400 });
     expect(written()).toEqual(before);
-  });
-  test("a row an earlier correction would send elsewhere refuses, naming where it would land", () => {
-    repo.addTransactionAdjustment({ matchKind: "category_amount", matchCategory: "Dining", action: "recategorize", toCategory: "Groceries", note: "invented" });
-    repo.addTransactionAdjustment({ matchKind: "category_amount", matchCategory: "Books", action: "exclude", note: "invented" });
-    const { batch } = review.listReview();
-    const before = written();
-    expect(refusal(() => review.fileReview({ batch, numbers: [2], category: "Dining", makeRule: true }))).toEqual({
-      message: "Row 2 would end up under Groceries, not Dining; an earlier correction on Transactions decides it. Nothing was filed.", status: 400,
-    });
-    expect(refusal(() => review.fileReview({ batch, numbers: [1], category: "Books", makeRule: true }))).toEqual({
-      message: "Row 1 would end up left out of the app, not Books; an earlier correction on Transactions decides it. Nothing was filed.", status: 400,
-    });
-    expect(written()).toEqual(before);
-  });
-  test("Undo of a --rule filing really returns its rows to no category", () => {
-    const { batch } = review.listReview();
-    const filed = review.fileReview({ batch, numbers: [2, 3], category: "Dining", makeRule: true });
-    expect(unfiledIds()).toEqual(["u1", "u4"]);
-    // Undo whichever row's filing is named: each row is honest about what it undoes.
-    expect(categorizations.undoCategorization(filed.rows[1].filingId!)).toEqual({ undone: true });
     expect(unfiledIds()).toEqual(["u1", "u2", "u3", "u4"]);
-    expect(repo.getCategorizationRules()).toEqual([]);
-    expect(categorizations.undoCategorization(filed.rows[0].filingId!)).toEqual({ undone: false });
   });
-  test("--rule on a row its merchant rule would not file refuses the whole filing", () => {
-    // The payee is blank, so the rule (keyed on the merchant field) cannot match the payee.
-    repo.upsertTransactions([{ ...txn("u9", "card", "2026-03-31", -505, null, null), merchant: "Quiet Shop" }]);
-    const { batch, rows } = review.listReview();
-    const row = rows.find((r) => r.sourceTransactionId === "u9")!.number;
+  test("a row that would land anywhere but the category asked refuses the whole filing, naming where", () => {
+    // The stand-in filer writes something else, as any correction that decides the row would.
+    const { batch } = review.listReview();
     const before = written();
-    expect(refusal(() => review.fileReview({ batch, numbers: [row], category: "Books", makeRule: true }))).toEqual({
-      message: `Row ${row} would end up with no category, not Books; a rule on its merchant name would not match it, so file it without --rule. Nothing was filed.`, status: 400,
+    const elsewhere = (f: Parameters<typeof categorizations.fileCategorization>[0]) =>
+      categorizations.fileCategorization({ ...f, adjustment: { ...f.adjustment!, toCategory: "Groceries" } });
+    expect(refusal(() => review.fileReview({ batch, numbers: [1, 2], category: "Dining" }, { fileOne: elsewhere }))).toEqual({
+      message: "Row 1 would end up under Groceries, not Dining; an earlier correction on Transactions decides it. Nothing was filed.", status: 400,
+    });
+    const leftOut = (f: Parameters<typeof categorizations.fileCategorization>[0]) => {
+      repo.addTransactionAdjustment({ matchKind: "id", sourceTransactionId: f.sourceTransactionId, action: "exclude", note: "invented" });
+      return categorizations.fileCategorization(f);
+    };
+    expect(refusal(() => review.fileReview({ batch, numbers: [2], category: "Transfer" }, { fileOne: leftOut }))).toEqual({
+      message: "Row 2 would end up left out of the app, not a transfer; an earlier correction on Transactions decides it. Nothing was filed.", status: 400,
     });
     expect(written()).toEqual(before);
-  });
-  test("--rule on a row with no merchant name refuses the whole filing", () => {
-    repo.upsertTransactions([txn("u8", "card", "2026-03-30", -404, null, null)]);
-    const { batch, rows } = review.listReview();
-    const nameless = rows.find((r) => r.sourceTransactionId === "u8")!.number;
-    const before = written();
-    expect(refusal(() => review.fileReview({ batch, numbers: [2, nameless], category: "Books", makeRule: true }))).toEqual({
-      message: `Row ${nameless} has no merchant name, so it cannot become a rule. File it without --rule. Nothing was filed.`, status: 400,
-    });
-    expect(written()).toEqual(before);
-    // Without --rule it files as one row.
-    expect(review.fileReview({ batch, numbers: [nameless], category: "Books" }).rows[0].sourceTransactionId).toBe("u8");
   });
   test("a failure part way through rolls every row back", () => {
     const { batch } = review.listReview();
@@ -272,8 +199,8 @@ describe("filing", () => {
   });
   test("a dry run checks everything and writes nothing", () => {
     const { batch } = review.listReview();
-    const filed = review.fileReview({ batch, numbers: [2, 3], category: "Dining", makeRule: true, dryRun: true });
-    expect(filed).toMatchObject({ dryRun: true, category: "Dining", rules: ["noodle bar uptown"] });
+    const filed = review.fileReview({ batch, numbers: [2, 3], category: "Dining", dryRun: true });
+    expect(filed).toMatchObject({ dryRun: true, category: "Dining" });
     expect(filed.rows.map((r) => [r.number, r.filingId])).toEqual([[2, null], [3, null]]);
     expect(written()).toEqual({ rules: 0, adjustments: 0, log: 0 });
     // A dry run is still refused for a stale list.

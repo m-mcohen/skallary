@@ -2,7 +2,7 @@
 // and the check that a number still names the row that was shown.
 import { describe, expect, test } from "vitest";
 import {
-  REVIEW_CHANGED, likelyCategory, parseReviewNumbers, reviewFingerprint, reviewRows, selectReviewRows, validateReviewRequest,
+  REVIEW_CHANGED, REVIEW_NO_RULE, likelyCategory, parseReviewNumbers, reviewFingerprint, reviewRows, selectReviewRows, validateReviewRequest,
   type ReviewSnapshotRow,
 } from "../../src/domain/review";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
@@ -57,13 +57,13 @@ describe("the numbers a person types", () => {
     expect(parseReviewNumbers("2,2")).toBe("Row 2 is named twice. Name each row once.");
   });
   test("the filing request is checked field by field", () => {
-    expect(validateReviewRequest({ batch: "b", numbers: [2, 1], category: " Dining " })).toEqual({ batch: "b", numbers: [2, 1], category: "Dining", makeRule: false, dryRun: false });
+    expect(validateReviewRequest({ batch: "b", numbers: [2, 1], category: " Dining " })).toEqual({ batch: "b", numbers: [2, 1], category: "Dining", dryRun: false });
     expect(validateReviewRequest({ numbers: [1], category: "Dining" })).toBe("Give the batch word that skl review printed.");
     expect(validateReviewRequest({ batch: "b", numbers: [], category: "Dining" })).toMatch(/^Give the row numbers/);
     expect(validateReviewRequest({ batch: "b", numbers: ["1"], category: "Dining" })).toMatch(/^Give the row numbers/);
     expect(validateReviewRequest({ batch: "b", numbers: [1, 1], category: "Dining" })).toBe("Row 1 is named twice. Name each row once.");
     expect(validateReviewRequest({ batch: "b", numbers: [1], category: " " })).toBe("Give the category to file the rows under.");
-    expect(validateReviewRequest({ batch: "b", numbers: [1], category: "Dining", makeRule: "yes" })).toBe("makeRule must be true or false.");
+    expect(validateReviewRequest({ batch: "b", numbers: [1], category: "Dining", makeRule: true })).toBe(REVIEW_NO_RULE);
   });
 });
 
