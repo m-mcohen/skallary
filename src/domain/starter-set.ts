@@ -82,10 +82,10 @@ export const STARTER_RULES: readonly StarterRule[] = [
   { id: "uber", name: "Uber", match: "uber", planningCategory: "Taxi & Ride Shares", skips: "uber eats" },
   { id: "lyft", name: "Lyft", match: "lyft", planningCategory: "Taxi & Ride Shares" },
   // Fuel
-  { id: "shell", name: "Shell", match: "shell", planningCategory: "Gas" },
-  { id: "chevron", name: "Chevron", match: "chevron", planningCategory: "Gas" },
-  { id: "exxonmobil", name: "ExxonMobil", match: "exxonmobil", planningCategory: "Gas" },
-  { id: "bp", name: "BP", match: "bp", planningCategory: "Gas" },
+  { id: "shell", name: "Shell", match: "shell", planningCategory: "Gasoline" },
+  { id: "chevron", name: "Chevron", match: "chevron", planningCategory: "Gasoline" },
+  { id: "exxonmobil", name: "ExxonMobil", match: "exxonmobil", planningCategory: "Gasoline" },
+  { id: "bp", name: "BP", match: "bp", planningCategory: "Gasoline" },
   // Car care
   { id: "jiffy-lube", name: "Jiffy Lube", match: "jiffy lube", planningCategory: "Auto Maintenance" },
   { id: "autozone", name: "AutoZone", match: "autozone", planningCategory: "Auto Maintenance" },

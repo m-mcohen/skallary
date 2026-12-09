@@ -1,7 +1,7 @@
 // demo/sample-bank.ts
 //
 // The sample household's bank data: its accounts (with owners, savings and charity-pot
-// flags), a year of transactions recorded as an import, a mapping of each bank category to
+// flags), two years of transactions recorded as an import, a mapping of each bank category to
 // itself, and a balance reading at each month's end. The filled sample build and the
 // walk-through's "Use the sample bank" button both load it through this one function.
 //

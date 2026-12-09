@@ -32,7 +32,7 @@ beforeAll(async () => {
   capture = () => {
     const salary = read.getSalarySettings(); const accounts = read.getAccounts(); const balances = read.getAccountBalances();
     const inputs = preparedInputs();
-    const plan = repo.listPlans()[0];
+    const plan = repo.listPlans().find((p) => p.id === "demo-2026")!;
     const scenario = read.listScenarios(plan.id)[0];
     return {
       salary, accounts, balances, inputs,
