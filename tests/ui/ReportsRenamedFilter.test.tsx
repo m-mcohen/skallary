@@ -2,11 +2,11 @@
 // tests/ui/ReportsRenamedFilter.test.tsx -- a remembered or linked Reports filter on "Gas" follows
 // the starter rename to "Gasoline", and a household that kept "Gas" keeps it.
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ReportsSection from "../../src/ui/ReportsSection";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 import { customPeriod } from "../../src/domain/period";
-import { configurePeriodStore } from "../../src/ui/lib/period-store";
+import { configurePeriodStore, syncPeriodFromHash } from "../../src/ui/lib/period-store";
 
 import { mockChartBase } from "./charts/mock-chart-base";
 
@@ -42,6 +42,17 @@ const layer = (mapping: Record<string, string>, list: NormalizedTxn[]) => ({
 });
 const period = customPeriod("2026-08-01", "2026-08-31");
 const rows = () => [...document.querySelectorAll("[data-rank-row]")].map((r) => r.getAttribute("data-rank-row"));
+
+test("a later link on Gas, followed while Reports stays open after a hand pick, still follows the rename", async () => {
+  window.location.hash = "#/reports?cat=Rent";
+  render(<ReportsSection dataLayer={layer({ Gas: "Gasoline" }, [t("g", "2026-08-22", -6000, "Gasoline"), t("r", "2026-08-05", -150000, "Rent")])} period={period} compare="none" />);
+  await screen.findByTestId("summary-total");
+  expect(rows()).toEqual(["Rent"]);
+  fireEvent.click(screen.getByRole("button", { name: "All categories" }));
+  await waitFor(() => expect(rows().sort()).toEqual(["Gasoline", "Rent"]));
+  await act(async () => { window.location.hash = "#/reports?cat=Gas"; syncPeriodFromHash(); });
+  await waitFor(() => expect(rows()).toEqual(["Gasoline"]));
+});
 
 for (const how of ["a cat=Gas link", "a remembered Gas"] as const) {
   describe(how, () => {

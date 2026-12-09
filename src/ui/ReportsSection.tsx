@@ -392,9 +392,10 @@ export default function ReportsSection({
   }, [loaded]);
   // A remembered or linked "Gas" follows the starter rename to "Gasoline" when the rename ran (it left Gas to Gasoline in the mappings); a skipped pair keeps its old name.
   // Only a restored or linked choice is brought up to date; once the person picks, their pick stands as picked.
-  const picked = useRef(false);
+  // The choice made on this screen, if any. A later link brings a different choice, which is restored afresh.
+  const picked = useRef<string | null>(null);
   const chosen = useMemo(
-    () => (picked.current || pinnedCategories ? chosenRaw : carryRenamedCategories(chosenRaw, loaded?.mapping ?? null, sides?.options ?? [])),
+    () => (picked.current === JSON.stringify(chosenRaw) || pinnedCategories ? chosenRaw : carryRenamedCategories(chosenRaw, loaded?.mapping ?? null, sides?.options ?? [])),
     [chosenRaw, loaded, sides, pinnedCategories],
   );
   const today = periodAsOf();
@@ -485,7 +486,7 @@ export default function ReportsSection({
           caption={caption}
           chosen={chosen}
           options={sides?.options ?? []}
-          onChoose={(c) => { picked.current = true; pickReportCategories(c); }}
+          onChoose={(c) => { picked.current = JSON.stringify(c); pickReportCategories(c); }}
           group={group}
           onGroup={changeGroup}
           merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill), shown)}
