@@ -57,6 +57,7 @@ import { formatWholeDollars } from "../domain/money";
 
 import GoalCard from "./goals/GoalCard";
 import GoalDialog from "./goals/GoalDialog";
+import { everyMonthSpendingBudgetCents } from "../domain/goal-templates";
 import GoalAccountsDialog from "./goals/GoalAccountsDialog";
 import StartCostDialog from "./goals/StartCostDialog";
 
@@ -268,6 +269,30 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   }, []);
 
   const getRates = useCallback(async () => (db ? deps.getMortgageRates(db) : null), [db, deps]);
+
+  // The every-month spending budget for the Emergency fund template, read each time the dialog
+  // opens: undefined while reading, null with no budget (or when it cannot be read).
+  const [everyMonthBudget, setEveryMonthBudget] = useState<number | null | undefined>(undefined);
+  useEffect(() => {
+    if (!dialogOpen) return;
+    if (!db || !planId) {
+      setEveryMonthBudget(null);
+      return;
+    }
+    let cancelled = false;
+    setEveryMonthBudget(undefined);
+    deps
+      .getBudgetLines(db, planId)
+      .then((lines) => {
+        if (!cancelled) setEveryMonthBudget(everyMonthSpendingBudgetCents(lines) || null);
+      })
+      .catch(() => {
+        if (!cancelled) setEveryMonthBudget(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [dialogOpen, db, planId, deps]);
 
   const handleSaveGoal = useCallback(
     async (goal: Goal) => {
@@ -597,7 +622,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       {body}
 
       {phase !== "loading" && phase !== "unavailable" && (
-        <GoalDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} linkedCents={linkedCents} thisMonthCents={editingRow?.status.thisMonthCents ?? null} onSave={handleSaveGoal} getRates={getRates} />
+        <GoalDialog open={dialogOpen} onOpenChange={setDialogOpen} editing={editing} linkedCents={linkedCents} thisMonthCents={editingRow?.status.thisMonthCents ?? null} onSave={handleSaveGoal} getRates={getRates} everyMonthBudgetCents={everyMonthBudget} />
       )}
       <GoalAccountsDialog
         open={accountsFor !== null}

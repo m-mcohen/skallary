@@ -32,11 +32,15 @@ export interface GoalPaymentHelperProps {
   getRates: () => Promise<MortgageRates | null>;
   /** Called with the monthly total when the user presses Use this. */
   onUse: (monthlyCents: number) => void;
+  /** The Down payment template's home price and target, filled in once when the helper opens. */
+  initialPriceCents?: number | null;
+  initialDownCents?: number | null;
 }
 
-export default function GoalPaymentHelper({ targetCents, getRates, onUse }: GoalPaymentHelperProps) {
-  const [price, setPrice] = useState("");
-  const [down, setDown] = useState("");
+export default function GoalPaymentHelper({ targetCents, getRates, onUse, initialPriceCents = null, initialDownCents = null }: GoalPaymentHelperProps) {
+  // Filled once from the goal when the helper opens; after that every box is the person's.
+  const [price, setPrice] = useState(() => (initialPriceCents ? formatCentsPlain(initialPriceCents) : ""));
+  const [down, setDown] = useState(() => (initialDownCents ? formatCentsPlain(initialDownCents) : ""));
   const [years, setYears] = useState("30");
   const [rate, setRate] = useState("");
   const [rateTyped, setRateTyped] = useState(false);

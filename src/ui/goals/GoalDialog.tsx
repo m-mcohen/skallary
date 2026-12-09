@@ -7,12 +7,13 @@
 // The template picker is a ToggleGroup rather than @shadcn/select for the
 // reason AccountsSection.tsx records: Base UI's Select popup has jsdom
 // click-through quirks in this suite, toggle buttons do not.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { Goal, GoalType } from "../../domain/plan-types";
 import GoalPaymentHelper from "./GoalPaymentHelper";
 import { getMortgageRatesUI, type MortgageRates } from "../lib/db";
 import { GOAL_TEMPLATES, goalStatus } from "../../domain/goals";
+import { downPaymentTargetCents, EMERGENCY_FUND_MONTHS } from "../../domain/goal-templates";
 import { formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -41,11 +42,13 @@ export interface GoalDraft {
   notes: string;
   /** What the goal costs a month once reached; blank = none. */
   ongoingDollars: string;
+  /** Down payment only: the home price the target is worked from. Never saved. */
+  homePriceDollars: string;
 }
 
 export function draftFor(editing: Goal | null): GoalDraft {
   if (!editing) {
-    return { goalType: "savings", name: "", targetDollars: "", targetDate: "", plannedDollars: "", outsideDollars: "", priority: "0", notes: "", ongoingDollars: "" };
+    return { goalType: "savings", name: "", targetDollars: "", targetDate: "", plannedDollars: "", outsideDollars: "", priority: "0", notes: "", ongoingDollars: "", homePriceDollars: "" };
   }
   return {
     goalType: editing.goalType,
@@ -57,6 +60,7 @@ export function draftFor(editing: Goal | null): GoalDraft {
     priority: String(editing.priority),
     notes: editing.notes,
     ongoingDollars: (editing.ongoingMonthlyCents ?? 0) > 0 ? formatCentsPlain(editing.ongoingMonthlyCents as number) : "",
+    homePriceDollars: "",
   };
 }
 
@@ -65,6 +69,30 @@ export function draftFor(editing: Goal | null): GoalDraft {
  * a name the user typed: only a blank name, or one still equal to the previous
  * template's default, is replaced.
  */
+/** Dollars typed in a box, as cents; null when blank, unreadable or not above zero. */
+function positiveCents(text: string): number | null {
+  if (!text.trim()) return null;
+  try {
+    const cents = parseDollarsToCents(text);
+    return cents > 0 ? cents : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The target a template suggests, as the box shows it, or null for none: Emergency fund is six
+ * months of the every-month spending budget, Down payment is 20% of the home price.
+ */
+export function suggestedTarget(draft: GoalDraft, everyMonthBudgetCents: number | null | undefined): string | null {
+  if (draft.goalType === "emergency_fund") return everyMonthBudgetCents ? formatCentsPlain(everyMonthBudgetCents * EMERGENCY_FUND_MONTHS) : null;
+  if (draft.goalType === "home_down_payment") {
+    const price = positiveCents(draft.homePriceDollars);
+    return price === null ? null : formatCentsPlain(downPaymentTargetCents(price));
+  }
+  return null;
+}
+
 export function applyTemplate(draft: GoalDraft, next: GoalType): GoalDraft {
   const prevDefault = GOAL_TEMPLATES.find((t) => t.type === draft.goalType)?.defaultName ?? "";
   const nextDefault = GOAL_TEMPLATES.find((t) => t.type === next)?.defaultName ?? "";
@@ -137,6 +165,11 @@ export interface GoalDialogProps {
   onSave: (goal: Goal) => Promise<void>;
   /** Today's mortgage rates for the payment helper; null when they cannot be had. */
   getRates?: () => Promise<MortgageRates | null>;
+  /**
+   * The every-month spending budget, for the Emergency fund template: null with no budget,
+   * undefined while it is still being read.
+   */
+  everyMonthBudgetCents?: number | null;
 }
 
 const defaultGetRates = () => getMortgageRatesUI({ base: "" });
@@ -145,21 +178,41 @@ function todayIso(): string {
   return localDateIso();
 }
 
-export default function GoalDialog({ open, onOpenChange, editing, linkedCents, thisMonthCents = null, onSave, getRates = defaultGetRates }: GoalDialogProps) {
+export default function GoalDialog({ open, onOpenChange, editing, linkedCents, thisMonthCents = null, onSave, getRates = defaultGetRates, everyMonthBudgetCents }: GoalDialogProps) {
   const [draft, setDraft] = useState<GoalDraft>(() => draftFor(editing));
   const [helperOpen, setHelperOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // The target a template last filled in. A target that is blank or still equal to it is the
+  // template's to change; anything else was typed and is never replaced (the same rule as the name).
+  const autoTarget = useRef<string | null>(null);
+
   // A fresh draft each time the dialog opens, for whichever goal it opens on.
   useEffect(() => {
     if (open) {
+      autoTarget.current = null;
       setDraft(draftFor(editing));
       setFormError(null);
       setHelperOpen(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, editing?.id]);
+
+  // A template's suggested target: on a template change, a home price typed, or a budget that
+  // finishes loading later. A target the person typed stays, and a saved goal's target is never
+  // recalculated (it is not blank and no template filled it).
+  const suggestion = suggestedTarget(draft, everyMonthBudgetCents);
+  useEffect(() => {
+    if (!open) return;
+    setDraft((d) => {
+      const untouched = d.targetDollars.trim() === "" || d.targetDollars === autoTarget.current;
+      if (!untouched) return d;
+      autoTarget.current = suggestion;
+      const next = suggestion ?? "";
+      return next === d.targetDollars ? d : { ...d, targetDollars: next };
+    });
+  }, [open, suggestion]);
 
   const set = useCallback(<K extends keyof GoalDraft>(key: K, value: GoalDraft[K]) => setDraft((d) => ({ ...d, [key]: value })), []);
 
@@ -222,10 +275,24 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             <Label htmlFor="goal-name">Name</Label>
             <Input id="goal-name" value={draft.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Home renovations" />
           </div>
+          {draft.goalType === "home_down_payment" && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="goal-home-price">Home price</Label>
+              <Input id="goal-home-price" inputMode="decimal" value={draft.homePriceDollars} onChange={(e) => set("homePriceDollars", e.target.value)} placeholder="$0.00" />
+              <span className="text-sm text-muted-foreground">The target starts at 20% of the home price. Work out the payment below uses the price and the target.</span>
+            </div>
+          )}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="goal-target">Target amount</Label>
               <Input id="goal-target" inputMode="decimal" value={draft.targetDollars} onChange={(e) => set("targetDollars", e.target.value)} placeholder="$0.00" />
+              {draft.goalType === "emergency_fund" && everyMonthBudgetCents !== undefined && (
+                <span data-testid="goal-emergency-note" className="text-sm text-muted-foreground">
+                  {everyMonthBudgetCents
+                    ? `Suggested: six months of your every-month spending budget (${formatWholeDollars(everyMonthBudgetCents)} a month). You can change it.`
+                    : "Set up your budget to get a suggested target: six months of your every-month spending."}
+                </span>
+              )}
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="goal-date">Target date (optional)</Label>
@@ -256,13 +323,9 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             )}
             {helperOpen && (
               <GoalPaymentHelper
-                targetCents={(() => {
-                  try {
-                    return draft.targetDollars.trim() ? parseDollarsToCents(draft.targetDollars) : 0;
-                  } catch {
-                    return 0;
-                  }
-                })()}
+                targetCents={positiveCents(draft.targetDollars) ?? 0}
+                initialPriceCents={draft.goalType === "home_down_payment" ? positiveCents(draft.homePriceDollars) : null}
+                initialDownCents={draft.goalType === "home_down_payment" ? positiveCents(draft.targetDollars) : null}
                 getRates={getRates}
                 onUse={(cents) => {
                   set("ongoingDollars", formatCentsPlain(cents));

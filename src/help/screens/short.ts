@@ -305,7 +305,7 @@ export const SHORT_HELP: HelpScreen[] = [
       {
         title: "How to use this page",
         steps: [
-          "Add a goal, give it a target amount and a target date.",
+          "Add a goal, give it a target amount and a target date. Three templates suggest a target you can change. Emergency fund starts at six months of your every-month spending budget, or stays blank until you have a budget. Down payment asks the home price and starts at 20% of it; Work out the payment then starts from that price and target, with property tax and insurance, and Use this puts the monthly cost in Ongoing cost. Retirement offers only retirement accounts to link. A target you typed is never replaced, and a saved goal keeps its own. Vacation, Wedding, Car and Education fill in the name only.",
           "Link accounts to it, as either the entire balance or a fixed amount.",
           "Read Needed per month and Projected finish for whether you are on pace.",
           "To set what What if saves for the goal, type a Planned per month; leave it blank to save what the target date needs. The card's On What if line says which it is.",

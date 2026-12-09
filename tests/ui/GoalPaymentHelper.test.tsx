@@ -81,3 +81,29 @@ describe("GoalPaymentHelper", () => {
     expect((screen.getByRole("button", { name: "Use this" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
+
+describe("GoalPaymentHelper and late answers", () => {
+  test("a rate typed before today's rate arrives is kept", async () => {
+    let answer: (r: typeof rates) => void = () => {};
+    const late = () => new Promise<typeof rates>((r) => { answer = r; });
+    render(<GoalPaymentHelper targetCents={0} getRates={late} onUse={() => {}} />);
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Rate (%)"), "5.25");
+    answer(rates);
+    await screen.findByText(/^Price$/);
+    await new Promise((r) => setTimeout(r, 20));
+    expect((screen.getByLabelText("Rate (%)") as HTMLInputElement).value).toBe("5.25");
+  });
+
+  test("the home price and down payment are filled once; what is typed after stays", async () => {
+    const user = userEvent.setup();
+    const view = render(<GoalPaymentHelper targetCents={8_000_000} initialPriceCents={40_000_000} initialDownCents={8_000_000} getRates={getRates} onUse={() => {}} />);
+    expect((screen.getByLabelText("Price") as HTMLInputElement).value).toBe("400000.00");
+    expect((screen.getByLabelText("Down payment") as HTMLInputElement).value).toBe("80000.00");
+    await user.clear(screen.getByLabelText("Price"));
+    await user.type(screen.getByLabelText("Price"), "350000");
+    view.rerender(<GoalPaymentHelper targetCents={9_000_000} initialPriceCents={45_000_000} initialDownCents={9_000_000} getRates={getRates} onUse={() => {}} />);
+    expect((screen.getByLabelText("Price") as HTMLInputElement).value).toBe("350000");
+    expect((screen.getByLabelText("Down payment") as HTMLInputElement).value).toBe("80000.00");
+  });
+});
