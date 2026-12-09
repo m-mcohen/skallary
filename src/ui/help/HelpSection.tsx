@@ -9,7 +9,6 @@
 // the Back button.
 import { applyPageLayout } from "../../domain/page-layout";
 import { usePageLayout } from "../lib/page-layout-store";
-import { useHouseholdFeatures } from "../lib/household-features-store";
 import { GROUP_LABELS, NAV, SUB_PAGES, type NavGroup, type NavItem } from "../shell/nav";
 import { GETTING_STARTED_KEY, HELP_SCREENS, helpByKey, helpKey } from "../../help";
 import { GLOSSARY, termShown } from "../../help/glossary";
@@ -55,13 +54,12 @@ function HelpLink({ entry, selected }: { entry: Entry; selected: boolean }) {
 }
 
 export default function HelpSection({ selectedKey }: { selectedKey: string | null }) {
-  const features = useHouseholdFeatures();
   const isGlossary = selectedKey === GLOSSARY_KEY;
   // Hidden pages have no article in the list (the article still opens from a direct link).
-  const shownPages = applyPageLayout(NAV, usePageLayout()).shown.map((item) => ({ ...item, tabs: item.tabs?.filter((tab) => features.yearlyBills || item.id !== "recurring" || tab.id !== "yearly") }));
+  const shownPages = applyPageLayout(NAV, usePageLayout()).shown;
   // An unknown or missing key opens on getting started rather than a blank body.
   // Old bookmarks to the articles that moved still open the right one.
-  const MOVED: Record<string, string> = { "budget.yearly": "recurring.yearly", recurring: "recurring.charges" };
+  const MOVED: Record<string, string> = { "budget.yearly": "recurring.yearly", recurring: "recurring.monthly", "recurring.charges": "recurring.monthly" };
   const key = selectedKey ? MOVED[selectedKey] ?? selectedKey : "";
   const screen = isGlossary ? null : helpByKey(key) ?? helpByKey(GETTING_STARTED_KEY);
   const activeKey = isGlossary ? GLOSSARY_KEY : screen?.key ?? null;

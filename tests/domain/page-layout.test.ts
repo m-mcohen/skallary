@@ -70,7 +70,7 @@ test("a link to a switched-off part names it, says it is hidden and kept, and wh
   expect(text("forecast", null, ["forecast"], true)).toBe("The Forecast page is hidden from the sidebar. What you saved is kept. To show it again, go to Settings, Pages and layout.");
   expect(text("goals", "wishlist", ["goals"], true)).toBe("Goals and wish list is switched off, so the Goals page is hidden from the sidebar. What you saved is kept. To show it again, turn Goals and wish list on in Settings, Pages and layout.");
   expect(text("whatif", null, ["whatif"], true)).toBe("What-ifs are switched off, so the What if page is hidden from the sidebar. What you saved is kept. To show it again, turn What-ifs on in Settings, Pages and layout.");
-  expect(text("recurring", "yearly", [], false)).toBe("Yearly bills are switched off, so this tab is hidden on Recurring. What you saved is kept. To show it again, turn Yearly bills on in Settings, Pages and layout.");
-  expect(switchedOffNote("recurring", "charges", [], false)).toBeNull();
+  expect(text("recurring", "yearly", [], false)).toBe("Yearly bills are switched off, so their cards are hidden here. Quarterly and yearly charges still show. What you saved is kept. To show it again, turn Yearly bills on in Settings, Pages and layout.");
+  expect(switchedOffNote("recurring", "monthly", [], false)).toBeNull();
   expect(switchedOffNote("forecast", null, ["reports"], true)).toBeNull();
 });

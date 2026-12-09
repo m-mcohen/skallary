@@ -58,6 +58,13 @@ describe("NAV", () => {
     expect(resolveRoute({ section: "bills", tab: null }).item.id).toBe("recurring");
   });
 
+  test("the old Recurring, Charges link lands on Monthly, and Yearly is its own tab", () => {
+    expect(findNav("recurring")!.tabs!.map((t) => t.id)).toEqual(["monthly", "yearly"]);
+    expect(resolveRoute({ section: "recurring", tab: "charges" }).tab?.id).toBe("monthly");
+    expect(resolveRoute({ section: "recurring", tab: null }).tab?.id).toBe("monthly");
+    expect(resolveRoute({ section: "recurring", tab: "yearly" }).tab?.id).toBe("yearly");
+  });
+
   test("the old Budget, Yearly costs link lands on Recurring, Yearly bills", () => {
     const { item, tab } = resolveRoute({ section: "budget", tab: "yearly" });
     expect(item.id).toBe("recurring");

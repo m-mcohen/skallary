@@ -69,7 +69,7 @@ export function switchedOffNote(section: string, tab: string | null, hidden: rea
     return { said: `The ${pageById(section)?.label ?? section} page is hidden from the sidebar. ${kept}`, again: "To show it again, go to" };
   }
   return section === "recurring" && tab === "yearly" && !yearlyBills
-    ? { said: `Yearly bills are switched off, so this tab is hidden on Recurring. ${kept}`, again: "To show it again, turn Yearly bills on in" }
+    ? { said: `Yearly bills are switched off, so their cards are hidden here. Quarterly and yearly charges still show. ${kept}`, again: "To show it again, turn Yearly bills on in" }
     : null;
 }
 

@@ -42,11 +42,11 @@ describe("HelpPanel (the ? in the header)", () => {
 
   test("it stays open and follows you: moving to another screen swaps the article in place", async () => {
     const forecast = helpByKey("forecast")!;
-    const bills = helpByKey("recurring.charges")!;
+    const bills = helpByKey("recurring.monthly")!;
     const { getByRole, findByText, queryByText, rerender } = render(<HelpPanel sectionId="forecast" tabId={null} />);
     fireEvent.click(getByRole("button", { name: "Help for this screen" }));
     await findByText(forecast.purpose);
-    rerender(<HelpPanel sectionId="recurring" tabId="charges" />);
+    rerender(<HelpPanel sectionId="recurring" tabId="monthly" />);
     await findByText(bills.purpose);
     expect(queryByText(forecast.purpose)).toBeNull();
     // Pressing Help again closes it.
@@ -106,9 +106,9 @@ describe("HelpSection (the manual in the sidebar)", () => {
 
   test("old help bookmarks to the moved articles open them", () => {
     const a = render(<HelpSection selectedKey="budget.yearly" />);
-    expect(a.getByRole("heading", { level: 2, name: "Recurring: Yearly bills" })).toBeTruthy();
+    expect(a.getByRole("heading", { level: 2, name: "Recurring: Yearly" })).toBeTruthy();
     a.unmount();
-    expect(render(<HelpSection selectedKey="recurring" />).getByRole("heading", { level: 2, name: "Recurring: Charges" })).toBeTruthy();
+    expect(render(<HelpSection selectedKey="recurring" />).getByRole("heading", { level: 2, name: "Recurring: Monthly" })).toBeTruthy();
   });
 
   test("the second route segment picks the article and marks it current", () => {

@@ -125,13 +125,17 @@ describe("all recurring charges", () => {
   // ISO dates can wrap mid-number in a narrow column, so dates read short, with the year only when it is not this year.
   test("dates read short, with the year only when it is not this year", async () => {
     const yearly = run("Example Charity", "a1", ["2023-09-29", "2024-09-29", "2025-09-29"], 300, "Charity");
-    render(<BillsSection dataLayer={layer({ getTransactions: async () => [...netflix(), ...yearly] })} asOfDate="2026-09-10" />);
+    const getTransactions = async () => [...netflix(), ...yearly];
+    const monthly = render(<BillsSection dataLayer={layer({ getTransactions })} asOfDate="2026-09-10" />);
     const table = await screen.findByTestId("detected-series");
     const netflixRow = within(table).getByText("Netflix").closest("tr")!;
     expect(netflixRow.textContent).toContain("Aug 15");
     expect(netflixRow.textContent).toContain("Sep 15");
     expect(netflixRow.textContent).not.toContain("2026-");
-    expect(within(table).getByText("Example Charity").closest("tr")!.textContent).toContain("Sep 29, 2025");
+    monthly.unmount();
+    render(<BillsSection tab="yearly" dataLayer={layer({ getTransactions })} asOfDate="2026-09-10" />);
+    const yearlyTable = await screen.findByTestId("detected-series");
+    expect(within(yearlyTable).getByText("Example Charity").closest("tr")!.textContent).toContain("Sep 29, 2025");
   });
 
   test("a charge that missed its date says so in Next", async () => {
@@ -223,5 +227,53 @@ describe("the budget checks and the unavailable state", () => {
   test("the unavailable message has no dash", async () => {
     render(<BillsSection dataLayer={layer({ loadDb: async () => { throw new Error("down"); } })} asOfDate="2026-09-01" />);
     expect(await screen.findByText("The local server is not reachable. Restart the app.")).toBeTruthy();
+  });
+});
+
+describe("the Monthly and Yearly split", () => {
+  const charity = () => run("Example Charity", "a1", ["2023-09-29", "2024-09-29", "2025-09-29"], 30000, "Charity");
+  const both = { getTransactions: async () => [...netflix(), ...gym(), ...charity()] };
+  const names = (table: HTMLElement) => within(table).getAllByRole("row").slice(1).map((r) => r.querySelector("td a, td button")!.textContent!.trim());
+
+  test("each charge is on exactly one page: weekly, two-weekly and monthly on Monthly, quarterly and yearly on Yearly", async () => {
+    const m = render(<BillsSection tab="monthly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    const monthlyRows = names(await screen.findByTestId("detected-series"));
+    m.unmount();
+    render(<BillsSection tab="yearly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    const yearlyRows = names(await screen.findByTestId("detected-series"));
+    expect(monthlyRows.sort()).toEqual(["City Gym", "Netflix"]);
+    expect(yearlyRows).toEqual(["Example Charity"]);
+  });
+
+  test("the two pages' charge counts add up to every charge, and Yearly keeps only the checks that apply", async () => {
+    const m = render(<BillsSection tab="monthly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    await screen.findByTestId("detected-series");
+    expect(m.container.textContent).toContain("2 charges on a rhythm");
+    expect(screen.getByTestId("audit-missing").textContent).toContain("monthly and yearly");
+    m.unmount();
+    const y = render(<BillsSection tab="yearly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    await screen.findByTestId("detected-series");
+    expect(y.container.textContent).toContain("1 charge on a rhythm");
+    expect(screen.queryByTestId("audit-missing")).toBeNull();
+  });
+
+  test("a month with the yearly charge due: Monthly and Yearly figures add up to the unsplit total", async () => {
+    // The charity charge is due in September; Netflix and the gym are due that month too.
+    const read = async (tab: "monthly" | "yearly") => {
+      const r = render(<BillsSection tab={tab} dataLayer={layer(both)} asOfDate="2026-09-10" />);
+      await screen.findByTestId("detected-series");
+      const cents = (id: string) => Math.round(Number(screen.getByTestId(id).textContent!.replace(/[$,]/g, "")) * 100);
+      const out = { expected: cents("recurring-expected"), paid: cents("recurring-paid"), due: cents("recurring-due") };
+      r.unmount();
+      return out;
+    };
+    const monthly = await read("monthly");
+    const yearly = await read("yearly");
+    expect(yearly.expected).toBeGreaterThan(0);
+    expect(monthly.expected).toBe(6000);
+    // The same rows through the unsplit math in the domain test (tests/domain/recurring-tabs.test.ts).
+    expect(monthly.expected + yearly.expected).toBe(36000);
+    expect(monthly.paid + yearly.paid).toBe(4500 + 0);
+    expect(monthly.due + yearly.due).toBe(36000 - 4500);
   });
 });

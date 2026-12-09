@@ -314,7 +314,7 @@ function MainShell() {
               role="tablist"
               className="flex flex-wrap gap-1 px-4 pt-3 md:px-section"
             >
-              {item.tabs.filter((t) => !(section === "goals" && pageLayout.hidden.includes("goals")) && (features.yearlyBills || section !== "recurring" || t.id !== "yearly")).map((t) => {
+              {item.tabs.filter(() => !(section === "goals" && pageLayout.hidden.includes("goals"))).map((t) => {
                 const selected = t.id === tabId;
                 return (
                   <a
@@ -377,8 +377,21 @@ function MainShell() {
                 </div>
               )}
               {section === "reports" && (subPage?.page === "merchant" ? <MerchantPage /> : <ReportsSection />)}
-              {section === "recurring" && tabId === "charges" && <BillsSection />}
-              {section === "recurring" && tabId === "yearly" && <YearlyCostsTab planId={plan.planId} onChanged={plan.refresh} />}
+              {section === "recurring" && tabId === "monthly" && (
+                <div className="flex flex-col gap-section">
+                  <h2 className="text-lg font-semibold">Recurring: Monthly</h2>
+                  <BillsSection tab="monthly" />
+                </div>
+              )}
+              {/* Yearly stays reachable with Yearly bills switched off: only the bill cards go. */}
+              {section === "recurring" && tabId === "yearly" && (
+                <div className="flex flex-col gap-section">
+                  <h2 className="text-lg font-semibold">Recurring: Yearly</h2>
+                  {features.yearlyBills && <YearlyCostsTab planId={plan.planId} onChanged={plan.refresh} />}
+                  <h3 className="text-base font-semibold">Recurring charges</h3>
+                  <BillsSection tab="yearly" />
+                </div>
+              )}
               {section === "transactions" && (() => {
                 // The router strips the hash query from the tab, so a ledger
                 // link (a summed figure on another screen, clicked through to
