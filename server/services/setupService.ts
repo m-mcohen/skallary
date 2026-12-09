@@ -15,6 +15,7 @@ import { getSetupProgress, getStarterFiling, markSetupFinished } from "./setting
 import { applyStarterFiling, starterFeatureContext } from "./starterService.js";
 import { selectStarterFeatures } from "../../src/domain/starter-feature-selection.js";
 import { settleFirstStepsAtSetupEnd } from "./firstStepsService.js";
+import { writeWalkthroughHistory } from "./sampleHistoryService.js";
 import type { BudgetChange, Plan } from "../../src/domain/plan-types.js";
 
 type Pick = { line: string; amountCents: number };
@@ -96,6 +97,8 @@ export function setupService(now: () => Date = () => new Date()) {
       const existing = repo.getPlan(`plan-${year}`) ?? repo.listPlans().find((p) => p.startDate.startsWith(year)) ?? null;
       const planId = existing?.id ?? repo.createPlan({ id: `plan-${year}`, name: year, startDate: `${year}-01-01`, endDate: `${year}-12-31` }).id;
       markSetupFinished(now().toISOString());
+      // The sample walk-through only: the earlier years' budgets (does nothing anywhere else).
+      writeWalkthroughHistory(planId);
       settleFirstStepsAtSetupEnd();
       return { planId, created: existing === null };
     },
