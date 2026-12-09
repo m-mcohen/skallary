@@ -6,7 +6,7 @@
 // Built from the app's own Card and Progress.
 import { useEffect, useMemo, useState } from "react";
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -59,12 +59,9 @@ function needText(status: GoalStatus): string {
 export default function GoalsCard({
   dataLayer,
   asOf,
-  asOfToday = false,
 }: {
   dataLayer?: Partial<GoalsCardDataLayer>;
   asOf?: string;
-  /** The Dashboard shows a past month: goals stay today's, and the card says so. */
-  asOfToday?: boolean;
 }) {
   const deps = useMemo<GoalsCardDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -138,9 +135,6 @@ export default function GoalsCard({
     <Card aria-label="Goals" foldId="dash-goals">
       <CardHeader>
         <CardTitle className="text-base">Goals</CardTitle>
-        <CardDescription>
-          {asOfToday ? "As of today: how close each goal is, and what it needs a month to finish on time." : "How close each goal is, and what it needs a month to finish on time."}
-        </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {body}

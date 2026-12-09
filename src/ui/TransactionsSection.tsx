@@ -215,9 +215,8 @@ function ledgerSummaryText(sums: LedgerTotal): string {
 }
 
 function ledgerNote(view: LedgerView["view"]): string | null {
-  if (view === "account") return "Activity in this account over these dates, transfers included. This is not the balance.";
-  if (view === "series") return "The payments in this recurring charge. Recurring shows the usual amount, the middle of the last 3, not a total.";
-  if (view === "maaser") return "The rows behind this figure on the charity pot's ledger. A figure that is a difference, such as what the pot owes you, lists the rows on both sides, so the total beside it is not that figure. A row marked as part income counts only the part marked.";
+  if (view === "series") return "The payments in this recurring charge. Usual amount is the middle of the last 3, not a total.";
+  if (view === "maaser") return "Rows behind this figure on the charity pot's ledger.";
   return null;
 }
 
@@ -225,7 +224,7 @@ function ledgerNote(view: LedgerView["view"]): string | null {
 function scopeNote(filter: TxnFilter): string | null {
   const parts = [
     filter.flow === "in" ? "Money that came back on spending categories only." : null,
-    filter.flow === "out" ? "Purchases only; refunds and credits are on their own line in Reports." : null,
+    filter.flow === "out" ? "Purchases only. Refunds are shown in Reports." : null,
     filter.countedAccountsOnly ? COUNTED_NOTE : null,
   ].filter((p): p is string => p != null);
   return parts.length > 0 ? parts.join(" ") : null;

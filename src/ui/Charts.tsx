@@ -352,7 +352,6 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Monthly cash flow</CardTitle>
-          <CardDescription>Forecast income vs. expense per month</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartBase
@@ -372,7 +371,6 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Running total, left over</CardTitle>
-          <CardDescription>Running total of forecast surplus across the plan</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartBase
@@ -393,7 +391,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
         <CardHeader>
           <CardTitle>Where pay goes</CardTitle>
           <CardDescription>
-            Where the money that reached your bank went. Click a spending, income or Saving band to see its transactions.
+            Where the money that reached your bank went. Click a band to see its transactions.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

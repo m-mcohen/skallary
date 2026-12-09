@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowDownRightIcon, ArrowUpRightIcon } from "lucide-react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -134,7 +134,6 @@ export default function NetWorthSection({ dataLayer, period: pinned }: NetWorthS
     <div className="flex flex-col gap-section">
       <Card foldId="networth-chart">
         <CardHeader>
-          <CardDescription>Net worth</CardDescription>
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <CardTitle data-testid="networth-headline" className="font-mono text-4xl tabular-nums">
               {formatCents(headline)}
@@ -164,14 +163,7 @@ export default function NetWorthSection({ dataLayer, period: pinned }: NetWorthS
           )}
           {first && (
             <p data-testid="networth-history-note" className="pt-2 text-xs text-muted-foreground">
-              A point for each day the banks were read, since {formatShortDate(first.period)}. Earlier days are left
-              off, because working them back from transactions was not reliable.
-            </p>
-          )}
-          {shown.length > 0 && (
-            <p data-testid="networth-period-note" data-days={shown.length} className="pt-1 text-xs text-muted-foreground">
-              {periodLabel(period)}: {shown.length} {shown.length === 1 ? "day" : "days"} drawn. The period only chooses which
-              days appear here. The figure above is today&apos;s balance and does not change with it.
+              One point for each day your banks were read, since {formatShortDate(first.period)}.
             </p>
           )}
         </CardContent>

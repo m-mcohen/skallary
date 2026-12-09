@@ -235,8 +235,8 @@ export default function SetUpBudget({ mode, data, db, deps, today, onDone, onCan
         <h2 className="text-lg font-semibold">{title}</h2>
         <p className="text-sm text-muted-foreground">
           {mode === "next-year"
-            ? `Now is each line's amount in ${formatPeriodLabel(month)}. Unticked lines carry that amount into ${year}.`
-            : "Suggested amounts come from each line's bill, or its 12-month average with empty months counted. Type over any amount to use your own. Nothing changes until you apply."}
+            ? `Unticked lines keep their ${formatPeriodLabel(month)} amount in ${year}.`
+            : "Suggested amounts use each line's bill or 12-month average. Type over any amount. Nothing changes until you apply."}
         </p>
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}

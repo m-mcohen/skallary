@@ -1,0 +1,34 @@
+// tests/ui/demo-readiness-copy.test.tsx
+//
+// Task 3.5: the owner's 150 decisions on the review sheet, each with its final action and the rendered test that
+// checks it. The rendered tests sit beside each component's other tests (where its fixtures are); this file is the
+// ledger's check: every row is present once with a valid action, its source file exists, and the rendered test it
+// points to exists by title. A row that points at a test that was renamed or deleted fails here.
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, test } from "vitest";
+
+import { copyCases, type CopyCase } from "./demo-readiness-copy-cases";
+
+const ROOT = new URL("../../", import.meta.url);
+const read = (rel: string) => readFileSync(new URL(rel, ROOT), "utf8");
+
+function checkRows(lo: number, hi: number) {
+  const rows = copyCases.filter((c) => c.id >= lo && c.id <= hi);
+  test(`every id from ${lo} to ${hi} appears exactly once`, () => {
+    expect(rows.map((c) => c.id).sort((a, b) => a - b)).toEqual(Array.from({ length: hi - lo + 1 }, (_, i) => lo + i));
+  });
+  test(`rows ${lo} to ${hi} each name an existing source file and an existing rendered test`, () => {
+    const missing: string[] = [];
+    for (const c of rows as CopyCase[]) {
+      if (!["Cut", "Trim", "Keep", "Move to Help"].includes(c.action)) missing.push(`#${c.id} action ${c.action}`);
+      if (!existsSync(new URL(c.file, ROOT))) missing.push(`#${c.id} source ${c.file}`);
+      const [file, title] = c.test.split(" :: ");
+      if (!existsSync(new URL(file, ROOT)) || !read(file).includes(title)) missing.push(`#${c.id} test ${c.test}`);
+    }
+    expect(missing).toEqual([]);
+  });
+}
+
+describe("rows 1-57", () => {
+  checkRows(1, 57);
+});

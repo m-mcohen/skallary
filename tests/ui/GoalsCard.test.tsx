@@ -79,3 +79,12 @@ test("says so plainly when the local server cannot be reached", async () => {
   render(<GoalsCard dataLayer={{ loadDb: async () => { throw new Error("down"); } }} asOf="2026-09-23" />);
   expect(await screen.findByText("Goals could not be loaded. The local server is not reachable.")).toBeTruthy();
 });
+
+// Task 3.5, row 7: the card is named Goals and has no description line, as of today or not.
+test("copy row 7: the Goals card has no description line under its title", async () => {
+  render(<GoalsCard dataLayer={layer([GOAL])} asOf="2026-09-23" />);
+  await screen.findByTestId("goal-need-g1");
+  expect(screen.getByLabelText("Goals")).toBeTruthy();
+  expect(document.body.textContent).not.toMatch(/How close each goal is/);
+  expect(document.body.textContent).not.toMatch(/As of today/);
+});

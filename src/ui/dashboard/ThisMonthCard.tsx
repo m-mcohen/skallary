@@ -27,7 +27,7 @@
 // folds away (TopCategories).
 import type { ReactNode } from "react";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import InfoPoint from "../help/InfoPoint";
@@ -259,11 +259,6 @@ export default function ThisMonthCard({
     <Card aria-label={label ? `Spending, ${label.full}` : "This month so far"} foldId="dash-this-month">
       <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle className="text-base">{label ? label.full : "This month so far"}</CardTitle>
-        <CardDescription>
-          {label
-            ? "How the month ended: what you spent, what was left over, where it went, and the budget against what you spent."
-            : "What you have spent since the 1st, what is left over, and where it went."}
-        </CardDescription>
         {/* On a phone the menu takes its own line under the words, as on the chart card. */}
         <CardAction className="max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start">
           <CompareMenu testId="month-compare-menu" />

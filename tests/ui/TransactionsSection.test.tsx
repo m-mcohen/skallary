@@ -582,7 +582,7 @@ describe("TransactionsSection ledgers that are not a category total", () => {
     row("moved-out", "2026-08-10", -100000, { isTransfer: true }),
   ];
 
-  test("an account's activity reads as money in and money out, counts transfers, and says it is not the balance", async () => {
+  test("an account's activity reads as money in and money out and counts transfers", async () => {
     render(
       <TransactionsSection
         period={AUGUST}
@@ -594,7 +594,8 @@ describe("TransactionsSection ledgers that are not a category total", () => {
     const header = await screen.findByTestId("ledger-header");
     expect(header.textContent).toMatch(/3 transactions/);
     expect(screen.getByTestId("ledger-total").textContent).toBe(`In ${formatCents(500000)} \u00b7 Out ${formatCents(130000)}`);
-    expect(screen.getByTestId("ledger-note").textContent).toBe("Activity in this account over these dates, transfers included. This is not the balance.");
+    // The account note (row 18) was cut: the header carries the money in and out and nothing says "balance".
+    expect(screen.queryByTestId("ledger-note")?.textContent ?? "").not.toMatch(/balance|Activity in this account/);
     await waitFor(() => expect(document.querySelectorAll('[col-id="running"][role="gridcell"]').length).toBe(3));
     const running = [...document.querySelectorAll('[col-id="running"][role="gridcell"]')].map((c) => c.textContent);
     // The transfer moves this account's money like anything else, so it counts here.
@@ -613,7 +614,7 @@ describe("TransactionsSection ledgers that are not a category total", () => {
     );
     await screen.findByTestId("ledger-header");
     expect(screen.getByTestId("ledger-total").textContent).toBe(`3 payments \u00b7 usual ${formatCents(1599)}`);
-    expect(screen.getByTestId("ledger-note").textContent).toBe("The payments in this recurring charge. Recurring shows the usual amount, the middle of the last 3, not a total.");
+    expect(screen.getByTestId("ledger-note").textContent).toBe("The payments in this recurring charge. Usual amount is the middle of the last 3, not a total.");
   });
 
   // Same-day payments are ordered by id, as the finder orders
@@ -665,7 +666,7 @@ describe("TransactionsSection ledger of one direction", () => {
     );
     await screen.findByTestId("ledger-header");
     expect(screen.getByTestId("ledger-total").textContent).toBe(formatCents(102000));
-    expect(screen.getByTestId("ledger-note").textContent).toBe("Purchases only; refunds and credits are on their own line in Reports. Counted accounts only. Transfers between your accounts are left out.");
+    expect(screen.getByTestId("ledger-note").textContent).toBe("Purchases only. Refunds are shown in Reports. Counted accounts only. Transfers between your accounts are left out.");
   });
 });
 
@@ -735,7 +736,7 @@ describe("a charity figure's ledger", () => {
     expect(await screen.findByText("A Charity")).toBeTruthy();
     expect(screen.queryByText("Whole Foods")).toBeNull();
     expect(screen.getByTestId("ledger-total").textContent).toBe(`In ${formatCents(0)} · Out ${formatCents(5000)}`);
-    expect(screen.getByTestId("ledger-note").textContent).toContain("The rows behind this figure on the charity pot's ledger.");
+    expect(screen.getByTestId("ledger-note").textContent).toBe("Rows behind this figure on the charity pot's ledger.");
     expect(screen.queryByRole("columnheader", { name: "Running total" })).toBeNull();
   });
 });

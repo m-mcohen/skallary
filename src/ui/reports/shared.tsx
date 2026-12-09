@@ -18,7 +18,7 @@ export const FIGURE_HEAD = "pb-2 pl-4 text-right whitespace-nowrap";
 // The row label stays put while the months scroll sideways, so a figure far to
 // the right can still be read against its category.
 export const ROW_LABEL = "sticky left-0 z-10 bg-card pr-2";
-export const CLICK_HINT = "Click any figure to see the transactions behind it.";
+export const CLICK_HINT = "Click a figure to see its transactions.";
 
 /** A baseline that can be compared against: its ranges, its figures, and its month-by-month segments. */
 export interface ActiveComparison {

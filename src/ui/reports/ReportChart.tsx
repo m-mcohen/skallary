@@ -260,9 +260,6 @@ export default function ReportChart({
             Regular
           </ToggleGroupItem>
         </ToggleGroup>
-        <p className="text-xs text-muted-foreground">
-          {grouping === "day" ? "Click a day to see its transactions." : `Click a ${grouping} to see it by day.`}
-        </p>
       </div>
       <ChartBase
         title={`${kindWord} by ${grouping}`}

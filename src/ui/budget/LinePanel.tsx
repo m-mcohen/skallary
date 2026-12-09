@@ -139,7 +139,6 @@ export default function LinePanel({ row, month, today, data, db, deps, onChanged
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <h3 className="text-lg font-semibold">{row.line}</h3>
-          <p className="text-sm text-muted-foreground">12 months to {formatPeriodLabel(month)}</p>
         </div>
         <div className="flex items-center gap-3">
           {row.side === "spending" && (
@@ -264,7 +263,7 @@ function MaaserLedgerGroup({ pot, name, fixed, today, since, drill, accountHref 
     return (
       <section role="group" aria-label={`${name} ledger`} data-testid="pot-ledger" className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3 text-sm">
         <span className="font-medium">The {name} ledger</span>
-        <p className="text-xs text-muted-foreground">{`What ${name} owes against what you gave, ${sinceWords}. Pick the account you set it aside in, under Settings, Accounts, to see what is set aside and the balance.`}</p>
+        <p className="text-xs text-muted-foreground">{`What ${name} owes against what you gave, ${sinceWords}.`}</p>
         <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
           {[
             { label: owedLabel, value: formatCents(l.owedCents), href: drill(owedLabel, ["income"]) },
@@ -300,7 +299,7 @@ function MaaserLedgerGroup({ pot, name, fixed, today, since, drill, accountHref 
   return (
     <section role="group" aria-label={`${name} ledger`} data-testid="pot-ledger" className="flex flex-col gap-3 rounded-md border bg-muted/30 p-3 text-sm">
       <span className="font-medium">The {name} ledger: {displayAccountName(pot.account.name)}</span>
-      <p className="text-xs text-muted-foreground">{`Spent on this line is what reached a charity this month. The figures below are the ${name} ledger ${sinceWords}.`}</p>
+      <p className="text-xs text-muted-foreground">{"Spent is what reached a charity this month."}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div className="rounded-md border bg-card p-3">
           <div className="text-xs text-muted-foreground">{owes[0]}</div>

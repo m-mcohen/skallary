@@ -76,7 +76,7 @@ test("a finished month's panel is history only: no Change budget", async () => {
   const row = await screen.findByRole("row", { name: /^Groceries\b/ });
   await user.click(within(row).getByRole("button", { name: "Groceries" }));
   const panel = await screen.findByRole("region", { name: "Groceries" });
-  expect(within(panel).getByText("12 months to September 2026")).toBeTruthy();
+  expect(within(panel).queryByText("12 months to September 2026")).toBeNull();
   expect(within(panel).queryByRole("button", { name: "Change budget" })).toBeNull();
 });
 
@@ -151,7 +151,7 @@ test("the Charity panel shows the charity ledger for all time, the two judgment 
   expect(figure("Paid back from the pot")).toBe("$500.00");
   expect(figure("The pot owes you")).toBe("$300.00");
   expect(figure("Given beyond Charity")).toBe("$0.00");
-  expect(within(ledger).getByText("Spent on this line is what reached a charity this month. The figures below are the Charity ledger since January 2024, when your records begin.")).toBeTruthy();
+  expect(within(ledger).getByText("Spent is what reached a charity this month.")).toBeTruthy();
   expect(within(panel).getByText("October so far").nextElementSibling?.textContent).toBe("$1,000.00");
 });
 
@@ -206,9 +206,10 @@ test("a pot with no activity this year shows zeros, not the pick-an-account line
   expect(within(panel).queryByText(/Pick the account you set it aside in/)).toBeNull();
 });
 
-test("no pot account yet: the Charity panel shows owed against given, and says where to pick one", async () => {
+test("no pot account yet: the Charity panel shows owed against given", async () => {
   const { panel } = await openPanel("Charity", { lines: ledgerFixture.lines });
   const ledger = within(panel).getByRole("group", { name: "Charity ledger" });
-  expect(within(ledger).getByText(/Pick the account you set it aside in, under Settings, Accounts/)).toBeTruthy();
+  expect(within(ledger).getByText("What Charity owes against what you gave, since January 2024, when your records begin.")).toBeTruthy();
+  expect(within(ledger).queryByText(/Pick the account you set it aside in/)).toBeNull();
   expect(within(ledger).queryByText("Charity available")).toBeNull();
 });

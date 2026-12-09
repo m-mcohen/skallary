@@ -230,16 +230,14 @@ describe("a past month shows how it ended", () => {
     for (const id of ["drawable", "burn", "held-back", "trailing", "recurring", "variable"]) {
       expect(screen.getByTestId(`dash-asof-${id}`).textContent, id).toBe("As of today");
     }
-    expect(within(screen.getByLabelText("Goals")).getByText(/As of today/)).toBeTruthy();
     expect(within(screen.getByLabelText("Waiting on you")).getByText(/as of today/)).toBeTruthy();
-    expect(screen.getByTestId("dash-month-note").textContent).toBe(
-      "How August 2026 ended. Goals, Waiting on you and the figures below are as of today."
-    );
+    // The month note and the Goals card's "As of today" lead-in were cut (rows 7 and 12).
+    expect(screen.queryByTestId("dash-month-note")).toBeNull();
   });
 
-  test("with a what-if on, a past month says the what-if never changes it", () => {
+  test("with a what-if on, a past month still shows today's figures and no month note", () => {
     render(<DashboardSection {...props} whatIfOn summary={withSource()} />);
-    expect(screen.getByTestId("dash-month-note").textContent).toMatch(/A what-if never changes a past month: these are what happened\.$/);
+    expect(screen.queryByTestId("dash-month-note")).toBeNull();
     expect(screen.getByTestId("dash-figure-burn").textContent).toBe("$7,000.00");
   });
 });
@@ -279,5 +277,38 @@ describe("the month lives in the link", () => {
     render(<DashboardSection {...props} summary={withSource()} />);
     expect(screen.getByTestId("dash-month-name").textContent).toBe("October 2026 overview");
     expect(screen.getByText("This month so far")).toBeTruthy();
+  });
+});
+
+// Task 3.5, rows 3-9 and 12: the cards say what they are by their title, with no description line under it.
+describe("copy rows 3-9 and 12: cards carry no description line", () => {
+  const CUT = [
+    /What you have spent since the 1st, what is left over, and where it went/,
+    /How the month ended: what you spent, what was left over/,
+    /What came in during the month, and who it came from/,
+    /What has come in since the 1st, and who it came from/,
+    /How close each goal is, and what it needs a month to finish on time/,
+    /against what you tick in Compare with/,
+    /added up week by week/,
+    /How August 2026 ended\. Goals/,
+  ];
+
+  test("this month: the cards keep their names and drop their descriptions", () => {
+    render(<DashboardSection {...props} summary={withSource()} />);
+    expect(screen.getByLabelText("This month so far")).toBeTruthy();
+    expect(screen.getByLabelText("Income this month")).toBeTruthy();
+    expect(screen.getByLabelText("Goals")).toBeTruthy();
+    for (const re of CUT) expect(document.body.textContent, String(re)).not.toMatch(re);
+  });
+
+  test("a past month: the same, and Goals no longer leads with As of today", () => {
+    window.history.replaceState(null, "", "#/dashboard?month=2026-08");
+    render(<DashboardSection {...props} summary={withSource()} />);
+    expect(screen.getByLabelText("Spending, August 2026")).toBeTruthy();
+    expect(screen.getByLabelText("Income, August 2026")).toBeTruthy();
+    for (const re of CUT) expect(document.body.textContent, String(re)).not.toMatch(re);
+    expect(within(screen.getByLabelText("Goals")).queryByText(/As of today/)).toBeNull();
+    // The balance tiles still say it (row 11).
+    expect(screen.getByTestId("dash-asof-drawable").textContent).toBe("As of today");
   });
 });

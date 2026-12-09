@@ -16,7 +16,7 @@ import ChartBase from "./charts/ChartBase";
 import { useStable } from "./charts/useStable";
 import type { ChartMark, ChartSeries } from "./charts/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -616,7 +616,6 @@ function NetPanel({
     <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardDescription>Left over</CardDescription>
           <CardTitle className="text-base">What was left over, per month</CardTitle>
           <p
             data-testid="net-headline"
@@ -847,7 +846,6 @@ function CashFlowPanel({
       )}
       <Card>
         <CardHeader>
-          <CardDescription>Cash flow</CardDescription>
           <CardTitle className="text-base">Income vs expense, per month</CardTitle>
         </CardHeader>
         <CardContent>

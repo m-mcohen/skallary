@@ -272,7 +272,7 @@ export function RangeChart({ data, view }: { data: RangeCurves; view: SpendingVi
             {data.priorLabel}
           </span>
         ) : (
-          <span>No comparison: the history does not reach back that far.</span>
+          <span>No earlier data to compare.</span>
         )}
       </div>
     </div>

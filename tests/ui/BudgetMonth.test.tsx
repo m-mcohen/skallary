@@ -89,3 +89,18 @@ test("a failed read of the charity marks shows an error instead of quietly count
   expect(await screen.findByText("Could not read the marks.")).toBeTruthy();
   expect(screen.queryByRole("row", { name: /^Groceries\b/ })).toBeNull();
 });
+
+// Task 3.5, rows 44 and 49 (kept): the lines that say what a figure leaves out or why a box cannot be edited.
+test("copy rows 44 and 49: the same-days note under a comparison and the from-Settings label stay", async () => {
+  const user = userEvent.setup();
+  const { layer } = makeBudgetLayer();
+  const salary = await layer.getSalarySettings!();
+  layer.getSalarySettings = async () => ({ ...salary, currentSalary: { kind: "gross" as const, grossAnnualCents: 12_000_000, fromPeriod: "2026-10" } });
+  render(<BudgetMonth planId={PLAN.id} dataLayer={layer} today={TODAY} />);
+  await screen.findByRole("table", { name: "Budget for October 2026" });
+  await user.click(screen.getByRole("combobox", { name: "Compare against" }));
+  await user.click(await screen.findByRole("option", { name: "Last month" }));
+  await screen.findByRole("columnheader", { name: "September 2026" });
+  expect(screen.queryByText(/^Compared on the same days: .+ in each month\.$/)).toBeTruthy();
+  expect(within(rowOf("Paychecks")).queryByText("from Settings")).toBeTruthy();
+});

@@ -105,3 +105,10 @@ test("a finished month's panel has no box", async () => {
   const panel = await screen.findByRole("region", { name: "Groceries" });
   expect(within(panel).queryByRole("textbox", { name: /^Budget from/ })).toBeNull();
 });
+
+// Task 3.5, row 53: the box carries no hint line under it; Enter, clicking away and Esc still work (tests above).
+test("copy row 53: no Enter-or-Esc hint line under the budget box", async () => {
+  const { panel } = await openPanel("Groceries");
+  within(panel).getByRole("textbox", { name: BOX });
+  expect(within(panel).queryByText(/Enter or clicking away saves/)).toBeNull();
+});

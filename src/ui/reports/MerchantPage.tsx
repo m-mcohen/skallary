@@ -105,7 +105,7 @@ function fromLink(): { name: string; back: string } {
   return parseMerchantQuery(new URLSearchParams(at < 0 ? "" : hash.slice(at + 1)));
 }
 
-const months = (n: number) => `${n} complete ${n === 1 ? "month" : "months"}`;
+const months = (n: number) => `${n} ${n === 1 ? "month" : "months"}`;
 
 /** What was spent at the merchant each month, one bar a month; a click opens that month's transactions. */
 function MerchantChart({ name, months, byMonth, rangeTo, onOpen }: {
@@ -274,7 +274,7 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
       {header}
       <Card>
         <CardHeader>
-          <CardDescription>Merchant, {formatDateRange(range.from, range.to)}</CardDescription>
+          <CardDescription>{formatDateRange(range.from, range.to)}</CardDescription>
           <p className="font-heading text-xl font-semibold">
             Spent{" "}
             <span data-testid="merchant-spent" className={MONEY}>
@@ -290,7 +290,7 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
               <span data-testid="merchant-refunds" className={MONEY}>
                 {formatCents(figures.refundsCents)}
               </span>{" "}
-              that came back as refunds and credits.
+              in refunds and credits.
             </p>
           )}
           <p className="text-sm text-muted-foreground">
@@ -299,16 +299,12 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
                 <span data-testid="merchant-average" className={`${MONEY} text-foreground`}>
                   {formatCents(figures.averageCents)}
                 </span>{" "}
-                a month on average,{" "}
+                a month on average{" "}
               </>
             )}
             <span data-testid="merchant-average-note">
               {figures.averageCents != null
-                ? `over the ${months(complete.length)}, ${
-                    complete.length === 1
-                      ? formatMonthShort(complete[0])
-                      : `${formatMonthShort(complete[0])} to ${formatMonthShort(complete[complete.length - 1])}`
-                  }. A month the period cuts short, or one not over yet, is left out of the average.`
+                ? `over ${months(complete.length)}. Partial months are left out of the average.`
                 : "No complete month in this period yet, so there is no monthly average."}
             </span>
           </p>
@@ -327,7 +323,6 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-2">
-            <p className="text-xs text-muted-foreground">Click a month to see its transactions.</p>
             <MerchantChart name={name} months={figures.months} byMonth={figures.byMonth} rangeTo={rangeTo} onOpen={open} />
             <PartialMonthNote periods={figures.months} rangeTo={rangeTo} />
           </div>
@@ -335,9 +330,6 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardDescription>Its transactions, newest first</CardDescription>
-        </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="overflow-x-auto">
             <table data-testid="merchant-transactions" className="w-full text-sm">
