@@ -121,7 +121,7 @@ export function HolidayCalendars({ onChanged }: { onChanged?: () => void }): JSX
       <div className="flex flex-col gap-2 rounded-lg border p-3">
         <p className="text-sm font-medium">Import a calendar file</p>
         <p className="text-xs text-muted-foreground">
-          Save a calendar of holidays as a calendar file (.ics) from Google Calendar, Outlook or Apple Calendar, name it, and import it. Only all-day events are read.
+          Import a holiday calendar as an .ics file. Only all-day events are read.
         </p>
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm">

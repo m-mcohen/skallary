@@ -428,7 +428,7 @@ export default function WishlistSection({ dataLayer, defaultDialogOpen }: Wishli
         <div>
           <h2 className="font-heading text-base font-semibold">Wish List</h2>
           <p className="text-sm text-muted-foreground">
-            One-time things you want to buy, in the order you would buy them. Drag a row by its handle to change the order.
+            One-time things you want to buy, in order. Drag a row to reorder.
           </p>
         </div>
         {itemsPhase !== "loading" && itemsPhase !== "unavailable" && itemDialog}

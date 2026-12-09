@@ -488,9 +488,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
           <span className="text-sm text-destructive">
             {overview.overAllocatedCount === 1 ? "1 account is promised more than it holds." : `${overview.overAllocatedCount} accounts are promised more than they hold.`}
           </span>
-        ) : (
-          <span className="text-sm text-muted-foreground">Balance no goal has claimed yet</span>
-        )}
+        ) : null}
       </div>
     );
   }
@@ -500,7 +498,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       <Card>
         <CardHeader>
           <CardTitle>Saved toward goals</CardTitle>
-          <CardDescription>Across {overview.activeCount === 1 ? "1 active goal" : `${overview.activeCount} active goals`}</CardDescription>
+          <CardDescription>{overview.activeCount === 1 ? "1 active goal" : `${overview.activeCount} active goals`}</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-1">
@@ -519,7 +517,6 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       <Card>
         <CardHeader>
           <CardTitle>Personal Wish List</CardTitle>
-          <CardDescription>Running total of everything on the Wish List tab</CardDescription>
         </CardHeader>
         <CardContent>{wishCardBody}</CardContent>
       </Card>
@@ -613,9 +610,6 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       <div className="flex items-center justify-between gap-2">
         <div>
           <h2 className="font-heading text-base font-semibold">Goals</h2>
-          <p className="text-sm text-muted-foreground">
-            Save-up goals funded by your accounts. Savings are tracked here. An ongoing cost goes into your budget when you start it.
-          </p>
         </div>
         {phase !== "loading" && phase !== "unavailable" && (
           <Button onClick={openAdd}>

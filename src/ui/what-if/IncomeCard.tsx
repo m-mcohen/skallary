@@ -122,7 +122,7 @@ export default function IncomeCard({ whatIf, busy, currentSalary = null, onSave 
         </CardTitle>
         {open ? (
           <CardDescription>
-            Base salary only; a bonus is never counted. It moves the Forecast, and its charity share raises Monthly budget; Salary needed stays what you would need.
+            Base salary only; a bonus is never counted.
           </CardDescription>
         ) : (
           <CardDescription data-testid="income-shut-summary">
@@ -155,7 +155,7 @@ export default function IncomeCard({ whatIf, busy, currentSalary = null, onSave 
                     clipped behind the browser's calendar icon; w-44 gives it room. */}
                 <Input id="wi-salary-from" type="month" className="w-44" value={salaryFrom} onChange={(e) => setSalaryFrom(e.target.value)} />
               </div>
-              <p className="basis-full text-xs text-muted-foreground">Leave Salary starts empty to start it when your current salary starts.</p>
+              <p className="basis-full text-xs text-muted-foreground">Leave blank to start with your current salary.</p>
             </>
           )}
   

@@ -249,12 +249,27 @@ describe("the Monthly and Yearly split", () => {
     const m = render(<BillsSection tab="monthly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
     await screen.findByTestId("detected-series");
     expect(m.container.textContent).toContain("2 charges on a rhythm");
-    expect(screen.getByTestId("audit-missing").textContent).toContain("monthly and yearly");
+    expect(screen.getByTestId("audit-missing").textContent).toContain("Fixed cost lines with no matching charge. Rent paid to different names, or groceries, can show here.");
     m.unmount();
     const y = render(<BillsSection tab="yearly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
     await screen.findByTestId("detected-series");
     expect(y.container.textContent).toContain("1 charge on a rhythm");
     expect(screen.queryByTestId("audit-missing")).toBeNull();
+  });
+
+  // Task 3.5, rows 58-62: the Recurring cards are named by their titles; none has a description line above or below it.
+  test("copy rows 58-62: no description lines on the month, charges, not-recurring and check cards, Monthly or Yearly", async () => {
+    const m = render(<BillsSection tab="monthly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as not recurring: Netflix" }));
+    await screen.findByTestId("recurring-hidden");
+    expect(screen.getByTestId("audit-missing")).toBeTruthy();
+    expect(document.querySelectorAll('[data-slot="card-description"]').length).toBe(0);
+    expect(m.container.textContent).not.toMatch(/what was paid, and what is still to come/);
+    m.unmount();
+    render(<BillsSection tab="yearly" dataLayer={layer(both)} asOfDate="2026-09-10" />);
+    await screen.findByTestId("detected-series");
+    expect(document.querySelectorAll('[data-slot="card-description"]').length).toBe(0);
+    expect(document.body.textContent).not.toMatch(/All quarterly and yearly charges/);
   });
 
   test("a month with the yearly charge due: Monthly and Yearly figures add up to the unsplit total", async () => {

@@ -160,7 +160,7 @@ describe("Settings, Salary", () => {
     expect(setIncome.mock.calls[0][1]).not.toHaveProperty("benefits");
   });
 
-  test("Check a salary: exactly the current salary uses the firm figures and says so; any other salary is estimated", () => {
+  test("Check a salary: exactly the current salary uses the firm figures and is silent; any other salary says Taxes: estimated.", () => {
     const firm: SalaryAssumptions = { ...BASE, currentSalary: current, firmTaxes: { federalAnnualCents: 800_000, payrollAnnualCents: 900_000 } };
     const living: BudgetLine[] = [{ planId: "p", planningCategory: "Living", period: null, amountCents: 700_000 }];
     const keeps: WhatIf = { scenarioId: "w", salaryGrossAnnualCents: null, salaryFromPeriod: null, changes: [], rows: [] };
@@ -168,7 +168,9 @@ describe("Settings, Salary", () => {
     render(<CheckSalaryBox ladder={l} assumptions={firm} initialSalaryCents={12_000_000} currentSalaryCents={12_000_000} context={{ whatIf: keeps, baseLines: living }} />);
     // Firm: (120,000 - 8,000 - 9,000 - 6,000) / 12 = 8,083.33, less the charity amount 97,000 x 10% / 12 = 808.33 -> 7,275.00
     expect(screen.getByText(/Leaves \$7,275\.00 a month to spend/)).toBeTruthy();
-    expect(screen.getByTestId("check-tax-source").textContent).toBe("Taxes: your firm figures from Settings, Salary.");
+    // Row 89 (override): firm figures say nothing more; "Taxes: estimated." appears only when estimates are used.
+    expect(screen.queryByTestId("check-tax-source")).toBeNull();
+    expect(screen.getByText(/Leaves \$7,275\.00 a month to spend, after tax, benefits and charity\./).textContent).not.toMatch(/Taxes/);
     fireEvent.change(screen.getByLabelText("Salary to check"), { target: { value: "130,000" } });
     expect(screen.getByTestId("check-tax-source").textContent).toBe("Taxes: estimated.");
   });

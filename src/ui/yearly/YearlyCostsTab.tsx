@@ -8,7 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { formatCents } from "../../domain/money";
@@ -166,7 +166,6 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       <Card>
         <CardHeader>
           <CardTitle>Yearly bills</CardTitle>
-          <CardDescription>Bills that come once or a few times a year, planned for in the month they are due.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {bills === null && <p className="text-sm text-muted-foreground">Loading.</p>}
@@ -257,7 +256,6 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       <Card>
         <CardHeader>
           <CardTitle>Raises</CardTitle>
-          <CardDescription>{features.holidays ? "Extra money a line needs in a month, once, every year, or around a holiday." : "Extra money a line needs in a month, once or every year."}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {raises.length === 0 && <p className="text-sm text-muted-foreground">No raises yet.</p>}
@@ -297,7 +295,6 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       {features.holidays && <Card id="yearly-calendars" className={cn(focus.get("calendar") && "ring-2 ring-ring")}>
         <CardHeader>
           <CardTitle>Holiday calendars</CardTitle>
-          <CardDescription>Which holidays a raise can follow.</CardDescription>
         </CardHeader>
         <CardContent>
           <HolidayCalendars onChanged={changed} />

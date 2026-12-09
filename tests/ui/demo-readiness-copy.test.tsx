@@ -32,3 +32,7 @@ function checkRows(lo: number, hi: number) {
 describe("rows 1-57", () => {
   checkRows(1, 57);
 });
+
+describe("rows 58-96", () => {
+  checkRows(58, 96);
+});

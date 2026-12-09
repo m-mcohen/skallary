@@ -62,8 +62,13 @@ export default function CheckSalaryBox({ ladder, assumptions, initialSalaryCents
       {result && (
         <>
           <p className="text-muted-foreground">
-            Leaves {formatCents(result.spendableMonthlyCents)} a month to spend, after tax, benefits and charity.{" "}
-            <span data-testid="check-tax-source">{firm ? "Taxes: your firm figures from Settings, Salary." : "Taxes: estimated."}</span>
+            Leaves {formatCents(result.spendableMonthlyCents)} a month to spend, after tax, benefits and charity.
+            {!firm && (
+              <>
+                {" "}
+                <span data-testid="check-tax-source">Taxes: estimated.</span>
+              </>
+            )}
           </p>
           {!result.startCovered && <p className="text-destructive">This salary does not cover today's costs.</p>}
           {result.items.length > 0 && (

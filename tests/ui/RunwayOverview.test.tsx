@@ -157,8 +157,25 @@ test("positive cash-flow budget reports no runway limit within the projection ho
   );
 
   await findByText("Cash-flow positive");
-  await findByText(/No runway limit found within the 24-month projection horizon/);
+  await findByText("Stays above zero for the 24 months shown.");
   expect(queryByText(/modeled income/)).toBeNull();
+});
+
+// Task 3.5, rows 90-96: the Forecast screen's explanations, one short line each; 91 and 92 are kept.
+test("copy rows 90-96: shorter lines under the title, Drawable, the runway verdict and the average; no chart caption", async () => {
+  const { findByText, getByText, queryByText, findByTestId } = render(
+    <RunwayOverview dataLayer={makeStubDataLayer(POSITIVE_LINES)} planId="plan1" asOfDate="2026-08-31" />
+  );
+  await findByText("Stays above zero for the 24 months shown.");
+  expect(getByText("Where your cash is heading, month by month from today's Drawable.")).toBeTruthy();
+  expect(getByText("Counted accounts, less card balances.")).toBeTruthy();
+  expect(getByText("Money in less money out, per month.")).toBeTruthy();
+  for (const gone of [/your income from Settings, Salary against the budget/, /Settings, Accounts decides which count/, /Average change in Drawable per future month/, /Projected Drawable, month by month, against a zero line/]) {
+    expect(queryByText(gone)).toBeNull();
+  }
+  // Kept: which income the Forecast counts, and the separate no-income answer.
+  expect(document.body.textContent).toMatch(/Money in: \$[\d,.]+ a month from /);
+  expect((await findByTestId("forecast-safety")).textContent).toMatch(/^If no money came in, it would last /);
 });
 
 test("renders a neutral empty state headlessly when the db is unreachable (no local server)", async () => {
@@ -238,7 +255,7 @@ test("an empty budget gets no verdict: it says the budget is empty and links Set
   );
   await findByText("No budget yet");
   expect(queryByText("Cash-flow positive")).toBeNull();
-  expect(queryByText(/No runway limit found/)).toBeNull();
+  expect(queryByText(/Stays above zero for the/)).toBeNull();
   expect(document.body.textContent).toContain("Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.");
   expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
   // No "If no money came in" line either: with nothing budgeted it would only say the money lasts.

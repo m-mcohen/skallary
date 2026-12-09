@@ -344,7 +344,7 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             {editing?.ongoingStartedPeriod ? (
               <span className="text-sm text-muted-foreground">This cost is in your budget. Change it on the Budget screen.</span>
             ) : (
-              <span className="text-sm text-muted-foreground">What it costs a month once you have it, such as a mortgage or class fees.</span>
+              <span className="text-sm text-muted-foreground">What it costs a month once you have it.</span>
             )}
             {helperOpen && (
               <GoalPaymentHelper
@@ -362,7 +362,7 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
           <div className="flex flex-col gap-1.5">
             <Label htmlFor="goal-planned">Planned per month</Label>
             <Input id="goal-planned" inputMode="decimal" value={draft.plannedDollars} onChange={(e) => set("plannedDollars", e.target.value)} placeholder="$0.00" />
-            <span className="text-sm text-muted-foreground">What if saves this a month for the goal. Leave it blank to save what the target date needs.</span>
+            <span className="text-sm text-muted-foreground">What if saves this a month. Blank saves what the target date needs.</span>
             {needed !== null && needed > 0 && (
               <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
                 <span>Needed to finish on time: {formatWholeDollars(needed)} per month</span>
