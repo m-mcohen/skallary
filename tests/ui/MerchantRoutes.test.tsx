@@ -5,6 +5,11 @@
 // The server is unreachable under jsdom; the shell and the line render regardless.
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+// These tests read the line itself, so the switch is on for them (it is off by default).
+vi.mock("../../src/ui/lib/guide-visibility", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/ui/lib/guide-visibility")>()),
+  useShowGuideLines: () => true,
+}));
 import AppShell from "../../src/ui/shell/AppShell";
 
 beforeEach(() => {

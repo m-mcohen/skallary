@@ -61,9 +61,9 @@ describe("getShowGuideLinesUI / setShowGuideLinesUI (the guide line switch)", ()
     expect((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][0]).toBe("/api/settings/guide");
   });
 
-  it("reads a 404 as shown, so the line is not hidden before the server lands", async () => {
+  it("reads a 404 as hidden, the setting's own default", async () => {
     vi.stubGlobal("fetch", respond(404));
-    expect(await getShowGuideLinesUI(db)).toBe(true);
+    expect(await getShowGuideLinesUI(db)).toBe(false);
   });
 
   it("writes POST /api/settings/guide", async () => {

@@ -134,7 +134,7 @@ export const GLOSSARY: HelpTerm[] = [
   { id: "child-credit", term: "Child credit", definition: "The federal tax credit for each child claimed, from the federal tables for the tax year. The number of children is set under Settings, Salary, Tax." },
 
   // --- the guide ---------------------------------------------------
-  { id: "page-answers", term: "This page answers", definition: "The one-sentence line under the tab strip or at the top of a screen, in the same words as the top of its Help article. Edit it once, in the help data, and it changes everywhere. The switch under Settings, Guide hides it on every screen at once; the Help button and the Help section keep explaining each screen either way." },
+  { id: "page-answers", term: "This page answers", definition: "The one-sentence line under the tab strip or at the top of a screen, in the same words as the top of its Help article. Edit it once, in the help data, and it changes everywhere. It is off until you turn it on with the switch under Settings, Guide, which shows or hides it on every screen at once; the Help button and the Help section keep explaining each screen either way." },
   { id: "help-panel", term: "Help panel", definition: "The panel the Help button opens beside the screen you are on, without leaving it. It shows the same article the Help section does." },
   { id: "info-point", term: "Info point", definition: "The small circled i beside a number that is not self-explanatory. Click it for that number's own definition, the same one its Help article uses." },
   { id: "help-section", term: "Help section", definition: "The Help entry in the sidebar: every screen's article laid out as a manual you can read start to finish, plus the glossary." },

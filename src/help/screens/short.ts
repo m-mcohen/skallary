@@ -506,7 +506,7 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.guide",
     title: "Settings: Guide",
     depth: "short",
-    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once. The Help button and the Help section keep explaining each screen either way. A second switch brings back the First steps card on the Dashboard.",
+    purpose: "Should every page say what it answers? A switch here turns the \"This page answers\" line on or off for every screen at once; it starts off. The Help button and the Help section keep explaining each screen either way. A second switch brings back the First steps card on the Dashboard.",
     answers: "Should every page say what it answers?",
     termIds: ["page-answers", "help-panel", "info-point", "help-section"],
     howTo: [

@@ -134,11 +134,11 @@ export async function setAccountSavingsDestinationUI(db: Db, id: string, savings
 
 // The "This page answers" line's on/off switch.
 // apiOr404, like getSeedStatusUI: the UI ships ahead of the server, and a
-// missing route has to read as the setting's own default (shown) rather than
+// missing route has to read as the setting's own default (hidden) rather than
 // throw.
 export async function getShowGuideLinesUI(db: Db): Promise<boolean> {
   void db;
-  const { show } = await apiOr404<{ show: boolean }>("/settings/guide", { show: true });
+  const { show } = await apiOr404<{ show: boolean }>("/settings/guide", { show: false });
   return show;
 }
 

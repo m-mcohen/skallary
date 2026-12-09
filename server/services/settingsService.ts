@@ -253,11 +253,11 @@ export function markSetupFinished(iso: string): void {
 }
 
 // Stored as 'true'/'false' in app_settings under 'show_guide_lines'. Missing
-// (never set) reads as true: the "This page answers" line shows by default,
-// and the switch under Settings, Guide turns it off for every screen at once.
+// (never set) reads as false: the "This page answers" line is off by default,
+// and the switch under Settings, Guide turns it on for every screen at once.
 export function getShowGuideLines(): boolean {
   const raw = sqliteFinanceRepository().getSetting("show_guide_lines");
-  return raw === null ? true : raw === "true";
+  return raw === null ? false : raw === "true";
 }
 
 export function setShowGuideLines(show: boolean): void {
