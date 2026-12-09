@@ -2,6 +2,12 @@
 // moving the parts every set-aside pot shares into their own module cannot move one figure.
 // The snapshot was written before the move and is never updated to make a change pass.
 // Every value is invented: the sample household plus one payback pair added here.
+//
+// The default sample no longer has a charity account (it gives from checking and a card), so
+// this pin adds one back, here only: a pot account that receives each paycheck's set-aside and
+// pays the gifts, the way a household with a pot account looks. The snapshot was rewritten once,
+// when the sample's data changed on purpose (two years, price drift, no pot account), and is
+// pinned again from there.
 import { describe, expect, test } from "vitest";
 import { demoAccounts, demoCharityPot, demoTransactions } from "../demo";
 import { prepareTransactions } from "../../src/domain/pipeline";
@@ -12,16 +18,29 @@ import {
 } from "../../src/domain/maaser-pot";
 import type { CharityPot } from "../../src/domain/charity-pot";
 import type { MaaserMark } from "../../src/domain/maaser-marks";
-import type { NormalizedTxn } from "../../src/domain/types";
+import type { Account, NormalizedTxn } from "../../src/domain/types";
 
-const accounts = demoAccounts();
-const mapping: Record<string, string> = {};
-const potAccountId = maaserPotAccount(accounts)!.id;
+const potAccountId = "pin-charity-savings";
 const checkingId = "demo-checking";
+const accounts: Account[] = [
+  ...demoAccounts(),
+  { id: potAccountId, name: "Pin Charity Savings ...0505", type: "depository", institution: "Pin Example Bank", currency: "USD", isOwned: true, includeInSpend: true, owner: "me", maaserPot: true },
+];
+const mapping: Record<string, string> = {};
 
 // The sample pot only receives transfers and pays gifts. This pair adds a payback: money moved
 // out of the pot back to checking on the last sample day, with no category and no flags.
-const raw = demoTransactions();
+const setAside = (t: NormalizedTxn, leg: "out" | "in"): NormalizedTxn => ({
+  ...t, sourceTransactionId: `pin-set-aside-${leg}-${t.sourceTransactionId}`, accountId: leg === "out" ? checkingId : potAccountId,
+  amountCents: (leg === "out" ? -1 : 1) * (t.amountCents * 5) / 100, sourceCategory: "Transfer", merchant: "Set aside for Charity", isTransfer: true,
+  description: "Set aside for Charity", memo: "SET ASIDE FOR CHARITY", payee: "Set aside for Charity",
+});
+const raw = demoTransactions().flatMap((t): NormalizedTxn[] => {
+  // Gifts are paid from the pot account; each paycheck sets 5 percent aside into it.
+  if (t.sourceCategory === "Charity") return [{ ...t, accountId: potAccountId }];
+  if (t.sourceCategory === "Paychecks") return [t, setAside(t, "out"), setAside(t, "in")];
+  return [t];
+});
 const lastDay = raw.reduce((max, t) => (t.date > max ? t.date : max), "").slice(0, 10);
 const firstDay = raw.reduce((min, t) => (t.date < min ? t.date : min), "9999").slice(0, 10);
 const PAYBACK_CENTS = 4321;

@@ -4,13 +4,379 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-11-034",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-11-002",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
       [
         "setAside",
       ],
@@ -22,13 +388,13 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-006",
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -40,31 +406,31 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -76,25 +442,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -106,25 +472,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -136,25 +502,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -166,25 +532,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -196,25 +562,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -226,25 +592,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -256,25 +622,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -286,25 +652,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -316,25 +682,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -346,25 +712,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -378,21 +744,169 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7632000,
-    "from": "2025-11-01",
-    "givenCents": 230000,
+    "countedIncomeCents": 14976000,
+    "from": "2024-11-01",
+    "givenCents": 460000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 230000,
-    "notYetSetAsideCents": -141600,
-    "owedCents": 240000,
+    "givenFromPotCents": 460000,
+    "notYetSetAsideCents": -268800,
+    "owedCents": 480000,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -400,7 +914,7 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -408,15 +922,15 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -424,11 +938,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -436,11 +950,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -448,11 +962,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -460,11 +974,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -472,11 +986,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -484,11 +998,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -496,11 +1010,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -508,11 +1022,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -520,11 +1034,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -532,18 +1046,18 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -551,23 +1065,23 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 460000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -575,16 +1089,16 @@ exports[`the charity pot's figures on the sample household > monthly pot, no mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 460000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
@@ -595,25 +1109,391 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2024-11-002",
       [
         "income",
       ],
     ],
     [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
       "demo-2025-11-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -625,31 +1505,31 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -661,25 +1541,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -691,25 +1571,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -721,25 +1601,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -751,25 +1631,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -781,25 +1661,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -811,25 +1691,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -841,25 +1721,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -871,25 +1751,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -901,25 +1781,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -931,25 +1811,25 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -963,21 +1843,169 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7324000,
-    "from": "2025-11-01",
-    "givenCents": 215000,
+    "countedIncomeCents": 14680000,
+    "from": "2024-11-01",
+    "givenCents": 445000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 215000,
-    "notYetSetAsideCents": -141600,
-    "owedCents": 240000,
+    "givenFromPotCents": 445000,
+    "notYetSetAsideCents": -268800,
+    "owedCents": 480000,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -985,7 +2013,7 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -993,15 +2021,15 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -1009,11 +2037,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -1021,11 +2049,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -1033,11 +2061,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -1045,11 +2073,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -1057,11 +2085,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -1069,11 +2097,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -1081,11 +2109,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -1093,11 +2121,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -1105,11 +2133,11 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -1117,18 +2145,18 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -1136,23 +2164,23 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -1160,16 +2188,16 @@ exports[`the charity pot's figures on the sample household > monthly pot, two ma
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
@@ -1180,13 +2208,379 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-11-034",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-11-002",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
       [
         "setAside",
       ],
@@ -1198,13 +2592,13 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-006",
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -1216,31 +2610,31 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -1252,25 +2646,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -1282,25 +2676,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -1312,25 +2706,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -1342,25 +2736,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -1372,25 +2766,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -1402,25 +2796,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -1432,25 +2826,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -1462,25 +2856,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -1492,25 +2886,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -1522,25 +2916,25 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -1554,21 +2948,169 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7632000,
-    "from": "2025-11-01",
-    "givenCents": 230000,
+    "countedIncomeCents": 14976000,
+    "from": "2024-11-01",
+    "givenCents": 460000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 230000,
+    "givenFromPotCents": 460000,
     "notYetSetAsideCents": 0,
-    "owedCents": 381600,
+    "owedCents": 748800,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -1576,7 +3118,7 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -1584,15 +3126,15 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -1600,11 +3142,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -1612,11 +3154,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -1624,11 +3166,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -1636,11 +3178,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -1648,11 +3190,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -1660,11 +3202,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -1672,11 +3214,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -1684,11 +3226,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -1696,11 +3238,11 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -1708,18 +3250,18 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -1727,23 +3269,23 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
+      "givenFromPotCents": 460000,
       "notYetSetAsideCents": 0,
-      "owedCents": 381600,
+      "owedCents": 748800,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -1751,16 +3293,16 @@ exports[`the charity pot's figures on the sample household > percent pot, no mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
+      "givenFromPotCents": 460000,
       "notYetSetAsideCents": 0,
-      "owedCents": 381600,
+      "owedCents": 748800,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
@@ -1771,25 +3313,391 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2024-11-002",
       [
         "income",
       ],
     ],
     [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
       "demo-2025-11-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -1801,31 +3709,31 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -1837,25 +3745,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -1867,25 +3775,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -1897,25 +3805,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -1927,25 +3835,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -1957,25 +3865,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -1987,25 +3895,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -2017,25 +3925,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -2047,25 +3955,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -2077,25 +3985,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -2107,25 +4015,25 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -2139,21 +4047,169 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7324000,
-    "from": "2025-11-01",
-    "givenCents": 215000,
+    "countedIncomeCents": 14680000,
+    "from": "2024-11-01",
+    "givenCents": 445000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 215000,
-    "notYetSetAsideCents": -15400,
-    "owedCents": 366200,
+    "givenFromPotCents": 445000,
+    "notYetSetAsideCents": -14800,
+    "owedCents": 734000,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -2161,7 +4217,7 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -2169,15 +4225,15 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -2185,11 +4241,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -2197,11 +4253,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -2209,11 +4265,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -2221,11 +4277,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -2233,11 +4289,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -2245,11 +4301,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -2257,11 +4313,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -2269,11 +4325,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -2281,11 +4337,11 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -2293,18 +4349,18 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -2312,23 +4368,23 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -15400,
-      "owedCents": 366200,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -14800,
+      "owedCents": 734000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -2336,16 +4392,16 @@ exports[`the charity pot's figures on the sample household > percent pot, two ma
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -15400,
-      "owedCents": 366200,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -14800,
+      "owedCents": 734000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
@@ -2356,15 +4412,15 @@ exports[`the charity pot's figures on the sample household > the ledger with no 
 {
   "beyondMaaserCents": 0,
   "countedIncomeCents": 0,
-  "from": "2025-11-01",
-  "givenCents": 230000,
+  "from": "2024-11-01",
+  "givenCents": 460000,
   "givenFromCardsCents": 0,
-  "givenFromPotCents": 230000,
-  "notYetSetAsideCents": -381600,
+  "givenFromPotCents": 460000,
+  "notYetSetAsideCents": -748800,
   "owedCents": 0,
   "potOwesYouCents": -4321,
   "reimbursedCents": 4321,
-  "setAsideCents": 381600,
+  "setAsideCents": 748800,
   "to": "2026-10-31",
 }
 `;
@@ -2373,21 +4429,1227 @@ exports[`the charity pot's figures on the sample household > the ledger with no 
 {
   "beyondMaaserCents": 0,
   "countedIncomeCents": 0,
-  "from": "2025-11-01",
-  "givenCents": 215000,
+  "from": "2024-11-01",
+  "givenCents": 445000,
   "givenFromCardsCents": 0,
-  "givenFromPotCents": 215000,
-  "notYetSetAsideCents": -381600,
+  "givenFromPotCents": 445000,
+  "notYetSetAsideCents": -748800,
   "owedCents": 0,
   "potOwesYouCents": -4321,
   "reimbursedCents": 4321,
-  "setAsideCents": 381600,
+  "setAsideCents": 748800,
   "to": "2026-10-31",
 }
 `;
 
 exports[`the charity pot's figures on the sample household > the monthly rollups 1`] = `
 [
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2700,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 8950,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 52250,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2024-11",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2024-11",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2024-11",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 7650,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2024-11",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 7500,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 10200,
+    "kind": "expense",
+    "period": "2024-11",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 65000,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2500,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 10050,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 54750,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2024-12",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2024-12",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2024-12",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 14900,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2024-12",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 7700,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 13600,
+    "kind": "expense",
+    "period": "2024-12",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2650,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 10700,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 67750,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-01",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-01",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-01",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 10650,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-01",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 8700,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 14600,
+    "kind": "expense",
+    "period": "2025-01",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2500,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 8750,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 63750,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-02",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-02",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-02",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 8500,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-02",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 8500,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 14100,
+    "kind": "expense",
+    "period": "2025-02",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 116500,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Auto Insurance",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2600,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 9900,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 56800,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-03",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-03",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-03",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 9650,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-03",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 4900,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 11200,
+    "kind": "expense",
+    "period": "2025-03",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2450,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 7650,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 54950,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-04",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-04",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-04",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 11450,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-04",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 7300,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 9700,
+    "kind": "expense",
+    "period": "2025-04",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2800,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 9850,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 62050,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-05",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-05",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 5850,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Memberships",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-05",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 14700,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-05",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 3400,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 10700,
+    "kind": "expense",
+    "period": "2025-05",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2300,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 10100,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 65750,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-06",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-06",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-06",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 13200,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-06",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 5250,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 13650,
+    "kind": "expense",
+    "period": "2025-06",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2500,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 9850,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 70800,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-07",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-07",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-07",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 14550,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-07",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 8000,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 14150,
+    "kind": "expense",
+    "period": "2025-07",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2950,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 9000,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 66850,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-08",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-08",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-08",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 17500,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Renter's Insurance",
+  },
+  {
+    "amountCents": 17750,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-08",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 4450,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 12150,
+    "kind": "expense",
+    "period": "2025-08",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2400,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 8300,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 61750,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-09",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-09",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 2900,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Medical",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-09",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 10800,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-09",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 7950,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 9700,
+    "kind": "expense",
+    "period": "2025-09",
+    "planningCategory": "Utilities",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Charity",
+  },
+  {
+    "amountCents": 87400,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Child Care",
+  },
+  {
+    "amountCents": 2700,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Coffee Shops",
+  },
+  {
+    "amountCents": 3650,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Entertainment & Recreation",
+  },
+  {
+    "amountCents": 7450,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Gasoline",
+  },
+  {
+    "amountCents": 59200,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Groceries",
+  },
+  {
+    "amountCents": 1200,
+    "kind": "investment_income",
+    "period": "2025-10",
+    "planningCategory": "Interest",
+  },
+  {
+    "amountCents": 6800,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Internet & Cable",
+  },
+  {
+    "amountCents": 30000,
+    "kind": "saving",
+    "period": "2025-10",
+    "planningCategory": "Investing",
+  },
+  {
+    "amountCents": 612000,
+    "kind": "income",
+    "period": "2025-10",
+    "planningCategory": "Paychecks",
+  },
+  {
+    "amountCents": 8250,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Phone",
+  },
+  {
+    "amountCents": 203900,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Rent",
+  },
+  {
+    "amountCents": 14100,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Restaurants & Bars",
+  },
+  {
+    "amountCents": 25000,
+    "kind": "saving",
+    "period": "2025-10",
+    "planningCategory": "Retirement",
+  },
+  {
+    "amountCents": 8400,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 9700,
+    "kind": "expense",
+    "period": "2025-10",
+    "planningCategory": "Utilities",
+  },
   {
     "amountCents": 15000,
     "kind": "expense",
@@ -2401,7 +5663,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2800,
+    "amountCents": 2150,
     "kind": "expense",
     "period": "2025-11",
     "planningCategory": "Coffee Shops",
@@ -2413,19 +5675,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 10900,
+    "amountCents": 9350,
     "kind": "expense",
     "period": "2025-11",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 12000,
-    "kind": "expense",
-    "period": "2025-11",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 64450,
+    "amountCents": 67350,
     "kind": "expense",
     "period": "2025-11",
     "planningCategory": "Groceries",
@@ -2473,7 +5729,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 12700,
+    "amountCents": 14300,
     "kind": "expense",
     "period": "2025-11",
     "planningCategory": "Restaurants & Bars",
@@ -2485,10 +5741,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 4200,
+    "amountCents": 7500,
     "kind": "expense",
     "period": "2025-11",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 10000,
+    "kind": "expense",
+    "period": "2025-11",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 65000,
@@ -2503,7 +5765,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2350,
+    "amountCents": 2750,
     "kind": "expense",
     "period": "2025-12",
     "planningCategory": "Coffee Shops",
@@ -2515,19 +5777,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 8300,
+    "amountCents": 10250,
     "kind": "expense",
     "period": "2025-12",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 15000,
-    "kind": "expense",
-    "period": "2025-12",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 61450,
+    "amountCents": 68500,
     "kind": "expense",
     "period": "2025-12",
     "planningCategory": "Groceries",
@@ -2569,7 +5825,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 15500,
+    "amountCents": 10900,
     "kind": "expense",
     "period": "2025-12",
     "planningCategory": "Restaurants & Bars",
@@ -2581,10 +5837,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 4150,
+    "amountCents": 7550,
     "kind": "expense",
     "period": "2025-12",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 14500,
+    "kind": "expense",
+    "period": "2025-12",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -2599,7 +5861,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2700,
+    "amountCents": 2200,
     "kind": "expense",
     "period": "2026-01",
     "planningCategory": "Coffee Shops",
@@ -2611,19 +5873,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 10150,
+    "amountCents": 11600,
     "kind": "expense",
     "period": "2026-01",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 15000,
-    "kind": "expense",
-    "period": "2026-01",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 62700,
+    "amountCents": 58100,
     "kind": "expense",
     "period": "2026-01",
     "planningCategory": "Groceries",
@@ -2671,7 +5927,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 15150,
+    "amountCents": 9500,
     "kind": "expense",
     "period": "2026-01",
     "planningCategory": "Restaurants & Bars",
@@ -2683,10 +5939,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 7900,
+    "amountCents": 5100,
     "kind": "expense",
     "period": "2026-01",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 13500,
+    "kind": "expense",
+    "period": "2026-01",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -2701,7 +5963,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2850,
+    "amountCents": 2600,
     "kind": "expense",
     "period": "2026-02",
     "planningCategory": "Coffee Shops",
@@ -2713,19 +5975,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 7600,
+    "amountCents": 8300,
     "kind": "expense",
     "period": "2026-02",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 15500,
-    "kind": "expense",
-    "period": "2026-02",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 68600,
+    "amountCents": 65500,
     "kind": "expense",
     "period": "2026-02",
     "planningCategory": "Groceries",
@@ -2767,7 +6023,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 14250,
+    "amountCents": 15450,
     "kind": "expense",
     "period": "2026-02",
     "planningCategory": "Restaurants & Bars",
@@ -2779,10 +6035,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 5700,
+    "amountCents": 4950,
     "kind": "expense",
     "period": "2026-02",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 13500,
+    "kind": "expense",
+    "period": "2026-02",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 120000,
@@ -2803,7 +6065,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2850,
+    "amountCents": 2450,
     "kind": "expense",
     "period": "2026-03",
     "planningCategory": "Coffee Shops",
@@ -2815,19 +6077,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 9950,
+    "amountCents": 9400,
     "kind": "expense",
     "period": "2026-03",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 10500,
-    "kind": "expense",
-    "period": "2026-03",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 69100,
+    "amountCents": 51750,
     "kind": "expense",
     "period": "2026-03",
     "planningCategory": "Groceries",
@@ -2875,7 +6131,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 14250,
+    "amountCents": 14500,
     "kind": "expense",
     "period": "2026-03",
     "planningCategory": "Restaurants & Bars",
@@ -2887,10 +6143,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 4750,
+    "amountCents": 2950,
     "kind": "expense",
     "period": "2026-03",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 10500,
+    "kind": "expense",
+    "period": "2026-03",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -2905,7 +6167,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2650,
+    "amountCents": 2250,
     "kind": "expense",
     "period": "2026-04",
     "planningCategory": "Coffee Shops",
@@ -2917,19 +6179,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 10100,
+    "amountCents": 9750,
     "kind": "expense",
     "period": "2026-04",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 10500,
-    "kind": "expense",
-    "period": "2026-04",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 55200,
+    "amountCents": 68450,
     "kind": "expense",
     "period": "2026-04",
     "planningCategory": "Groceries",
@@ -2971,7 +6227,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 16200,
+    "amountCents": 12050,
     "kind": "expense",
     "period": "2026-04",
     "planningCategory": "Restaurants & Bars",
@@ -2983,10 +6239,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 5500,
+    "amountCents": 5300,
     "kind": "expense",
     "period": "2026-04",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 11000,
+    "kind": "expense",
+    "period": "2026-04",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3001,7 +6263,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2600,
+    "amountCents": 2450,
     "kind": "expense",
     "period": "2026-05",
     "planningCategory": "Coffee Shops",
@@ -3013,19 +6275,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 8650,
+    "amountCents": 9450,
     "kind": "expense",
     "period": "2026-05",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 10500,
-    "kind": "expense",
-    "period": "2026-05",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 62900,
+    "amountCents": 56050,
     "kind": "expense",
     "period": "2026-05",
     "planningCategory": "Groceries",
@@ -3079,7 +6335,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 14350,
+    "amountCents": 8300,
     "kind": "expense",
     "period": "2026-05",
     "planningCategory": "Restaurants & Bars",
@@ -3091,10 +6347,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 5000,
+    "amountCents": 4100,
     "kind": "expense",
     "period": "2026-05",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 9500,
+    "kind": "expense",
+    "period": "2026-05",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3109,7 +6371,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2450,
+    "amountCents": 3200,
     "kind": "expense",
     "period": "2026-06",
     "planningCategory": "Coffee Shops",
@@ -3121,19 +6383,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 11300,
+    "amountCents": 7700,
     "kind": "expense",
     "period": "2026-06",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 14000,
-    "kind": "expense",
-    "period": "2026-06",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 66850,
+    "amountCents": 57000,
     "kind": "expense",
     "period": "2026-06",
     "planningCategory": "Groceries",
@@ -3175,7 +6431,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 16100,
+    "amountCents": 11700,
     "kind": "expense",
     "period": "2026-06",
     "planningCategory": "Restaurants & Bars",
@@ -3187,10 +6443,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 4800,
+    "amountCents": 7350,
     "kind": "expense",
     "period": "2026-06",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 14000,
+    "kind": "expense",
+    "period": "2026-06",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3217,19 +6479,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 8750,
+    "amountCents": 9950,
     "kind": "expense",
     "period": "2026-07",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 14500,
-    "kind": "expense",
-    "period": "2026-07",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 64200,
+    "amountCents": 58650,
     "kind": "expense",
     "period": "2026-07",
     "planningCategory": "Groceries",
@@ -3277,7 +6533,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 7400,
+    "amountCents": 13300,
     "kind": "expense",
     "period": "2026-07",
     "planningCategory": "Restaurants & Bars",
@@ -3289,10 +6545,16 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 4450,
+    "amountCents": 7450,
     "kind": "expense",
     "period": "2026-07",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 15000,
+    "kind": "expense",
+    "period": "2026-07",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3307,7 +6569,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2400,
+    "amountCents": 2800,
     "kind": "expense",
     "period": "2026-08",
     "planningCategory": "Coffee Shops",
@@ -3319,19 +6581,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 8950,
+    "amountCents": 11400,
     "kind": "expense",
     "period": "2026-08",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 14000,
-    "kind": "expense",
-    "period": "2026-08",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 51650,
+    "amountCents": 64150,
     "kind": "expense",
     "period": "2026-08",
     "planningCategory": "Groceries",
@@ -3379,7 +6635,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Renter's Insurance",
   },
   {
-    "amountCents": 14150,
+    "amountCents": 13750,
     "kind": "expense",
     "period": "2026-08",
     "planningCategory": "Restaurants & Bars",
@@ -3391,10 +6647,22 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 6900,
+    "amountCents": 4900,
     "kind": "expense",
     "period": "2026-08",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 5400,
+    "kind": "expense",
+    "period": "2026-08",
+    "planningCategory": "Uncategorized",
+  },
+  {
+    "amountCents": 13500,
+    "kind": "expense",
+    "period": "2026-08",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3409,7 +6677,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2950,
+    "amountCents": 2650,
     "kind": "expense",
     "period": "2026-09",
     "planningCategory": "Coffee Shops",
@@ -3421,19 +6689,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 8250,
+    "amountCents": 8850,
     "kind": "expense",
     "period": "2026-09",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 10500,
-    "kind": "expense",
-    "period": "2026-09",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 65350,
+    "amountCents": 65400,
     "kind": "expense",
     "period": "2026-09",
     "planningCategory": "Groceries",
@@ -3481,7 +6743,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 9550,
+    "amountCents": 13150,
     "kind": "expense",
     "period": "2026-09",
     "planningCategory": "Restaurants & Bars",
@@ -3493,10 +6755,22 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 7750,
+    "amountCents": 3350,
     "kind": "expense",
     "period": "2026-09",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 2950,
+    "kind": "expense",
+    "period": "2026-09",
+    "planningCategory": "Uncategorized",
+  },
+  {
+    "amountCents": 9500,
+    "kind": "expense",
+    "period": "2026-09",
+    "planningCategory": "Utilities",
   },
   {
     "amountCents": 15000,
@@ -3511,7 +6785,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2300,
+    "amountCents": 2900,
     "kind": "expense",
     "period": "2026-10",
     "planningCategory": "Coffee Shops",
@@ -3523,19 +6797,13 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Entertainment & Recreation",
   },
   {
-    "amountCents": 9150,
+    "amountCents": 8050,
     "kind": "expense",
     "period": "2026-10",
-    "planningCategory": "Gas",
+    "planningCategory": "Gasoline",
   },
   {
-    "amountCents": 9500,
-    "kind": "expense",
-    "period": "2026-10",
-    "planningCategory": "Gas & Electric",
-  },
-  {
-    "amountCents": 64700,
+    "amountCents": 63150,
     "kind": "expense",
     "period": "2026-10",
     "planningCategory": "Groceries",
@@ -3577,7 +6845,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 12500,
+    "amountCents": 11850,
     "kind": "expense",
     "period": "2026-10",
     "planningCategory": "Restaurants & Bars",
@@ -3589,23 +6857,183 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Retirement",
   },
   {
-    "amountCents": 8700,
+    "amountCents": 5000,
     "kind": "expense",
     "period": "2026-10",
     "planningCategory": "Shopping",
+  },
+  {
+    "amountCents": 27200,
+    "kind": "expense",
+    "period": "2026-10",
+    "planningCategory": "Uncategorized",
+  },
+  {
+    "amountCents": 12000,
+    "kind": "expense",
+    "period": "2026-10",
+    "planningCategory": "Utilities",
   },
 ]
 `;
 
 exports[`the charity pot's figures on the sample household > the pot account and how its rows read 1`] = `
 {
-  "potAccount": "demo-giving",
+  "potAccount": "pin-charity-savings",
   "potAccountIds": [
-    "demo-giving",
+    "pin-charity-savings",
   ],
   "potRowKinds": [
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
+      "set_aside",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2024-11-002",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      "set_aside",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      "set_aside",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      "set_aside",
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
       "set_aside",
     ],
     [
@@ -3613,143 +7041,143 @@ exports[`the charity pot's figures on the sample household > the pot account and
       "gift",
     ],
     [
-      "demo-2025-11-006",
+      "pin-set-aside-in-demo-2025-11-006",
       "set_aside",
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       "set_aside",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       "set_aside",
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       "set_aside",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       "set_aside",
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       "set_aside",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       "set_aside",
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       "set_aside",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       "set_aside",
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       "set_aside",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       "set_aside",
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       "set_aside",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       "set_aside",
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       "set_aside",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       "set_aside",
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       "set_aside",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       "set_aside",
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       "set_aside",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       "set_aside",
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       "set_aside",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       "set_aside",
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       "set_aside",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       "set_aside",
     ],
     [
@@ -3764,13 +7192,379 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-11-034",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-11-002",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
       [
         "setAside",
       ],
@@ -3782,13 +7576,13 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-006",
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -3800,31 +7594,31 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -3836,25 +7630,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -3866,25 +7660,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -3896,25 +7690,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -3926,25 +7720,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -3956,25 +7750,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -3986,25 +7780,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -4016,25 +7810,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -4046,25 +7840,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -4076,25 +7870,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -4106,25 +7900,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -4138,21 +7932,169 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7632000,
-    "from": "2025-11-01",
-    "givenCents": 230000,
+    "countedIncomeCents": 14976000,
+    "from": "2024-11-01",
+    "givenCents": 460000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 230000,
-    "notYetSetAsideCents": -141600,
-    "owedCents": 240000,
+    "givenFromPotCents": 460000,
+    "notYetSetAsideCents": -268800,
+    "owedCents": 480000,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -4160,7 +8102,7 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -4168,15 +8110,15 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -4184,11 +8126,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -4196,11 +8138,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -4208,11 +8150,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -4220,11 +8162,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -4232,11 +8174,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -4244,11 +8186,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -4256,11 +8198,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -4268,11 +8210,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -4280,11 +8222,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -4292,18 +8234,18 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -4311,23 +8253,23 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 460000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -4335,16 +8277,16 @@ exports[`the charity pot's figures on the sample household > yearly pot, no mark
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7632000,
-      "from": "2025-11-01",
-      "givenCents": 230000,
+      "countedIncomeCents": 14976000,
+      "from": "2024-11-01",
+      "givenCents": 460000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 230000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 460000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
@@ -4355,25 +8297,391 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
 {
   "figures": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-11-003",
+      "pin-set-aside-in-demo-2024-11-001",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-11-004",
+      "demo-2024-11-002",
       [
         "income",
       ],
     ],
     [
+      "pin-set-aside-in-demo-2024-11-002",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2024-12-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2024-12-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2024-12-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-01-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-01-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-01-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-02-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-02-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-02-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-03-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-03-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-03-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-04-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-04-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-04-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-05-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-05-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-05-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-06-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-06-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-06-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-07-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-07-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-07-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-08-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-08-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-08-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-09-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-09-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-09-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-10-037",
+      [
+        "givenPot",
+      ],
+    ],
+    [
+      "demo-2025-10-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-10-006",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-005",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-005",
+      [
+        "setAside",
+      ],
+    ],
+    [
+      "demo-2025-11-038",
+      [
+        "givenPot",
+      ],
+    ],
+    [
       "demo-2025-11-006",
+      [
+        "income",
+      ],
+    ],
+    [
+      "pin-set-aside-in-demo-2025-11-006",
       [
         "setAside",
       ],
@@ -4385,31 +8693,31 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2025-12-007",
+      "pin-set-aside-in-demo-2025-12-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2025-12-010",
+      "pin-set-aside-in-demo-2025-12-006",
       [
         "setAside",
       ],
@@ -4421,25 +8729,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-01-007",
+      "pin-set-aside-in-demo-2026-01-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-01-010",
+      "pin-set-aside-in-demo-2026-01-006",
       [
         "setAside",
       ],
@@ -4451,25 +8759,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-02-007",
+      "pin-set-aside-in-demo-2026-02-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-02-010",
+      "pin-set-aside-in-demo-2026-02-006",
       [
         "setAside",
       ],
@@ -4481,25 +8789,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-03-007",
+      "pin-set-aside-in-demo-2026-03-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-03-010",
+      "pin-set-aside-in-demo-2026-03-006",
       [
         "setAside",
       ],
@@ -4511,25 +8819,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-04-007",
+      "pin-set-aside-in-demo-2026-04-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-04-010",
+      "pin-set-aside-in-demo-2026-04-006",
       [
         "setAside",
       ],
@@ -4541,25 +8849,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-05-007",
+      "pin-set-aside-in-demo-2026-05-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-05-010",
+      "pin-set-aside-in-demo-2026-05-006",
       [
         "setAside",
       ],
@@ -4571,25 +8879,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-06-007",
+      "pin-set-aside-in-demo-2026-06-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-06-010",
+      "pin-set-aside-in-demo-2026-06-006",
       [
         "setAside",
       ],
@@ -4601,25 +8909,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-07-007",
+      "pin-set-aside-in-demo-2026-07-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-07-010",
+      "pin-set-aside-in-demo-2026-07-006",
       [
         "setAside",
       ],
@@ -4631,25 +8939,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-08-007",
+      "pin-set-aside-in-demo-2026-08-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-08-010",
+      "pin-set-aside-in-demo-2026-08-006",
       [
         "setAside",
       ],
@@ -4661,25 +8969,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-09-007",
+      "pin-set-aside-in-demo-2026-09-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-09-010",
+      "pin-set-aside-in-demo-2026-09-006",
       [
         "setAside",
       ],
@@ -4691,25 +8999,25 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       ],
     ],
     [
-      "demo-2026-10-007",
+      "pin-set-aside-in-demo-2026-10-005",
       [
         "setAside",
       ],
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       [
         "givenPot",
       ],
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       [
         "income",
       ],
     ],
     [
-      "demo-2026-10-010",
+      "pin-set-aside-in-demo-2026-10-006",
       [
         "setAside",
       ],
@@ -4723,21 +9031,169 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
   ],
   "ledger": {
     "beyondMaaserCents": 0,
-    "countedIncomeCents": 7324000,
-    "from": "2025-11-01",
-    "givenCents": 215000,
+    "countedIncomeCents": 14680000,
+    "from": "2024-11-01",
+    "givenCents": 445000,
     "givenFromCardsCents": 0,
-    "givenFromPotCents": 215000,
-    "notYetSetAsideCents": -141600,
-    "owedCents": 240000,
+    "givenFromPotCents": 445000,
+    "notYetSetAsideCents": -268800,
+    "owedCents": 480000,
     "potOwesYouCents": -4321,
     "reimbursedCents": 4321,
-    "setAsideCents": 381600,
+    "setAsideCents": 748800,
     "to": "2026-10-31",
   },
   "roles": [
     [
-      "demo-2025-11-001",
+      "demo-2024-11-001",
+      "income",
+    ],
+    [
+      "demo-2024-11-034",
+      "gift",
+    ],
+    [
+      "demo-2024-11-002",
+      "income",
+    ],
+    [
+      "demo-2024-12-005",
+      "income",
+    ],
+    [
+      "demo-2024-12-037",
+      "gift",
+    ],
+    [
+      "demo-2024-12-038",
+      "gift",
+    ],
+    [
+      "demo-2024-12-006",
+      "income",
+    ],
+    [
+      "demo-2025-01-005",
+      "income",
+    ],
+    [
+      "demo-2025-01-038",
+      "gift",
+    ],
+    [
+      "demo-2025-01-006",
+      "income",
+    ],
+    [
+      "demo-2025-02-005",
+      "income",
+    ],
+    [
+      "demo-2025-02-037",
+      "gift",
+    ],
+    [
+      "demo-2025-02-006",
+      "income",
+    ],
+    [
+      "demo-2025-03-005",
+      "income",
+    ],
+    [
+      "demo-2025-03-038",
+      "gift",
+    ],
+    [
+      "demo-2025-03-006",
+      "income",
+    ],
+    [
+      "demo-2025-04-005",
+      "income",
+    ],
+    [
+      "demo-2025-04-037",
+      "gift",
+    ],
+    [
+      "demo-2025-04-006",
+      "income",
+    ],
+    [
+      "demo-2025-05-005",
+      "income",
+    ],
+    [
+      "demo-2025-05-038",
+      "gift",
+    ],
+    [
+      "demo-2025-05-006",
+      "income",
+    ],
+    [
+      "demo-2025-06-005",
+      "income",
+    ],
+    [
+      "demo-2025-06-037",
+      "gift",
+    ],
+    [
+      "demo-2025-06-006",
+      "income",
+    ],
+    [
+      "demo-2025-07-005",
+      "income",
+    ],
+    [
+      "demo-2025-07-038",
+      "gift",
+    ],
+    [
+      "demo-2025-07-006",
+      "income",
+    ],
+    [
+      "demo-2025-08-005",
+      "income",
+    ],
+    [
+      "demo-2025-08-037",
+      "gift",
+    ],
+    [
+      "demo-2025-08-006",
+      "income",
+    ],
+    [
+      "demo-2025-09-005",
+      "income",
+    ],
+    [
+      "demo-2025-09-038",
+      "gift",
+    ],
+    [
+      "demo-2025-09-006",
+      "income",
+    ],
+    [
+      "demo-2025-10-005",
+      "income",
+    ],
+    [
+      "demo-2025-10-037",
+      "gift",
+    ],
+    [
+      "demo-2025-10-006",
+      "income",
+    ],
+    [
+      "demo-2025-11-005",
       "income",
     ],
     [
@@ -4745,7 +9201,7 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "gift",
     ],
     [
-      "demo-2025-11-004",
+      "demo-2025-11-006",
       "income",
     ],
     [
@@ -4753,15 +9209,15 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2025-12-041",
+      "demo-2025-12-037",
       "gift",
     ],
     [
-      "demo-2025-12-042",
+      "demo-2025-12-038",
       "gift",
     ],
     [
-      "demo-2025-12-008",
+      "demo-2025-12-006",
       "income",
     ],
     [
@@ -4769,11 +9225,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-01-042",
+      "demo-2026-01-038",
       "gift",
     ],
     [
-      "demo-2026-01-008",
+      "demo-2026-01-006",
       "income",
     ],
     [
@@ -4781,11 +9237,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-02-041",
+      "demo-2026-02-037",
       "gift",
     ],
     [
-      "demo-2026-02-008",
+      "demo-2026-02-006",
       "income",
     ],
     [
@@ -4793,11 +9249,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-03-042",
+      "demo-2026-03-038",
       "gift",
     ],
     [
-      "demo-2026-03-008",
+      "demo-2026-03-006",
       "income",
     ],
     [
@@ -4805,11 +9261,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-04-041",
+      "demo-2026-04-037",
       "gift",
     ],
     [
-      "demo-2026-04-008",
+      "demo-2026-04-006",
       "income",
     ],
     [
@@ -4817,11 +9273,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-05-042",
+      "demo-2026-05-038",
       "gift",
     ],
     [
-      "demo-2026-05-008",
+      "demo-2026-05-006",
       "income",
     ],
     [
@@ -4829,11 +9285,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-06-041",
+      "demo-2026-06-037",
       "gift",
     ],
     [
-      "demo-2026-06-008",
+      "demo-2026-06-006",
       "income",
     ],
     [
@@ -4841,11 +9297,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-07-042",
+      "demo-2026-07-038",
       "gift",
     ],
     [
-      "demo-2026-07-008",
+      "demo-2026-07-006",
       "income",
     ],
     [
@@ -4853,11 +9309,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-08-041",
+      "demo-2026-08-037",
       "gift",
     ],
     [
-      "demo-2026-08-008",
+      "demo-2026-08-006",
       "income",
     ],
     [
@@ -4865,11 +9321,11 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-09-042",
+      "demo-2026-09-038",
       "gift",
     ],
     [
-      "demo-2026-09-008",
+      "demo-2026-09-006",
       "income",
     ],
     [
@@ -4877,18 +9333,18 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
       "income",
     ],
     [
-      "demo-2026-10-041",
+      "demo-2026-10-037",
       "gift",
     ],
     [
-      "demo-2026-10-008",
+      "demo-2026-10-006",
       "income",
     ],
   ],
   "view": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": null,
     "balanceCents": null,
@@ -4896,23 +9352,23 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": null,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },
   "viewWithBalance": {
     "account": {
-      "id": "demo-giving",
-      "name": "Lakeshore Charity Savings ...0505",
+      "id": "pin-charity-savings",
+      "name": "Pin Charity Savings ...0505",
     },
     "availableCents": 40000,
     "balanceCents": 50000,
@@ -4920,16 +9376,16 @@ exports[`the charity pot's figures on the sample household > yearly pot, two mar
     "floorCents": 10000,
     "ledger": {
       "beyondMaaserCents": 0,
-      "countedIncomeCents": 7324000,
-      "from": "2025-11-01",
-      "givenCents": 215000,
+      "countedIncomeCents": 14680000,
+      "from": "2024-11-01",
+      "givenCents": 445000,
       "givenFromCardsCents": 0,
-      "givenFromPotCents": 215000,
-      "notYetSetAsideCents": -141600,
-      "owedCents": 240000,
+      "givenFromPotCents": 445000,
+      "notYetSetAsideCents": -268800,
+      "owedCents": 480000,
       "potOwesYouCents": -4321,
       "reimbursedCents": 4321,
-      "setAsideCents": 381600,
+      "setAsideCents": 748800,
       "to": "2026-10-31",
     },
   },

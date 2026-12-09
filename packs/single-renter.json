@@ -25,7 +25,7 @@
       "side": "spending"
     },
     {
-      "name": "Gas & Electric",
+      "name": "Utilities",
       "side": "spending"
     },
     {
@@ -65,7 +65,7 @@
       "side": "spending"
     },
     {
-      "name": "Gas",
+      "name": "Gasoline",
       "side": "spending"
     },
     {
@@ -186,7 +186,7 @@
       "name": "Housing",
       "categories": [
         "Rent",
-        "Gas & Electric",
+        "Utilities",
         "Water",
         "Renter's Insurance",
         "Furniture & Housewares",
@@ -211,7 +211,7 @@
     {
       "name": "Transportation",
       "categories": [
-        "Gas",
+        "Gasoline",
         "Parking & Tolls",
         "Taxi & Ride Shares",
         "Auto Maintenance",
@@ -404,25 +404,25 @@
       "id": "shell",
       "name": "Shell",
       "match": "shell",
-      "category": "Gas"
+      "category": "Gasoline"
     },
     {
       "id": "chevron",
       "name": "Chevron",
       "match": "chevron",
-      "category": "Gas"
+      "category": "Gasoline"
     },
     {
       "id": "exxonmobil",
       "name": "ExxonMobil",
       "match": "exxonmobil",
-      "category": "Gas"
+      "category": "Gasoline"
     },
     {
       "id": "bp",
       "name": "BP",
       "match": "bp",
-      "category": "Gas"
+      "category": "Gasoline"
     },
     {
       "id": "jiffy-lube",

@@ -2010,25 +2010,52 @@
       },
       "raises": {
         "array": {
-          "object": {
-            "planningCategory": "string",
-            "label": "string",
-            "amountCents": "number",
-            "when": {
+          "oneOf": [
+            {
               "object": {
-                "kind": "string",
-                "monthOfYear": "string"
+                "planningCategory": "string",
+                "label": "string",
+                "amountCents": "number",
+                "when": {
+                  "object": {
+                    "kind": "string",
+                    "calendarId": "string",
+                    "holidayKey": "string",
+                    "countIn": "string"
+                  }
+                },
+                "basis": {
+                  "array": {
+                    "object": {
+                      "month": "string",
+                      "excessCents": "number"
+                    }
+                  }
+                }
               }
             },
-            "basis": {
-              "array": {
-                "object": {
-                  "month": "string",
-                  "excessCents": "number"
+            {
+              "object": {
+                "planningCategory": "string",
+                "label": "string",
+                "amountCents": "number",
+                "when": {
+                  "object": {
+                    "kind": "string",
+                    "monthOfYear": "string"
+                  }
+                },
+                "basis": {
+                  "array": {
+                    "object": {
+                      "month": "string",
+                      "excessCents": "number"
+                    }
+                  }
                 }
               }
             }
-          }
+          ]
         }
       }
     }

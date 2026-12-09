@@ -19,7 +19,7 @@ test.each(["standard-us-household", "single-renter", "family-with-a-mortgage"])(
     ["WALMART ELECTRONICS 012", "Shopping"], ["WALMART 012", "Shopping"], ["WALMARTER EXAMPLE", null],
     ["TRADER JOES 012", "Groceries"], ["TRADER JOE'S 012", "Groceries"], ["TRADER JOESON EXAMPLE", null],
     ["UBER EATS 012", "Restaurants & Bars"], ["UBER TRIP 012", "Taxi & Ride Shares"], ["UBERSON EXAMPLE", null],
-    ["SHELL 012", "Gas"], ["SHELLFISH EXAMPLE", null], ["BP 012", "Gas"], ["BPO EXAMPLE", null],
+    ["SHELL 012", "Gasoline"], ["SHELLFISH EXAMPLE", null], ["BP 012", "Gasoline"], ["BPO EXAMPLE", null],
     ["AMZN 012", "Shopping"], ["AMZNEXAMPLE", null], ["TARGET 012", "Shopping"], ["TARGETED EXAMPLE", null],
   ];
   const rows: NormalizedTxn[] = examples.map(([memo], i) => ({ sourceTransactionId: `invented-${i}`, accountId: "invented", date: "2026-10-01", amountCents: parseDollarsToCents("-3"), sourceCategory: null, merchant: null, memo, isTransfer: false, sourceUpdatedAt: null }));

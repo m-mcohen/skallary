@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { OTHER_GROUP, STARTER_LIFESTYLE_GROUPS, groupFor } from "../../src/domain/lifestyle-groups";
 import { composeViewLines } from "../../src/domain/lifestyle-view";
 import type { BudgetLine } from "../../src/domain/plan-types";
+import { demoBudgetLines } from "../demo";
 
 const line = (cat: string, cents: number): BudgetLine => ({ planId: "p1", planningCategory: cat, period: null, amountCents: cents });
 
@@ -11,6 +12,20 @@ describe("lifestyle groups", () => {
     expect(groupFor("Rent", saved).name).toBe("Home");
     expect(groupFor("Rent").id).toBe(STARTER_LIFESTYLE_GROUPS.find((g) => g.categories.includes("Rent"))!.id);
     expect(groupFor("Unknown line", saved)).toBe(OTHER_GROUP);
+  });
+
+  test("the starter groups use Gasoline and Utilities, and the sample budget's renamed lines have a group", () => {
+    const names = STARTER_LIFESTYLE_GROUPS.flatMap((g) => g.categories);
+    expect(names).toContain("Gasoline");
+    expect(names).toContain("Utilities");
+    expect(names).not.toContain("Gas");
+    expect(names).not.toContain("Gas & Electric");
+    expect(groupFor("Gasoline").name).toBe("Transportation");
+    expect(groupFor("Utilities").name).toBe("Housing");
+    expect(groupFor("Water").name).toBe("Housing");
+    const renamed = demoBudgetLines().map((l) => l.planningCategory).filter((n) => ["Gasoline", "Utilities", "Water"].includes(n));
+    expect(renamed).toHaveLength(3);
+    for (const name of renamed) expect(groupFor(name), name).not.toBe(OTHER_GROUP);
   });
 
   test("the view uses the saved groups: their names and order, Other numbered after them", () => {

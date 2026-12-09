@@ -131,3 +131,21 @@ test("ticking Uber alone leaves Uber Eats rows unfiled; ticking Uber Eats later 
   starter.applyStarterFiling("checklist", ["uber-eats"]);
   expect(categoryOf("meal")).toBe("Restaurants & Bars");
 });
+
+test("the starter rules for fuel file to Gasoline, and the standard categories hold Gasoline and Utilities, not the old names", () => {
+  const fuel = STARTER_RULES.filter((r) => ["shell", "chevron", "exxonmobil", "bp"].includes(r.id));
+  expect(fuel).toHaveLength(4);
+  expect(fuel.every((r) => r.planningCategory === "Gasoline")).toBe(true);
+  const names = STANDARD_CATEGORIES.map((c) => c.name);
+  expect(names).toEqual(expect.arrayContaining(["Gasoline", "Utilities", "Water"]));
+  expect(names).not.toContain("Gas");
+  expect(names).not.toContain("Gas & Electric");
+  expect(STARTER_RULES.some((r) => r.planningCategory === "Gas" || r.planningCategory === "Gas & Electric")).toBe(false);
+  // Applied, a fuel row from the sample is filed as Gasoline.
+  repo.upsertAccounts(demoAccounts());
+  const row = demoTransactions().find((t) => t.sourceCategory === "Gasoline")!;
+  repo.upsertTransactions([{ ...row, sourceCategory: null }], "simplefin");
+  starter.applyStarterFiling("standard-rules");
+  const filed = read.getTransactions().find((t) => t.sourceTransactionId === row.sourceTransactionId)!;
+  expect(classify(filed, read.getCategoryMappings()).planningCategory).toBe("Gasoline");
+});
