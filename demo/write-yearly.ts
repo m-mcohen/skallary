@@ -43,7 +43,8 @@ export interface HistoryBounds { firstMonth: string; endMonth: string }
  * therefore take the first payment and shift every later one. Those due months are marked as
  * handled, with the app's own "ticked" mark dated the day before the history starts: the app then
  * leaves them out of every payment after that day. They are the hidden earlier-year obligations
- * (shown nowhere), so the mark adds nothing to any screen or total.
+ * (shown nowhere). The marks themselves appear on no screen, but they change what the screens show
+ * on purpose: each payment pairs with its own due month, so paid status and planned amounts are right.
  */
 export async function writeYearly(
   repo: Pick<FinanceRepository, "upsertTransactions" | "getCategoryMappings" | "setCategoryMapping">,
