@@ -64,6 +64,12 @@ export const DASHBOARD_HELP: HelpScreen[] = [
           "Income dated the 1st through today, counted the same way as Reports. The line beneath compares it with the same days of last month, or with all of last month on the last day of a month; more income is marked favorable. Top sources are your biggest payers so far, named as your bank names them. What your investments paid, such as interest and dividends, is its own line and is not part of the income figure. Every amount opens its ledger. On an earlier month it reads Income in that month: the whole month, compared with the whole month before it.",
       },
       {
+        label: "Compare periods",
+        meaning: "Two stretches of your history side by side, each as a month on average: spending, income and left over, then each spending line, with the difference.",
+        how:
+          "Pick a range in each box: This month, Last month, Last 3, 6 or 12 months (whole months before this one), This year or Last year. It starts with Last 3 months against Last 12 months. Each figure is the range's total divided by its number of months, counted the same way as Spent this month, so transfers and accounts you left out are not in it and refunds lower their line. A month with no spending counts as zero; months before your records begin are left out, and the dates under the box say so. This month and This year count this month only so far, and the other range then counts the same days: last month through the same day, last year through the same date, or the same days of each month of an average; the unfinished month is never stretched to a whole one. Difference is the second range less the first, and lines are listed by the size of the difference. It is always read on today, whatever month the bar shows, and a what-if never changes it. No earlier data to compare means one of the two ranges has no month in your records yet.",
+      },
+      {
         label: "Waiting on you",
         meaning: "Things that need a decision: transactions with no category, and a budget that is due to be refreshed. Review all uncategorized transactions, right under it, opens the full list on Transactions.",
         how:

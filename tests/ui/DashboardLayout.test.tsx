@@ -88,7 +88,7 @@ const props = { planId: "p1", onChanged: () => {} };
 
 
 
-const STANDARD_SLOTS = ["chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "goals", "budget"];
+const STANDARD_SLOTS = ["chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "recurring", "goals", "budget"];
 const standard = { hidden: [], shownAnyway: [], sections: [], cards: {} };
 
 function stubLayouts(dash: Record<string, unknown> = {}, pages: Record<string, unknown> = {}) {
@@ -120,7 +120,7 @@ test("the standard layout keeps today's order, and the old section attribute is 
   const { container } = render(<DashboardSection {...props} summary={withCurves()} />);
   expect(slots(container)).toEqual(STANDARD_SLOTS);
   expect([...container.querySelectorAll("[data-dash-section]")].map((e) => e.getAttribute("data-dash-section"))).toEqual(
-    ["month", "chart", "spending-income", "waiting", "tiles", "recurring", "goals", "budget"],
+    ["month", "chart", "spending-income", "period-comparison", "waiting", "tiles", "recurring", "goals", "budget"],
   );
   expect(container.querySelector('[data-dash-slot="yearly"]')!.hasAttribute("data-dash-section")).toBe(false);
 });
@@ -128,7 +128,7 @@ test("the standard layout keeps today's order, and the old section attribute is 
 test("sections render in the saved order", async () => {
   stubLayouts({ sections: ["goals"] });
   const { container } = render(<DashboardSection {...props} summary={withCurves()} />);
-  await waitFor(() => expect(slots(container)).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]));
+  await waitFor(() => expect(slots(container)).toEqual(["goals", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "recurring", "budget"]));
 });
 
 test("cards render in the saved order inside their section", async () => {
@@ -171,11 +171,11 @@ test("a past month uses the same layout", async () => {
   window.history.replaceState(null, "", "#/dashboard?month=2026-08");
   stubLayouts({ sections: ["goals"] });
   const { container } = render(<DashboardSection {...props} summary={withSource()} />);
-  await waitFor(() => expect(slots(container)).toEqual(["goals", "chart", "spending-income", "waiting", "tiles", "recurring", "budget"]));
+  await waitFor(() => expect(slots(container)).toEqual(["goals", "chart", "spending-income", "period-comparison", "waiting", "tiles", "recurring", "budget"]));
 });
 
 test("with everything hidden the month bar and the bring-back line remain", async () => {
-  const everyCard = ["chart", "this-month", "income", "waiting", "yearly", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  const everyCard = ["chart", "this-month", "income", "period-comparison", "waiting", "yearly", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
   stubLayouts({ hidden: everyCard });
   const { container, findByTestId } = render(<DashboardSection {...props} summary={withCurves()} />);
   expect((await findByTestId("dash-all-hidden")).textContent).toBe("Every card is hidden. Press Customize to bring them back.");

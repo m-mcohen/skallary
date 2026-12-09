@@ -159,8 +159,8 @@ test("dashboard show of disabled Goals explains restoration", async () => {
 });
 test("dashboard order sections needs every section once, and saves the order", async () => {
   await expect(run("dashboard", "order", "sections", "Goals")).rejects.toThrow('Name every section once: "Spending chart", ');
-  await run("dashboard", "order", "sections", "Goals", "Spending chart", "This month and income", "Waiting on you", "Yearly bills coming up", "Figures", "Recurring", "Budget figures");
-  expect((writes[0].body as { sections: string[] }).sections).toEqual(["goals", "chart", "spending-income", "waiting", "yearly", "tiles", "recurring", "budget"]);
+  await run("dashboard", "order", "sections", "Goals", "Spending chart", "This month and income", "Compare periods", "Waiting on you", "Yearly bills coming up", "Figures", "Recurring", "Budget figures");
+  expect((writes[0].body as { sections: string[] }).sections).toEqual(["goals", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "recurring", "budget"]);
   expect(out[0]).toMatch(/^The Dashboard now reads: Goals, Spending chart,/);
 });
 test("dashboard order of a section saves the card order and says how it reads", async () => {

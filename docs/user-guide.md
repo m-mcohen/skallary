@@ -36,6 +36,7 @@ How is this month going, how did an earlier month end, and how close am I to my 
 - **Top categories** starts folded to one line. Press it to see every category, each with what it had by the same day last month. Click an amount to see the transactions behind it.
 - **Budget against actual** compares the month's budget with what you spent.
 - **Income this month** shows what came in and from whom.
+- **Compare periods** puts two ranges side by side as a month on average: spending, income, left over and each spending line, with the difference. Pick This month, Last month, Last 3, 6 or 12 months, This year or Last year in each box. A range that ends today counts this month so far, and the other range counts the same days.
 - **Waiting on you** lists transactions with no category and, when the budget has not been reviewed for 90 days, **Review your budget**.
 - At the bottom: **Synced** (the last bank sync), **Rules**, **Reviewed** (the last time you applied Set up budget) and **Accounts**.
 

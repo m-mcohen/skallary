@@ -284,7 +284,7 @@ test("Cancel and Done put focus back on the Customize button", async () => {
 
 test("with only the yearly heads-up shown and a past month chosen, the bring-back line appears", async () => {
   window.history.replaceState(null, "", "#/dashboard?month=2026-08");
-  const everyCardButYearly = ["chart", "this-month", "income", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  const everyCardButYearly = ["chart", "this-month", "income", "period-comparison", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
   savedLayout = { hidden: everyCardButYearly, shownAnyway: [], sections: [], cards: {} };
   const view = render(<DashboardSection {...props} summary={withSource()} />);
   const line = await screen.findByTestId("dash-all-hidden");
@@ -297,7 +297,7 @@ test("the first steps card sits under the month bar, is not a layout card, and s
     show: true, enabled: true, dismissed: false, doneCount: 1,
     steps: [{ id: "layout", label: "Choose your pages and Dashboard cards", href: "#/settings/layout", done: false }],
   };
-  const everyCard = ["chart", "this-month", "income", "waiting", "yearly", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  const everyCard = ["chart", "this-month", "income", "period-comparison", "waiting", "yearly", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
   savedLayout = { hidden: everyCard, shownAnyway: [], sections: [], cards: {} };
   const view = render(<DashboardSection {...props} summary={withCurves()} />);
   const card = await screen.findByTestId("first-steps");
@@ -357,11 +357,11 @@ test("two windows: switching a card back on, back to the standard layout, keeps 
 
 test("two windows: section moves to different sections are both kept", async () => {
   await openWith(standard);
-  savedLayout = { ...standard, sections: ["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "goals", "budget"] };
+  savedLayout = { ...standard, sections: ["recurring", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "goals", "budget"] };
   await userEvent.setup().click(screen.getByRole("button", { name: "Move Goals down" }));
   await done();
   await waitFor(() => expect(puts).toHaveLength(1));
-  expect(puts[0].sections).toEqual(["recurring", "chart", "spending-income", "waiting", "yearly", "tiles", "budget", "goals"]);
+  expect(puts[0].sections).toEqual(["recurring", "chart", "spending-income", "period-comparison", "waiting", "yearly", "tiles", "budget", "goals"]);
 });
 
 test("two windows: card moves in the same section are both kept", async () => {
@@ -404,10 +404,36 @@ test("two windows: a card switched off stays off when the other window hides its
 });
 
 test("this month, with only the yearly heads-up on and nothing in it, the bring-back line appears", async () => {
-  const everyCardButYearly = ["chart", "this-month", "income", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
+  const everyCardButYearly = ["chart", "this-month", "income", "period-comparison", "waiting", "drawable", "burn", "held-back", "trailing", "recurring", "goals", "fixed-costs", "variable-costs"];
   savedLayout = { hidden: everyCardButYearly, shownAnyway: [], sections: [], cards: {} };
   render(<DashboardSection {...props} summary={withCurves()} />);
   // The heads-up has nothing to look at (its read finds nothing), so it draws nothing.
   const line = await screen.findByTestId("dash-all-hidden");
   expect(line.textContent).toBe("No card has anything to show for this month. Press Customize to bring cards back.");
+});
+
+test("Compare periods sits after This month and income, and hides, moves and comes back like any card", async () => {
+  const { container } = await open();
+  const slotsNow = () => Array.from(container.querySelectorAll("[data-dash-slot]")).map((s) => s.getAttribute("data-dash-slot"));
+  expect(slotsNow().slice(0, 3)).toEqual(["chart", "spending-income", "period-comparison"]);
+  expect(container.querySelector('[aria-label="Compare periods"]')).not.toBeNull();
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("switch", { name: "Show Compare periods" }));
+  expect(container.querySelector('[data-dash-slot="period-comparison"]')).toBeNull();
+  await user.click(screen.getByRole("switch", { name: "Show Compare periods" }));
+  expect(container.querySelector('[data-dash-slot="period-comparison"]')).not.toBeNull();
+  await user.click(screen.getByRole("button", { name: "Move Compare periods up" }));
+  expect(slotsNow().slice(0, 3)).toEqual(["chart", "period-comparison", "spending-income"]);
+  await user.click(screen.getByRole("switch", { name: "Show Compare periods" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(1));
+  expect(puts[0].hidden).toEqual(["period-comparison"]);
+  expect((puts[0].sections as string[]).slice(0, 3)).toEqual(["chart", "period-comparison", "spending-income"]);
+  // Put everything back brings it back in its standard place.
+  await user.click(screen.getByRole("button", { name: "Customize" }));
+  await user.click(screen.getByRole("button", { name: "Put everything back" }));
+  await user.click(screen.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(puts).toHaveLength(2));
+  expect(puts[1]).toEqual(standard);
+  await waitFor(() => expect(slotsNow().slice(0, 3)).toEqual(["chart", "spending-income", "period-comparison"]));
 });
