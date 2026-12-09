@@ -2,6 +2,8 @@
 // yearly bills (one every three months), a raise tied to US Thanksgiving Day, and the US national holidays
 // switched on. Every name and amount is invented. build-sample-db.ts calls it after the budget exists.
 import type { FinanceRepository } from "../server/repositories/financeRepository.js";
+import { openRepo } from "../server/db/openDb.js";
+import { yearlyCostsStore } from "../src/data/yearly-costs.store.js";
 import { holidayKey } from "../src/domain/holidays.js";
 import { addMonths } from "../src/domain/scenario.js";
 import type { NormalizedTxn } from "../src/domain/types.js";
@@ -32,10 +34,16 @@ export interface HistoryBounds { firstMonth: string; endMonth: string }
 
 /**
  * Run after LOCALAPPDATA points at the sample folder: the services open the database when called.
- * Payments are written for each due month from January of the history's first year up to
- * `history.endMonth` (default: the 24 months ending with today's month), so every due date lines up
- * with a payment (see the loop below for why that starts before the history). The
+ * Payments are written only inside `history` (default: the 24 months ending with today's month), so
+ * every due date lines up with a payment and nothing is dated before the history starts. The
  * renter's-insurance payments are not written here: the generated history already holds each one.
+ *
+ * The app opens each bill's due months from January of the first year it has any transaction, and a
+ * payment takes the earliest due month still open. A due month before the history starts would
+ * therefore take the first payment and shift every later one. Those due months are marked as
+ * handled, with the app's own "ticked" mark dated the day before the history starts: the app then
+ * leaves them out of every payment after that day. They are the hidden earlier-year obligations
+ * (shown nowhere), so the mark adds nothing to any screen or total.
  */
 export async function writeYearly(
   repo: Pick<FinanceRepository, "upsertTransactions" | "getCategoryMappings" | "setCategoryMapping">,
@@ -47,12 +55,8 @@ export async function writeYearly(
   const bounds = history ?? { firstMonth: addMonths(now, -23), endMonth: now };
   const earlierBlockEnds = addMonths(bounds.firstMonth, 12);
   const paid: NormalizedTxn[] = [];
-  // Each earlier due month, so every due date lines up with its payment. The app pairs payments with
-  // due months from January of the first year it has any transaction, and it pairs a payment with the
-  // earliest due month still open: a due month before the history starts, left unpaid, would take the
-  // first payment and shift every later one by a quarter. So the first calendar year is paid in full,
-  // even where it starts before the history does.
-  for (let ym = `${bounds.firstMonth.slice(0, 4)}-01`; ym <= bounds.endMonth; ym = addMonths(ym, 1)) {
+  // Each earlier due month inside the history, so every due date lines up with its payment.
+  for (let ym = bounds.firstMonth; ym <= bounds.endMonth; ym = addMonths(ym, 1)) {
     if (ym >= now || !months.includes(ym.slice(5))) continue;
     const cents = ym < earlierBlockEnds ? priceBack(water.amountCents, 1) : water.amountCents;
     paid.push({ sourceTransactionId: `demo-water-${ym}`, accountId, date: `${ym}-12`, amountCents: -cents, sourceCategory: water.planningCategory,
@@ -66,6 +70,13 @@ export async function writeYearly(
   holidayService().setUsNational(true);
   const service = yearlyCostsService();
   // takeOutOfLine: the budget line already holds each bill's monthly share, so the app reserves it there, never twice.
-  for (const bill of DEMO_YEARLY_BILLS) service.addBill({ ...bill, months: bill.months.length ? bill.months : months, takeOutOfLine: true });
+  const store = yearlyCostsStore(openRepo().connection(), () => new Date(Date.UTC(Number(bounds.firstMonth.slice(0, 4)), Number(bounds.firstMonth.slice(5)) - 1, 0, 12)));
+  for (const bill of DEMO_YEARLY_BILLS) {
+    const added = service.addBill({ ...bill, months: bill.months.length ? bill.months : months, takeOutOfLine: true });
+    for (const mm of added.months) {
+      const due = `${bounds.firstMonth.slice(0, 4)}-${mm}`;
+      if (due < bounds.firstMonth) store.addEvent({ billId: added.id, obligationYear: Number(due.slice(0, 4)), dueMonth: due, kind: "ticked", sourceTransactionId: null });
+    }
+  }
   service.addRaise(DEMO_RAISE);
 }

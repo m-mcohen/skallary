@@ -172,10 +172,9 @@ describe("the walk-through build", () => {
     expect(repo.listPlans().map((p) => p.id).sort()).toEqual(["demo-2024", "demo-2025", "demo-2026"]);
     const rows = repo.getTransactions();
     expect(new Set(rows.map((t) => t.sourceTransactionId)).size).toBe(rows.length);
-    // Twenty-four months of everything but the water bill, which is also paid for the first year's earlier due months.
-    expect(new Set(rows.filter((t) => t.merchant !== "Hillside Water Utility").map((t) => t.date.slice(0, 7))).size).toBe(24);
+    expect(new Set(rows.map((t) => t.date.slice(0, 7))).size).toBe(24);
     expect(rows.filter((t) => t.merchant === "Homestead Renters Mutual").map((t) => t.date).sort()).toEqual(["2025-08-05", "2026-08-05"]);
-    expect(rows.filter((t) => t.merchant !== "Hillside Water Utility").every((t) => t.date >= "2024-11-01")).toBe(true);
+    expect(rows.every((t) => t.date >= "2024-11-01")).toBe(true);
     expect(rows.filter((t) => !t.sourceCategory)).toHaveLength(10);
   });
 

@@ -35,6 +35,9 @@ describe("the quarterly Water bill against the app's own matching", () => {
       const { repo, projection, service } = await built(today);
       const water = new Map(repo.getTransactions().filter((t) => t.merchant === "Hillside Water Utility").map((t) => [t.sourceTransactionId, t.date.slice(0, 7)]));
       expect(water.size).toBeGreaterThan(5);
+      // Nothing is dated before the history starts, so Reports and the comparisons see exactly 24 months.
+      const months = new Set(repo.getTransactions().map((t) => t.date.slice(0, 7)));
+      expect(months.size).toBe(24);
       const waterId = service.listBills().find((b) => b.label === "Water and sewer")!.id;
       const mine = projection.occurrences.filter((o) => o.billId === waterId);
       expect(mine.length).toBeGreaterThan(0);
