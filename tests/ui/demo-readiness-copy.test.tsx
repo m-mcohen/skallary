@@ -24,6 +24,11 @@ function checkRows(lo: number, hi: number) {
       if (!existsSync(new URL(c.file, ROOT))) missing.push(`#${c.id} source ${c.file}`);
       const [file, title] = c.test.split(" :: ");
       if (!existsSync(new URL(file, ROOT)) || !read(file).includes(title)) missing.push(`#${c.id} test ${c.test}`);
+      if (c.action === "Move to Help") {
+        // A moved explanation is checked in two places: gone from the page, present in the Help article.
+        const [hf, ht] = (c.helpTest ?? "").split(" :: ");
+        if (!hf || !existsSync(new URL(hf, ROOT)) || !read(hf).includes(ht)) missing.push(`#${c.id} help test ${c.helpTest}`);
+      }
     }
     expect(missing).toEqual([]);
   });
