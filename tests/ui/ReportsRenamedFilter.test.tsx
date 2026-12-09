@@ -63,6 +63,12 @@ for (const how of ["a cat=Gas link", "a remembered Gas"] as const) {
       await new Promise((r) => setTimeout(r, 300));
       expect(rows()).toEqual([]);
     });
+    test("a household mapping Gas to Gasoline and Natural Gas to Gas keeps Gas as its own line", async () => {
+      open();
+      render(<ReportsSection dataLayer={layer({ Gas: "Gasoline", "Natural Gas": "Gas" }, [t("n", "2026-08-22", -6000, "Natural Gas"), t("g", "2026-08-23", -1000, "Gas"), t("r", "2026-08-05", -150000, "Rent")])} period={period} compare="none" />);
+      await screen.findByTestId("summary-total");
+      expect(rows()).toEqual(["Gas"]);
+    });
     test("a household that kept Gas (a skipped pair) still sees Gas", async () => {
       open();
       render(<ReportsSection dataLayer={layer({}, [t("g", "2026-08-22", -6000, "Gas"), t("n", "2026-08-23", -1000, "Gasoline"), t("r", "2026-08-05", -150000, "Rent")])} period={period} compare="none" />);

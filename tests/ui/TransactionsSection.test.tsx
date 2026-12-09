@@ -350,6 +350,21 @@ describe("TransactionsSection with a saved filter on Gas", () => {
     expect(screen.getByText("Other Pump")).toBeTruthy();
     expect(screen.queryByText("Whole Foods")).toBeNull();
   });
+  test("a household mapping Gas to Gasoline and Natural Gas to Gas keeps its Gas filter on its own line", async () => {
+    const natural = [{ ...txns[0], sourceTransactionId: "ng", sourceCategory: "Natural Gas", payee: "Toy Heat", date: "2026-09-04" }, ...fuel] as NormalizedTxn[];
+    render(<TransactionsSection period={ALL_TIME} dataLayer={layer({ getTransactions: async () => natural, getCategoryMappings: async () => ({ Gas: "Gasoline", "Natural Gas": "Gas" }) })} initialFilter={link} />);
+    expect(await screen.findByText("Toy Heat")).toBeTruthy();
+    expect(screen.queryByText("Other Pump")).toBeNull();
+  });
+  test("a fresh pick of Gas after the rename ran is not changed to Gasoline", async () => {
+    const user = userEvent.setup();
+    // Gasoline has the charges; the picker still offers Gas (a stale list); the person picks it by hand.
+    const only = fuel.filter((t) => t.sourceCategory !== "Gas");
+    render(<TransactionsSection period={ALL_TIME} dataLayer={layer({ getTransactions: async () => only, getCategoryMappings: async () => ({ Gas: "Gasoline" }), getCategories: async () => ["Gas", "Gasoline"] })} />);
+    await screen.findByText("Other Pump");
+    await user.selectOptions(screen.getAllByRole("combobox").find((c) => [...(c as HTMLSelectElement).options].some((o) => o.value === "Gas"))!, "Gas");
+    await waitFor(() => expect(screen.queryByText("Other Pump")).toBeNull());
+  });
   test("a skipped pair keeps its Gas filter, so it never shows another line's charges", async () => {
     render(<TransactionsSection period={ALL_TIME} dataLayer={layer({ getTransactions: async () => fuel })} initialFilter={link} />);
     expect(await screen.findByText("Toy Pump")).toBeTruthy();

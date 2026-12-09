@@ -391,7 +391,12 @@ export default function ReportsSection({
     return { expense, income, earliest, latest, options };
   }, [loaded]);
   // A remembered or linked "Gas" follows the starter rename to "Gasoline" when the rename ran (it left Gas to Gasoline in the mappings); a skipped pair keeps its old name.
-  const chosen = useMemo(() => carryRenamedCategories(chosenRaw, loaded?.mapping ?? null), [chosenRaw, loaded]);
+  // Only a restored or linked choice is brought up to date; once the person picks, their pick stands as picked.
+  const picked = useRef(false);
+  const chosen = useMemo(
+    () => (picked.current || pinnedCategories ? chosenRaw : carryRenamedCategories(chosenRaw, loaded?.mapping ?? null, sides?.options ?? [])),
+    [chosenRaw, loaded, sides, pinnedCategories],
+  );
   const today = periodAsOf();
   // An open-ended period runs to today, or to the newest transaction when one is dated later.
   const range = useMemo(() => {
@@ -480,7 +485,7 @@ export default function ReportsSection({
           caption={caption}
           chosen={chosen}
           options={sides?.options ?? []}
-          onChoose={pickReportCategories}
+          onChoose={(c) => { picked.current = true; pickReportCategories(c); }}
           group={group}
           onGroup={changeGroup}
           merchantLink={(name, shown) => merchantHref(name, backTo("spending", period, compare, chosen, group, shownDrill), shown)}

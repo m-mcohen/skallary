@@ -258,11 +258,8 @@ export default function TransactionsSection({
     from: period.from,
     to: period.to,
   });
-  // A saved link or filter on "Gas" follows the starter rename to "Gasoline" when the rename ran.
-  const filter = useMemo(() => {
-    const categories = carryRenamedCategories(filterRaw.categories, loaded?.mapping ?? null);
-    return categories === filterRaw.categories ? filterRaw : { ...filterRaw, categories };
-  }, [filterRaw, loaded]);
+  // True once the person picks a category on this screen; their pick stands as picked.
+  const pickedCategory = useRef(false);
   // The committed search term. Typing updates `searchInput`; this follows 150ms
   // later, so a keystroke does not refilter thousands of rows.
   const [searchInput, setSearchInput] = useState(filterRaw.search);
@@ -357,15 +354,24 @@ export default function TransactionsSection({
   const wantedCategoriesKey = JSON.stringify(initialFilter?.categories ?? []);
   useEffect(() => {
     const wanted = (JSON.parse(wantedCategoriesKey) as string[]);
-    setFilter((f) =>
-      JSON.stringify(f.categories) === wantedCategoriesKey ? f : { ...f, categories: wanted }
-    );
+    setFilter((f) => {
+      if (JSON.stringify(f.categories) === wantedCategoriesKey) return f;
+      pickedCategory.current = false; // a linked choice, not a pick
+      return { ...f, categories: wanted };
+    });
   }, [wantedCategoriesKey]);
 
   const rows = useMemo(
     () => (loaded ? toRows(loaded.txns, loaded.accounts, loaded.mapping, loaded.renames, loaded.notes, loaded.marks, loaded.pot) : []),
     [loaded]
   );
+  // A restored or linked filter on "Gas" follows the starter rename to "Gasoline" when the rename ran
+  // and Gas is no longer a line shown here; a pick made on this screen is never changed.
+  const filter = useMemo(() => {
+    if (pickedCategory.current || filterRaw.categories.length === 0) return filterRaw;
+    const categories = carryRenamedCategories(filterRaw.categories, loaded?.mapping ?? null, rows.map((r) => r.planningCategory));
+    return categories === filterRaw.categories ? filterRaw : { ...filterRaw, categories };
+  }, [filterRaw, loaded, rows]);
   const visible = useMemo(() => filterRows(rows, filter), [rows, filter]);
   const totals = useMemo(() => summarise(visible), [visible]);
   // A ledger reads oldest first with a running total. The plain screen keeps
@@ -390,8 +396,10 @@ export default function TransactionsSection({
             ? ledgerSums.investmentIncomeCents
             : null;
 
-  const set = <K extends keyof TxnFilter>(key: K, value: TxnFilter[K]) =>
+  const set = <K extends keyof TxnFilter>(key: K, value: TxnFilter[K]) => {
+    if (key === "categories") pickedCategory.current = true;
     setFilter((f) => ({ ...f, [key]: value }));
+  };
 
   // The pot column shows while the pot is on (or, when it could not be read, as it always has).
   const pot = loaded?.pot;

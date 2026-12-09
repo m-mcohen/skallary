@@ -16,3 +16,10 @@ test("nothing changes before the mappings have loaded, and other names are left 
   expect(carryRenamedCategories(chosen, null)).toBe(chosen);
   expect(carryRenamedCategories(["Groceries"], ran)).toEqual(["Groceries"]);
 });
+
+test("Gas stays Gas when it is still a line the screen shows: a mapping target (Natural Gas to Gas) or one of its known lines", () => {
+  const both = { Gas: "Gasoline", "Natural Gas": "Gas" };
+  expect(carryRenamedCategories(["Gas"], both)).toEqual(["Gas"]);
+  expect(carryRenamedCategories(["Gas"], ran, ["Gas", "Gasoline"])).toEqual(["Gas"]);
+  expect(carryRenamedCategories(["Gas"], ran, ["Gasoline"])).toEqual(["Gasoline"]);
+});
