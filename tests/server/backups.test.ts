@@ -162,8 +162,9 @@ describe("Settings, Backups", () => {
   });
 });
 
-// The manual script writes into the same folder with the same names. Runs only where Python is installed.
-const python = spawnSync("python", ["--version"]).status === 0;
+// The manual script writes into the same folder with the same names. It is a Windows tool (it
+// refuses elsewhere), so this runs only on Windows with Python installed.
+const python = process.platform === "win32" && spawnSync("python", ["--version"]).status === 0;
 describe.skipIf(!python)("scripts/backup-db.py", () => {
   const script = fileURLToPath(new URL("../../scripts/backup-db.py", import.meta.url));
   const local = () => {
