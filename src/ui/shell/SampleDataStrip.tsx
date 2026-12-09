@@ -10,7 +10,8 @@ export default function SampleDataStrip() {
     <p role="note" data-testid="sample-data-strip" className="w-full border-t border-border bg-muted px-4 py-1.5 text-center text-sm">
       <span className="font-medium">Sample data</span>{" "}
       <span className="text-muted-foreground">
-        Every name and figure here is made up. Nothing here is linked to a bank.
+        Every name and figure here is made up. In the “Skallary Sample commands” window, type{" "}
+        <span className="font-mono text-foreground">claude</span> to begin.
       </span>
     </p>
   );

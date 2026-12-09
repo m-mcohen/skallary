@@ -51,9 +51,8 @@ test("walk-through start rebuilds with --walkthrough", () => {
   expect(launcher).toMatch(/set "MODE=walkthrough"/);
   // The walk-through is the default; only --filled changes it.
   expect(launcher).toMatch(/if \/i "%~1"=="--filled"[\s\S]{0,40}set "MODE=filled"/);
-  // After the walk-through build the browser and the commands window open.
-  expect(launcher).toMatch(/start "" "%SAMPLE_URL%"/);
-  expect(launcher).toMatch(/start "Skallary Sample commands" powershell[^\r\n]*sample-commands\.ps1/);
+  // After the walk-through build the helper opens the browser window and the commands window.
+  expect(launcher).toMatch(/powershell [^\r\n]*open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%" -Url "%SAMPLE_URL%" \|\| goto :fail/);
   // It waits for the server to say it is a walk-through before opening anything.
   expect(launcher).toMatch(/if "%MODE%"=="walkthrough" if "%INSTANCE%"=="walkthrough" goto :open/);
   expect(outer).toMatch(/start-sample\.cmd" %\*/);
@@ -75,9 +74,25 @@ test("the walk-through and the filled sample live in separate folders", () => {
   expect(launcher).toContain('set "FILLED_BASE=%LOCALAPPDATA%\\skallary-sample"');
   expect(launcher).toContain('set "WALK_BASE=%LOCALAPPDATA%\\skallary-walkthrough"');
   // The commands window is told which folder the running sample uses.
-  expect(launcher).toMatch(/sample-commands\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
+  expect(launcher).toMatch(/open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
   const text = readFileSync(commandsScript, "utf8");
   expect(text).toMatch(/\$env:SKALLARY_SAMPLE_BASE = \$Base/);
+});
+
+test("the sample opens on its fixed port, never as a plain tab, with the commands window started by the helper", () => {
+  expect(launcher).toContain('set "SAMPLE_PORT=4330"');
+  expect(launcher).toContain('set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"');
+  const open = launcher.slice(launcher.indexOf("\n:open"), launcher.indexOf("\n:not_sample"));
+  // No bare start of the URL, which opens a tab in whatever browser window is in front.
+  expect(open).not.toMatch(/^start /m);
+  expect(open).toMatch(/^powershell [^\r\n]*open-sample-windows\.ps1/m);
+  // The server is still started with the sample's own folder and port only.
+  expect(launcher).toMatch(/\$env:LOCALAPPDATA = '%SAMPLE_BASE%'; \$env:FINANCE_PORT = '%SAMPLE_PORT%'/);
+});
+
+test("the commands window ends by saying to type claude", () => {
+  const text = readFileSync(commandsScript, "utf8");
+  expect(text.trimEnd().split(/\r?\n/).at(-1)).toBe("Write-Host 'Type claude to begin.'");
 });
 
 test("something that is not the sample is still refused", () => {
