@@ -7,13 +7,13 @@
 // name-to-name mapping (Gas to Gasoline) files it under the new line on every later import.
 // It runs once, at app start-up (server/db/openDb.ts), never when a repository opens.
 import type Database from "better-sqlite3";
+import { STARTER_RENAME_PAIRS } from "../domain/starter-rename-pairs";
 
 export const STARTER_RENAMES_KEY = "starter_category_renames_v1";
 
-export const STARTER_CATEGORY_RENAMES: readonly { from: string; to: string; noteId: string }[] = [
-  { from: "Gas", to: "Gasoline", noteId: "starter-rename-kept-gas" },
-  { from: "Gas & Electric", to: "Utilities", noteId: "starter-rename-kept-gas-and-electric" },
-];
+const NOTE_IDS: Record<string, string> = { "Gas": "starter-rename-kept-gas", "Gas & Electric": "starter-rename-kept-gas-and-electric" };
+export const STARTER_CATEGORY_RENAMES: readonly { from: string; to: string; noteId: string }[] =
+  STARTER_RENAME_PAIRS.map((p) => ({ ...p, noteId: NOTE_IDS[p.from]! }));
 
 /** Columns holding a planning category name that the rename changes. */
 const RENAMED_COLUMNS: readonly [table: string, column: string][] = [

@@ -49,6 +49,7 @@ import {
 } from "../domain/compare";
 import { periodAsOf, pickReportCategories, useCompare, usePeriod, useReportCategories } from "./lib/period-store";
 import { ledgerHref, type LedgerSpec } from "./lib/ledger-link";
+import { carryRenamedCategories } from "../domain/starter-rename-pairs";
 import CategoryPanel, { type ReportGroup } from "./reports/CategoryPanel";
 import type { Drill } from "./reports/ReportChart";
 import { merchantHref } from "./lib/merchant-link";
@@ -269,7 +270,7 @@ export default function ReportsSection({
   const sharedCompare = useCompare();
   const compare = pinnedCompare ?? sharedCompare;
   const sharedCategories = useReportCategories();
-  const chosen = pinnedCategories ?? sharedCategories;
+  const chosenRaw = pinnedCategories ?? sharedCategories;
   const deps = useMemo<ReportsDataLayer>(
     () => ({ ...defaultDataLayer, ...dataLayer }),
     [dataLayer]
@@ -389,6 +390,8 @@ export default function ReportsSection({
     const options = [...new Set(expense.map((e) => e.category))].sort((a, b) => a.localeCompare(b));
     return { expense, income, earliest, latest, options };
   }, [loaded]);
+  // A remembered or linked "Gas" follows the starter rename to "Gasoline" (a household that kept the old name keeps it).
+  const chosen = useMemo(() => carryRenamedCategories(chosenRaw, sides?.options ?? null), [chosenRaw, sides]);
   const today = periodAsOf();
   // An open-ended period runs to today, or to the newest transaction when one is dated later.
   const range = useMemo(() => {
