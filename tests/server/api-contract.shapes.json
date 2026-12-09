@@ -2244,12 +2244,15 @@
             "likelyCategory": {
               "nullable": "string"
             },
-            "filingId": "number"
+            "filingId": {
+              "nullable": "number"
+            }
           }
         }
       },
       "rules": {
-        "array": "string"
+        "array": "string",
+        "allowEmpty": true
       }
     }
   },

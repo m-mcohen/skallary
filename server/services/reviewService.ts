@@ -60,7 +60,7 @@ export function listReview(now: () => number = Date.now): ReviewList {
   const byId = new Map(uncategorized.map((t) => [t.sourceTransactionId, t]));
   let batch: string;
   do batch = randomBytes(5).toString("hex"); while (lists.has(batch));
-  lists.set(batch, { madeAt: now(), rows: rows.map((row) => ({ row, fingerprint: reviewFingerprint(byId.get(row.sourceTransactionId)!) })) });
+  lists.set(batch, { madeAt: now(), rows: rows.map((row) => ({ row, fingerprint: reviewFingerprint(byId.get(row.sourceTransactionId)!, row.account) })) });
   prune(now());
   return { batch, rows };
 }
@@ -80,7 +80,25 @@ export interface ReviewFileDeps {
   fileOne?: (filing: FilingInput) => { id: number };
 }
 
-/** Files the chosen rows of one kept list, all or none. With dryRun, checks everything and writes nothing. */
+/** Carries a dry run's answer out of its transaction, which is then rolled back. */
+class DryRunDone extends Error {
+  constructor(readonly result: ReviewFiled) {
+    super("dry run");
+  }
+}
+
+/**
+ * Files the chosen rows of one kept list, all or none.
+ *
+ * Without --rule, each row gets its own one-row change and its own log entry, so each Undo returns
+ * exactly that row. With --rule, each merchant gets one filing that writes only its rule: the rule
+ * files that merchant's rows, and Undo of that one filing deletes the rule and returns all of them
+ * (the rows of one merchant share its filing id). A one-row change beside the rule would make a
+ * row's Undo dishonest, since the rule would keep the row filed.
+ *
+ * The writes are made and then checked inside one transaction: every chosen row must have its
+ * category afterwards, or nothing is kept. A dry run does the same and is always rolled back.
+ */
 export function fileReview(input: unknown, deps: ReviewFileDeps = {}): ReviewFiled {
   const now = deps.now ?? Date.now;
   const fileOne = deps.fileOne ?? ((f: FilingInput) => fileCategorization(f));
@@ -93,29 +111,46 @@ export function fileReview(input: unknown, deps: ReviewFileDeps = {}): ReviewFil
   const category = knownCategory(request.category, repo.getCategoryMappings());
   const isTransfer = category === TRANSFER_LABEL;
 
-  // Checked and written in one transaction, so a sync cannot land between the check and the writes.
-  return repo.inTransaction(() => {
-    const chosen = selectReviewRows(snapshot.rows, request.numbers, getUncategorized());
-    if (typeof chosen === "string") throw new ReviewRefused(chosen, chosen.startsWith("That review list has no row") ? 400 : 409);
-    // One rule per merchant, on the first chosen row from it; every row also gets its own change.
-    const ruled = new Set<string>();
-    const filings = chosen.map(({ row, txn }) => {
-      const writes = buildFiling({ txn, choice: category, isTransfer, from: "skl review", needsCategory: false, alsoRule: request.makeRule });
-      if (!writes) throw new ReviewRefused(`Row ${row.number} cannot be filed. Nothing was filed.`, 400);
-      const key = ruleKeyFor(txn);
-      let rule = writes.rule;
-      if (request.makeRule) {
-        if (!key || !rule) throw new ReviewRefused(`Row ${row.number} has no merchant name, so it cannot become a rule. File it without --rule. Nothing was filed.`, 400);
-        if (ruled.has(key)) rule = null;
-        else ruled.add(key);
+  try {
+    // Checked and written in one transaction, so a sync cannot land between the check and the writes.
+    return repo.inTransaction(() => {
+      const chosen = selectReviewRows(snapshot.rows, repo.getAccounts(), request.numbers, getUncategorized());
+      if (typeof chosen === "string") throw new ReviewRefused(chosen, chosen.startsWith("That review list has no row") ? 400 : 409);
+      // The filings: one per row, or with --rule one per merchant (in the order first chosen).
+      const groups = new Map<string, { filing: FilingInput; numbers: number[] }>();
+      for (const { row, txn } of chosen) {
+        const key = request.makeRule ? ruleKeyFor(txn) : txn.sourceTransactionId;
+        if (request.makeRule && !key) throw new ReviewRefused(`Row ${row.number} has no merchant name, so it cannot become a rule. File it without --rule. Nothing was filed.`, 400);
+        const group = groups.get(key);
+        if (group) { group.numbers.push(row.number); continue; }
+        const writes = buildFiling({ txn, choice: category, isTransfer, from: "skl review", needsCategory: false, alsoRule: request.makeRule });
+        if (!writes) throw new ReviewRefused(`Row ${row.number} cannot be filed. Nothing was filed.`, 400);
+        const filing: FilingInput = request.makeRule
+          ? { sourceTransactionId: txn.sourceTransactionId, label: row.merchant, fromCategory: "Uncategorized", toCategory: category, rule: writes.rule, adjustment: null }
+          : { sourceTransactionId: txn.sourceTransactionId, label: row.merchant, fromCategory: "Uncategorized", toCategory: category, rule: null, adjustment: writes.adjustment };
+        groups.set(key, { filing, numbers: [row.number] });
       }
-      const filing: FilingInput = { sourceTransactionId: txn.sourceTransactionId, label: row.merchant, fromCategory: "Uncategorized", toCategory: category, rule, adjustment: writes.adjustment };
-      return { row, filing };
+      const ids = new Map<number, number>();
+      for (const { filing, numbers } of groups.values()) {
+        const { id } = fileOne(filing);
+        for (const n of numbers) ids.set(n, id);
+      }
+      // Every chosen row must now have a category. A merchant rule matches the payee, so a row
+      // whose name came from elsewhere would stay unfiled: refuse rather than report it filed.
+      const still = new Set(getUncategorized().map((t) => t.sourceTransactionId));
+      const missed = chosen.find(({ txn }) => still.has(txn.sourceTransactionId));
+      if (missed) throw new ReviewRefused(`A rule on its merchant name would not file row ${missed.row.number}, so --rule cannot file it. File it without --rule. Nothing was filed.`, 400);
+      const result: ReviewFiled = {
+        dryRun: request.dryRun,
+        category,
+        rows: chosen.map(({ row }) => ({ ...row, filingId: request.dryRun ? null : ids.get(row.number)! })),
+        rules: request.makeRule ? [...groups.keys()] : [],
+      };
+      if (request.dryRun) throw new DryRunDone(result);
+      return result;
     });
-    const result: ReviewFiled = { dryRun: request.dryRun, category, rows: [], rules: [...ruled] };
-    for (const { row, filing } of filings) {
-      result.rows.push({ ...row, filingId: request.dryRun ? null : fileOne(filing).id });
-    }
-    return result;
-  });
+  } catch (e) {
+    if (e instanceof DryRunDone) return e.result;
+    throw e;
+  }
 }

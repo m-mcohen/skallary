@@ -36,6 +36,7 @@ beforeEach(() => {
   db.prepare("DELETE FROM categorization_log").run();
   db.prepare("DELETE FROM transactions WHERE source_transaction_id NOT IN ('h1','h2','h3','h4','u1','u2','u3','u4')").run();
   repo.upsertTransactions(UNFILED);
+  repo.upsertAccounts([{ id: "card", name: "Everyday Card", type: "credit", institution: "Test Bank", currency: "USD", isOwned: true, includeInSpend: true }]);
   review.forgetReviewLists();
 });
 
@@ -84,6 +85,25 @@ describe("a bank sync between skl review and filing", () => {
     repo.upsertTransactions([{ ...UNFILED[2], amountCents: -3392 }]); // u3, shown as number 2
     const before = written();
     expect(refusal(() => review.fileReview({ batch, numbers: [1, 2], category: "Dining" }))).toEqual({ message: REVIEW_CHANGED, status: 409 });
+    expect(written()).toEqual(before);
+  });
+  test.each([
+    ["the bank memo", { memo: "POS 0042 LANTERN BOOKS" }],
+    ["the pending flag (the charge settled)", { pending: true }],
+    ["the bank's update time", { sourceUpdatedAt: "2026-03-22T10:00:00Z" }],
+  ])("a change to %s refuses before any write", (_label, change) => {
+    const { batch } = review.listReview();
+    repo.upsertTransactions([{ ...UNFILED[3], ...change }]); // u4, shown as number 1
+    const before = written();
+    expect(refusal(() => review.fileReview({ batch, numbers: [1], category: "Books" }))).toEqual({ message: REVIEW_CHANGED, status: 409 });
+    expect(written()).toEqual(before);
+  });
+  test("a renamed account refuses, so a row is never filed under an account label that was not shown", () => {
+    const { batch, rows } = review.listReview();
+    expect(rows[0].account).toBe("Everyday Card");
+    repo.upsertAccounts([{ id: "card", name: "Travel Card", type: "credit", institution: "Test Bank", currency: "USD", isOwned: true, includeInSpend: true }]);
+    const before = written();
+    expect(refusal(() => review.fileReview({ batch, numbers: [1], category: "Books" }))).toEqual({ message: REVIEW_CHANGED, status: 409 });
     expect(written()).toEqual(before);
   });
   test("a removed row refuses the whole selection before any write", () => {
@@ -151,12 +171,38 @@ describe("filing", () => {
     expect(filed.rules.sort()).toEqual(["lantern books annex", "noodle bar uptown"]);
     expect(filed.rules).toContain(ruleKeyFor(txn("x", "card", "2026-03-25", -1, null, "  Lantern BOOKS Annex ")));
     expect(repo.getCategorizationRules().map((r) => [r.payeeContains, r.action, r.toCategory]).sort()).toEqual([["lantern books annex", "categorize", "Books"], ["noodle bar uptown", "categorize", "Books"]]);
-    // Each row is filed; the rule rides on the first filing for its merchant.
+    // One filing per merchant, carrying its rule: the rows from one merchant share it.
     expect(filed.rows.every((r) => r.filingId !== null)).toBe(true);
-    expect(repo.getTransactionAdjustments()).toHaveLength(3);
+    const noodle = filed.rows.filter((r) => r.merchant.startsWith("Noodle"));
+    expect(new Set(noodle.map((r) => r.filingId)).size).toBe(1);
+    expect(new Set(filed.rows.map((r) => r.filingId)).size).toBe(2);
+    expect(repo.getTransactionAdjustments()).toHaveLength(0);
+    expect(unfiledIds()).not.toContain("u2");
+    expect(unfiledIds()).not.toContain("u3");
     // Later charges from the merchant now file on their own.
     repo.upsertTransactions([txn("u7", "chk", "2026-03-29", -1234, null, "Noodle Bar Uptown")]);
     expect(unfiledIds()).not.toContain("u7");
+  });
+  test("Undo of a --rule filing really returns its rows to no category", () => {
+    const { batch } = review.listReview();
+    const filed = review.fileReview({ batch, numbers: [2, 3], category: "Dining", makeRule: true });
+    expect(unfiledIds()).toEqual(["u1", "u4"]);
+    // Undo whichever row's filing is named: each row is honest about what it undoes.
+    expect(categorizations.undoCategorization(filed.rows[1].filingId!)).toEqual({ undone: true });
+    expect(unfiledIds()).toEqual(["u1", "u2", "u3", "u4"]);
+    expect(repo.getCategorizationRules()).toEqual([]);
+    expect(categorizations.undoCategorization(filed.rows[0].filingId!)).toEqual({ undone: false });
+  });
+  test("--rule on a row its merchant rule would not file refuses the whole filing", () => {
+    // The payee is blank, so the rule (keyed on the merchant field) cannot match the payee.
+    repo.upsertTransactions([{ ...txn("u9", "card", "2026-03-31", -505, null, null), merchant: "Quiet Shop" }]);
+    const { batch, rows } = review.listReview();
+    const row = rows.find((r) => r.sourceTransactionId === "u9")!.number;
+    const before = written();
+    expect(refusal(() => review.fileReview({ batch, numbers: [2, row], category: "Books", makeRule: true }))).toEqual({
+      message: `A rule on its merchant name would not file row ${row}, so --rule cannot file it. File it without --rule. Nothing was filed.`, status: 400,
+    });
+    expect(written()).toEqual(before);
   });
   test("--rule on a row with no merchant name refuses the whole filing", () => {
     repo.upsertTransactions([txn("u8", "card", "2026-03-30", -404, null, null)]);

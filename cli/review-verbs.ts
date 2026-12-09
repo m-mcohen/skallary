@@ -79,5 +79,7 @@ export async function runReviewVerb(argv: string[], ctx: AppContext, tools: Verb
   }
   for (const row of r.rows) ctx.out(rowWords(row));
   for (const key of r.rules) ctx.out(`${r.dryRun ? "A rule would be added" : "Rule added"}: later charges from "${key}" file as ${r.category} too.`);
-  if (!r.dryRun) ctx.out("Undo: each filing is listed under Recent categorizations on the Transactions screen.");
+  if (!r.dryRun) ctx.out(r.rules.length
+    ? "Undo: each merchant's rule is one filing under Recent categorizations on the Transactions screen; undoing it returns all its rows to no category."
+    : "Undo: each filing is listed under Recent categorizations on the Transactions screen.");
 }

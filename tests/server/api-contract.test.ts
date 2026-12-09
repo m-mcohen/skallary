@@ -447,7 +447,11 @@ test("the review routes answer 400 for a request that cannot be right and 409 fo
   expect((await post({ batch: "invented", numbers: [1], category: "Groceries" })).status).toBe(409);
   const dry = await post({ batch, numbers: [1], category: "Groceries", dryRun: true });
   expect(dry.status).toBe(200);
-  expect(await dry.json()).toMatchObject({ dryRun: true, rows: [{ number: 1, filingId: null }] });
+  const dryAnswer = await dry.json();
+  expect(dryAnswer).toMatchObject({ dryRun: true, rows: [{ number: 1, filingId: null }] });
+  // A dry run's answer keeps the promised shape: filingId may be null.
+  const promises: Record<string, Shape> = JSON.parse(readFileSync(shapesFile, "utf8"));
+  expect(lostFields(promises["POST /review/file"], promisedShape("POST /review/file", dryAnswer))).toEqual([]);
   expect((await post({ batch, numbers: [1], category: "Groceries" })).status).toBe(200);
   // The same row again: it has a category now, so the list has changed.
   expect((await post({ batch, numbers: [1], category: "Groceries" })).status).toBe(409);

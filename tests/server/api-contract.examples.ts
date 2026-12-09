@@ -113,8 +113,11 @@ export function nullableExampleShape(field: string): Shape {
 const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds", "clearMonths"]);
 // Fields the populated household answers with a value that may also be null (GET /charity-line's stop, null once there is nothing to stop).
 const nullableWhenPopulated = new Set(["stop"]);
+// POST /review/file in a dry run: no filing id yet, and no rules without makeRule.
+const reviewDryRun: Record<string, Shape> = { filingId: { nullable: "number" }, rules: { array: "string", allowEmpty: true } };
 export function declaredShape(shape: Shape, field = "", route = ""): Shape {
   if (nullableWhenPopulated.has(field) && shape !== "null") return { nullable: declaredShape(shape, "", route) };
+  if (route === "POST /review/file" && field in reviewDryRun) return reviewDryRun[field];
   if (shape === "null" && field) {
     const key = `${route} ${field}` in nullableExamples ? `${route} ${field}` : field;
     if (!(key in nullableExamples)) throw new Error(`Provide a typed non-null example for ${field}.`);

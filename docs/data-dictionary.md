@@ -340,7 +340,7 @@ One row per filing made with the category picker, so it can be undone and listed
 
 - **Key**: `id`.
 - **Links**, all soft: `source_transaction_id` to `transactions`, `rule_id` to `categorization_rules`, `adjustment_id` to `transaction_adjustments`, and `recurring_payee_key` with `recurring_account_id` to `recurring_choices`.
-- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, `skl file` and `skl review file` (one row per transaction filed). **Undo** sets `undone_at`.
+- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, `skl file` and `skl review file` (one row per transaction filed, or one per merchant with `--rule`). **Undo** sets `undone_at`.
 - **Read by**: `listRecentCategorizations` (the last 30 days), and undo.
 
 | Column | Type | Meaning |

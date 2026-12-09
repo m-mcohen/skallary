@@ -57,9 +57,20 @@ export function reviewMerchant(t: NormalizedTxn): string {
   return (t.payee ?? t.merchant ?? t.description ?? "").trim() || "(no name)";
 }
 
-/** What was shown for a row. Any change to it after the list was made refuses the filing. */
-export function reviewFingerprint(t: NormalizedTxn): string {
-  return JSON.stringify([t.date, t.accountId, t.amountCents, t.payee ?? null, t.merchant ?? null, t.description ?? null]);
+/**
+ * What was shown for a row, and everything the bank can change about it: the account's name as
+ * shown, and the row's date, account, amount, names, memo, pending flag and the bank's own update
+ * time. Any change to these after the list was made refuses the filing.
+ */
+export function reviewFingerprint(t: NormalizedTxn, accountShown: string): string {
+  return JSON.stringify([t.date, t.accountId, accountShown, t.amountCents, t.payee ?? null, t.merchant ?? null, t.description ?? null,
+    t.memo ?? null, t.pending ?? false, t.sourceUpdatedAt ?? null]);
+}
+
+/** The account's name as a review row shows it. */
+function accountNames(accounts: Account[]): (id: string) => string {
+  const names = new Map(accounts.map((a) => [a.id, displayAccountName(a.name)]));
+  return (id) => names.get(id) ?? id;
 }
 
 /**
@@ -82,7 +93,7 @@ export function likelyCategory(t: NormalizedTxn, history: NormalizedTxn[], mappi
 
 /** The numbered rows: newest date first, then transaction id, numbered from 1. */
 export function reviewRows(uncategorized: NormalizedTxn[], history: NormalizedTxn[], mapping: Record<string, string>, accounts: Account[]): ReviewRow[] {
-  const names = new Map(accounts.map((a) => [a.id, displayAccountName(a.name)]));
+  const accountShown = accountNames(accounts);
   return [...uncategorized]
     .sort((a, b) => b.date.localeCompare(a.date) || a.sourceTransactionId.localeCompare(b.sourceTransactionId))
     .map((t, i) => ({
@@ -91,7 +102,7 @@ export function reviewRows(uncategorized: NormalizedTxn[], history: NormalizedTx
       date: t.date,
       merchant: reviewMerchant(t),
       amountCents: t.amountCents,
-      account: names.get(t.accountId) ?? t.accountId,
+      account: accountShown(t.accountId),
       likelyCategory: likelyCategory(t, history, mapping),
     }));
 }
@@ -135,7 +146,8 @@ export interface ReviewSnapshotRow {
  * number the list does not have, and refuses the whole selection (REVIEW_CHANGED) when any
  * chosen row is gone, has a category, or shows something other than what was printed.
  */
-export function selectReviewRows(snapshot: ReviewSnapshotRow[], numbers: number[], uncategorizedNow: NormalizedTxn[]): { row: ReviewRow; txn: NormalizedTxn }[] | string {
+export function selectReviewRows(snapshot: ReviewSnapshotRow[], accountsNow: Account[], numbers: number[], uncategorizedNow: NormalizedTxn[]): { row: ReviewRow; txn: NormalizedTxn }[] | string {
+  const accountShown = accountNames(accountsNow);
   const byNumber = new Map(snapshot.map((s) => [s.row.number, s]));
   const missing = numbers.find((n) => !byNumber.has(n));
   if (missing !== undefined) return `That review list has no row ${missing}; it has ${snapshot.length === 1 ? "1 row" : `rows 1 to ${snapshot.length}`}. Nothing was filed.`;
@@ -144,7 +156,7 @@ export function selectReviewRows(snapshot: ReviewSnapshotRow[], numbers: number[
   for (const n of numbers) {
     const s = byNumber.get(n)!;
     const txn = now.get(s.row.sourceTransactionId);
-    if (!txn || reviewFingerprint(txn) !== s.fingerprint) return REVIEW_CHANGED;
+    if (!txn || reviewFingerprint(txn, accountShown(txn.accountId)) !== s.fingerprint) return REVIEW_CHANGED;
     out.push({ row: s.row, txn });
   }
   return out;

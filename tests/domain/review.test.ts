@@ -12,7 +12,7 @@ const t = (id: string, date: string, amountCents: number, payee: string | null, 
 });
 const accounts = [{ id: "card", name: "Everyday Card" }] as Account[];
 const snapshotOf = (rows: NormalizedTxn[]): ReviewSnapshotRow[] =>
-  reviewRows(rows, [], {}, accounts).map((row) => ({ row, fingerprint: reviewFingerprint(rows.find((x) => x.sourceTransactionId === row.sourceTransactionId)!) }));
+  reviewRows(rows, [], {}, accounts).map((row) => ({ row, fingerprint: reviewFingerprint(rows.find((x) => x.sourceTransactionId === row.sourceTransactionId)!, row.account) }));
 
 describe("the numbered rows", () => {
   test("newest first, then by transaction id, numbered from 1, with every field shown", () => {
@@ -73,16 +73,23 @@ describe("a number names only the row that was shown", () => {
 
   test("a newer row from a sync does not move the numbers", () => {
     const now = [t("new", "2026-03-20", -999, "Fresh Market"), ...shown];
-    const chosen = selectReviewRows(snapshot, [1], now);
+    const chosen = selectReviewRows(snapshot, accounts, [1], now);
     expect(typeof chosen === "string" ? chosen : chosen.map((c) => c.txn.sourceTransactionId)).toEqual(["mid"]);
   });
   test("a changed, removed or filed row refuses the whole selection", () => {
-    expect(selectReviewRows(snapshot, [2, 1], [shown[0], { ...shown[1], amountCents: -701 }])).toBe(REVIEW_CHANGED);
-    expect(selectReviewRows(snapshot, [2, 1], [shown[0], { ...shown[1], date: "2026-03-06" }])).toBe(REVIEW_CHANGED);
-    expect(selectReviewRows(snapshot, [2, 1], [shown[0], { ...shown[1], payee: "Lantern Books #2" }])).toBe(REVIEW_CHANGED);
-    expect(selectReviewRows(snapshot, [2, 1], [shown[0]])).toBe(REVIEW_CHANGED);
+    expect(selectReviewRows(snapshot, accounts, [2, 1], [shown[0], { ...shown[1], amountCents: -701 }])).toBe(REVIEW_CHANGED);
+    expect(selectReviewRows(snapshot, accounts, [2, 1], [shown[0], { ...shown[1], date: "2026-03-06" }])).toBe(REVIEW_CHANGED);
+    expect(selectReviewRows(snapshot, accounts, [2, 1], [shown[0], { ...shown[1], payee: "Lantern Books #2" }])).toBe(REVIEW_CHANGED);
+    expect(selectReviewRows(snapshot, accounts, [2, 1], [shown[0]])).toBe(REVIEW_CHANGED);
+  });
+  test("the check covers everything that can change a row or what was shown for it", () => {
+    const row = shown[1];
+    const base = reviewFingerprint(row, "Everyday Card");
+    for (const change of [{ memo: "POS 42" }, { pending: true }, { sourceUpdatedAt: "2026-03-06T00:00:00Z" }, { description: "LANTERN" }, { merchant: "Lantern" }, { accountId: "chk" }])
+      expect(reviewFingerprint({ ...row, ...change }, "Everyday Card"), JSON.stringify(change)).not.toBe(base);
+    expect(reviewFingerprint(row, "Travel Card")).not.toBe(base);
   });
   test("a number the list does not have is refused", () => {
-    expect(selectReviewRows(snapshot, [3], shown)).toBe("That review list has no row 3; it has rows 1 to 2. Nothing was filed.");
+    expect(selectReviewRows(snapshot, accounts, [3], shown)).toBe("That review list has no row 3; it has rows 1 to 2. Nothing was filed.");
   });
 });
