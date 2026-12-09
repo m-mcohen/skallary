@@ -21,5 +21,5 @@ export function nextMonth(today: string): string {
 /** The note for a salary that starts in a later month; null when it is already being paid. */
 export function futureSalaryNote(fromPeriod: string, today: string): string | null {
   if (!startsLater(fromPeriod, today)) return null;
-  return `No pay is counted before ${formatPeriodLabel(fromPeriod)}. If you are paid now, enter your current pay and add the new job as a what-if.`;
+  return `This salary is counted starting in ${formatPeriodLabel(fromPeriod)}. If you are paid now, enter your current pay and add the new job as a what-if.`;
 }

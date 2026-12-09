@@ -259,11 +259,11 @@ test("an empty budget with a charity pot still putting money aside says so, and 
   expect(queryByTestId("forecast-safety")).toBeNull();
 });
 
-test("a salary that starts in a later month: the Forecast says no pay is counted before it", async () => {
+test("a salary that starts in a later month: the Forecast says this salary is counted from that month", async () => {
   const later = { ...TYPED_8K, currentSalary: { ...TYPED_8K.currentSalary, fromPeriod: "2026-11" } };
   const { findByTestId } = render(<RunwayOverview dataLayer={makeStubDataLayer(LIVING_ONLY)} planId="plan1" asOfDate="2026-08-31" salaryAssumptions={later} />);
   expect((await findByTestId("forecast-future-salary")).textContent).toBe(
-    " No pay is counted before November 2026. If you are paid now, enter your current pay and add the new job as a what-if.",
+    " This salary is counted starting in November 2026. If you are paid now, enter your current pay and add the new job as a what-if.",
   );
 });
 

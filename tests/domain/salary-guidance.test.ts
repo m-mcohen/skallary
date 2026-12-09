@@ -4,7 +4,7 @@ import { futureSalaryNote, nextMonth, startsLater } from "../../src/domain/salar
 
 test("a later start month gets the note; this month or an earlier one does not", () => {
   expect(futureSalaryNote("2027-02", "2026-12-09")).toBe(
-    "No pay is counted before February 2027. If you are paid now, enter your current pay and add the new job as a what-if.",
+    "This salary is counted starting in February 2027. If you are paid now, enter your current pay and add the new job as a what-if.",
   );
   expect(futureSalaryNote("2026-12", "2026-12-09")).toBeNull();
   expect(futureSalaryNote("2025-06", "2026-12-09")).toBeNull();

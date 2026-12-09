@@ -114,7 +114,7 @@ test("with Partner off, the additional salary note says each salary, not each of
 
 // Current pay, and a later start month (the Forecast counts no pay before it).
 const TODAY = "2026-12-09";
-const FUTURE_NOTE = "No pay is counted before February 2027. If you are paid now, enter your current pay and add the new job as a what-if.";
+const FUTURE_NOTE = "This salary is counted starting in February 2027. If you are paid now, enter your current pay and add the new job as a what-if.";
 
 test("a new salary is already being paid: it saves from this month", async () => {
   const { setIncome, dataLayer } = layer(BASE);

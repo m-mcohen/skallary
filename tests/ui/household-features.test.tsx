@@ -89,7 +89,7 @@ test("monthly take-home keeps a saved start month, and a later one gets the note
   takeHomeCents = 400000;
   const user = userEvent.setup(); render(<MonthlyTakeHomeForm today="2026-09-03" inSetup />);
   expect((await screen.findByTestId("salary-future-note")).textContent).toBe(
-    "No pay is counted before October 2026. If you are paid now, enter your current pay and add the new job as a what-if. Starting a new job? Keep your current pay here and add the new job as a what-if.",
+    "This salary is counted starting in October 2026. If you are paid now, enter your current pay and add the new job as a what-if. Starting a new job? Keep your current pay here and add the new job as a what-if.",
   );
   const input = screen.getByLabelText("Monthly take-home pay");
   await waitFor(() => expect(input).not.toBeDisabled());
