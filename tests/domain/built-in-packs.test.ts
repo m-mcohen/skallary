@@ -19,7 +19,7 @@ test.each(["standard-us-household", "single-renter", "family-with-a-mortgage"])(
     ["WALMART ELECTRONICS 012", "Shopping"], ["WALMART 012", "Shopping"], ["WALMARTER EXAMPLE", null],
     ["TRADER JOES 012", "Groceries"], ["TRADER JOE'S 012", "Groceries"], ["TRADER JOESON EXAMPLE", null],
     ["UBER EATS 012", "Restaurants & Bars"], ["UBER TRIP 012", "Taxi & Ride Shares"], ["UBERSON EXAMPLE", null],
-    ["SHELL 012", "Gas"], ["SHELLFISH EXAMPLE", null], ["BP 012", "Gas"], ["BPO EXAMPLE", null],
+    ["SHELL 012", "Gasoline"], ["SHELLFISH EXAMPLE", null], ["BP 012", "Gasoline"], ["BPO EXAMPLE", null],
     ["AMZN 012", "Shopping"], ["AMZNEXAMPLE", null], ["TARGET 012", "Shopping"], ["TARGETED EXAMPLE", null],
   ];
   const rows: NormalizedTxn[] = examples.map(([memo], i) => ({ sourceTransactionId: `invented-${i}`, accountId: "invented", date: "2026-10-01", amountCents: parseDollarsToCents("-3"), sourceCategory: null, merchant: null, memo, isTransfer: false, sourceUpdatedAt: null }));
@@ -53,4 +53,12 @@ test("every rule of a pack files into a category the pack keeps", () => {
     const have = new Set(pack.categories.map((c) => c.name));
     expect(pack.rules.every((r) => have.has(r.category))).toBe(true);
   }
+});
+
+test.each(["standard-us-household", "single-renter", "family-with-a-mortgage"])("%s names the fuel and utility lines Gasoline and Utilities, with Water separate", (id) => {
+  const pack = parsePackText(read(id)) as StarterPack;
+  const all = [...pack.categories.map((c) => c.name), ...pack.groups.flatMap((g) => g.categories), ...pack.rules.map((r) => r.category)];
+  expect(all).not.toContain("Gas");
+  expect(all).not.toContain("Gas & Electric");
+  expect(pack.categories.map((c) => c.name)).toEqual(expect.arrayContaining(["Gasoline", "Utilities", "Water"]));
 });
