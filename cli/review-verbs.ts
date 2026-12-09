@@ -6,6 +6,7 @@ import type { AppContext } from "./app-verbs.js";
 import { Refused } from "./sample-mode.js";
 import { DRY_RUN_NOTE, type VerbTools } from "./layout-verbs.js";
 import { formatCents } from "../src/domain/money.js";
+import { formatMonthShort } from "../src/domain/period.js";
 import { parseReviewNumbers, type ReviewFiled, type ReviewList, type ReviewRow } from "../src/domain/review.js";
 
 export const REVIEW_USAGE = `Review
@@ -13,7 +14,8 @@ skl review
 skl review file <numbers> "<category>" --batch <batch> [--rule]
 Lists transactions with no category, numbered, with a likely category where history is clear.
 File by number, one such as 3 or several such as 1,3,4, with the batch word the list printed.
---rule also files later charges from those merchants; skl file --all names a merchant instead.`;
+--rule also files past and future charges from that merchant, in every account.
+--rule takes one merchant at a time; skl file --all names a merchant instead of a number.`;
 
 /** The review command's own options, besides --json, --port, --db and --dry-run. */
 const OWN_OPTIONS = ["--batch", "--rule"];
@@ -54,7 +56,7 @@ export async function runReviewVerb(argv: string[], ctx: AppContext, tools: Verb
     for (const r of list.rows) ctx.out(line(String(r.number), r.date, r.merchant, formatCents(r.amountCents), r.account, r.likelyCategory ?? ""));
     ctx.out("");
     ctx.out(`To file: skl review file <numbers> "<category>" --batch ${list.batch}`);
-    ctx.out("Add --rule to file later charges from the same merchants too. A likely category is only a suggestion; nothing is filed until you file it.");
+    ctx.out("Add --rule to file one merchant's charges, past and future, in every account. A likely category is only a suggestion; nothing is filed until you file it.");
     ctx.out("These numbers belong to this list only and last 30 minutes. Run skl review again for a fresh list.");
     return;
   }
@@ -78,8 +80,16 @@ export async function runReviewVerb(argv: string[], ctx: AppContext, tools: Verb
     ctx.out(`Filed ${count} as ${r.category}:`);
   }
   for (const row of r.rows) ctx.out(rowWords(row));
-  for (const key of r.rules) ctx.out(`${r.dryRun ? "A rule would be added" : "Rule added"}: later charges from "${key}" file as ${r.category} too.`);
+  for (const key of r.rules) {
+    ctx.out(`${r.dryRun ? "A rule would be added" : "Rule added"}: charges from "${key}", past and future, in every account, file as ${r.category}.`);
+    const also = r.alsoFiled;
+    if (also.count) {
+      const months = [also.firstDate, also.lastDate].map((d) => formatMonthShort(String(d).slice(0, 7)));
+      const span = months[0] === months[1] ? months[0] : `${months[0]} to ${months[1]}`;
+      ctx.out(`The rule ${r.dryRun ? "would also file" : "also filed"} ${also.count} other ${also.count === 1 ? "charge" : "charges"} matching "${key}" (${also.accounts.join(", ")}; ${span}).`);
+    }
+  }
   if (!r.dryRun) ctx.out(r.rules.length
-    ? "Undo: each merchant's rule is one filing under Recent categorizations on the Transactions screen; undoing it returns all its rows to no category."
+    ? "Undo: the rule is one filing under Recent categorizations on the Transactions screen; undoing it returns every row it filed to no category."
     : "Undo: each filing is listed under Recent categorizations on the Transactions screen.");
 }

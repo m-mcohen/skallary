@@ -3,7 +3,7 @@
 // and refusals passed on in the app's own words with exit 1.
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import { execFile } from "node:child_process";
-import { startReviewServer } from "../server/review-fixture";
+import { startReviewServer, txn } from "../server/review-fixture";
 import { runAppVerb, SAMPLE_BANNER } from "../../cli/app-verbs.js";
 import { REVIEW_CHANGED } from "../../src/domain/review";
 
@@ -45,13 +45,13 @@ describe("skl review", () => {
   });
   test("--dry-run files nothing and says what would be filed, after the app has checked it", async () => {
     const batch = batchOf(await app("review"));
-    const lines = await app("review", "file", "2,3", "Dining", "--batch", batch, "--rule", "--dry-run");
+    const lines = await app("review", "file", "2", "Dining", "--batch", batch, "--rule", "--dry-run");
     expect(lines).toEqual([
       "This was a dry run, so nothing was changed.",
-      "Without --dry-run, the result would be: 2 transactions filed as Dining.",
+      "Without --dry-run, the result would be: 1 transaction filed as Dining.",
       "2. 2026-03-14 Noodle Bar Uptown, -$33.91, Everyday Checking",
-      "3. 2026-03-09 Noodle Bar Uptown, -$22.43, Everyday Card",
-      'A rule would be added: later charges from "noodle bar uptown" file as Dining too.',
+      'A rule would be added: charges from "noodle bar uptown", past and future, in every account, file as Dining.',
+      'The rule would also file 1 other charge matching "noodle bar uptown" (Everyday Card; Mar 2026).',
     ]);
     expect(adjustments()).toEqual([]);
     // The app still refuses a dry run of a list it does not keep.
@@ -73,6 +73,20 @@ describe("skl review", () => {
     const r = JSON.parse((await app("review", "file", "3", "Groceries", "--batch", batch, "--json")).join("\n"));
     expect(r.rows).toHaveLength(1);
     expect(typeof r.rows[0].filingId).toBe("number");
+  });
+  test("--rule says what else its rule filed, and how to undo all of it", async () => {
+    // Earlier tests filed Lantern Books and Mixed Mart, so the two Noodle Bar Uptown rows are left,
+    // after a newer charge the rule must not touch.
+    fx.repo.upsertTransactions([txn("u12", "card", "2026-03-28", -888, null, "Corner Florist")]);
+    const batch = batchOf(await app("review"));
+    const lines = await app("review", "file", "2", "Dining", "--batch", batch, "--rule");
+    expect(lines).toEqual([
+      "Filed 1 transaction as Dining:",
+      "2. 2026-03-14 Noodle Bar Uptown, -$33.91, Everyday Checking",
+      'Rule added: charges from "noodle bar uptown", past and future, in every account, file as Dining.',
+      'The rule also filed 1 other charge matching "noodle bar uptown" (Everyday Card; Mar 2026).',
+      "Undo: the rule is one filing under Recent categorizations on the Transactions screen; undoing it returns every row it filed to no category.",
+    ]);
   });
 });
 

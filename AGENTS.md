@@ -71,8 +71,10 @@ rather than editing the database or the code.
   `skl review`. It numbers the rows and prints a batch word. To file, say
   which rows and category you will file and wait for a yes, then run
   `skl review file <numbers> "<category>" --batch <batch>`, adding `--rule`
-  only if they want later charges from those merchants filed too. A likely
-  category is a suggestion; never file one without a yes. If filing refuses
+  only if they want every charge from that one merchant filed, past and
+  future, in every account. Run `--dry-run` first and pass on what else the
+  rule would file. A likely category is a suggestion; never file one
+  without a yes. If filing refuses
   because the list changed, run `skl review` again; never reuse old numbers.
 - For "Could we afford X?", add X as a what-if (after a yes), then run
   `skl what-if check "<name>"`. It prints the What if screen's verdict and the

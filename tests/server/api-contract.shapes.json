@@ -2253,6 +2253,21 @@
       "rules": {
         "array": "string",
         "allowEmpty": true
+      },
+      "alsoFiled": {
+        "object": {
+          "count": "number",
+          "accounts": {
+            "array": "string",
+            "allowEmpty": true
+          },
+          "firstDate": {
+            "nullable": "string"
+          },
+          "lastDate": {
+            "nullable": "string"
+          }
+        }
       }
     }
   },

@@ -43,8 +43,10 @@ export interface ReviewFiled {
   dryRun: boolean;
   category: string;
   rows: (ReviewRow & { filingId: number | null })[];
-  /** The merchant keys a rule was (or would be) added for, one per merchant. */
+  /** The merchant key a rule was (or would be) added for: none, or one (--rule takes one merchant). */
   rules: string[];
+  /** Rows the rule filed (or would file) beyond the chosen ones, past and present, in any account. */
+  alsoFiled: { count: number; accounts: string[]; firstDate: string | null; lastDate: string | null };
 }
 
 /** The words for a list that no longer matches the app. */
@@ -68,7 +70,7 @@ export function reviewFingerprint(t: NormalizedTxn, accountShown: string): strin
 }
 
 /** The account's name as a review row shows it. */
-function accountNames(accounts: Account[]): (id: string) => string {
+export function accountNames(accounts: Account[]): (id: string) => string {
   const names = new Map(accounts.map((a) => [a.id, displayAccountName(a.name)]));
   return (id) => names.get(id) ?? id;
 }

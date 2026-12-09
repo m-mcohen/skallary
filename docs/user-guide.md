@@ -203,9 +203,9 @@ Command: `skl file "<merchant>" "<category>"` files the latest charge from that 
 Useful from a terminal, or with an AI tool such as Claude Code walking through the list with you.
 
 1. Run `skl review`. It lists every transaction with no category, newest first, numbered from 1, with its date, merchant, amount, account and a likely category when every earlier charge from that merchant was filed the same way. It also prints a batch word for this list.
-2. Run `skl review file <numbers> "<category>" --batch <batch>` with that batch word, for one row (`3`) or several (`1,3,4`). Add `--rule` to also file later charges from the same merchants; unlike `skl file --all`, which names a merchant, it picks rows by number. Add `--dry-run` to check first without filing.
+2. Run `skl review file <numbers> "<category>" --batch <batch>` with that batch word, for one row (`3`) or several (`1,3,4`). Add `--rule` to also file every charge from that merchant, past and future, in every account; it takes rows from one merchant at a time and does not make Transfer rules. Unlike `skl file --all`, which names a merchant, it picks rows by number. Add `--dry-run` to check first without filing.
 
-What will happen: the rows you chose are filed, all of them or none. A likely category is only a suggestion; nothing is filed until you file it. The numbers belong to that one list and last 30 minutes. If a bank sync has changed, removed or filed one of the chosen rows since the list was printed, nothing is filed and you are asked to run `skl review` again, so a number never files a different transaction. Each filing is listed under **Recent categorizations** on Transactions, with **Undo**. With `--rule`, each merchant is one filing: its Undo removes the rule and returns all of that merchant's rows to no category.
+What will happen: the rows you chose are filed, all of them or none. A likely category is only a suggestion; nothing is filed until you file it. The numbers belong to that one list and last 30 minutes. If a bank sync has changed, removed or filed one of the chosen rows since the list was printed, nothing is filed and you are asked to run `skl review` again, so a number never files a different transaction. Each filing is listed under **Recent categorizations** on Transactions, with **Undo**. With `--rule`, the command is one filing, and it says how many other charges the rule filed, with their accounts and months: its Undo removes the rule and returns every row it filed to no category. If an earlier correction would put a chosen row somewhere other than the category you named, nothing is filed and the refusal names the row and where it would land.
 
 ### Make a rule
 
@@ -367,7 +367,7 @@ The commands, as `skl help` lists them:
 | Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
 | Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |
 | Review | `skl review` | Lists the transactions with no category, numbered, with a likely category where the history is clear. Changes nothing. |
-| Review | `skl review file <numbers> "<category>" --batch <batch> [--rule]` | Files rows of that list by number, all or none. `--rule` also files later charges from the same merchants. |
+| Review | `skl review file <numbers> "<category>" --batch <batch> [--rule]` | Files rows of that list by number, all or none. `--rule` also files that merchant's past and future charges, in every account. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |
