@@ -132,7 +132,7 @@ export const SHORT_HELP: HelpScreen[] = [
         steps: [
           "Pick the period in the top bar, and what to compare it with.",
           "Choose a tab: Spending, Income, Cash flow, or Left over.",
-          "Read the total at the top, then the ranked list: the biggest categories come first. Click Other to see the categories folded into it.",
+          "Read the total at the top, then the ranked list: the biggest categories come first. Click Other to see the categories folded into it. On Spending, click a category's name to see the merchants inside it for the same dates, each with its part of the category and its share; All transactions opens the category's transactions, and Back to every line returns to the list as it was.",
           "Press Merchant beside Group by to rank by merchant instead of category. Click a merchant's name to open its page.",
           "Click any figure to open the transactions behind it.",
         ],

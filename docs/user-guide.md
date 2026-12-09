@@ -70,7 +70,7 @@ Commands: `skl transactions` lists only the transactions that count as spending,
 How much you spent or earned over the period, where it went, what was saved and left over, and how it compares with an earlier period. Four tabs: **Spending**, **Income**, **Cash flow** and **Left over**.
 
 1. Pick the period in the top bar, and what to compare it with.
-2. Read the total, the chart, then every category ranked by its total, with its share and monthly average.
+2. Read the total, the chart, then every category ranked by its total, with its share and monthly average. On Spending, click a category's name to see the merchants inside it for the same dates, each with its part of the category. **All transactions** opens the category's transactions; **Back to every line** returns to the list as it was.
 3. Press **Merchant** beside **Group by** to rank by who was paid. A merchant's name opens its own page, with its spending by month and its transactions.
 4. On Spending, type in the **Show** box to look at only some budget lines. **All categories** brings everything back.
 5. Click a month or week in the chart to narrow the whole page to it. **Back to the whole period** undoes that.
