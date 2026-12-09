@@ -28,6 +28,19 @@ describe("lifestyle groups", () => {
     for (const name of renamed) expect(groupFor(name), name).not.toBe(OTHER_GROUP);
   });
 
+  test("the old names Gas and Gas & Electric still group with Transportation and Housing in the starter groups", () => {
+    expect(groupFor("Gas").name).toBe("Transportation");
+    expect(groupFor("Gas & Electric").name).toBe("Housing");
+    expect(groupFor("Gas")).toBe(groupFor("Gasoline"));
+    expect(groupFor("Gas & Electric")).toBe(groupFor("Utilities"));
+    // A saved list is taken as written: the old names are not guessed into it.
+    const saved = [{ id: 1, name: "Home", categories: ["Utilities"] }];
+    expect(groupFor("Gas & Electric", saved)).toBe(OTHER_GROUP);
+    // The Lifestyle view of a household still on the old names puts them in their groups, not Other.
+    const groups = composeViewLines([line("Gas", 10_000), line("Gas & Electric", 12_000)], null, "2026-10");
+    expect(groups.map((g) => [g.name, g.lines.map((l) => l.planningCategory)])).toEqual([["Housing", ["Gas & Electric"]], ["Transportation", ["Gas"]]]);
+  });
+
   test("the view uses the saved groups: their names and order, Other numbered after them", () => {
     const saved = [
       { id: 1, name: "Basics", categories: ["Groceries"] },

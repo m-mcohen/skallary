@@ -252,10 +252,10 @@ const RESTAURANTS = ["Juniper Street Diner", "Oak & Ember Pizza", "Saffron Garde
 
 /**
  * The ten sample rows with no category, for the review screens and `skl review`. Six come from
- * shops the sample has never filed, so nothing can be suggested for them. Four are new spellings
- * of a shop the sample already files (a new location), so the history points at one category.
- * None of the names holds a starter rule's words, and none contains an earlier shop's whole name
- * as whole words, so no rule (starter or learned from history) files them by itself.
+ * shops the sample has never filed, so nothing can be suggested for them. Four are repeat visits
+ * to a shop the history filed exactly once (a row in `earlier`, same name, one category), so the
+ * history points at one category. A shop filed once has no learned rule (the app needs two
+ * visits), and none of the names holds a starter rule's words, so nothing files them by itself.
  * `monthsBack` counts from the last month of the history; a day after the build day is moved
  * back to the build day (see buildDemo), so a sample built early in a month still shows them.
  */
@@ -270,6 +270,8 @@ export interface DemoReviewRow {
   spentCents: number;
   /** The category the history supports, or null when the shop is unfamiliar. */
   historyCategory: string | null;
+  /** The one earlier, filed visit to the same shop that supports `historyCategory`. */
+  earlier?: { id: string; monthsBack: number; day: number; spentCents: number };
 }
 
 export const REVIEW_ROWS: readonly DemoReviewRow[] = [
@@ -277,10 +279,14 @@ export const REVIEW_ROWS: readonly DemoReviewRow[] = [
   { id: "demo-review-02", monthsBack: 0, day: 4, accountId: ACCOUNT_IDS.samCard, merchant: "Quillfeather Books", spentCents: 2_300, historyCategory: null },
   { id: "demo-review-03", monthsBack: 0, day: 5, accountId: ACCOUNT_IDS.alexCard, merchant: "Tidewater Auto Detailing", spentCents: 6_500, historyCategory: null },
   { id: "demo-review-04", monthsBack: 0, day: 6, accountId: ACCOUNT_IDS.samCard, merchant: "Hollowbrook Florist", spentCents: 3_850, historyCategory: null },
-  { id: "demo-review-05", monthsBack: 0, day: 7, accountId: ACCOUNT_IDS.samCard, merchant: "Corner Grind Espresso Bar", spentCents: 650, historyCategory: "Coffee Shops" },
-  { id: "demo-review-06", monthsBack: 0, day: 8, accountId: ACCOUNT_IDS.samCard, merchant: "Oak & Ember Pizzeria", spentCents: 4_200, historyCategory: "Restaurants & Bars" },
-  { id: "demo-review-07", monthsBack: 0, day: 9, accountId: ACCOUNT_IDS.samCard, merchant: "Juniper St Diner", spentCents: 3_150, historyCategory: "Restaurants & Bars" },
-  { id: "demo-review-08", monthsBack: 0, day: 10, accountId: ACCOUNT_IDS.alexCard, merchant: "Willowbend Family Pharmacy", spentCents: 1_800, historyCategory: "Medical" },
+  { id: "demo-review-05", monthsBack: 0, day: 7, accountId: ACCOUNT_IDS.samCard, merchant: "Alder Lane Espresso", spentCents: 650, historyCategory: "Coffee Shops",
+    earlier: { id: "demo-earlier-05", monthsBack: 5, day: 12, spentCents: 550 } },
+  { id: "demo-review-06", monthsBack: 0, day: 8, accountId: ACCOUNT_IDS.samCard, merchant: "Cobblestone Pizzeria", spentCents: 4_200, historyCategory: "Restaurants & Bars",
+    earlier: { id: "demo-earlier-06", monthsBack: 6, day: 15, spentCents: 4_800 } },
+  { id: "demo-review-07", monthsBack: 0, day: 9, accountId: ACCOUNT_IDS.samCard, merchant: "Harbor Street Grill", spentCents: 3_150, historyCategory: "Restaurants & Bars",
+    earlier: { id: "demo-earlier-07", monthsBack: 4, day: 20, spentCents: 3_650 } },
+  { id: "demo-review-08", monthsBack: 0, day: 10, accountId: ACCOUNT_IDS.alexCard, merchant: "Pinewood Pharmacy", spentCents: 1_800, historyCategory: "Medical",
+    earlier: { id: "demo-earlier-08", monthsBack: 7, day: 9, spentCents: 2_100 } },
   { id: "demo-review-09", monthsBack: 1, day: 14, accountId: ACCOUNT_IDS.alexCard, merchant: "Marlowe Print & Copy", spentCents: 2_950, historyCategory: null },
   { id: "demo-review-10", monthsBack: 2, day: 22, accountId: ACCOUNT_IDS.samCard, merchant: "Starling Pet Supply", spentCents: 5_400, historyCategory: null },
 ];
@@ -371,8 +377,13 @@ export function generateTransactions(months: number = DEMO_MONTHS, firstMonth: s
     // Yearly bills, in their months, at that block's prices.
     for (const b of YEARLY_BILLS) if (b.month === month) add(b.accountId, b.day, -px(b.amountCents), b.merchant, b.planningCategory);
 
-    // The rows with no category, in the last three months.
-    for (const r of REVIEW_ROWS) if (monthAt(firstMonth, months - 1 - r.monthsBack) === ym) add(r.accountId, r.day, -r.spentCents, r.merchant, null, false, r.id);
+    // The rows with no category, in the last three months, and the one earlier visit that backs a suggestion.
+    for (const r of REVIEW_ROWS) {
+      if (monthAt(firstMonth, months - 1 - r.monthsBack) === ym) add(r.accountId, r.day, -r.spentCents, r.merchant, null, false, r.id);
+      if (r.earlier && r.historyCategory && monthAt(firstMonth, months - 1 - r.earlier.monthsBack) === ym) {
+        add(r.accountId, r.earlier.day, -r.earlier.spentCents, r.merchant, r.historyCategory, false, r.earlier.id);
+      }
+    }
   }
   return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.sourceTransactionId < b.sourceTransactionId ? -1 : 1));
 }

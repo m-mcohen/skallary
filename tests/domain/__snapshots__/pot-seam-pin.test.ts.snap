@@ -6107,7 +6107,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Investing",
   },
   {
-    "amountCents": 3000,
+    "amountCents": 5100,
     "kind": "expense",
     "period": "2026-03",
     "planningCategory": "Medical",
@@ -6227,7 +6227,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 12050,
+    "amountCents": 16850,
     "kind": "expense",
     "period": "2026-04",
     "planningCategory": "Restaurants & Bars",
@@ -6263,7 +6263,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Child Care",
   },
   {
-    "amountCents": 2450,
+    "amountCents": 3000,
     "kind": "expense",
     "period": "2026-05",
     "planningCategory": "Coffee Shops",
@@ -6431,7 +6431,7 @@ exports[`the charity pot's figures on the sample household > the monthly rollups
     "planningCategory": "Rent",
   },
   {
-    "amountCents": 11700,
+    "amountCents": 15350,
     "kind": "expense",
     "period": "2026-06",
     "planningCategory": "Restaurants & Bars",

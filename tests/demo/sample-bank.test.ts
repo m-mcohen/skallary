@@ -107,24 +107,35 @@ describe("the review queue the app builds from the sample", () => {
     expect(queue.filter((t) => t.date.startsWith("2026-12"))).toHaveLength(8);
   });
 
-  it("four of the ten point at one category through the history, and six point at none", async () => {
-    const { queue, repo } = await queueOf(demo, { learn: false });
-    // The history's own categories, by the shop's first word. A word that two categories share is no suggestion.
-    const firstWord = (name: string) => name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)[0];
-    const history = repo.getTransactions().filter((t) => t.sourceCategory && !t.isTransfer && t.merchant);
-    const suggestion = (merchant: string): string | null => {
-      const categories = new Set(history.filter((h) => firstWord(h.merchant!) === firstWord(merchant)).map((h) => h.sourceCategory!));
-      return categories.size === 1 ? [...categories][0] : null;
+  it("four of the ten get a suggestion by the review rule, and six get none", async () => {
+    const { queue, repo } = await queueOf(demo, { learn: true });
+    const { prepareTransactions } = await import("../../src/domain/pipeline.js");
+    const { ruleKeyFor } = await import("../../src/domain/rules.js");
+    const mapping = repo.getCategoryMappings();
+    // The rule `skl review` uses (lane 4, src/domain/review.ts likelyCategory), written out the same way: the
+    // history is the prepared rows (rules and corrections applied); a row's key is the one `skl file --all`
+    // uses (ruleKeyFor); every earlier filed, non-transfer row with that key must sit in one category.
+    const history = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts: repo.getAccounts(), mapping });
+    const likely = (t: (typeof queue)[number]): string | null => {
+      const key = ruleKeyFor(t);
+      if (!key) return null;
+      const seen = new Set<string>();
+      for (const h of history) {
+        if (h.sourceTransactionId === t.sourceTransactionId || !h.sourceCategory || h.isTransfer) continue;
+        if (ruleKeyFor(h) !== key) continue;
+        seen.add(mapping[h.sourceCategory] ?? h.sourceCategory);
+      }
+      return seen.size === 1 ? [...seen][0] : null;
     };
     const byId = new Map(queue.map((t) => [t.sourceTransactionId, t]));
-    const found = demoReviewRows().map((r) => [r.id, suggestion(byId.get(r.id)!.merchant!)] as const);
+    const found = demoReviewRows().map((r) => [r.id, likely(byId.get(r.id)!)] as const);
     expect(found).toEqual(demoReviewRows().map((r) => [r.id, r.historyCategory]));
-    expect(found.filter(([, c]) => c !== null)).toHaveLength(4);
+    expect(found.filter(([, c]) => c !== null).map(([id]) => id)).toEqual(["demo-review-05", "demo-review-06", "demo-review-07", "demo-review-08"]);
     expect(found.filter(([, c]) => c === null)).toHaveLength(6);
-    // The four are new spellings: the shop's whole earlier name is not inside them, so no rule files them by itself.
+    // Each suggestion rests on exactly one earlier visit, so the app has no rule to learn from it (it needs two).
     for (const r of demoReviewRows().filter((r) => r.historyCategory)) {
-      const earlier = history.filter((h) => firstWord(h.merchant!) === firstWord(r.merchant)).map((h) => h.merchant!.toLowerCase());
-      expect(earlier.some((e) => r.merchant.toLowerCase().includes(e)), r.merchant).toBe(false);
+      const visits = history.filter((h) => h.sourceTransactionId !== r.id && h.sourceCategory && ruleKeyFor(h) === r.merchant.toLowerCase());
+      expect(visits.map((h) => h.sourceTransactionId), r.merchant).toEqual([r.earlier!.id]);
     }
   });
 });

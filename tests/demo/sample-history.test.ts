@@ -84,7 +84,7 @@ describe("the earlier years' budgets", () => {
 });
 
 describe("yearly bills inside the history", () => {
-  it("writes each yearly payment once, and only inside the history", async () => {
+  it("writes each yearly payment once, and the water bill is paid for every due month of the history's first year", async () => {
     const { repo, demo, writeYearly } = await filled("2026-10");
     await writeYearly(repo, ACCOUNT_IDS.checking, "2026-10-20", { firstMonth: demo.firstMonth, endMonth: "2026-10" });
     const all = repo.getTransactions();
@@ -94,21 +94,26 @@ describe("yearly bills inside the history", () => {
     expect(dates("Guardian Way Auto Insurance")).toEqual(["2025-03-10", "2026-03-10"]);
     const membership = all.filter((t) => t.sourceCategory === "Memberships").map((t) => t.date).sort();
     expect(membership).toEqual(["2025-05-09", "2026-05-09"]);
-    // Quarterly water: the due months before this one, none before the history began.
+    // Quarterly water: every due month before this one, from January of the history's first year. Those
+    // first months sit before the history starts on purpose: the app pairs a payment with the earliest due
+    // month still open (tests/demo/yearly-water.test.ts), so an unpaid due month before the first payment
+    // would take it and push every later one a quarter late.
     const water = all.filter((t) => t.merchant === "Hillside Water Utility").sort((a, b) => a.date.localeCompare(b.date));
-    expect(water.map((t) => t.date)).toEqual(["2025-01-12", "2025-04-12", "2025-07-12", "2025-10-12", "2026-01-12", "2026-04-12", "2026-07-12"]);
+    expect(water.map((t) => t.date)).toEqual(["2024-01-12", "2024-04-12", "2024-07-12", "2024-10-12", "2025-01-12", "2025-04-12", "2025-07-12", "2025-10-12", "2026-01-12", "2026-04-12", "2026-07-12"]);
     expect(water.every((t) => t.sourceCategory === "Water")).toBe(true);
     expect(water.at(-1)!.amountCents).toBeLessThan(water[0].amountCents);
     expect(repo.getCategoryMappings().Water).toBe("Water");
-    for (const t of all) expect(t.date >= "2024-11-01", t.sourceTransactionId).toBe(true);
+    // Nothing else (not one purchase, not one other bill) is dated before the history starts.
+    for (const t of all.filter((t) => t.merchant !== "Hillside Water Utility")) expect(t.date >= "2024-11-01", t.sourceTransactionId).toBe(true);
+    for (const t of all.filter((t) => t.merchant === "Hillside Water Utility")) expect(t.date >= "2024-01-01", t.sourceTransactionId).toBe(true);
   });
 
-  it("a history that starts midyear gets only the payments after it starts", async () => {
+  it("a history that starts midyear gets the water payments from January of its first year", async () => {
     const { repo, demo, writeYearly } = await filled("2026-06");
     await writeYearly(repo, ACCOUNT_IDS.checking, "2026-06-20", { firstMonth: demo.firstMonth, endMonth: "2026-06" });
     const water = repo.getTransactions().filter((t) => t.merchant === "Hillside Water Utility").map((t) => t.date).sort();
-    // Due months are 03 06 09 12 here; the history starts 2024-07, so the first is 2024-09.
-    expect(water).toEqual(["2024-09-12", "2024-12-12", "2025-03-12", "2025-06-12", "2025-09-12", "2025-12-12", "2026-03-12"]);
+    // Due months are 03 06 09 12 here; the history starts 2024-07, so the first year is paid from March.
+    expect(water).toEqual(["2024-03-12", "2024-06-12", "2024-09-12", "2024-12-12", "2025-03-12", "2025-06-12", "2025-09-12", "2025-12-12", "2026-03-12"]);
   });
 });
 

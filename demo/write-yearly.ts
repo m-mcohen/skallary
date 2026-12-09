@@ -32,8 +32,9 @@ export interface HistoryBounds { firstMonth: string; endMonth: string }
 
 /**
  * Run after LOCALAPPDATA points at the sample folder: the services open the database when called.
- * Payments are written only inside `history` (default: the 24 months ending with today's month),
- * so every due date lines up with a payment and nothing lands before the history starts. The
+ * Payments are written for each due month from January of the history's first year up to
+ * `history.endMonth` (default: the 24 months ending with today's month), so every due date lines up
+ * with a payment (see the loop below for why that starts before the history). The
  * renter's-insurance payments are not written here: the generated history already holds each one.
  */
 export async function writeYearly(
@@ -46,8 +47,12 @@ export async function writeYearly(
   const bounds = history ?? { firstMonth: addMonths(now, -23), endMonth: now };
   const earlierBlockEnds = addMonths(bounds.firstMonth, 12);
   const paid: NormalizedTxn[] = [];
-  // Each earlier due month inside the history, so every due date lines up with its payment.
-  for (let ym = bounds.firstMonth; ym <= bounds.endMonth; ym = addMonths(ym, 1)) {
+  // Each earlier due month, so every due date lines up with its payment. The app pairs payments with
+  // due months from January of the first year it has any transaction, and it pairs a payment with the
+  // earliest due month still open: a due month before the history starts, left unpaid, would take the
+  // first payment and shift every later one by a quarter. So the first calendar year is paid in full,
+  // even where it starts before the history does.
+  for (let ym = `${bounds.firstMonth.slice(0, 4)}-01`; ym <= bounds.endMonth; ym = addMonths(ym, 1)) {
     if (ym >= now || !months.includes(ym.slice(5))) continue;
     const cents = ym < earlierBlockEnds ? priceBack(water.amountCents, 1) : water.amountCents;
     paid.push({ sourceTransactionId: `demo-water-${ym}`, accountId, date: `${ym}-12`, amountCents: -cents, sourceCategory: water.planningCategory,
@@ -60,6 +65,7 @@ export async function writeYearly(
   const { yearlyCostsService } = await import("../server/services/yearlyCostsService.js");
   holidayService().setUsNational(true);
   const service = yearlyCostsService();
-  for (const bill of DEMO_YEARLY_BILLS) service.addBill({ ...bill, months: bill.months.length ? bill.months : months });
+  // takeOutOfLine: the budget line already holds each bill's monthly share, so the app reserves it there, never twice.
+  for (const bill of DEMO_YEARLY_BILLS) service.addBill({ ...bill, months: bill.months.length ? bill.months : months, takeOutOfLine: true });
   service.addRaise(DEMO_RAISE);
 }
