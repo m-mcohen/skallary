@@ -12,6 +12,7 @@ import { yearlyCostsRoutes } from "./yearlyCostsRoutes.js";
 import * as readService from "../services/readService.js";
 import * as connectorService from "../services/connectorService.js";
 import * as categorizationService from "../services/categorizationService.js";
+import { fileReview, listReview, ReviewRefused } from "../services/reviewService.js";
 import { budgetChangeService } from "../services/budgetChangeService.js";
 import { spendingReport, SpendingRefused } from "../services/spendingService.js";
 import { merchantsReport, transactionsList } from "../services/merchantAnswersService.js";
@@ -148,6 +149,16 @@ export function routes(): Router {
 
   // The review queue: everything no rule and no feed category covers.
   r.get("/transactions/uncategorized", (_req, res) => res.json(connectorService.getUncategorized()));
+  // skl review: the uncategorized rows numbered under a batch word, and filing them by number.
+  r.get("/review", (_req, res) => res.json(listReview()));
+  r.post("/review/file", (req, res) => {
+    try {
+      res.json(fileReview(req.body));
+    } catch (e) {
+      if (e instanceof ReviewRefused) res.status(e.status).json({ ok: false, error: e.message });
+      else res.status(500).json({ ok: false, error: "The filing was not saved. Nothing changed." });
+    }
+  });
 
   // The "This page answers" line's on/off switch.
   r.get("/settings/guide", (_req, res) => res.json({ show: readService.getShowGuideLines() }));

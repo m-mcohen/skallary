@@ -19,6 +19,7 @@ import type { Scenario } from "../../src/domain/scenario.js";
 import type { forecastReport } from "../../server/services/answersService.js";
 import type { SpendingReport } from "../../src/domain/spending-report.js";
 import type { MerchantsReport, TransactionsList } from "../../src/domain/merchant-report.js";
+import type { ReviewFiled, ReviewRow } from "../../src/domain/review.js";
 import type { BackupStatus } from "../../server/services/backupService.js";
 import type { PackSummary } from "../../server/services/packService.js";
 import type { CharityLineStop, CharityStillPlanned } from "../../src/domain/charity-line.js";
@@ -77,6 +78,7 @@ export const nullableExamples: Record<string, unknown> = {
   budgetCents: example<SpendingReport["lines"][number]["budgetCents"]>(100), differenceCents: example<SpendingReport["lines"][number]["differenceCents"]>(100),
   line: example<MerchantsReport["line"]>("Groceries"), merchant: example<TransactionsList["merchant"]>("Invented shop"),
   refundsCents: example<MerchantsReport["refundsCents"]>(-100),
+  likelyCategory: example<ReviewRow["likelyCategory"]>("Groceries"), filingId: example<ReviewFiled["rows"][number]["filingId"]>(100),
   // A field name shared with other routes gets its own example here, keyed by route and field.
   "GET /merchant-spending detail": example<MerchantsReport["detail"]>({ merchant: "Invented shop", months: [{ month: "2026-03", spentCents: 100 }], purchasesCents: 100, refundsCents: 0, spentCents: 100, charges: 1 }),
   filing: example<StarterFiling>("categories-only"),

@@ -18,6 +18,7 @@ import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
+import { REVIEW_USAGE, reviewArgsOrRefuse, runReviewVerb } from "./review-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import { emptyBudgetWords, type EmptyBudgetPot, type EmptyBudgetWhatIf } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
@@ -54,6 +55,8 @@ Transactions
 skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]
 The transactions that count as spending, newest first. Default: this month, 100 rows.
 Take totals from the last lines, not by adding rows. Period: as for skl merchants.
+
+${REVIEW_USAGE}
 
 Recurring charges
 skl recurring list
@@ -144,7 +147,7 @@ function positional(argv: string[]): string[] {
   const out: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     if (argv[i].startsWith("--")) {
-      if (!["--dry-run", "--json", "--all"].includes(argv[i])) i++;
+      if (!["--dry-run", "--json", "--all", "--rule"].includes(argv[i])) i++;
       continue;
     }
     out.push(argv[i]);
@@ -684,8 +687,9 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
+  const appVerb = cmd === "review" || cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
+  if (cmd === "review") reviewArgsOrRefuse(argv);
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
     // The banner goes first, once, before whatever the verb prints.
@@ -695,6 +699,10 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   }
   if (await runLayoutVerb(argv, ctx, { call, done, flag, positional, json })) return true;
 
+  if (cmd === "review") {
+    await runReviewVerb(argv, ctx, { call, done, flag, positional, json });
+    return true;
+  }
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);
     return true;

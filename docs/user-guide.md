@@ -198,6 +198,15 @@ What will happen: the row is filed. A message at the bottom says what was filed;
 
 Command: `skl file "<merchant>" "<category>"` files the latest charge from that merchant. Add `--all` to file every charge from that merchant from now on (a rule). Use `"Transfer"` as the category for a transfer.
 
+### Review charges with no category by number
+
+Useful from a terminal, or with an AI tool such as Claude Code walking through the list with you.
+
+1. Run `skl review`. It lists every transaction with no category, newest first, numbered from 1, with its date, merchant, amount, account and a likely category when every earlier charge from that merchant was filed the same way. It also prints a batch word for this list.
+2. Run `skl review file <numbers> "<category>" --batch <batch>` with that batch word, for one row (`3`) or several (`1,3,4`). Add `--rule` to also file later charges from the same merchants; unlike `skl file --all`, which names a merchant, it picks rows by number. Add `--dry-run` to check first without filing.
+
+What will happen: the rows you chose are filed, all of them or none. A likely category is only a suggestion; nothing is filed until you file it. The numbers belong to that one list and last 30 minutes. If a bank sync has changed, removed or filed one of the chosen rows since the list was printed, nothing is filed and you are asked to run `skl review` again, so a number never files a different transaction. Each filing is listed under **Recent categorizations** on Transactions, with **Undo**.
+
 ### Make a rule
 
 A rule files every charge from a payee the same way.
@@ -336,7 +345,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl review`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -357,6 +366,8 @@ The commands, as `skl help` lists them:
 | Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
 | Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
 | Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |
+| Review | `skl review` | Lists the transactions with no category, numbered, with a likely category where the history is clear. Changes nothing. |
+| Review | `skl review file <numbers> "<category>" --batch <batch> [--rule]` | Files rows of that list by number, all or none. `--rule` also files later charges from the same merchants. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |

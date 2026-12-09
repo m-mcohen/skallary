@@ -1094,6 +1094,26 @@
       }
     }
   },
+  "GET /review": {
+    "object": {
+      "batch": "string",
+      "rows": {
+        "array": {
+          "object": {
+            "number": "number",
+            "sourceTransactionId": "string",
+            "date": "string",
+            "merchant": "string",
+            "amountCents": "number",
+            "account": "string",
+            "likelyCategory": {
+              "nullable": "string"
+            }
+          }
+        }
+      }
+    }
+  },
   "GET /rules": {
     "array": {
       "object": {
@@ -2205,6 +2225,31 @@
       },
       "rows": {
         "array": "empty"
+      }
+    }
+  },
+  "POST /review/file": {
+    "object": {
+      "dryRun": "boolean",
+      "category": "string",
+      "rows": {
+        "array": {
+          "object": {
+            "number": "number",
+            "sourceTransactionId": "string",
+            "date": "string",
+            "merchant": "string",
+            "amountCents": "number",
+            "account": "string",
+            "likelyCategory": {
+              "nullable": "string"
+            },
+            "filingId": "number"
+          }
+        }
+      },
+      "rules": {
+        "array": "string"
       }
     }
   },
