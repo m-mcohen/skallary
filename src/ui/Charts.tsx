@@ -48,7 +48,7 @@ import SankeyChart from "./charts/SankeyChart";
 import { ledgerSpecForFlowNode } from "./charts/click-through";
 import { useStable } from "./charts/useStable";
 import type { ChartMark, ChartSeries } from "./charts/types";
-import { formatMonthShort, localDateIso, monthBounds } from "../domain/period";
+import { formatMonthShort, formatPeriodLabel, formatShortDate, localDateIso, monthBounds } from "../domain/period";
 import { ledgerHref } from "./lib/ledger-link";
 
 // ---------------------------------------------------------------------------
@@ -276,10 +276,23 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
   }, [cashFlowData]);
   const surplusDescription = useMemo(() => {
     const last = surplusData[surplusData.length - 1];
-    return last ? `The running total of forecast surplus reaches ${formatCents(last.cumulativeCents)} by ${last.label}.` : "No months to show.";
+    return last ? `The running total left over reaches ${formatCents(last.cumulativeCents)} by ${last.label}.` : "No months to show.";
   }, [surplusData]);
 
   const asOfMonth = effectiveAsOfDate.slice(0, 7);
+  // The line counts what really came in and went out through the as-of month (a month not over yet is counted as it stands),
+  // and the budget for any month after it. The top bar is the plan for the whole year, so the two differ until the year ends.
+  const runningNote = useMemo(() => {
+    if (!forecast) return "";
+    const through = formatShortDate(effectiveAsOfDate);
+    const later = forecast.months.some((m) => m.period > asOfMonth);
+    let note = `What actually came in and went out so far, through ${through}${later ? ", then the budget for the months after" : ""}. The figures at the top are the plan for the whole year.`;
+    const current = forecast.months.find((m) => m.period === asOfMonth);
+    if (current && !current.cells.some((c) => c.kind === "income" && c.forecastCents > 0)) {
+      note += ` ${formatPeriodLabel(asOfMonth).split(" ")[0]}'s pay has not come in yet.`;
+    }
+    return note;
+  }, [forecast, effectiveAsOfDate, asOfMonth]);
   const from = span === "month" ? asOfMonth : `${asOfMonth.slice(0, 4)}-01`;
   const paycheck = useMemo(() => paycheckOf(sankeyData?.salary ?? null), [sankeyData]);
   const showPaycheck = features.taxEstimate && flowView === "paycheck" && paycheck.breakdown !== null;
@@ -371,6 +384,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Running total, left over</CardTitle>
+          <CardDescription data-testid="running-total-note">{runningNote}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartBase

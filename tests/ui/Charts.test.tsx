@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, test, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { cleanup, render, waitFor } from "@testing-library/react";
 
 import Charts, { type ChartsDataLayer } from "../../src/ui/Charts";
 import type { Plan, BudgetLine } from "../../src/domain/plan-types";
@@ -12,6 +12,7 @@ import { mockChartBase } from "./charts/mock-chart-base";
 vi.mock("../../src/ui/charts/ChartBase", async () => (await import("./charts/mock-chart-base")).default);
 const charts = mockChartBase();
 beforeEach(() => charts.reset());
+afterEach(cleanup);
 
 const PLAN: Plan = {
   id: "2027",
@@ -152,4 +153,17 @@ test("applies transaction adjustments before charting (a $1,300 miscoded transfe
     const income = charts.last("Monthly cash flow").series.find((s) => s.id === "income")!;
     expect(income.points.find((p) => p.x === "2027-01")?.cents).toBe(300000);
   });
+});
+
+test("the running total says it counts what happened so far, and that the top figures are the whole-year plan", async () => {
+  const { findAllByTestId } = render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-01-31" />);
+  const note = (await findAllByTestId("running-total-note"))[0].textContent!;
+  expect(note).toBe("What actually came in and went out so far, through Jan 31, 2027, then the budget for the months after. The figures at the top are the plan for the whole year.");
+  expect(note).not.toMatch(/pay has not come in/);
+});
+
+test("when the as-of month has no income yet, the running total says that month's pay has not come in", async () => {
+  const { findAllByTestId } = render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-02-10" />);
+  const note = (await findAllByTestId("running-total-note"))[0].textContent!;
+  expect(note).toBe("What actually came in and went out so far, through Feb 10, 2027. The figures at the top are the plan for the whole year. February's pay has not come in yet.");
 });
