@@ -46,6 +46,17 @@ describe("loading the sample bank", () => {
     for (const a of repo.getAccountBalances()) expect(a.asOf, a.accountId).toBe("2026-12-09");
   });
 
+  // The walk-through: the Dashboard's "Fixed costs (budget)" read $0.00, because no sample line was marked as a
+  // fixed bill (Set up budget, unlike the old seed, never marks one). The sample marks its own, as a household would.
+  it("marks the sample's fixed bills as fixed, and leaves a line the household already set alone", async () => {
+    const { repo, loadSampleBank } = await fresh();
+    repo.upsertCategorySetting({ planningCategory: "Phone", recurring: false, recurringSource: "user", pinned: false });
+    loadSampleBank(repo, demo);
+    const fixed = repo.getCategorySettings().filter((s) => s.recurring === true).map((s) => s.planningCategory).sort();
+    expect(fixed).toEqual(["Auto Insurance", "Child Care", "Internet & Cable", "Memberships", "Rent", "Renter's Insurance"]);
+    expect(repo.getCategorySettings().find((s) => s.planningCategory === "Phone")).toMatchObject({ recurring: false, recurringSource: "user" });
+  });
+
   it("refuses a second load and changes nothing", async () => {
     const { repo, loadSampleBank, SampleBankAlreadyLoaded } = await fresh();
     loadSampleBank(repo, demo);

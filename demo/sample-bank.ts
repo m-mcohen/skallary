@@ -2,7 +2,7 @@
 //
 // The sample household's bank data: its accounts (with owners, savings and charity-pot
 // flags), two years of transactions recorded as an import, a mapping of each bank category to
-// itself, and a balance reading at each month's end (this month's on the day the sample runs
+// itself, its fixed bills marked as fixed, and a balance reading at each month's end (this month's on the day the sample runs
 // through). The filled sample build and the walk-through's "Use the sample bank" button both load
 // it through this one function.
 //
@@ -23,6 +23,9 @@ export class SampleBankAlreadyLoaded extends Error {
     this.name = "SampleBankAlreadyLoaded";
   }
 }
+
+/** The sample's fixed bills: the same amount every month. The Dashboard's "Fixed costs (budget)" adds these lines up. */
+export const SAMPLE_FIXED_LINES = ["Rent", "Child Care", "Internet & Cable", "Phone", "Auto Insurance", "Renter's Insurance", "Memberships"];
 
 const lastDayOf = (ym: string) => {
   const [y, m] = ym.split("-").map(Number);
@@ -47,6 +50,14 @@ export function loadSampleBank(repo: FinanceRepository, demo: DemoHousehold): { 
     const mapped = repo.getCategoryMappings();
     for (const c of new Set(demo.transactions.map((t) => t.sourceCategory ?? "Uncategorized"))) {
       if (mapped[c] === undefined) repo.setCategoryMapping(c, c);
+    }
+
+    // The fixed bills marked as fixed, as the app's own guess ("auto"), so a line the household already set stays as they set it.
+    const settings = new Map(repo.getCategorySettings().map((s) => [s.planningCategory, s]));
+    for (const line of SAMPLE_FIXED_LINES) {
+      const setting = settings.get(line);
+      if (setting?.recurringSource === "user") continue;
+      repo.upsertCategorySetting({ planningCategory: line, recurring: true, recurringSource: "auto", pinned: setting?.pinned ?? false });
     }
 
     // A balance reading at each month's end, built from the opening balances and the rows.
