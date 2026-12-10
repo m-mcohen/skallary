@@ -10,6 +10,9 @@ import { join, resolve } from "node:path";
 
 const helper = resolve("scripts/open-sample-windows.ps1");
 const onWindows = process.platform === "win32";
+// The helper uses Windows Terminal when it is installed; machines without it (such as GitHub's
+// Windows runners) get plain PowerShell, which the -NoTerminal test below covers.
+const hasTerminal = onWindows && spawnSync("where", ["wt.exe"], { encoding: "utf8" }).status === 0;
 const URL_4330 = "http://127.0.0.1:4330";
 const cleanup: Array<() => void> = [];
 afterEach(() => { while (cleanup.length) cleanup.pop()!(); });
@@ -33,7 +36,7 @@ const describeRun = (browsers: string[], extra: string[] = []) => {
   return { code: r.status, lines: r.stdout.trimEnd().split(/\r?\n/) };
 };
 
-test.skipIf(!onWindows)("opens the browser as an app window on the sample's port, then the commands window, then brings it forward", () => {
+test.skipIf(!hasTerminal)("opens the browser as an app window on the sample's port, then the commands window, then brings it forward", () => {
   const [edge] = toyBrowsers("msedge");
   const { code, lines } = describeRun([edge]);
   expect(code).toBe(0);
