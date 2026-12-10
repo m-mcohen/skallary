@@ -31,8 +31,7 @@ import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurri
 import { displayAccountName } from "../../domain/account-display";
 import { linesPlannedForMonth, linesPlannedInYear, yearlyPlannedCategories } from "../../domain/budget";
 import { getBudgetExtrasFullUI, listBillsUI } from "../lib/db-yearly";
-import { currentPlan } from "../../domain/plan-choice";
-import { localDateIso } from "../../domain/period";
+import { planForMonth } from "../../domain/plan-choice";
 import type { Account, NormalizedTxn } from "../../domain/types";
 import type { CategorizationRule } from "../../domain/rules";
 import type { TransactionAdjustment } from "../../domain/adjustments";
@@ -55,19 +54,25 @@ export interface RecurringDataLayer {
   deleteRecurringChoice: (db: Db, payeeKey: string, accountId: string, amountCents?: number | null) => Promise<void>;
 }
 
-/** The lines the current budget has an amount for in `month`. A recurring charge on any of them is planned for. */
+/** The lines the budget that holds `month` has an amount for in it. A recurring charge on any of them is planned for. */
 async function getBudgetedLinesUI(db: Db, month: string): Promise<string[]> {
-  const plan = currentPlan(await listPlansUI(db), localDateIso());
+  const plan = planForMonth(await listPlansUI(db), month);
   if (!plan) return [];
   const lines = await getBudgetLinesUI(db, plan.id);
   return linesPlannedForMonth(lines, month);
 }
 
 async function getYearPlannedLinesUI(db: Db, year: string): Promise<string[]> {
-  const plan = currentPlan(await listPlansUI(db), localDateIso());
-  if (!plan) return [];
-  const [lines, bills, extras] = await Promise.all([getBudgetLinesUI(db, plan.id), listBillsUI(), getBudgetExtrasFullUI(db, plan.id)]);
-  return [...new Set([...linesPlannedInYear(lines, year), ...yearlyPlannedCategories(bills, extras.bigMonths, year)])];
+  // Every budget that covers some of `year`; none, and nothing is planned that year (an earlier year's budget is not).
+  const plans = (await listPlansUI(db)).filter((p) => p.startDate.slice(0, 4) <= year && year <= p.endDate.slice(0, 4));
+  if (plans.length === 0) return [];
+  const bills = await listBillsUI();
+  const out = new Set<string>();
+  for (const plan of plans) {
+    const [lines, extras] = await Promise.all([getBudgetLinesUI(db, plan.id), getBudgetExtrasFullUI(db, plan.id)]);
+    for (const c of [...linesPlannedInYear(lines, year), ...yearlyPlannedCategories(bills, extras.bigMonths, year)]) out.add(c);
+  }
+  return [...out];
 }
 
 export const defaultRecurringDataLayer: RecurringDataLayer = {

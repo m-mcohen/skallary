@@ -67,7 +67,7 @@ export interface EquationTerms {
   bigMonths: { label: string; cents: number }[];
   /**
    * Whether the plan has ordinary spending lines of its own. False when it holds nothing but yearly-bill
-   * rows (or nothing), which the bar reads as "no budget yet". Absent is read as true.
+   * rows (or nothing), which the bar reads as "no budget yet". Authoritative when present; absent, the bar falls back to zero totals.
    */
   hasOwnLines?: boolean;
 }

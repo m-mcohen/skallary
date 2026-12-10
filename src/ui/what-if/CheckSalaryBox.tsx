@@ -87,7 +87,7 @@ export default function CheckSalaryBox({ ladder, assumptions, initialSalaryCents
           </p>
           {yearlyMonth > 0 && (
             <p data-testid="check-yearly-note" className="text-xs text-muted-foreground">
-              Includes {formatCents(yearlyMonth)} a month set aside for yearly bills. The table above leaves them out, so its Left over is {formatCents(yearlyMonth)} higher.
+              Includes {formatCents(yearlyMonth)} a month set aside for yearly bills. The table above leaves yearly bills out.
             </p>
           )}
         </>

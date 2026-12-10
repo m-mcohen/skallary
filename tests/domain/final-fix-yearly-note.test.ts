@@ -13,6 +13,7 @@ describe("the What if table names the yearly bills it leaves out", () => {
   test("yearly bills of $1,560 a year: the table says $130.00 a month is left out and moves no figure", () => {
     const withBills = run({ ...A, yearlyBillsAnnualCents: 156_000 });
     expect(withBills.notes.join(" ")).toContain("$130.00 a month for yearly bills");
+    expect(withBills.notes.join(" ")).not.toMatch(/higher|lower/);
     expect(withBills.monthly).toEqual(run(A).monthly);
   });
   test("no yearly bills: no such note", () => {

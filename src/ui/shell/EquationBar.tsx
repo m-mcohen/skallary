@@ -102,9 +102,13 @@ function PaySteps({ lines, estimated, taxSetUpNeeded }: { lines: StatementLine[]
   );
 }
 
-/** No budget has been set up yet: nothing budgeted, or nothing but yearly-bill rows and no lines of its own. */
+/**
+ * No budget has been set up yet: the plan has no ordinary lines of its own (nothing, or only yearly-bill rows).
+ * The flag is authoritative when present; an absent flag falls back to the old rule, zero totals.
+ */
 function noBudget(t: EquationTerms): boolean {
-  return t.hasOwnLines === false || (t.budgetCents === 0 && t.spentAgainstCents === 0);
+  if (t.hasOwnLines !== undefined) return !t.hasOwnLines;
+  return t.budgetCents === 0 && t.spentAgainstCents === 0;
 }
 
 /** "budget", "budget, incl. holiday groceries +$650", or "budget, incl. 3 big months +$1,950". */

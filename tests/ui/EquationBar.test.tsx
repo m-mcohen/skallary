@@ -355,3 +355,22 @@ describe("no budget yet, when only yearly-bill rows are budgeted", () => {
     expect(term("budget").textContent).not.toContain("no budget yet");
   });
 });
+
+describe("the flag is authoritative; zero totals only decide when it is absent", () => {
+  const zero = { budgetCents: 0, spentAgainstCents: 0, spentSoFarCents: 0 };
+  test("month: a line planned only for another month (zero totals) with hasOwnLines true is a real budget", () => {
+    render(<EquationBar equation={{ ...EQ, month: { ...MONTH, ...zero, hasOwnLines: true } }} />);
+    expect(term("budget").textContent).not.toContain("no budget yet");
+    expect(within(term("budget")).queryByRole("link", { name: "Set up budget" })).toBeNull();
+    expect(term("left").textContent).toContain("$2,500.00");
+  });
+  test("year: the same", () => {
+    render(<EquationBar equation={{ ...EQ, year: { ...YEAR, ...zero, hasOwnLines: true } }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Year" }));
+    expect(term("budget").textContent).not.toContain("no budget yet");
+  });
+  test("an absent flag with zero totals keeps the old reading: no budget yet", () => {
+    render(<EquationBar equation={{ ...EQ, month: { ...MONTH, ...zero } }} />);
+    expect(term("budget").textContent).toContain("no budget yet");
+  });
+});

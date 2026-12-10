@@ -203,7 +203,7 @@ export function incomeStatement(input: StatementInput): IncomeStatement {
   if (otherNet > 0) notes.push(potOn ? `The additional monthly amount is what lands in the bank: no tax is worked on it, and no ${potName} share.` : "The additional monthly amount is what lands in the bank: no tax is worked on it.");
   notes.push("The Charity line is left out of Expenses: the line above Take-home covers it.");
   const yearlyMonth = Math.round((a.yearlyBillsAnnualCents ?? 0) / 12);
-  if (yearlyMonth > 0) notes.push(`Check a salary and the headline also set aside ${formatCents(yearlyMonth)} a month for yearly bills, which this table leaves out, so their Left over each month is ${formatCents(yearlyMonth)} lower.`);
+  if (yearlyMonth > 0) notes.push(`Check a salary and the headline also set aside ${formatCents(yearlyMonth)} a month for yearly bills, which this table leaves out.`);
   if (otherTaxes === 0) notes.push("State and local taxes are not estimated; type them from a pay stub under Settings, Salary.");
 
   // No negative zero: a $0.00 line is plain zero, whichever side it sits on.

@@ -20,6 +20,8 @@ const show = (yearly: number) => {
 test("with yearly bills, one short line gives the monthly amount", async () => {
   show(156_000);
   expect((await screen.findByTestId("check-yearly-note")).textContent).toContain("$130.00 a month set aside for yearly bills");
+  // The table and the checker can use different salaries, so no exact gap is promised.
+  expect((await screen.findByTestId("check-yearly-note")).textContent).not.toMatch(/higher|lower/);
 });
 
 test("without yearly bills there is no line", async () => {
