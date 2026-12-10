@@ -43,7 +43,8 @@ test("each line names the merchant, the change and how far it reached, and offer
   expect(within(lines[0]).getByText("Shell")).toBeTruthy();
   expect(within(lines[0]).getByText("Fuel → Gas")).toBeTruthy();
   expect(within(lines[0]).getByText("Every transaction from this merchant")).toBeTruthy();
-  expect(within(lines[0]).getByText("Oct 4")).toBeTruthy();
+  // The date is the day it was filed, and says so (not the purchase's own date).
+  expect(within(lines[0]).getByText("Filed Oct 4")).toBeTruthy();
   expect(within(lines[1]).getByText("This transaction")).toBeTruthy();
   expect(within(lines[1]).getByText("Undone")).toBeTruthy();
   expect(within(lines[1]).queryByRole("button", { name: /Undo/ })).toBeNull();
