@@ -51,9 +51,8 @@ describe("previous period", () => {
   });
 
   test("a period of several months shifts back by its own length, keeping the same days at the end", () => {
-    // Last 3 months on Sep 20 is Jun 1 to Sep 20 (three whole months and this month so far): four months back.
-    expect(baselineFor(resolvePeriod("last-3", AS_OF), "previous")!.ranges).toEqual([{ from: "2026-02-01", to: "2026-05-20" }]);
-    expect(baselineFor(resolvePeriod("last-12", AS_OF), "previous")!.ranges).toEqual([{ from: "2024-08-01", to: "2025-08-20" }]);
+    expect(baselineFor(resolvePeriod("last-3", AS_OF), "previous")!.ranges).toEqual([{ from: "2026-04-01", to: "2026-06-20" }]);
+    expect(baselineFor(resolvePeriod("last-12", AS_OF), "previous")!.ranges).toEqual([{ from: "2024-10-01", to: "2025-09-20" }]);
     expect(baselineFor(resolvePeriod("last-year", AS_OF), "previous")!.ranges).toEqual([{ from: "2024-01-01", to: "2024-12-31" }]);
     expect(baselineFor(resolvePeriod("this-quarter", AS_OF), "previous")!.ranges).toEqual([{ from: "2026-04-01", to: "2026-06-20" }]);
   });
@@ -118,11 +117,11 @@ describe("averages", () => {
   });
 
   test("a period of several months: each of its months is compared with the months BEFORE THE PERIOD", () => {
-    // Jun, Jul, Aug whole and Sep 1-20, against the 3 months before June: May, Apr, Mar.
+    // Jul, Aug whole and Sep 1-20, against the 3 months before July: Jun, May, Apr.
     const b = baselineFor(resolvePeriod("last-3", AS_OF), "avg-3")!;
-    expect(b.ranges).toHaveLength(12);
-    expect(b.ranges.filter((r) => r.from === "2026-05-01" && r.to === "2026-05-31")).toHaveLength(3); // once each for Jun, Jul and Aug
-    expect(b.ranges.filter((r) => r.from === "2026-05-01" && r.to === "2026-05-20")).toHaveLength(1); // for Sep 1-20
+    expect(b.ranges).toHaveLength(9);
+    expect(b.ranges.filter((r) => r.from === "2026-06-01" && r.to === "2026-06-30")).toHaveLength(2); // once for Jul, once for Aug
+    expect(b.ranges.filter((r) => r.from === "2026-06-01" && r.to === "2026-06-20")).toHaveLength(1); // for Sep 1-20
     expect(b.ledgerRange).toBeNull();
   });
 });
@@ -238,10 +237,9 @@ describe("baselineSegments: the baseline month by month, for the chart marker", 
   test("previous period and last year shift each month by the same amount, same days at the end", () => {
     const prev = baselineSegments(resolvePeriod("last-3", AS_OF), "previous")!;
     expect(prev.map((s) => [s.month, s.ranges])).toEqual([
-      ["2026-06", [{ from: "2026-02-01", to: "2026-02-28" }]],
-      ["2026-07", [{ from: "2026-03-01", to: "2026-03-31" }]],
-      ["2026-08", [{ from: "2026-04-01", to: "2026-04-30" }]],
-      ["2026-09", [{ from: "2026-05-01", to: "2026-05-20" }]],
+      ["2026-07", [{ from: "2026-04-01", to: "2026-04-30" }]],
+      ["2026-08", [{ from: "2026-05-01", to: "2026-05-31" }]],
+      ["2026-09", [{ from: "2026-06-01", to: "2026-06-20" }]],
     ]);
     const ly = baselineSegments(resolvePeriod("this-month", AS_OF), "last-year")!;
     expect(ly).toEqual([{ month: "2026-09", ranges: [{ from: "2025-09-01", to: "2025-09-20" }], divideBy: 1 }]);
@@ -278,9 +276,9 @@ describe("baselineSegments: the baseline month by month, for the chart marker", 
 
   test("an average is flat across whole months and lower for the month in progress", () => {
     const parts = baselineSegments(resolvePeriod("last-3", AS_OF), "avg-3")!;
-    expect(parts.map((p) => p.divideBy)).toEqual([3, 3, 3, 3]);
-    expect(parts[0].ranges).toEqual(parts[1].ranges); // Jun and Jul: the same three whole months
-    expect(parts[3].ranges[0]).toEqual({ from: "2026-05-01", to: "2026-05-20" });
+    expect(parts.map((p) => p.divideBy)).toEqual([3, 3, 3]);
+    expect(parts[0].ranges).toEqual(parts[1].ranges); // Jul and Aug: the same three whole months
+    expect(parts[2].ranges[0]).toEqual({ from: "2026-06-01", to: "2026-06-20" });
   });
 
   test("there is no month-by-month baseline where there is no baseline, or where the shift is in days", () => {

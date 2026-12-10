@@ -29,7 +29,7 @@ test("account activity uses the hand-picked period after a different ledger was 
   const { findByText } = render(<AccountsSection dataLayer={dataLayer} />);
   const name = await findByText(CHECKING.name);
   const parsed = parseLedgerQuery(new URLSearchParams(name.closest("a")!.getAttribute("href")!.split("?")[1]));
-  expect(parsed.initialFilter.from).toBe("2026-06-01");
+  expect(parsed.initialFilter.from).toBe("2026-07-01");
   expect(parsed.initialFilter.to).toBe("2026-09-20");
 });
 

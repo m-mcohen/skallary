@@ -58,15 +58,15 @@ test("at first, Last 3 months against Last 12 months as monthly averages, lines 
   expect(screen.getByRole("combobox", { name: "First period" }).textContent).toContain("Last 3 months");
   expect(screen.getByRole("combobox", { name: "Second period" }).textContent).toContain("Last 12 months");
   // The same dates Reports shows for Last 3 and Last 12 months; December so far is in the dates, not the average.
-  expect(screen.getByTestId("compare-dates-first").textContent).toBe("Sep 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
-  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Dec 1, 2025 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
+  expect(screen.getByTestId("compare-dates-first").textContent).toBe("Oct 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
+  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Jan 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
   expect(cells(screen.getByRole("table", { name: "Spending, income and left over" }))).toEqual([
-    ["Spending", "$160.00", "$115.00", "-$45.00"],
+    ["Spending", "$160.00", "$116.36", "-$43.64"],
     ["Income", "$3,000.00", "$3,000.00", "$0.00"],
-    ["Left over", "$2,840.00", "$2,885.00", "+$45.00"],
+    ["Left over", "$2,840.00", "$2,883.64", "+$43.64"],
   ]);
   expect(cells(screen.getByRole("table", { name: "Spending by line" }))).toEqual([
-    ["Dining", "$60.00", "$15.00", "-$45.00"],
+    ["Dining", "$60.00", "$16.36", "-$43.64"],
     ["Groceries", "$100.00", "$100.00", "$0.00"],
   ]);
   expect(screen.getByText(/a what-if never changes it/)).toBeTruthy();

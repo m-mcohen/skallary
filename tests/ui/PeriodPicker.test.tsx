@@ -71,7 +71,7 @@ describe("PeriodPicker", () => {
     const from = screen.getByLabelText("From");
     const to = screen.getByLabelText("To");
     // The boxes start on the period in view, so a small adjustment is a small edit.
-    expect((from as HTMLInputElement).value).toBe("2025-09-01");
+    expect((from as HTMLInputElement).value).toBe("2025-10-01");
     expect((to as HTMLInputElement).value).toBe("2026-09-20");
 
     fireEvent.change(to, { target: { value: "" } });

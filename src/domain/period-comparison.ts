@@ -6,7 +6,7 @@
 // The ranges, read on `today`:
 //   this-month  the 1st through today
 //   last-month  the whole month before
-//   last-3/6/12 the 3, 6 or 12 whole months before this month, then this month so far
+//   last-3/6/12 this month so far plus the 2, 5 or 11 whole months before it
 //               (period.ts lastMonthsRange: the same dates Reports' Last 3 and Last 12 months use)
 //   this-year   Jan 1 through today
 //   last-year   the whole year before

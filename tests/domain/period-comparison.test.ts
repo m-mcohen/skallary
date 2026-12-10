@@ -46,12 +46,12 @@ describe("dates", () => {
     const at = (id: ComparisonRangeId) => resolveComparisonPeriods(id, id, "2026-12-09", "2000-01-01").left;
     expect(at("this-month")).toMatchObject({ ranges: [{ from: "2026-12-01", to: "2026-12-09" }], months: 1, soFar: true, notAveraged: null, dates: "Dec 1 to Dec 9, 2026" });
     expect(at("last-month")).toMatchObject({ ranges: [{ from: "2026-11-01", to: "2026-11-30" }], months: 1, soFar: false });
-    // Last 3 and Last 12 months: the whole months before this one, then this month so far, which is not averaged.
-    expect(at("last-3").ranges.map((r) => r.from)).toEqual(["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]);
-    expect(at("last-3").averaged.map((r) => r.from)).toEqual(["2026-09-01", "2026-10-01", "2026-11-01"]);
-    expect(at("last-3")).toMatchObject({ months: 3, soFar: true, notAveraged: "2026-12", dates: "Sep 1 to Dec 9, 2026" });
-    expect(at("last-6").months).toBe(6);
-    expect(at("last-12")).toMatchObject({ months: 12, notAveraged: "2026-12", dates: "Dec 1, 2025 to Dec 9, 2026" });
+    // Last 3 and Last 12 months: this month so far plus the 2 or 11 whole months before it; this month is not averaged.
+    expect(at("last-3").ranges.map((r) => r.from)).toEqual(["2026-10-01", "2026-11-01", "2026-12-01"]);
+    expect(at("last-3").averaged.map((r) => r.from)).toEqual(["2026-10-01", "2026-11-01"]);
+    expect(at("last-3")).toMatchObject({ months: 2, soFar: true, notAveraged: "2026-12", dates: "Oct 1 to Dec 9, 2026" });
+    expect(at("last-6").months).toBe(5);
+    expect(at("last-12")).toMatchObject({ months: 11, notAveraged: "2026-12", dates: "Jan 1 to Dec 9, 2026" });
     // This year: January through November are over; December so far is in the range, not the average.
     expect(at("this-year")).toMatchObject({ months: 11, soFar: true, notAveraged: "2026-12", dates: "Jan 1 to Dec 9, 2026" });
     expect(at("this-year").ranges[11]).toEqual({ from: "2026-12-01", to: "2026-12-09" });
@@ -66,11 +66,10 @@ describe("dates", () => {
   test("this month so far against an average counts the same days of every month", () => {
     const p = resolveComparisonPeriods("last-3", "this-month", "2026-12-09", "2000-01-01");
     expect(p.left.ranges).toEqual([
-      { from: "2026-09-01", to: "2026-09-09" },
       { from: "2026-10-01", to: "2026-10-09" },
       { from: "2026-11-01", to: "2026-11-09" },
     ]);
-    expect(p.left.dates).toBe("Days 1 to 9 of each month, Sep 1 to Nov 9, 2026");
+    expect(p.left.dates).toBe("Days 1 to 9 of each month, Oct 1 to Nov 9, 2026");
   });
 
   test("this year in January, so far, against last year is last year through the same date", () => {
@@ -92,7 +91,6 @@ describe("dates", () => {
   test("this year against another range of whole months: nothing is cut; each averages its own months that are over", () => {
     const p = resolveComparisonPeriods("this-year", "last-3", "2026-12-09", "2000-01-01");
     expect(p.right.averaged).toEqual([
-      { from: "2026-09-01", to: "2026-09-30" },
       { from: "2026-10-01", to: "2026-10-31" },
       { from: "2026-11-01", to: "2026-11-30" },
     ]);
@@ -147,14 +145,14 @@ describe("figures, worked by hand", () => {
   test("Last 3 against Last 12: refunds, transfers and an account left out; an empty month counts; months before the records do not", () => {
     const c = buildPeriodComparison(source(FALL, "2026-12-09"), "last-3", "last-12");
     expect(c.available).toBe(true);
-    // The totals run through today: Sep 350.00 + Oct (360.00 - 60.00 + 40.00) + Nov 0 + Dec so far 120.00 = 810.00.
-    expect(c.left.totals).toEqual({ spendingCents: 81_000, incomeCents: 800_000, leftOverCents: 719_000, byLine: { Groceries: 69_000, Dining: 12_000 } });
-    // The average is over the three months that are over: 690.00 / 3. December so far is not in it.
-    expect(c.left.averages).toEqual({ spendingCents: 23_000, incomeCents: 200_000, leftOverCents: 177_000, byLine: { Groceries: 20_000, Dining: 3_000 } });
+    // The totals run through today: Oct (360.00 - 60.00 + 40.00) + Nov 0 + Dec so far 120.00 = 460.00.
+    expect(c.left.totals).toEqual({ spendingCents: 46_000, incomeCents: 600_000, leftOverCents: 554_000, byLine: { Groceries: 39_000, Dining: 7_000 } });
+    // The average is over the two months that are over: 340.00 / 2. December so far is not in it.
+    expect(c.left.averages).toEqual({ spendingCents: 17_000, incomeCents: 200_000, leftOverCents: 183_000, byLine: { Groceries: 15_000, Dining: 2_000 } });
     // Last 12 reaches back before Sep 1: only Sep, Oct and Nov are averaged, not nine months of zero.
     expect(c.right.period).toMatchObject({ months: 3, shortened: true, notAveraged: "2026-12", dates: "Sep 1 to Dec 9, 2026" });
     expect(c.right.averages.spendingCents).toBe(23_000);
-    expect(c.difference).toEqual({ spendingCents: 0, incomeCents: 0, leftOverCents: 0 });
+    expect(c.difference).toEqual({ spendingCents: 6_000, incomeCents: 0, leftOverCents: -6_000 });
   });
 
   test("this month so far against last month: same days, a line on one side only, sorted by the size of the difference", () => {
@@ -169,13 +167,13 @@ describe("figures, worked by hand", () => {
     ]);
   });
 
-  test("Last 3 against this month so far: the same nine days of each of the three months", () => {
+  test("Last 3 against this month so far: the same nine days of each of the two months that are over", () => {
     const c = buildPeriodComparison(source(FALL, "2026-12-09"), "last-3", "this-month");
-    // Sep 1-9: 300.00; Oct 1-9: 360.00 (the refund on the 12th and Dining on the 25th fall outside); Nov 1-9: 0.
-    expect(c.left.totals.spendingCents).toBe(66_000);
-    expect(c.left.averages).toMatchObject({ spendingCents: 22_000, incomeCents: 200_000, leftOverCents: 178_000 });
+    // Oct 1-9: 360.00 (the refund on the 12th and Dining on the 25th fall outside); Nov 1-9: 0.
+    expect(c.left.totals.spendingCents).toBe(36_000);
+    expect(c.left.averages).toMatchObject({ spendingCents: 18_000, incomeCents: 200_000, leftOverCents: 182_000 });
     expect(c.lines.map((l) => l.line)).toEqual(["Groceries", "Dining"]);
-    expect(c.lines[0]).toEqual({ line: "Groceries", leftCents: 22_000, rightCents: 9_000, differenceCents: -13_000 });
+    expect(c.lines[0]).toEqual({ line: "Groceries", leftCents: 18_000, rightCents: 9_000, differenceCents: -9_000 });
   });
 
   test("lines with equal differences sort by name", () => {
@@ -193,7 +191,7 @@ describe("figures, worked by hand", () => {
 
   test("records that begin mid-month keep that month; only the months before it are left out", () => {
     const rows = [txn("2026-10-15", -2_000, "Groceries"), txn("2026-11-03", -4_000, "Groceries")];
-    const c = buildPeriodComparison(source(rows, "2026-12-09"), "last-3", "last-month");
+    const c = buildPeriodComparison(source(rows, "2026-12-09"), "last-6", "last-month");
     expect(c.left.period.averaged).toEqual([
       { from: "2026-10-01", to: "2026-10-31" },
       { from: "2026-11-01", to: "2026-11-30" },
@@ -244,8 +242,8 @@ describe("agrees with skl spending", () => {
 });
 
 // The walk-through found Reports' "Last 12 months" reading Jan 1 to Dec 9 while the card read Dec to Nov, and the
-// two "This year" averages dividing by different months. One rule now: Last N months is the N whole months before
-// this one plus this month so far (period.ts lastMonthsRange), and an average counts only months that are over.
+// two "This year" averages dividing by different months. One rule now: Last N months is this month so far plus the
+// N-1 whole months before it (period.ts lastMonthsRange), and an average counts only months that are over.
 describe("agrees with Reports", () => {
   // Fifteen months of invented spending, Sep 2025 to Dec 2026, with a refund and a transfer.
   const ROWS: NormalizedTxn[] = [];
@@ -278,10 +276,15 @@ describe("agrees with Reports", () => {
     });
   }
 
-  test("Last 12 months averages twelve whole months, never this month so far", () => {
+  test("Last 12 months is this month so far plus the 11 whole months before it, and averages only those 11", () => {
     const r = reports("last-12", "2026-12-09");
-    expect(r.dates).toBe("Dec 1, 2025 to Dec 9, 2026");
-    expect(r.average.months).toHaveLength(12);
-    expect(r.average.months[11]).toBe("2026-11");
+    expect(r.dates).toBe("Jan 1 to Dec 9, 2026");
+    expect(r.average.months).toHaveLength(11);
+    expect(r.average.months[10]).toBe("2026-11");
+    const c = buildPeriodComparison(source(ROWS.filter((t) => t.date <= "2026-12-09"), "2026-12-09"), "last-12", "last-3");
+    expect(c.left.period.dates).toBe("Jan 1 to Dec 9, 2026");
+    expect(c.right.period.dates).toBe("Oct 1 to Dec 9, 2026");
+    expect(c.left.period.months).toBe(11);
+    expect(c.right.period.months).toBe(2);
   });
 });

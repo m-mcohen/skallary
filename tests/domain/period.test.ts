@@ -72,6 +72,14 @@ test("formatDateRange reads the way a person would say it", () => {
   expect(formatDateRange(null, null)).toBe("All dates");
 });
 
+describe("Last 3 and Last 12 months keep main's meaning", () => {
+  test("this month to date plus the 2 or 11 complete months before it", () => {
+    expect(resolvePeriod("last-12", "2026-12-09")).toMatchObject({ from: "2026-01-01", to: "2026-12-09" });
+    expect(resolvePeriod("last-3", "2026-12-09")).toMatchObject({ from: "2026-10-01", to: "2026-12-09" });
+    expect(resolvePeriod("last-3", "2026-01-15")).toMatchObject({ from: "2025-11-01", to: "2026-01-15" });
+  });
+});
+
 describe("period presets", () => {
   const at = (preset: Exclude<PeriodPresetId, "custom">, asOf: string) => {
     const p = resolvePeriod(preset, asOf);
@@ -83,9 +91,9 @@ describe("period presets", () => {
     expect(at("this-month", asOf)).toEqual(["2026-09-01", "2026-09-20"]);
     expect(at("last-month", asOf)).toEqual(["2026-08-01", "2026-08-31"]);
     expect(at("this-quarter", asOf)).toEqual(["2026-07-01", "2026-09-20"]);
-    // The 3 (or 12) complete months before this month, then this month to date.
-    expect(at("last-3", asOf)).toEqual(["2026-06-01", "2026-09-20"]);
-    expect(at("last-12", asOf)).toEqual(["2025-09-01", "2026-09-20"]);
+    // The current month to date plus the 2 (or 11) complete months before it.
+    expect(at("last-3", asOf)).toEqual(["2026-07-01", "2026-09-20"]);
+    expect(at("last-12", asOf)).toEqual(["2025-10-01", "2026-09-20"]);
     expect(at("ytd", asOf)).toEqual(["2026-01-01", "2026-09-20"]);
     expect(at("last-year", asOf)).toEqual(["2025-01-01", "2025-12-31"]);
     expect(at("all", asOf)).toEqual([null, null]);
@@ -94,8 +102,8 @@ describe("period presets", () => {
   test("across a year boundary, 2026-01-15", () => {
     const asOf = "2026-01-15";
     expect(at("last-month", asOf)).toEqual(["2025-12-01", "2025-12-31"]);
-    expect(at("last-3", asOf)).toEqual(["2025-10-01", "2026-01-15"]);
-    expect(at("last-12", asOf)).toEqual(["2025-01-01", "2026-01-15"]);
+    expect(at("last-3", asOf)).toEqual(["2025-11-01", "2026-01-15"]);
+    expect(at("last-12", asOf)).toEqual(["2025-02-01", "2026-01-15"]);
     expect(at("this-quarter", asOf)).toEqual(["2026-01-01", "2026-01-15"]);
     expect(at("ytd", asOf)).toEqual(["2026-01-01", "2026-01-15"]);
   });
@@ -159,9 +167,9 @@ describe("a period in words, on a date, and against a month", () => {
   });
 
   test("inPeriod is inclusive at both ends, and all time includes everything", () => {
-    expect(inPeriod("2025-09-01", last12)).toBe(true);
+    expect(inPeriod("2025-10-01", last12)).toBe(true);
     expect(inPeriod("2026-09-20", last12)).toBe(true);
-    expect(inPeriod("2025-08-31", last12)).toBe(false);
+    expect(inPeriod("2025-09-30", last12)).toBe(false);
     expect(inPeriod("2026-09-21", last12)).toBe(false);
     expect(inPeriod("1999-01-01", resolvePeriod("all", "2026-09-20"))).toBe(true);
   });
