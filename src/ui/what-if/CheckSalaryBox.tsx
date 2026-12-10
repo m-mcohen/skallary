@@ -52,6 +52,8 @@ export default function CheckSalaryBox({ ladder, assumptions, initialSalaryCents
   const waitsForTax = gross > 0 && !allTyped && taxSetUpNeeded(assumptions);
   const result = gross > 0 && !waitsForTax ? checkSalary(ladder, gross, assumptions, context ? { ...context, currentSalary: isCurrent } : undefined) : null;
 
+  const yearlyMonth = Math.round((assumptions.yearlyBillsAnnualCents ?? 0) / 12);
+
   return (
     <div className="flex flex-col gap-2 text-sm">
       <div className="grid gap-1">
@@ -83,6 +85,11 @@ export default function CheckSalaryBox({ ladder, assumptions, initialSalaryCents
           <p data-testid="check-left" className={`font-mono tabular-nums ${result.leftOverMonthlyCents < 0 ? "text-destructive" : ""}`}>
             Left over each month {formatCents(result.leftOverMonthlyCents)}
           </p>
+          {yearlyMonth > 0 && (
+            <p data-testid="check-yearly-note" className="text-xs text-muted-foreground">
+              Includes {formatCents(yearlyMonth)} a month set aside for yearly bills. The table above leaves them out, so its Left over is {formatCents(yearlyMonth)} higher.
+            </p>
+          )}
         </>
       )}
     </div>

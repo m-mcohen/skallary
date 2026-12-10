@@ -338,3 +338,20 @@ describe("phone", () => {
     expect(fold.getAttribute("aria-expanded")).toBe("false");
   });
 });
+
+describe("no budget yet, when only yearly-bill rows are budgeted", () => {
+  test("the walk-through sample: a $90 yearly row and no lines reads no budget yet, with the link, not over by", () => {
+    const sample = { ...EQ, month: { ...MONTH, budgetCents: 9000, spentAgainstCents: 9000, spentSoFarCents: 353450 + 9000, leftOverCents: 900000, hasOwnLines: false } };
+    render(<EquationBar equation={sample} />);
+    expect(term("budget").textContent).toContain("no budget yet");
+    expect(term("budget").textContent).not.toContain("over by");
+    expect(within(term("budget")).getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+    expect(term("left").textContent).toContain("–");
+  });
+
+  test("a household with lines never sees it, even with nothing spent", () => {
+    const real = { ...EQ, month: { ...MONTH, spentSoFarCents: 0, hasOwnLines: true } };
+    render(<EquationBar equation={real} />);
+    expect(term("budget").textContent).not.toContain("no budget yet");
+  });
+});

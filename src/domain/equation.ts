@@ -5,6 +5,7 @@
 // the Budget screen's own functions (budgetLeftOver, lineBudget, settingsMoneyIn, sumRollups), so the
 // bar and the Budget screen cannot disagree.
 import { budgetLeftOver, sumRollups, type BudgetInputs, type Sums } from "./budget-month";
+import { hasOrdinarySpendingLines } from "./budget";
 import { lineBudget, PAYCHECKS_LINE, salaryCovers, settingsMoneyIn, sideOf } from "./budget-income";
 import { MAASER_CATEGORY } from "./maaser-pot";
 import { effectiveMaaserRate, potIsOn, potLabel, potMonthCents } from "./charity-pot";
@@ -64,6 +65,11 @@ export interface EquationTerms {
   /** The spending budget with the Charity line left out, what Spent so far is measured against. */
   spentAgainstCents: number;
   bigMonths: { label: string; cents: number }[];
+  /**
+   * Whether the plan has ordinary spending lines of its own. False when it holds nothing but yearly-bill
+   * rows (or nothing), which the bar reads as "no budget yet". Absent is read as true.
+   */
+  hasOwnLines?: boolean;
 }
 
 export interface MonthEquation extends EquationTerms {
@@ -75,6 +81,8 @@ export interface MonthEquation extends EquationTerms {
   /** The month, when Settings, Salary has no salary for it. */
   noSalaryMonth: string | null;
 }
+
+const hasOwnSpendingLines = (input: EquationInput): boolean => hasOrdinarySpendingLines(input.lines, (name) => sideOf(name) === "spending");
 
 const daysIn = (month: string): number => new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
 
@@ -126,6 +134,7 @@ export function monthEquation(input: EquationInput, month: string, today: string
     day: inProgress ? Number(today.slice(8, 10)) : null,
     daysInMonth: daysIn(month),
     noSalaryMonth: bank === null ? month : null,
+    hasOwnLines: hasOwnSpendingLines(input),
   };
 }
 
@@ -211,6 +220,7 @@ export function yearEquation(input: EquationInput, plan: Pick<Plan, "startDate" 
     bigMonths: input.bigMonths.filter((b) => months.includes(b.month)).map((b) => ({ label: b.label, cents: b.amountCents })),
     mixedNote,
     monthsWithoutPay: withoutPay,
+    hasOwnLines: hasOwnSpendingLines(input),
   };
 }
 

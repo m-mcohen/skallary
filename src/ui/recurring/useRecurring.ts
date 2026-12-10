@@ -29,7 +29,8 @@ import { prepareTransactions } from "../../domain/pipeline";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
-import { linesPlannedForMonth } from "../../domain/budget";
+import { linesPlannedForMonth, linesPlannedInYear, yearlyPlannedCategories } from "../../domain/budget";
+import { getBudgetExtrasFullUI, listBillsUI } from "../lib/db-yearly";
 import { currentPlan } from "../../domain/plan-choice";
 import { localDateIso } from "../../domain/period";
 import type { Account, NormalizedTxn } from "../../domain/types";
@@ -48,6 +49,8 @@ export interface RecurringDataLayer {
   getRecurringChoices: (db: Db) => Promise<RecurringChoice[]>;
   /** Every line the current budget plans an amount for, fixed or variable; throws when the budget cannot be read. */
   getBudgetedLines: (db: Db, month: string) => Promise<string[]>;
+  /** Every line the budget plans in any month of `year`, plus categories a yearly bill covers; throws when it cannot be read. For quarterly and yearly charges. */
+  getYearPlannedLines: (db: Db, year: string) => Promise<string[]>;
   saveRecurringChoice: (db: Db, choice: RecurringChoiceInput) => Promise<void>;
   deleteRecurringChoice: (db: Db, payeeKey: string, accountId: string, amountCents?: number | null) => Promise<void>;
 }
@@ -60,6 +63,13 @@ async function getBudgetedLinesUI(db: Db, month: string): Promise<string[]> {
   return linesPlannedForMonth(lines, month);
 }
 
+async function getYearPlannedLinesUI(db: Db, year: string): Promise<string[]> {
+  const plan = currentPlan(await listPlansUI(db), localDateIso());
+  if (!plan) return [];
+  const [lines, bills, extras] = await Promise.all([getBudgetLinesUI(db, plan.id), listBillsUI(), getBudgetExtrasFullUI(db, plan.id)]);
+  return [...new Set([...linesPlannedInYear(lines, year), ...yearlyPlannedCategories(bills, extras.bigMonths, year)])];
+}
+
 export const defaultRecurringDataLayer: RecurringDataLayer = {
   loadDb,
   getTransactions: getTransactionsUI,
@@ -70,6 +80,7 @@ export const defaultRecurringDataLayer: RecurringDataLayer = {
   getCategorySettings: getCategorySettingsUI,
   getRecurringChoices: getRecurringChoicesUI,
   getBudgetedLines: getBudgetedLinesUI,
+  getYearPlannedLines: getYearPlannedLinesUI,
   saveRecurringChoice: saveRecurringChoiceUI,
   deleteRecurringChoice: deleteRecurringChoiceUI,
 };
@@ -96,7 +107,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
   const reload = useCallback(async () => {
     const db = dbRef.current;
     if (!db) return;
-    const [txns, accounts, rules, adjustments, mapping, settings, choices, budgeted] = await Promise.all([
+    const [txns, accounts, rules, adjustments, mapping, settings, choices, budgeted, yearPlanned] = await Promise.all([
       deps.getTransactions(db),
       deps.getAccounts(db),
       deps.getRules(db),
@@ -106,6 +117,8 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       deps.getRecurringChoices(db).catch(() => null),
       // Unreadable: the check falls back to the fixed-cost lines alone, as it always did.
       deps.getBudgetedLines(db, asOf.slice(0, 7)).catch(() => null),
+      // Quarterly and yearly charges are checked against the whole year; unreadable, they fall back to the month check.
+      deps.getYearPlannedLines(db, asOf.slice(0, 4)).catch(() => []),
     ]);
     const prepared = prepareTransactions(txns, { rules, adjustments, mapping });
     const series = detectRecurring(prepared, mapping, asOf, choices ?? []);
@@ -115,7 +128,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       accountNames: Object.fromEntries(accounts.map((a) => [a.id, displayAccountName(a.name)])),
       choices: choices ?? [],
       choicesUnavailable: choices == null,
-      audit: auditAgainstBudget(series, recurringCategories, budgeted),
+      audit: auditAgainstBudget(series, recurringCategories, budgeted, yearPlanned),
       asOf,
     });
   }, [deps, asOf]);

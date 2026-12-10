@@ -382,17 +382,22 @@ export function auditAgainstBudget(
   series: RecurringSeries[],
   recurringCategories: string[],
   /** Every line the budget plans an amount for in the month checked, fixed or not. A charge on one of these is planned for. Null when the budget could not be read: only the fixed lines then count. */
-  plannedLines: string[] | null = null
+  plannedLines: string[] | null = null,
+  /** Lines the budget plans for anywhere in the year, plus categories a yearly bill covers. A quarterly or yearly charge is planned for when its line is here, in whatever months it lands. Ignored while the budget could not be read. */
+  plannedThroughYear: string[] = []
 ): BillsAudit {
   const budgeted = new Set(recurringCategories);
   const planned = new Set(plannedLines ?? recurringCategories);
+  const yearWide = new Set(plannedLines === null ? [] : plannedThroughYear);
   const detectedCats = new Set(
     series.map((s) => s.planningCategory).filter((c): c is string => Boolean(c))
   );
   return {
     detectedSeries: series,
     unbudgetedSeries: series.filter(
-      (s) => !s.planningCategory || !planned.has(s.planningCategory)
+      (s) =>
+        !s.planningCategory ||
+        !(planned.has(s.planningCategory) || ((s.cadence === "quarterly" || s.cadence === "annual") && yearWide.has(s.planningCategory)))
     ),
     missingActuals: [...budgeted].filter((c) => !detectedCats.has(c)),
   };
