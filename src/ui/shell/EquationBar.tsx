@@ -111,7 +111,7 @@ function noBudget(t: EquationTerms): boolean {
 function budgetLabel(t: EquationTerms, v: View): string {
   if (noBudget(t)) return "no budget yet";
   // Named for its period: the Dashboard's Monthly budget is a usual month, and this one is the month's own plan.
-  const base = v === "month" ? "this month's budget" : "budget for the year";
+  const base = v === "month" ? "this month's budget" : "spent so far plus budget for the rest of the year";
   if (t.bigMonths.length === 0) return base;
   const total = formatWholeDollars(t.bigMonths.reduce((s, b) => s + b.cents, 0));
   return t.bigMonths.length === 1 ? `${base}, incl. ${t.bigMonths[0].label} +${total}` : `${base}, incl. ${t.bigMonths.length} big months +${total}`;

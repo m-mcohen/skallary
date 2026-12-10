@@ -15,6 +15,7 @@ import GoalsSection, { type GoalsDataLayer } from "../../src/ui/GoalsSection";
 import AppShell from "../../src/ui/shell/AppShell";
 import { goalFunding, goalStatus } from "../../src/domain/goals";
 import { auditAgainstBudget, detectRecurring } from "../../src/domain/recurring";
+import { linesPlannedForMonth } from "../../src/domain/budget";
 import { helpFor } from "../../src/help";
 import type { HeadState } from "../../src/ui/lib/useMastheadSummary";
 import type { MonthEquation } from "../../src/domain/equation";
@@ -217,5 +218,70 @@ describe("the browser tab title", () => {
 describe("the Dashboard help", () => {
   test("Left over so far says the top bar's planned left over is the plan", () => {
     expect(JSON.stringify(helpFor("dashboard", null))).toMatch(/planned left over, which is the plan/);
+  });
+});
+
+// ---- Codex review fixes: coverage is month-aware, fixed marks do not hide a $0 line, the year label is true ----
+
+describe("the recurring check resolves each line for the month checked", () => {
+  const b = (planningCategory: string, period: string | null, amountCents: number) => ({ planId: "p", planningCategory, period, amountCents });
+
+  test("a $0 usual line with a $15 October-only amount does not cover December", () => {
+    const lines = [b("Subscriptions", null, 0), b("Subscriptions", "2026-10", 1500), b("Fitness", null, 4500)];
+    expect(linesPlannedForMonth(lines, "2026-12")).toEqual(["Fitness"]);
+    expect(linesPlannedForMonth(lines, "2026-10")).toEqual(["Subscriptions", "Fitness"]);
+  });
+
+  test("a positive usual amount overridden to $0 for the month does not cover it", () => {
+    const lines = [b("Subscriptions", null, 1500), b("Subscriptions", "2026-12", 0)];
+    expect(linesPlannedForMonth(lines, "2026-12")).toEqual([]);
+    expect(linesPlannedForMonth(lines, "2026-11")).toEqual(["Subscriptions"]);
+  });
+
+  test("screen: the budget read is asked for the month being checked", async () => {
+    const getBudgetedLines = vi.fn(async () => ["Subscriptions"]);
+    render(<BillsSection dataLayer={billsLayer({ getBudgetedLines })} asOfDate="2026-12-10" />);
+    await screen.findByTestId("audit-unbudgeted");
+    expect(getBudgetedLines).toHaveBeenCalledWith(expect.anything(), "2026-12");
+  });
+});
+
+describe("fixed-cost marks only stand in when the budget could not be read", () => {
+  const series = () => detectRecurring(run("Netflix", months, 1500, "Subscriptions"), {});
+
+  test("domain: a fixed line budgeted at $0 does not hide the charge when the budget loaded", () => {
+    expect(auditAgainstBudget(series(), ["Subscriptions"], []).unbudgetedSeries).toHaveLength(1);
+    expect(auditAgainstBudget(series(), ["Subscriptions"], ["Subscriptions"]).unbudgetedSeries).toHaveLength(0);
+  });
+
+  test("domain: when the budget read failed (null), the fixed marks still count", () => {
+    expect(auditAgainstBudget(series(), ["Subscriptions"], null).unbudgetedSeries).toHaveLength(0);
+  });
+
+  test("screen: a fixed-marked Subscriptions line with no amount this month still lists Netflix", async () => {
+    const settings = [{ planningCategory: "Subscriptions", recurring: true, recurringSource: "manual", pinned: false }];
+    render(<BillsSection dataLayer={billsLayer({ getCategorySettings: async () => settings, getBudgetedLines: async () => [] })} asOfDate="2026-09-10" />);
+    expect((await screen.findByTestId("audit-unbudgeted")).textContent).toContain("Netflix");
+  });
+});
+
+describe("the year's top-bar figure names what it adds up", () => {
+  test("the year view says spent so far plus budget for the rest of the year", () => {
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1440 });
+    window.localStorage.setItem("equation-bar-view", "year");
+    const YEAR = {
+      kind: "year", year: "2027", mixedNote: null, monthsWithoutPay: [],
+      bankCents: 10800000, maaserCents: 1080000, budgetCents: 6900000, leftOverCents: 2820000,
+      spentSoFarCents: 240000, spentAgainstCents: 6700000, bigMonths: [],
+    };
+    const MONTH = {
+      kind: "month", month: "2027-01", day: 13, daysInMonth: 31, noSalaryMonth: null,
+      bankCents: 900000, maaserCents: 90000, budgetCents: 560000, leftOverCents: 250000,
+      spentSoFarCents: 240000, spentAgainstCents: 550000, bigMonths: [],
+    };
+    render(<EquationBar equation={{ month: MONTH, year: YEAR, paySteps: { monthly: [], yearly: [], estimated: { monthly: false, yearly: false } } } as never} />);
+    const text = screen.getByTestId("eq-budget").textContent!;
+    expect(text).toContain("spent so far plus budget for the rest of the year");
+    expect(text).not.toMatch(/^[^a-z]*budget for the year/);
   });
 });

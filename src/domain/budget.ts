@@ -38,3 +38,8 @@ export function resolveMonthlyPlan(lines: BudgetLine[], planningCategory: string
 export function plannedCategories(lines: BudgetLine[]): string[] {
   return [...new Set(lines.map((l) => l.planningCategory))];
 }
+
+/** The lines with a positive amount in force for `month`: an every-month amount unless that month has its own, so a $0 usual line with a one-month amount elsewhere does not count. */
+export function linesPlannedForMonth(lines: BudgetLine[], month: string): string[] {
+  return plannedCategories(lines).filter((c) => resolveMonthlyPlan(lines, c, month) > 0);
+}

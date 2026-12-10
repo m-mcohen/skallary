@@ -381,11 +381,11 @@ export function detectRecurring(
 export function auditAgainstBudget(
   series: RecurringSeries[],
   recurringCategories: string[],
-  /** Every line the budget plans an amount for, fixed or not. A charge on one of these is planned for. */
-  plannedLines: string[] = []
+  /** Every line the budget plans an amount for in the month checked, fixed or not. A charge on one of these is planned for. Null when the budget could not be read: only the fixed lines then count. */
+  plannedLines: string[] | null = null
 ): BillsAudit {
   const budgeted = new Set(recurringCategories);
-  const planned = new Set([...recurringCategories, ...plannedLines]);
+  const planned = new Set(plannedLines ?? recurringCategories);
   const detectedCats = new Set(
     series.map((s) => s.planningCategory).filter((c): c is string => Boolean(c))
   );
