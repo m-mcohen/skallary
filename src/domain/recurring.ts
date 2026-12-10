@@ -373,23 +373,26 @@ export function detectRecurring(
 /**
  * Cross-reference detected series with the recurring lines on the budget.
  *
- * The cross-check is the value: a series with no budget line is a bill you
- * are not planning for, and a budget line with no series is either a dead
+ * The cross-check is the value: a series with no budget line at all (fixed or
+ * variable) is a bill you are not planning for, and a budget line with no series is either a dead
  * subscription or a feed that stopped reporting it. Both are actionable in
  * ways the raw list is not.
  */
 export function auditAgainstBudget(
   series: RecurringSeries[],
-  recurringCategories: string[]
+  recurringCategories: string[],
+  /** Every line the budget plans an amount for, fixed or not. A charge on one of these is planned for. */
+  plannedLines: string[] = []
 ): BillsAudit {
   const budgeted = new Set(recurringCategories);
+  const planned = new Set([...recurringCategories, ...plannedLines]);
   const detectedCats = new Set(
     series.map((s) => s.planningCategory).filter((c): c is string => Boolean(c))
   );
   return {
     detectedSeries: series,
     unbudgetedSeries: series.filter(
-      (s) => !s.planningCategory || !budgeted.has(s.planningCategory)
+      (s) => !s.planningCategory || !planned.has(s.planningCategory)
     ),
     missingActuals: [...budgeted].filter((c) => !detectedCats.has(c)),
   };

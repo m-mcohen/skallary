@@ -231,6 +231,11 @@ function MainShell() {
     // should start at the top the same way a new tab does.
   }, [item.id, tab?.id, item.id === "help" ? route.tab : null]);
 
+  // The browser tab names the page, so several Skallary tabs can be told apart.
+  useEffect(() => {
+    document.title = `${item.label} \u00b7 Skallary`;
+  }, [item.label]);
+
   const [barCollapsed, setBarCollapsed] = useEquationBarCollapsed();
   const equationRef = useRef<HTMLDivElement>(null);
   // The strip wraps, so its height varies; measure it. React stays the only writer of --header-height.

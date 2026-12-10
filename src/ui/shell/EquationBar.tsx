@@ -103,10 +103,12 @@ function PaySteps({ lines, estimated, taxSetUpNeeded }: { lines: StatementLine[]
 }
 
 /** "budget", "budget, incl. holiday groceries +$650", or "budget, incl. 3 big months +$1,950". */
-function budgetLabel(t: EquationTerms): string {
-  if (t.bigMonths.length === 0) return "budget";
+function budgetLabel(t: EquationTerms, v: View): string {
+  // Named for its period: the Dashboard's Monthly budget is a usual month, and this one is the month's own plan.
+  const base = v === "month" ? "this month's budget" : "budget for the year";
+  if (t.bigMonths.length === 0) return base;
   const total = formatWholeDollars(t.bigMonths.reduce((s, b) => s + b.cents, 0));
-  return t.bigMonths.length === 1 ? `budget, incl. ${t.bigMonths[0].label} +${total}` : `budget, incl. ${t.bigMonths.length} big months +${total}`;
+  return t.bigMonths.length === 1 ? `${base}, incl. ${t.bigMonths[0].label} +${total}` : `${base}, incl. ${t.bigMonths.length} big months +${total}`;
 }
 
 /** "$2,400.00 spent so far", with the overspend in words when there is one. */
@@ -301,7 +303,7 @@ export default function EquationBar({
       budget: (
         <span data-testid={id("budget")} className="whitespace-nowrap">
           {fig(3, FIGURE, formatCents(t.budgetCents))}
-          <span className={LABEL}>{budgetLabel(t)}</span>
+          <span className={LABEL}>{budgetLabel(t, v)}</span>
           {/* Spent so far on its own line beside its bar, so the budget cell stays narrow. */}
           <span className="mt-0.5 flex flex-wrap items-center gap-2 whitespace-normal">
             <SpentBar t={t} className="mt-0 w-20" />
@@ -378,7 +380,7 @@ export default function EquationBar({
             {now.bank}
             {now.maaser}
             {now.budget}
-            {now.left}
+            {/* The result is the heading button above, with its label; saying it again here read as a repeat. */}
             <div className="flex flex-col">{notes}</div>
           </div>
           ),
