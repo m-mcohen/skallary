@@ -684,16 +684,31 @@ async function transactionsVerb(argv: string[], ctx: AppContext, words: string[]
  * its own). Throws Refused with plain words for anything the app or the input refuses.
  */
 export async function runAppVerb(argv: string[], ctx: AppContext, today = new Date().toISOString().slice(0, 10)): Promise<boolean> {
+  const sampleLine = { sample: false, shown: false };
+  try {
+    return await runVerb(argv, ctx, today, sampleLine);
+  } catch (error) {
+    // In the sample, a refusal starts with the sample line too, once; --json keeps its one JSON value.
+    if (isRefusal(error) && sampleLine.sample && !sampleLine.shown && !argv.includes("--json")) ctx.out(SAMPLE_BANNER);
+    throw error;
+  }
+}
+
+async function runVerb(argv: string[], ctx: AppContext, today: string, sampleLine: { sample: boolean; shown: boolean }): Promise<boolean> {
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
   const appVerb = cmd === "review" || cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
+  // The sample commands window reaches only the sample, so its refusals of the words start with the sample line.
+  sampleLine.sample = appVerb && ctx.sample === true;
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
   if (cmd === "review") reviewArgsOrRefuse(argv);
+  sampleLine.sample = false;
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
     // The banner goes first, once, before whatever the verb prints.
-    const sampleData = { shown: false };
+    sampleLine.sample = true;
+    const sampleData = sampleLine;
     const out = ctx.out;
     ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
   }

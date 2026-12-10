@@ -122,3 +122,25 @@ test("reading the sample, the list starts with the sample line", async () => {
     globalThis.fetch = realFetch;
   }
 });
+
+// The walk-through: in the sample commands window, the --rule refusal lacked the sample line every other answer
+// starts with. A refusal there starts with it too, once, and --json keeps its one JSON value.
+test("in the sample, a refusal starts with the sample line", async () => {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) =>
+    String(input).endsWith("/api/instance") ? new Response(JSON.stringify({ sample: true })) : realFetch(input, init)) as typeof fetch;
+  const inSample = async (...args: string[]) => {
+    const lines: string[] = [];
+    const error = await runAppVerb(args, { base: fx.origin, dryRun: false, sample: true, out: (l) => lines.push(l) }).then(() => "", (e: Error) => e.message);
+    return { lines, error };
+  };
+  try {
+    expect(await inSample("review", "--rule")).toEqual({ lines: [SAMPLE_BANNER], error: REVIEW_NO_RULE });
+    const stale = await inSample("review", "file", "1", "Dining", "--batch", "0000000000");
+    expect(stale.lines).toEqual([SAMPLE_BANNER]);
+    expect(stale.error).toMatch(/That review list is not kept any more/);
+    expect((await inSample("review", "--rule", "--json")).lines).toEqual([]);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
