@@ -19,6 +19,9 @@ import { writeWalkthroughHistory } from "./sampleHistoryService.js";
 import type { BudgetChange, Plan } from "../../src/domain/plan-types.js";
 
 type Pick = { line: string; amountCents: number };
+
+/** Purchases waiting to be filed (src/domain/dedup.ts's bucket): never a budget line. */
+const UNFILED = "Uncategorized";
 type SourcedPick = Pick & { source: "you" | "suggested" };
 
 function readPicks(raw: unknown): SourcedPick[] {
@@ -26,6 +29,7 @@ function readPicks(raw: unknown): SourcedPick[] {
   return raw.map((x: { line?: unknown; amountCents?: unknown; source?: unknown }) => {
     const line = typeof x?.line === "string" ? x.line.trim() : "";
     if (!line) throw new Error("Pick a budget line.");
+    if (line === UNFILED) throw new Error("Uncategorized is not a budget line. File those purchases under a line first.");
     // Whole cents; a refund line can be below zero, so negatives pass.
     if (!Number.isInteger(x?.amountCents)) throw new Error("Enter an amount in whole cents.");
     return { line, amountCents: x.amountCents as number, source: x?.source === "you" ? "you" : "suggested" };
@@ -68,6 +72,7 @@ export function setupService(now: () => Date = () => new Date()) {
       const selected = selectStarterFeatures(STANDARD_CATEGORIES.map((c) => c.name), [], starterFeatureContext()).categories;
       for (const c of STANDARD_CATEGORIES) if (selected.includes(c.name) && c.side === "spending" && (noChoiceYet || filedTo.has(c.name))) names.add(c.name);
       const exclusion = yearlyCostsService(now).yearlyExclusionFor(prepared, getAccounts(), mapping);
+      names.delete(UNFILED);
       return [...names].sort().map((line) => suggestLine(line, fixed.has(line), rollups, series, thisMonth(), exclusion));
     },
 

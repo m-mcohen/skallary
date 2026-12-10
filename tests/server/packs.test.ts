@@ -182,14 +182,15 @@ test("Set up budget includes installed spending categories, with and without a p
   const setup = setupService(() => new Date("2026-11-15T12:00:00Z"));
   repo.createPlan({ id: "p", name: "Invented", startDate: "2026-01-01", endDate: "2026-12-31" });
   const names = () => setup.suggestions("p").map((s) => s.planningCategory).sort();
-  expect(names()).toEqual(STANDARD_CATEGORIES.filter((c) => c.side === "spending").map((c) => c.name).sort());
+  // Uncategorized is a category to file from, never a budget line (setupService).
+  expect(names()).toEqual(STANDARD_CATEGORIES.filter((c) => c.side === "spending" && c.name !== "Uncategorized").map((c) => c.name).sort());
   repo.setSetting("starter_filing", "categories-only");
   repo.setCategoryMapping("Custom source", "Example hobby");
   repo.setCategoryMapping("Salary", "Paychecks");
   repo.setCategoryMapping("Saving", "Retirement");
   expect(names()).toEqual(["Example hobby"]);
   packs.applyPack("family-with-a-mortgage", "categories-only");
-  expect(names()).toEqual([...new Set(["Example hobby", ...packs.getPack("family-with-a-mortgage").categories.filter((c) => c.side === "spending").map((c) => c.name)])].sort());
+  expect(names()).toEqual([...new Set(["Example hobby", ...packs.getPack("family-with-a-mortgage").categories.filter((c) => c.side === "spending" && c.name !== "Uncategorized").map((c) => c.name)])].sort());
 });
 
 test("a pack file with an invalid id cannot be used", async () => {
