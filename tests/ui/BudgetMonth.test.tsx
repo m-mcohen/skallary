@@ -25,7 +25,7 @@ test("groups read Fixed costs, Variable costs, Income, then Left over, with subt
   await open();
   const headers = screen.getAllByRole("rowheader").map((h) => h.textContent);
   expect(headers.filter((t) => ["Fixed costs", "Variable costs", "Income", "Left over"].includes(t ?? ""))).toEqual(["Fixed costs", "Variable costs", "Income", "Left over"]);
-  expect(screen.getByRole("columnheader", { name: "12-month average" })).toBeTruthy();
+  expect(screen.getByRole("columnheader", { name: "12-month average, Oct 1 to 20" })).toBeTruthy();
 });
 
 test("empty lines hide behind Show N lines with nothing in them", async () => {
