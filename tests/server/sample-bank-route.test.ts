@@ -118,6 +118,55 @@ describe("the sample bank route", () => {
     }
   });
 
+  it("the loaded sample bank brings one invented emergency fund goal, funded from the savings account, and no budget", async () => {
+    const { server, url, repo } = await serve("walkthrough");
+    try {
+      expect((await load(url)).status).toBe(200);
+      const goals = repo.listGoals();
+      expect(goals).toHaveLength(1);
+      expect(goals[0].goalType).toBe("emergency_fund");
+      expect(goals[0].archivedAt).toBeNull();
+      const links = repo.listGoalAccountLinks();
+      expect(links).toHaveLength(1);
+      expect(links[0]).toMatchObject({ goalId: goals[0].id, accountId: "demo-savings", mode: "fixed" });
+      const slice = links[0].amountCents!;
+      const savings = repo.getAccountBalances().filter((b) => b.accountId === "demo-savings").sort((a, b) => a.asOf.localeCompare(b.asOf)).at(-1)!;
+      // Some progress, not finished, and no more than the account holds.
+      expect(slice).toBeGreaterThan(0);
+      expect(slice).toBeLessThan(goals[0].targetAmountCents);
+      expect(slice).toBeLessThanOrEqual(savings.balanceCents);
+      // The walk-through still sets the budget up live.
+      expect(repo.listPlans()).toEqual([]);
+      expect(repo.listWishlistItems()).toEqual([]);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("a second load adds no second goal", async () => {
+    const { server, url, repo } = await serve("walkthrough");
+    try {
+      expect((await load(url)).status).toBe(200);
+      expect((await load(url)).status).toBe(409);
+      expect(repo.listGoals()).toHaveLength(1);
+      expect(repo.listGoalAccountLinks()).toHaveLength(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("the refused loads leave no goal", async () => {
+    for (const kind of ["real", "filled"] as const) {
+      const { server, url, repo } = await serve(kind);
+      try {
+        expect((await load(url)).status, kind).toBe(403);
+        expect(repo.listGoals(), kind).toEqual([]);
+      } finally {
+        server.close();
+      }
+    }
+  });
+
   it("refuses on a real install", async () => {
     const { server, url, repo } = await serve("real");
     try {

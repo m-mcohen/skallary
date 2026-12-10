@@ -102,8 +102,14 @@ function PaySteps({ lines, estimated, taxSetUpNeeded }: { lines: StatementLine[]
   );
 }
 
+/** No budget has been set up yet: nothing budgeted and nothing to measure spending against. */
+function noBudget(t: EquationTerms): boolean {
+  return t.budgetCents === 0 && t.spentAgainstCents === 0;
+}
+
 /** "budget", "budget, incl. holiday groceries +$650", or "budget, incl. 3 big months +$1,950". */
 function budgetLabel(t: EquationTerms): string {
+  if (noBudget(t)) return "no budget yet";
   if (t.bigMonths.length === 0) return "budget";
   const total = formatWholeDollars(t.bigMonths.reduce((s, b) => s + b.cents, 0));
   return t.bigMonths.length === 1 ? `budget, incl. ${t.bigMonths[0].label} +${total}` : `budget, incl. ${t.bigMonths.length} big months +${total}`;
@@ -111,6 +117,7 @@ function budgetLabel(t: EquationTerms): string {
 
 /** "$2,400.00 spent so far", with the overspend in words when there is one. */
 function spentText(t: EquationTerms): string {
+  if (noBudget(t)) return `${formatCents(t.spentSoFarCents)} spent so far`;
   const over = t.spentSoFarCents - t.spentAgainstCents;
   const base = `${formatCents(t.spentSoFarCents)} spent so far`;
   return over > 0 ? `${base}, over by ${formatCents(over)}` : base;
@@ -121,6 +128,7 @@ function SpentBar({ t, className = "w-48" }: { t: EquationTerms; className?: str
   // (the bar reads full either way); the words carry the overspend.
   const max = Math.max(t.spentSoFarCents, t.spentAgainstCents, 1);
   const over = t.spentSoFarCents - t.spentAgainstCents;
+  if (noBudget(t)) return <Progress value={0} max={1} aria-label="Spent so far" aria-valuetext={`${formatCents(t.spentSoFarCents)} spent so far, no budget yet`} className={`mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10 ${className}`} />;
   const text = `${formatCents(t.spentSoFarCents)} spent of ${formatCents(t.spentAgainstCents)}${over > 0 ? `, over by ${formatCents(over)}` : ""}`;
   return <Progress value={Math.max(0, t.spentSoFarCents)} max={max} aria-label="Spent so far" aria-valuetext={text} className={`mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10 ${className}`} />;
 }
@@ -239,7 +247,7 @@ export default function EquationBar({
   function termsFor(v: View, ghost: boolean) {
     const t: EquationTerms = v === "year" ? year! : m;
     const id = (name: string) => (ghost ? undefined : `eq-${name}`);
-    const leftTone = t.leftOverCents === null ? "text-muted-foreground" : t.leftOverCents < 0 ? "text-destructive" : "";
+    const leftTone = t.leftOverCents === null || noBudget(t) ? "text-muted-foreground" : t.leftOverCents < 0 ? "text-destructive" : "";
     const fig = (order: number, className: string, children: React.ReactNode) =>
       ghost ? (
         <span className={`inline-block ${className}`}>{children}</span>
@@ -253,7 +261,7 @@ export default function EquationBar({
     const steps = v === "year" ? equation!.paySteps.yearly : equation!.paySteps.monthly;
     const estimated = v === "year" ? equation!.paySteps.estimated.yearly : equation!.paySteps.estimated.monthly;
     const noSalaryFor = m.noSalaryMonth && m.noSalaryMonth !== m.month ? `add ${formatPeriodLabel(m.noSalaryMonth)} in` : "add it in";
-    const leftFigure = fig(4, `${FIGURE} ${leftTone}`, t.leftOverCents === null ? NOT_KNOWN : formatCents(t.leftOverCents));
+    const leftFigure = fig(4, `${FIGURE} ${leftTone}`, t.leftOverCents === null || noBudget(t) ? NOT_KNOWN : formatCents(t.leftOverCents));
     // This month's result is the plan (pay expected, less the budget), not what is left so far: the Dashboard's
     // "Left over so far" is that. The year mixes finished months with the plan, so it keeps the plain name.
     const leftLabel = v === "month" ? "planned left over" : "left over";
@@ -301,7 +309,17 @@ export default function EquationBar({
       budget: (
         <span data-testid={id("budget")} className="whitespace-nowrap">
           {fig(3, FIGURE, formatCents(t.budgetCents))}
-          <span className={LABEL}>{budgetLabel(t)}</span>
+          <span className={LABEL}>
+            {budgetLabel(t)}
+            {noBudget(t) && (
+              <>
+                {" "}
+                <a className="underline underline-offset-4" href="#/budget/month?setup=1">
+                  Set up budget
+                </a>
+              </>
+            )}
+          </span>
           {/* Spent so far on its own line beside its bar, so the budget cell stays narrow. */}
           <span className="mt-0.5 flex flex-wrap items-center gap-2 whitespace-normal">
             <SpentBar t={t} className="mt-0 w-20" />
