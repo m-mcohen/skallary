@@ -349,6 +349,13 @@ describe("no budget yet, when only yearly-bill rows are budgeted", () => {
     expect(term("left").textContent).toContain("–");
   });
 
+  test("the budget figure is a dash, not the yearly row's $90, beside no budget yet", () => {
+    const sample = { ...EQ, month: { ...MONTH, budgetCents: 9000, spentAgainstCents: 9000, spentSoFarCents: 353450 + 9000, leftOverCents: 900000, hasOwnLines: false } };
+    render(<EquationBar equation={sample} />);
+    expect(term("budget").textContent).not.toContain("$90.00");
+    expect(term("budget").textContent).toContain("–");
+  });
+
   test("a household with lines never sees it, even with nothing spent", () => {
     const real = { ...EQ, month: { ...MONTH, spentSoFarCents: 0, hasOwnLines: true } };
     render(<EquationBar equation={real} />);

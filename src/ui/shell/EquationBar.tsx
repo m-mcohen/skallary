@@ -314,7 +314,8 @@ export default function EquationBar({
       ) : null,
       budget: (
         <span data-testid={id("budget")} className="whitespace-nowrap">
-          {fig(3, FIGURE, formatCents(t.budgetCents))}
+          {/* With no budget yet, a yearly bill's share alone is not a budget: show a dash beside the setup link. */}
+          {fig(3, noBudget(t) ? `${FIGURE} text-muted-foreground` : FIGURE, noBudget(t) ? NOT_KNOWN : formatCents(t.budgetCents))}
           <span className={LABEL}>
             {budgetLabel(t, v)}
             {noBudget(t) && (
