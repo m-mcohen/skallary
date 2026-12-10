@@ -36,6 +36,7 @@ import { maaserLedger, type MaaserLedger } from "../domain/maaser-pot";
 import type { MaaserMark } from "../domain/maaser-marks";
 import { potIsOn } from "../domain/charity-pot";
 import { buildPayFlow } from "../domain/sankey";
+import { PAYCHECKS_LINE, settingsMoneyIn } from "../domain/budget-income";
 import { currentSalaryBreakdown, hasFirmTaxes, type SalaryAssumptions, type SalaryBreakdown } from "../domain/salary";
 import { taxSetUpNeeded } from "../domain/tax";
 
@@ -48,7 +49,7 @@ import SankeyChart from "./charts/SankeyChart";
 import { ledgerSpecForFlowNode } from "./charts/click-through";
 import { useStable } from "./charts/useStable";
 import type { ChartMark, ChartSeries } from "./charts/types";
-import { formatMonthShort, formatPeriodLabel, formatShortDate, localDateIso, monthBounds } from "../domain/period";
+import { formatMonthShort, formatPeriodLabel, localDateIso, monthBounds } from "../domain/period";
 import { ledgerHref } from "./lib/ledger-link";
 
 // ---------------------------------------------------------------------------
@@ -290,18 +291,20 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
     const topBar = "The top bar works from the plan, so its figures can differ.";
     if (asOfMonth < first) return `Every month here is the budget, because the plan has not started. ${topBar}`;
     if (asOfMonth > last) return `What actually came in and went out, through the end of the plan. ${topBar}`;
-    // The year shows only when it differs from the plan's own year, so the words do not change on New Year's Day.
-    const through = formatShortDate(effectiveAsOfDate, `${first.slice(0, 4)}-01-01`);
+    // The chart counts the whole as-of month as it stands, so the words name the month, not a day. The year shows only when it
+    // differs from the plan's own year, so the words do not change on New Year's Day.
+    const monthName = formatPeriodLabel(asOfMonth).split(" ")[0];
+    const through = asOfMonth.slice(0, 4) === first.slice(0, 4) ? monthName : formatPeriodLabel(asOfMonth);
     const later = forecast.months.some((m) => m.period > asOfMonth);
-    let note = `What actually came in and went out so far, through ${through}${later ? ", then the budget for the months after" : ""}. ${topBar}`;
+    let note = `What actually came in and went out, through ${through} so far${later ? ", then the budget for the months after" : ""}. ${topBar}`;
+    // Pay is expected when Settings, Salary has a salary running this month (the Budget's Paychecks row), and has come in when a
+    // paycheck is recorded under Paychecks this month.
     const current = forecast.months.find((m) => m.period === asOfMonth);
-    const income = current?.cells.filter((c) => c.kind === "income") ?? [];
-    // Said only when pay is planned this month and none has arrived.
-    if (income.some((c) => c.planCents > 0) && !income.some((c) => c.forecastCents > 0)) {
-      note += ` ${formatPeriodLabel(asOfMonth).split(" ")[0]}'s pay has not come in yet.`;
-    }
+    const expected = sankeyData?.salary ? settingsMoneyIn(sankeyData.salary, asOfMonth).paycheckCents !== null : false;
+    const arrived = current?.cells.some((c) => c.planningCategory === PAYCHECKS_LINE && c.actualCents > 0) ?? false;
+    if (expected && !arrived) note += ` ${monthName}'s pay has not come in yet.`;
     return note;
-  }, [forecast, effectiveAsOfDate, asOfMonth]);
+  }, [forecast, sankeyData, effectiveAsOfDate, asOfMonth]);
   const from = span === "month" ? asOfMonth : `${asOfMonth.slice(0, 4)}-01`;
   const paycheck = useMemo(() => paycheckOf(sankeyData?.salary ?? null), [sankeyData]);
   const showPaycheck = features.taxEstimate && flowView === "paycheck" && paycheck.breakdown !== null;
