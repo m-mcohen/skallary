@@ -143,3 +143,20 @@ test("a (file) command on a sample database says so first; on a real one, nothin
   const sampleJson = file(dbFile(true), "plan", "list", "--json");
   expect(JSON.parse(sampleJson.stdout)).toMatchObject({ sampleData: SAMPLE_BANNER, result: [{ id: "invented" }] });
 });
+
+test("in the sample window, a refusal because the server is not the sample, or not running, starts with the sample line once", async () => {
+  const refusalFor = async (instance: (() => Response) | "offline", argv: string[]) => {
+    vi.stubGlobal("fetch", vi.fn(async () => { if (instance === "offline") throw new Error("offline"); return instance(); }));
+    const lines: string[] = [];
+    const error = await runAppVerb(argv, { base: "http://127.0.0.1:4357", dryRun: false, sample: true, out: (l) => lines.push(l) }).then(() => null, (e: Error) => e);
+    return { lines, message: error?.message };
+  };
+  const notSample = await refusalFor(() => new Response(JSON.stringify({ sample: false })), ["spending"]);
+  expect(notSample.message).toBe("That is not the sample app, so nothing was done.");
+  expect(notSample.lines).toEqual([SAMPLE_BANNER]);
+  const notRunning = await refusalFor("offline", ["spending"]);
+  expect(notRunning.message).toContain("The sample app is not running.");
+  expect(notRunning.lines).toEqual([SAMPLE_BANNER]);
+  // --json stays one JSON value: nothing is printed ahead of the refusal.
+  expect((await refusalFor("offline", ["spending", "--json"])).lines).toEqual([]);
+});

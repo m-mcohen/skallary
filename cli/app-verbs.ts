@@ -703,7 +703,6 @@ async function runVerb(argv: string[], ctx: AppContext, today: string, sampleLin
   sampleLine.sample = appVerb && ctx.sample === true;
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
   if (cmd === "review") reviewArgsOrRefuse(argv);
-  sampleLine.sample = false;
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
     // The banner goes first, once, before whatever the verb prints.
