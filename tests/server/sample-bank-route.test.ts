@@ -10,6 +10,7 @@ import type { Server } from "node:http";
 import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../../src/domain/sample-data.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { addMonths } from "../../src/domain/scenario.js";
+import { sampleGoalTargetDate } from "../../server/services/sampleBankService.js";
 
 // A server on its own made-up database in the temp folder (the pattern in
 // tests/server/sample-instance.test.ts). The modules are loaded afresh each time, so each
@@ -138,6 +139,20 @@ describe("the sample bank route", () => {
       // The walk-through still sets the budget up live.
       expect(repo.listPlans()).toEqual([]);
       expect(repo.listWishlistItems()).toEqual([]);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("the sample goal has a target date 18 months after the load, so the card shows a plan and the date is never in the past", async () => {
+    const { server, url, repo } = await serve("walkthrough");
+    try {
+      expect((await load(url)).status).toBe(200);
+      const target = repo.listGoals()[0].targetDate!;
+      expect(target).toBe(sampleGoalTargetDate(localDateIso()));
+      expect(target > localDateIso()).toBe(true);
+      expect(sampleGoalTargetDate("2026-12-10")).toBe("2028-06-01");
+      expect(sampleGoalTargetDate("2026-08-31")).toBe("2028-02-01");
     } finally {
       server.close();
     }

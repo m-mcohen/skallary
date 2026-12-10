@@ -9,6 +9,7 @@ import { sampleStartFile } from "../platform.js";
 import { buildDemo } from "../../demo/household.js";
 import { loadSampleBank } from "../../demo/sample-bank.js";
 import { localDateIso } from "../../src/domain/period.js";
+import { addMonths } from "../../src/domain/scenario.js";
 import { isSampleInstance, isWalkthroughInstance } from "../instance.js";
 import { ACCOUNT_IDS } from "../../demo/sample-budget.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
@@ -36,20 +37,25 @@ export function loadWalkthroughBank(today: string = localDateIso()): { accounts:
   // The bank and the goal go in together, so a failure leaves neither.
   return repo.inTransaction(() => {
     const loaded = loadSampleBank(repo, demo);
-    addSampleGoal(repo);
+    addSampleGoal(repo, today);
     return loaded;
   });
 }
 
 /** The invented emergency fund: $15,000 to reach, with $6,000 of the sample's rainy day savings set aside for it. */
 const SAMPLE_GOAL_ID = "demo-emergency-fund";
-function addSampleGoal(repo: ReturnType<typeof sqliteFinanceRepository>): void {
+/** The target is the first of the month 18 months after the sample is loaded, so it never falls in the past and the goal shows a plan. */
+export function sampleGoalTargetDate(today: string): string {
+  return `${addMonths(today.slice(0, 7), 18)}-01`;
+}
+
+function addSampleGoal(repo: ReturnType<typeof sqliteFinanceRepository>, today: string): void {
   repo.upsertGoal({
     id: SAMPLE_GOAL_ID,
     name: "Emergency fund",
     goalType: "emergency_fund",
     targetAmountCents: 15_000_00,
-    targetDate: null,
+    targetDate: sampleGoalTargetDate(today),
     priority: 0,
     currentAmountCents: 0,
     plannedMonthlyCents: 0,
