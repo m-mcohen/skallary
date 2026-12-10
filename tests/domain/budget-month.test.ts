@@ -76,6 +76,12 @@ describe("same days mid-month", () => {
     expect(g.comparisonCents).toBe(50000); // the 25th of each month is past day 20
     expect(v.throughDay).toBe(20);
   });
+  test("the averages are labeled with the days they cover while the month is in progress, and plain otherwise", () => {
+    expect(view().comparisonLabel).toBe("12-month average, Oct 1 to 20");
+    expect(view({ compare: "avg-3" }).comparisonLabel).toBe("3-month average, Oct 1 to 20");
+    expect(view({ month: "2026-09" }).comparisonLabel).toBe("12-month average");
+    expect(comparisonLabel("avg-12", "2026-10", null)).toBe("12-month average");
+  });
   test("a finished month compares whole months", () => {
     const v = view({ month: "2026-09" });
     expect(row(v, "Groceries").spentCents).toBe(60000);

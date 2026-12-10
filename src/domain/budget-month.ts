@@ -21,6 +21,8 @@ import type { BigMonth, BudgetChange, BudgetLine, MonthNote, Plan } from "./plan
 import type { SalaryAssumptions } from "./salary";
 import type { Account, NormalizedTxn } from "./types";
 
+const SHORT_MONTH_NAMES = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
 export type CompareChoice = "avg-12" | "avg-3" | "last-month" | "last-year" | `month:${string}`;
 
 export const COMPARE_CHOICES: { id: "avg-12" | "avg-3" | "last-month" | "last-year" | "month"; label: string }[] = [
@@ -32,9 +34,11 @@ export const COMPARE_CHOICES: { id: "avg-12" | "avg-3" | "last-month" | "last-ye
 ];
 
 /** The comparison column's heading: it names what the month is against. */
-export function comparisonLabel(choice: CompareChoice, month: string): string {
-  if (choice === "avg-12") return "12-month average";
-  if (choice === "avg-3") return "3-month average";
+export function comparisonLabel(choice: CompareChoice, month: string, throughDay: number | null = null): string {
+  // While the month is in progress the averages count only the same days of each past month: say which days.
+  const days = throughDay === null ? "" : `, ${SHORT_MONTH_NAMES[Number(month.slice(5, 7)) - 1]} 1 to ${throughDay}`;
+  if (choice === "avg-12") return `12-month average${days}`;
+  if (choice === "avg-3") return `3-month average${days}`;
   if (choice === "last-month") return formatPeriodLabel(addMonths(month, -1));
   if (choice === "last-year") return formatPeriodLabel(addMonths(month, -12));
   return formatPeriodLabel(choice.slice("month:".length));
@@ -317,7 +321,7 @@ export function buildMonthView(
     month,
     inProgress,
     throughDay,
-    comparisonLabel: comparisonLabel(compare, month),
+    comparisonLabel: comparisonLabel(compare, month, throughDay),
     sections,
     leftOver,
     hiddenCount: rows.length - visible.length,
