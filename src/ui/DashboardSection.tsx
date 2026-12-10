@@ -342,7 +342,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
       />
     ),
     recurring: ended ? <RecurringPanel asOfDate={today} pastMonth={month} back={back} /> : <RecurringPanel />,
-    goals: <GoalsCard />,
+    goals: <GoalsCard asOfToday={past} />,
     "fixed-costs": (
       <Figure
         id="recurring"

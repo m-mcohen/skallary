@@ -231,7 +231,9 @@ describe("a past month shows how it ended", () => {
       expect(screen.getByTestId(`dash-asof-${id}`).textContent, id).toBe("As of today");
     }
     expect(within(screen.getByLabelText("Waiting on you")).getByText(/as of today/)).toBeTruthy();
-    // The month note and the Goals card's "As of today" lead-in were cut (rows 7 and 12).
+    // Goals is today's progress too: the short marker, not the cut lead-in sentence (row 7; his call 12/9).
+    expect(screen.getByTestId("dash-asof-goals").textContent).toBe("As of today");
+    // The month note was cut (row 12).
     expect(screen.queryByTestId("dash-month-note")).toBeNull();
   });
 
@@ -307,7 +309,9 @@ describe("copy rows 3-9 and 12: cards carry no description line", () => {
     expect(screen.getByLabelText("Spending, August 2026")).toBeTruthy();
     expect(screen.getByLabelText("Income, August 2026")).toBeTruthy();
     for (const re of CUT) expect(document.body.textContent, String(re)).not.toMatch(re);
-    expect(within(screen.getByLabelText("Goals")).queryByText(/As of today/)).toBeNull();
+    // The lead-in sentence stays cut (row 7); his call 12/9 ("Add tiny labels") puts back only the short marker.
+    expect(within(screen.getByLabelText("Goals")).queryByText(/As of today:/)).toBeNull();
+    expect(screen.getByTestId("dash-asof-goals").textContent).toBe("As of today");
     // The balance tiles still say it (row 11).
     expect(screen.getByTestId("dash-asof-drawable").textContent).toBe("As of today");
   });

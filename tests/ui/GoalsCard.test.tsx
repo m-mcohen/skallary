@@ -88,3 +88,12 @@ test("copy row 7: the Goals card has no description line under its title", async
   expect(document.body.textContent).not.toMatch(/How close each goal is/);
   expect(document.body.textContent).not.toMatch(/As of today/);
 });
+
+// His call 12/9, "Add tiny labels": on an earlier Dashboard month the card shows the short marker, no sentence.
+test("an earlier month: a short As of today marker, and still no description line", async () => {
+  render(<GoalsCard dataLayer={layer([GOAL])} asOf="2026-09-23" asOfToday />);
+  await screen.findByTestId("goal-need-g1");
+  expect(screen.getByTestId("dash-asof-goals").textContent).toBe("As of today");
+  expect(document.body.textContent).not.toMatch(/How close each goal is/);
+  expect(document.body.textContent).not.toMatch(/As of today:/);
+});

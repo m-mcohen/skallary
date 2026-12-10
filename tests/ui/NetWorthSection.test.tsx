@@ -158,6 +158,27 @@ describe("NetWorthSection follows the period", () => {
     expect(screen.getByTestId("networth-headline").textContent).toMatch(/1,000\.00/);
   });
 
+  // His call 12/9, "Add tiny labels": an earlier period keeps today's balance as the headline, so the
+  // headline says Today and the change names both its dates.
+  test("an earlier month: the headline is labeled Today and the change names its start and end dates", async () => {
+    const august = layer({
+      getAccountBalances: async () => [{ accountId: "a1", balanceCents: 3_000_000, asOf: "2026-12-09T00:00:00Z" }],
+      getBalanceReadings: async () => [reading("a1", "2026-08-01", 1_000_000), reading("a1", "2026-08-31", 1_100_000), reading("a1", "2026-12-09", 3_000_000)],
+    });
+    render(<NetWorthSection period={customPeriod("2026-08-01", "2026-08-31")} today="2026-12-09" dataLayer={august} />);
+    const change = await screen.findByTestId("networth-change");
+    expect(screen.getByTestId("networth-headline").textContent).toBe("$30,000.00");
+    expect(screen.getByTestId("networth-today").textContent).toBe("Today");
+    expect(change.textContent).toMatch(/\$1,000\.00\s*from Aug 1 to Aug 31$/);
+  });
+
+  test("a period that runs to today: no Today label, and the change is since its first day", async () => {
+    render(<NetWorthSection period={customPeriod("2026-08-01", "2026-12-09")} today="2026-12-09" dataLayer={layer()} />);
+    const change = await screen.findByTestId("networth-change");
+    expect(screen.queryByTestId("networth-today")).toBeNull();
+    expect(change.textContent).toMatch(/since Aug 20$/);
+  });
+
   test("a period with no history in it says so, rather than drawing an empty chart", async () => {
     render(<NetWorthSection period={customPeriod("2031-01-01", "2031-12-31")} dataLayer={layer()} />);
     expect(await screen.findByText(/No readings inside this period/i)).toBeTruthy();

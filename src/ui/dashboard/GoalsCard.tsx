@@ -59,9 +59,12 @@ function needText(status: GoalStatus): string {
 export default function GoalsCard({
   dataLayer,
   asOf,
+  asOfToday = false,
 }: {
   dataLayer?: Partial<GoalsCardDataLayer>;
   asOf?: string;
+  /** The Dashboard shows an earlier month: goals stay today's, and a short marker says so. */
+  asOfToday?: boolean;
 }) {
   const deps = useMemo<GoalsCardDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
@@ -135,6 +138,11 @@ export default function GoalsCard({
     <Card aria-label="Goals" foldId="dash-goals">
       <CardHeader>
         <CardTitle className="text-base">Goals</CardTitle>
+        {asOfToday && (
+          <p data-testid="dash-asof-goals" className="text-xs text-muted-foreground">
+            As of today
+          </p>
+        )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {body}

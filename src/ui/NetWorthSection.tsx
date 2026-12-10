@@ -21,7 +21,7 @@ import {
 } from "./lib/db";
 import { getIncludePartnerUI } from "./lib/db-setup";
 import { netWorthByDay, netWorthCents, pointsInPeriod, type NetWorthMonth } from "../domain/networth";
-import { formatShortDate, periodLabel, type Period } from "../domain/period";
+import { formatShortDate, localDateIso, periodLabel, type Period } from "../domain/period";
 import { usePeriod } from "./lib/period-store";
 import { formatCents } from "../domain/money";
 import ChartBase from "./charts/ChartBase";
@@ -82,9 +82,11 @@ export interface NetWorthSectionProps {
   dataLayer?: Partial<NetWorthDataLayer>;
   /** Overrides the shared period. Tests pin it so none depends on today's date. */
   period?: Period;
+  /** Today's local date, YYYY-MM-DD. Tests pin it. */
+  today?: string;
 }
 
-export default function NetWorthSection({ dataLayer, period: pinned }: NetWorthSectionProps) {
+export default function NetWorthSection({ dataLayer, period: pinned, today = localDateIso() }: NetWorthSectionProps) {
   const shared = usePeriod();
   const period = pinned ?? shared;
   const deps = useMemo<NetWorthDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
@@ -129,6 +131,9 @@ export default function NetWorthSection({ dataLayer, period: pinned }: NetWorthS
   const shown = pointsInPeriod(loaded.points, period);
   const first = loaded.points[0];
   const change = shown.length > 1 ? shown[shown.length - 1].cents - shown[0].cents : null;
+  // A period that ended before today: the headline is still today's balance, so it says Today, and the
+  // change names the dates it runs between.
+  const earlier = period.to !== null && period.to < today;
 
   return (
     <div className="flex flex-col gap-section">
@@ -138,13 +143,22 @@ export default function NetWorthSection({ dataLayer, period: pinned }: NetWorthS
             <CardTitle data-testid="networth-headline" className="font-mono text-4xl tabular-nums">
               {formatCents(headline)}
             </CardTitle>
+            {earlier && (
+              <span data-testid="networth-today" className="text-xs text-muted-foreground">
+                Today
+              </span>
+            )}
             {change !== null && (
               <span data-testid="networth-change" className="flex items-baseline gap-1.5 text-base">
                 <span className={`flex items-center gap-0.5 font-mono tabular-nums ${change < 0 ? "text-destructive" : "text-positive"}`}>
                   {change < 0 ? <ArrowDownRightIcon aria-hidden className="size-4 self-center" /> : <ArrowUpRightIcon aria-hidden className="size-4 self-center" />}
                   {formatCents(Math.abs(change))}
                 </span>
-                <span className="text-muted-foreground">since {formatShortDate(shown[0].period)}</span>
+                <span className="text-muted-foreground">
+                  {earlier
+                    ? `from ${formatShortDate(shown[0].period, today)} to ${formatShortDate(shown[shown.length - 1].period, today)}`
+                    : `since ${formatShortDate(shown[0].period, today)}`}
+                </span>
               </span>
             )}
           </div>
