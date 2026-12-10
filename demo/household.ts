@@ -28,9 +28,9 @@ import type { Benefit } from "../src/domain/benefits.js";
 import type { FilingStatus } from "../src/domain/tax.js";
 import type { WhatIf } from "../src/domain/what-if.js";
 import type { Household } from "../src/domain/household.js";
-import { SAMPLE_BUDGET, priceBack } from "./sample-budget.js";
+import { ACCOUNT_IDS, SAMPLE_BUDGET, priceBack } from "./sample-budget.js";
 
-export { PRICE_STEP, priceBack } from "./sample-budget.js";
+export { ACCOUNT_IDS, PRICE_STEP, priceBack } from "./sample-budget.js";
 
 // ---------------------------------------------------------------------------------------
 // Types. Where the app has a type, DEMO uses it; the rest are plain data for later lanes.
@@ -135,14 +135,6 @@ export const DEMO_END_MONTH = "2026-10";
 export const DEMO_MONTHS = 24;
 /** The first month of the pinned history: DEMO_MONTHS months ending at DEMO_END_MONTH. */
 export const DEMO_FIRST_MONTH = "2024-11";
-export const ACCOUNT_IDS = {
-  checking: "demo-checking",
-  savings: "demo-savings",
-  alexCard: "demo-card-alex",
-  samCard: "demo-card-sam",
-  brokerage: "demo-brokerage",
-  retirement: "demo-retirement",
-} as const;
 
 /** The invented tails, one per account (0505 once belonged to a charity account the sample no longer has). Obviously made up: 0101 to 0707. */
 export const DEMO_TAILS = ["0101", "0202", "0303", "0404", "0505", "0606", "0707"] as const;

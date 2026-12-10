@@ -7,9 +7,8 @@
 // transactions, so it matches what the bank step wrote whatever day the bank was loaded. It also
 // writes the filled sample's yearly bills, their payments and the holiday raise (demo/write-yearly.ts),
 // once: the bills need the earlier budgets' lines to exist, so they come after them.
-import { SAMPLE_BUDGET } from "../../demo/sample-budget.js";
+import { ACCOUNT_IDS, SAMPLE_BUDGET } from "../../demo/sample-budget.js";
 import { writeSampleHistory } from "../../demo/sample-history.js";
-import { ACCOUNT_IDS } from "../../demo/household.js";
 import { writeYearlyWith } from "../../demo/write-yearly.js";
 import { addMonths } from "../../src/domain/scenario.js";
 import { localDateIso } from "../../src/domain/period.js";

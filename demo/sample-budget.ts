@@ -4,6 +4,16 @@
 // drifts by. Plain data and arithmetic only, so the setup service can use it without loading the
 // household generator. Every amount is invented.
 
+/** The sample's account ids (demo/household.ts builds the accounts; the walk-through's finish needs the checking id). */
+export const ACCOUNT_IDS = {
+  checking: "demo-checking",
+  savings: "demo-savings",
+  alexCard: "demo-card-alex",
+  samCard: "demo-card-sam",
+  brokerage: "demo-brokerage",
+  retirement: "demo-retirement",
+} as const;
+
 /** Prices rise this much from one twelve-month block to the next (older block prices are the newer ones divided by it). */
 export const PRICE_STEP = 1.03;
 /** Rounds a price in cents to the nearest 50 cents. */
