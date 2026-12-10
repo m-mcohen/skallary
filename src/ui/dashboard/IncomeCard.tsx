@@ -18,6 +18,7 @@ import { compareFigures, isMonthEnd } from "../../domain/compare";
 import type { IncomeMonthToDate } from "../../domain/income-month";
 import { formatDateRange, formatPeriodLabel } from "../../domain/period";
 import { formatCents } from "../../domain/money";
+import { PAY_SCHEDULES, type PaySchedule } from "../../domain/paycheck";
 import { ledgerHref } from "../lib/ledger-link";
 
 const FIGURE = "font-mono tabular-nums text-2xl";
@@ -81,23 +82,26 @@ function ComparisonNote({ income, ended }: { income: IncomeMonthToDate; ended: E
   );
 }
 
-export default function IncomeCard({ income, ended = null }: { income: IncomeMonthToDate | null; ended?: EndedIncomeView | null }) {
+export default function IncomeCard({ income, ended = null, paySchedule = null }: { income: IncomeMonthToDate | null; ended?: EndedIncomeView | null; paySchedule?: PaySchedule | null }) {
   const full = ended ? formatPeriodLabel(ended.month) : null;
   return (
     <Card aria-label={full ? `Income, ${full}` : "Income this month"} foldId="dash-income">
       <CardHeader>
         <CardTitle className="text-base">{full ? `Income in ${full}` : "Income this month"}</CardTitle>
       </CardHeader>
-      <CardContent>{income ? <IncomeBody income={income} ended={ended} /> : <Skeleton data-testid="income-loading" className="h-32 w-full" />}</CardContent>
+      <CardContent>{income ? <IncomeBody income={income} ended={ended} paySchedule={paySchedule} /> : <Skeleton data-testid="income-loading" className="h-32 w-full" />}</CardContent>
     </Card>
   );
 }
 
-function IncomeBody({ income, ended }: { income: IncomeMonthToDate; ended: EndedIncomeView | null }) {
+function IncomeBody({ income, ended, paySchedule }: { income: IncomeMonthToDate; ended: EndedIncomeView | null; paySchedule: PaySchedule | null }) {
   const range = { from: income.period.from!, to: income.period.to! };
   // The current month keeps its words and its plain Back; a past month names itself.
   const full = ended ? formatPeriodLabel(ended.month) : null;
   const which = full ?? "this month";
+  // While no pay has come in, say how often the user is paid (the words Settings uses), so the empty card reads as expected.
+  const scheduleLabel = PAY_SCHEDULES.find((p) => p.value === paySchedule)?.label.toLowerCase();
+  const payNote = scheduleLabel ? ` You are paid ${scheduleLabel}.` : "";
   const back = ended ? ended.back : BACK;
   return (
     <div className="grid gap-6 md:grid-cols-2">
@@ -129,7 +133,7 @@ function IncomeBody({ income, ended }: { income: IncomeMonthToDate; ended: Ended
       <div>
         <div className="pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">Top sources</div>
         {income.topSources.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{full ? `No income in ${full}.` : "No income yet this month."}</p>
+          <p className="text-sm text-muted-foreground">{full ? `No income in ${full}.` : `No income yet this month.${payNote}`}</p>
         ) : (
           <ul className="flex flex-col divide-y">
             {income.topSources.map((s) => (

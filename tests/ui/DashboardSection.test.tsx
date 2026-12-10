@@ -375,6 +375,18 @@ test("an unnamed income source is listed without a ledger link", () => {
   expect(screen.getByTestId("income-source-employer").querySelector("a[data-ledger]")).toBeTruthy();
 });
 
+test("with no income yet this month, the Income card says how often the user is paid, in Settings' words", () => {
+  const empty = { period: { preset: "this-month" as const, from: "2026-09-01", to: "2026-09-30" }, cents: 0, baseline: null, investmentIncomeCents: 0, topSources: [] };
+  for (const [schedule, words] of [["weekly", "weekly"], ["every-two-weeks", "every two weeks"], ["twice-a-month", "twice a month"], ["monthly", "monthly"]] as const) {
+    const { unmount } = render(<DashboardSection {...props} summary={{ ...summary, incomeThisMonth: empty, paySchedule: schedule } as unknown as HeadState} />);
+    expect(screen.getByText(`No income yet this month. You are paid ${words}.`)).toBeTruthy();
+    unmount();
+  }
+  // No schedule set: today's wording.
+  render(<DashboardSection {...props} summary={{ ...summary, incomeThisMonth: empty, paySchedule: null } as unknown as HeadState} />);
+  expect(screen.getByText("No income yet this month.")).toBeTruthy();
+});
+
 // The Recurring panel follows the spending and income cards. The Income
 // card keeps its 9-30 place (Placement A: directly under This month so far).
 // The Recurring below Waiting on you and the tiles; the

@@ -329,7 +329,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     income: ended ? (
       <IncomeCard income={ended.income} ended={{ month, back }} />
     ) : (
-      <IncomeCard income={summary.incomeThisMonth ?? null} />
+      <IncomeCard income={summary.incomeThisMonth ?? null} paySchedule={summary.paySchedule ?? null} />
     ),
     // Two stretches of history side by side, always read on today, whatever month is shown.
     "period-comparison": source ? <PeriodComparisonCard source={source} /> : null,
