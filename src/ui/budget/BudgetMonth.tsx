@@ -259,6 +259,11 @@ export default function BudgetMonth({ planId, onChanged, dataLayer, today: today
         />
       </div>
 
+      {/* Three budget totals exist on purpose; this says why this one differs from the other two. */}
+      <p data-testid="budget-totals-note" className="text-xs text-muted-foreground">
+        The totals here are for {formatPeriodLabel(month)} alone: this month's amounts, with any one-month changes and big months. The Dashboard's Monthly budget, Fixed costs and Variable costs show a usual month, and the top bar's budget is this month's less the charity put away, so the three can differ.
+      </p>
+
       {view.hiddenCount > 0 && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowEmpty((s) => !s)}>
           {`${showEmpty ? "Hide" : "Show"} ${linesWord(view.hiddenCount)}`}

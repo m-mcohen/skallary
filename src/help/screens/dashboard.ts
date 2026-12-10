@@ -43,7 +43,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Left over so far",
         meaning: "What came in this month, less what was spent, so far.",
         how:
-          "Income plus investment income, less spending, for the 1st through today. Money moved into or out of savings is not part of it: the line under it names that move (Put into investments, or Taken from investments) and opens those rows. It is the Left over figure the Reports cash flow table shows for this month. On an earlier month it reads Left over: the whole month.",
+          "Income plus investment income, less spending, for the 1st through today. Money moved into or out of savings is not part of it: the line under it names that move (Put into investments, or Taken from investments) and opens those rows. It is the Left over figure the Reports cash flow table shows for this month. The bar across the top shows planned left over, which is the plan (pay expected, less the budget), so it is not the same figure. On an earlier month it reads Left over: the whole month.",
       },
       {
         label: "Top categories",
@@ -84,7 +84,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
       },
       {
         label: "Monthly budget",
-        meaning: "What the budget says a normal month costs. It is the plan, not what you actually spent. The bar at the top shows the same number.",
+        meaning: "What the budget says a normal month costs. It is the plan, not what you actually spent. The bar at the top shows this month's budget instead: this month's amounts, including one-month changes and big months, less the charity put away. The Budget screen's Fixed costs and Variable costs rows are also this month's.",
         how:
           "The sum of the usual monthly amount of every cost line in the budget. One-month changes are left out, because a one-month amount replaces the usual one rather than adding to it. While a what-if is on, this number includes it.",
       },
@@ -98,7 +98,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Average spent, last 12 months",
         meaning: "What you actually spent in an average month over the last 12 complete months.",
         how:
-          "Total spending in the 12 calendar months before this one, divided by 12. Transfers between your own accounts and all income are left out. Refunds reduce the category they belong to. Transactions on accounts switched off for spending are left out. Pending transactions are included. Uncategorized transactions still count as spending. Click the figure to open the ledger of those 12 months; it shows the total and the division.",
+          "Total spending in the 12 calendar months before this one, divided by 12. Transfers between your own accounts and all income are left out. Refunds reduce the category they belong to. Transactions on accounts switched off for spending are left out. Pending transactions are included. Uncategorized transactions still count as spending. The line under the figure names the months. It is not the Compare periods card's Last 12 months, which is this month so far plus the 11 full months before it. Click the figure to open the ledger of those 12 months; it shows the total and the division.",
       },
       {
         label: "Recurring",
@@ -116,7 +116,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Fixed costs (budget)",
         meaning: "The part of the monthly budget that is fixed costs.",
         how:
-          "The sum of the usual monthly amounts of budget lines marked as a fixed cost. A line is marked automatically when it had spending in more than half the months of the period the budget was last built from. You can set the mark yourself in the Fixed cost column of the Budget table, and your choice is never overwritten.",
+          "The sum of the usual monthly amounts of budget lines marked as a fixed cost (a usual month, not this month's one-time amounts). A line is marked automatically when it had spending in more than half the months of the period the budget was last built from. You can set the mark yourself in the Fixed cost column of the Budget table, and your choice is never overwritten.",
       },
       {
         label: "Variable costs (budget)",

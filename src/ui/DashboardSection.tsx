@@ -32,7 +32,7 @@ import RecurringPanel from "./dashboard/RecurringPanel";
 import IncomeCard from "./dashboard/IncomeCard";
 import GoalsCard from "./dashboard/GoalsCard";
 import YearlyHeadsUp from "./dashboard/YearlyHeadsUp";
-import { formatPeriodLabel, localDateIso, monthBounds } from "../domain/period";
+import { formatMonthShort, formatPeriodLabel, localDateIso, monthBounds } from "../domain/period";
 import { bankProblemShort } from "../domain/bank-problems";
 import { monthEnded, monthFromLink, monthNav } from "../domain/dashboard-month";
 import MonthBar from "./dashboard/MonthBar";
@@ -85,6 +85,15 @@ function trailingHref(summary: HeadState, back: string): string | undefined {
     to: monthBounds(window[window.length - 1]).to,
     divideBy: window.length,
   });
+}
+
+/** Under the tile: exactly which months it averages, so it is never read as the Compare periods card's Last 12 months (this month so far plus 11). */
+function trailingMonthsNote(window: string[]): string | null {
+  if (window.length === 0) return null;
+  const first = formatMonthShort(window[0]);
+  const last = formatMonthShort(window[window.length - 1]);
+  const span = window.length === 1 ? first : `${first} to ${last}`;
+  return `${window.length === 1 ? "1 full month" : `${window.length} full months`}: ${span}`;
 }
 
 function since(iso: string | null): string {
@@ -286,6 +295,15 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
   const back = dashboardHref(month, today);
   const past = ended != null;
   const note = (id: string) => (past ? asOfToday(id) : undefined);
+  // The three budget totals (top bar, these tiles, the Budget screen) price different things; each says which.
+  const usualNote = (id: string, text: string) => (
+    <>
+      <p data-testid={`dash-usual-${id}`} className="pt-1 text-xs text-muted-foreground">
+        {text}
+      </p>
+      {note(id)}
+    </>
+  );
 
   // Month bar; then the sections in the household's saved order (standard: the chart alone; spending
   // and income side by side, stacked on a phone; Compare periods; Waiting on you with its link; the yearly heads-up;
@@ -329,7 +347,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
     yearly: past ? null : <YearlyHeadsUp />,
     // The small tiles. Today's figures whatever the month.
     drawable: <Figure id="drawable" label="Drawable" value={money(reading.drawableCents)} termId="drawable" note={note("drawable")} />,
-    burn: <Figure id="burn" label="Monthly budget" value={money(reading.burnCents)} termId="burn" note={note("burn")} />,
+    burn: <Figure id="burn" label="Monthly budget" value={money(reading.burnCents)} termId="burn" note={usualNote("burn", "A usual month, charity included. The top bar shows this month's.")} />,
     "held-back": <Figure id="held-back" label="Held back" value={money(summary.heldBackCents)} termId="held-back" note={note("held-back")} />,
     trailing: (
       <Figure
@@ -338,7 +356,16 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         value={money(summary.trailingCents)}
         termId="trailing-spending"
         href={trailingHref(summary, back)}
-        note={note("trailing")}
+        note={
+          <>
+            {summary.trailingWindow && trailingMonthsNote(summary.trailingWindow) && (
+              <p data-testid="dash-trailing-months" className="pt-1 text-xs text-muted-foreground">
+                {trailingMonthsNote(summary.trailingWindow)}
+              </p>
+            )}
+            {note("trailing")}
+          </>
+        }
       />
     ),
     recurring: ended ? <RecurringPanel asOfDate={today} pastMonth={month} back={back} /> : <RecurringPanel />,
@@ -349,7 +376,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         label={whatIfOn ? "Fixed costs (budget, before the what-if)" : "Fixed costs (budget)"}
         termId="recurring-mark"
         value={money(summary.recurringCents)}
-        note={note("recurring")}
+        note={usualNote("recurring", "A usual month")}
       />
     ),
     "variable-costs": (
@@ -357,7 +384,7 @@ function Dashboard({ summary, planId, onChanged, whatIfOn = false }: DashboardSe
         id="variable"
         label={whatIfOn ? "Variable costs (budget, before the what-if)" : "Variable costs (budget)"}
         value={money(summary.variableCents)}
-        note={note("variable")}
+        note={usualNote("variable", "A usual month, without one-month changes or big months")}
       />
     ),
   };
