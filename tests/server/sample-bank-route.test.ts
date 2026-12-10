@@ -147,10 +147,11 @@ describe("the sample bank route", () => {
   it("the sample goal has a target date 18 months after the load, so the card shows a plan and the date is never in the past", async () => {
     const { server, url, repo } = await serve("walkthrough");
     try {
+      const today = localDateIso();
       expect((await load(url)).status).toBe(200);
       const target = repo.listGoals()[0].targetDate!;
-      expect(target).toBe(sampleGoalTargetDate(localDateIso()));
-      expect(target > localDateIso()).toBe(true);
+      expect(target).toBe(sampleGoalTargetDate(today));
+      expect(target > today).toBe(true);
       // A monthly plan is set, so the card does not say "No plan yet".
       expect(repo.listGoals()[0].plannedMonthlyCents).toBe(50000);
       expect(sampleGoalTargetDate("2026-12-10")).toBe("2028-06-01");
