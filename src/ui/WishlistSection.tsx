@@ -425,12 +425,9 @@ export default function WishlistSection({ dataLayer, defaultDialogOpen }: Wishli
     <div className="flex flex-col gap-4">
       {confirm.dialog}
       <div className="flex items-center justify-between gap-4">
-        <div>
-          <h2 className="font-heading text-base font-semibold">Wish List</h2>
-          <p className="text-sm text-muted-foreground">
-            One-time things you want to buy, in order. Drag a row to reorder.
-          </p>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          One-time things you want to buy, in order. Drag a row to reorder.
+        </p>
         {itemsPhase !== "loading" && itemsPhase !== "unavailable" && itemDialog}
       </div>
       {body}
