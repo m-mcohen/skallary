@@ -933,11 +933,29 @@
             "planningCategory": "string",
             "amountCents": "number",
             "basis": {
-              "object": {
-                "kind": "string",
-                "months": "number",
-                "emptyMonths": "number"
-              }
+              "oneOf": [
+                {
+                  "object": {
+                    "kind": "string",
+                    "months": "number",
+                    "emptyMonths": "number"
+                  }
+                },
+                {
+                  "object": {
+                    "kind": "string",
+                    "bills": {
+                      "array": {
+                        "object": {
+                          "label": "string",
+                          "cadence": "string",
+                          "usualCents": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
             }
           }
         }
