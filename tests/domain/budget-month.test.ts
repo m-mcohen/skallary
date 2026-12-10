@@ -80,6 +80,8 @@ describe("same days mid-month", () => {
     expect(view().comparisonLabel).toBe("12-month average, Oct 1 to 20");
     expect(view({ compare: "avg-3" }).comparisonLabel).toBe("3-month average, Oct 1 to 20");
     expect(view({ month: "2026-09" }).comparisonLabel).toBe("12-month average");
+    // On the 1st it is one day, not "1 to 1".
+    expect(comparisonLabel("avg-12", "2026-10", 1)).toBe("12-month average, Oct 1");
     expect(comparisonLabel("avg-12", "2026-10", null)).toBe("12-month average");
   });
   test("a finished month compares whole months", () => {

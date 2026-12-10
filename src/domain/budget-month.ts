@@ -36,7 +36,8 @@ export const COMPARE_CHOICES: { id: "avg-12" | "avg-3" | "last-month" | "last-ye
 /** The comparison column's heading: it names what the month is against. */
 export function comparisonLabel(choice: CompareChoice, month: string, throughDay: number | null = null): string {
   // While the month is in progress the averages count only the same days of each past month: say which days.
-  const days = throughDay === null ? "" : `, ${SHORT_MONTH_NAMES[Number(month.slice(5, 7)) - 1]} 1 to ${throughDay}`;
+  const monthName = SHORT_MONTH_NAMES[Number(month.slice(5, 7)) - 1];
+  const days = throughDay === null ? "" : throughDay === 1 ? `, ${monthName} 1` : `, ${monthName} 1 to ${throughDay}`;
   if (choice === "avg-12") return `12-month average${days}`;
   if (choice === "avg-3") return `3-month average${days}`;
   if (choice === "last-month") return formatPeriodLabel(addMonths(month, -1));
