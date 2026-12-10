@@ -29,7 +29,7 @@ import { prepareTransactions } from "../../domain/pipeline";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
-import { linesPlannedForMonth, linesPlannedInYear, yearlyPlannedCategories } from "../../domain/budget";
+import { linesPlannedForMonth, yearlyPlannedCategories } from "../../domain/budget";
 import { getBudgetExtrasFullUI, listBillsUI } from "../lib/db-yearly";
 import { planForMonth } from "../../domain/plan-choice";
 import type { Account, NormalizedTxn } from "../../domain/types";
@@ -63,14 +63,19 @@ async function getBudgetedLinesUI(db: Db, month: string): Promise<string[]> {
 }
 
 async function getYearPlannedLinesUI(db: Db, year: string): Promise<string[]> {
-  // Every budget that covers some of `year`; none, and nothing is planned that year (an earlier year's budget is not).
-  const plans = (await listPlansUI(db)).filter((p) => p.startDate.slice(0, 4) <= year && year <= p.endDate.slice(0, 4));
-  if (plans.length === 0) return [];
-  const bills = await listBillsUI();
-  const out = new Set<string>();
-  for (const plan of plans) {
-    const [lines, extras] = await Promise.all([getBudgetLinesUI(db, plan.id), getBudgetExtrasFullUI(db, plan.id)]);
-    for (const c of [...linesPlannedInYear(lines, year), ...yearlyPlannedCategories(bills, extras.bigMonths, year)]) out.add(c);
+  // Active yearly bills always count. Each month's lines come from the budget in effect that month, chosen
+  // the way the monthly reader chooses (planForMonth, which falls back to the latest earlier budget).
+  const plans = await listPlansUI(db);
+  const out = new Set<string>(yearlyPlannedCategories(await listBillsUI(), [], year));
+  const loaded = new Map<string, Promise<[Awaited<ReturnType<typeof getBudgetLinesUI>>, Awaited<ReturnType<typeof getBudgetExtrasFullUI>>]>>();
+  for (let m = 1; m <= 12; m++) {
+    const month = `${year}-${String(m).padStart(2, "0")}`;
+    const plan = planForMonth(plans, month);
+    if (!plan) continue;
+    if (!loaded.has(plan.id)) loaded.set(plan.id, Promise.all([getBudgetLinesUI(db, plan.id), getBudgetExtrasFullUI(db, plan.id)]));
+    const [lines, extras] = await loaded.get(plan.id)!;
+    for (const c of linesPlannedForMonth(lines, month)) out.add(c);
+    for (const c of yearlyPlannedCategories([], extras.bigMonths.filter((x) => x.month === month), year)) out.add(c);
   }
   return [...out];
 }
