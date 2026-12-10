@@ -67,6 +67,17 @@ afterAll(async () => {
 });
 
 describe("recurring marks", () => {
+  // The walk-through: "No marks yet" while the Recurring screen listed 9 charges. The command lists only the
+  // household's own marks, and says so, with or without any.
+  test("list says it shows only your own marks, before and after there are any", async () => {
+    const empty = await run("recurring", "list");
+    expect(empty).toContain("You have not marked any charge yourself. The Recurring screen also lists the charges the app finds on its own.");
+    expect(empty).not.toContain("No marks yet");
+    await run("recurring", "mark", "Publix", "all", "weekly");
+    expect(await run("recurring", "list")).toContain("Your own marks. The Recurring screen also lists the charges the app finds on its own.");
+    await run("recurring", "unmark", "Publix");
+  });
+
   test("mark with an amount: the merchant's key, its account found from its charges, the amount in cents", async () => {
     const out = await run("recurring", "mark", "Anthropic Claude Sub", "200", "monthly");
     expect(out).toContain("Marked Anthropic Claude Sub on Rewards Card (0303), charges of about $200.00 as recurring, every month.");

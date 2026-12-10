@@ -140,7 +140,7 @@ Run skl help for the same command spellings. Running-app writes accept --dry-run
 | `skl plan list (file)` | Lists budget years and dates. | File |
 | `skl pot floor <dollars>` | Sets the giving pot floor and prints the new floor. | Open app |
 | `skl pot account "<account name part>"` | Chooses the giving pot account by a unique part of its name and prints the chosen account. | Open app |
-| `skl recurring list` | Lists recurring series, cadence and estimated monthly amounts. | Open app |
+| `skl recurring list` | Lists the charges you marked recurring or not recurring yourself. The Recurring screen also lists the ones the app finds on its own. | Open app |
 | `skl recurring mark "<merchant>" <dollars\|all> <cadence> [--account "<name part>"]` | Marks a merchant and optional amount/account as recurring. Optional --label names it; prints the saved choice. | Open app |
 | `skl recurring unmark\|hide "<merchant>" [<dollars>] [--account "<name part>"]` | Removes a recurring choice with unmark, or hides it as not recurring with hide. Prints the change. | Open app |
 | `skl goal add <id> <name> <dollars> [YYYY-MM-DD] (file)` | Adds a goal and returns its saved fields. Optional --type, --planned, --priority, --current, --notes and --date supply the template, monthly plan, rank, outside savings, note and target date. | File |

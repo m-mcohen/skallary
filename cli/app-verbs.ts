@@ -753,7 +753,10 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const choices = await call<{ label: string; amountCents?: number | null; cadence: Cadence | null; choice: string; accountId: string }[]>(ctx, "GET", "/recurring-choices");
     const accounts = await call<Account[]>(ctx, "GET", "/accounts/manage");
     const name = (id: string) => displayAccountName(accounts.find((a) => a.id === id)?.name ?? id);
-    if (choices.length === 0) ctx.out("No marks yet. The Recurring screen lists what the app finds on its own.");
+    // Only the household's own marks; the Recurring screen adds the charges the app finds on its own.
+    ctx.out(choices.length === 0
+      ? "You have not marked any charge yourself. The Recurring screen also lists the charges the app finds on its own."
+      : "Your own marks. The Recurring screen also lists the charges the app finds on its own.");
     for (const c of choices) {
       const amount = c.amountCents ? `charges of about ${formatCents(c.amountCents)}` : "every charge";
       ctx.out(c.choice === "recurring" ? `${c.label}: recurring, ${CADENCE_LABELS[c.cadence!].toLowerCase()}, ${amount}, on ${name(c.accountId)}` : `${c.label}: not recurring (hidden), ${amount}, on ${name(c.accountId)}`);
