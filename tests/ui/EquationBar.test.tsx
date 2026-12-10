@@ -101,6 +101,17 @@ describe("desktop", () => {
     expect(term("budget").textContent).toContain("over by $1,400.00");
   });
 
+  test("before any budget is set up: says so and points to Set up budget, never over by or a huge left over", () => {
+    const none = { ...EQ, month: { ...MONTH, budgetCents: 0, spentAgainstCents: 0, leftOverCents: 900000, spentSoFarCents: 240000 } };
+    render(<EquationBar equation={none} />);
+    expect(term("budget").textContent).toContain("no budget yet");
+    expect(term("budget").textContent).not.toContain("over by");
+    expect(within(term("budget")).getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+    expect(term("left").textContent).toContain("–");
+    expect(term("left").textContent).not.toContain("$9,000.00");
+    expect(within(term("budget")).getByRole("progressbar").getAttribute("aria-valuetext")).not.toContain("over by");
+  });
+
   test("Month / Year switches every figure, and the choice is remembered", () => {
     render(<EquationBar equation={EQ} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
