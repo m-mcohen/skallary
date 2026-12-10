@@ -52,6 +52,17 @@ describe("AppShell", () => {
     });
   });
 
+  // The walk-through saw "Goals · Goals": a tab named like its page is not said twice.
+  test("a tab with its page's own name is not repeated in the title; another tab is", async () => {
+    window.location.hash = "#/goals/goals";
+    render(<AppShell />);
+    await waitFor(() => expect(screen.getByTestId("page-title").textContent).toBe("Goals"));
+    cleanup();
+    window.location.hash = "#/goals/wishlist";
+    render(<AppShell />);
+    await waitFor(() => expect(screen.getByTestId("page-title").textContent).toBe("Goals · Wish List"));
+  });
+
   // The two screens What if replaced still have bookmarks.
   test.each(["#/scenarios", "#/lifestyle/compare"])("an old %s link opens What if", async (hash) => {
     window.location.hash = hash;

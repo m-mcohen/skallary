@@ -164,7 +164,8 @@ export default function SiteHeader({
           link for every screen. The app had no h1 at all before this. */}
       <h1 data-testid="page-title" className="truncate text-sm font-medium">
         {item.label}
-        {tab && (
+        {/* A tab named like its page (Goals, Goals) is not said twice. */}
+        {tab && tab.label !== item.label && (
           <span className="font-normal text-muted-foreground"> · {tab.label}</span>
         )}
       </h1>
