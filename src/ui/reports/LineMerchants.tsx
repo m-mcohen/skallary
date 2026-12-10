@@ -49,7 +49,7 @@ export default function LineMerchants({ line, entries, range, period, today, bac
         </a>
       </div>
       <p className="text-sm text-muted-foreground">
-        Each merchant's amount is its part of {line}, and its share is of {line}'s purchases. A merchant's name opens its page; an amount opens
+        Each merchant's amount is its part of {line}, and its share is of all purchases in {line}. A merchant's name opens its page; an amount opens
         the transactions behind it.
       </p>
       <CategoryPanel

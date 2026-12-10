@@ -234,6 +234,9 @@ describe("a line's merchants", () => {
     expect(text("rank-share-Invented Foods")).toBe("40%");
     expect(text("summary-scope")).toBe("Spending, Jun 1 to Aug 31, 2026, Groceries only, by merchant");
     expect(screen.getByText(/Each merchant's amount is its part of Groceries/)).toBeTruthy();
+    // No possessive on the line's name: "Groceries's" read wrong.
+    expect(screen.getByText(/its share is of all purchases in Groceries\./)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/Groceries's/);
     // Invented Foods' Dining sale is not part of Groceries.
     expect(landedHere(within(screen.getByTestId("rank-total-Invented Foods")).getByRole("link").getAttribute("href")!).expenseCents).toBe(30000);
   });
