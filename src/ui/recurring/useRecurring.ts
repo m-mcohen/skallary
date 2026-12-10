@@ -14,11 +14,13 @@ import {
   deleteRecurringChoiceUI,
   getAccountsUI,
   getCategoryMappingsUI,
+  getBudgetLinesUI,
   getCategorySettingsUI,
   getRecurringChoicesUI,
   getRulesUI,
   getTransactionAdjustmentsUI,
   getTransactionsUI,
+  listPlansUI,
   loadDb,
   saveRecurringChoiceUI,
   type Db,
@@ -27,6 +29,8 @@ import { prepareTransactions } from "../../domain/pipeline";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
+import { currentPlan } from "../../domain/plan-choice";
+import { localDateIso } from "../../domain/period";
 import type { Account, NormalizedTxn } from "../../domain/types";
 import type { CategorizationRule } from "../../domain/rules";
 import type { TransactionAdjustment } from "../../domain/adjustments";
@@ -41,8 +45,18 @@ export interface RecurringDataLayer {
   getCategoryMappings: (db: Db) => Promise<Record<string, string>>;
   getCategorySettings: (db: Db) => Promise<CategorySetting[]>;
   getRecurringChoices: (db: Db) => Promise<RecurringChoice[]>;
+  /** Every line the current budget plans an amount for, fixed or variable; throws when the budget cannot be read. */
+  getBudgetedLines: (db: Db) => Promise<string[]>;
   saveRecurringChoice: (db: Db, choice: RecurringChoiceInput) => Promise<void>;
   deleteRecurringChoice: (db: Db, payeeKey: string, accountId: string, amountCents?: number | null) => Promise<void>;
+}
+
+/** The lines the current budget has an amount for. A recurring charge on any of them is planned for. */
+async function getBudgetedLinesUI(db: Db): Promise<string[]> {
+  const plan = currentPlan(await listPlansUI(db), localDateIso());
+  if (!plan) return [];
+  const lines = await getBudgetLinesUI(db, plan.id);
+  return [...new Set(lines.filter((l) => l.amountCents > 0).map((l) => l.planningCategory))];
 }
 
 export const defaultRecurringDataLayer: RecurringDataLayer = {
@@ -54,6 +68,7 @@ export const defaultRecurringDataLayer: RecurringDataLayer = {
   getCategoryMappings: getCategoryMappingsUI,
   getCategorySettings: getCategorySettingsUI,
   getRecurringChoices: getRecurringChoicesUI,
+  getBudgetedLines: getBudgetedLinesUI,
   saveRecurringChoice: saveRecurringChoiceUI,
   deleteRecurringChoice: deleteRecurringChoiceUI,
 };
@@ -80,7 +95,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
   const reload = useCallback(async () => {
     const db = dbRef.current;
     if (!db) return;
-    const [txns, accounts, rules, adjustments, mapping, settings, choices] = await Promise.all([
+    const [txns, accounts, rules, adjustments, mapping, settings, choices, budgeted] = await Promise.all([
       deps.getTransactions(db),
       deps.getAccounts(db),
       deps.getRules(db),
@@ -88,6 +103,8 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       deps.getCategoryMappings(db),
       deps.getCategorySettings(db),
       deps.getRecurringChoices(db).catch(() => null),
+      // Unreadable: the check falls back to the fixed-cost lines alone, as it always did.
+      deps.getBudgetedLines(db).catch(() => null),
     ]);
     const prepared = prepareTransactions(txns, { rules, adjustments, mapping });
     const series = detectRecurring(prepared, mapping, asOf, choices ?? []);
@@ -97,7 +114,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       accountNames: Object.fromEntries(accounts.map((a) => [a.id, displayAccountName(a.name)])),
       choices: choices ?? [],
       choicesUnavailable: choices == null,
-      audit: auditAgainstBudget(series, recurringCategories),
+      audit: auditAgainstBudget(series, recurringCategories, budgeted ?? []),
       asOf,
     });
   }, [deps, asOf]);

@@ -5,7 +5,7 @@
 // Top: the month summary, Monarch's "remaining due" with what was paid beside it.
 // Then every recurring charge, each with Not recurring, and the ones the user hid, each
 // with Show again (the undo). The two budget checks earn the bottom of the
-// screen: a recurring charge with no fixed-cost line is a bill the budget does
+// screen: a recurring charge with no budget line is a bill the budget does
 // not plan for, and a fixed cost with no recurring charge is either a dead
 // subscription or a feed that stopped reporting it.
 import { useState } from "react";
@@ -224,11 +224,14 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: B
       <div className="grid gap-4 md:grid-cols-2">
         <Card data-testid="audit-unbudgeted">
           <CardHeader>
-            <CardTitle className="text-base">Recurring charges with no fixed-cost line on your budget</CardTitle>
+            <CardTitle className="text-base">Recurring charges your budget has no line for</CardTitle>
           </CardHeader>
           <CardContent>
+            <p className="mb-2 text-xs text-muted-foreground">
+              A charge is planned for when its category has an amount on your budget, as a fixed cost or a variable one.
+            </p>
             {unbudgetedSeries.length === 0 ? (
-              <p className="text-sm text-muted-foreground">Every recurring charge has a matching fixed-cost line on your budget.</p>
+              <p className="text-sm text-muted-foreground">Every recurring charge has a line on your budget.</p>
             ) : (
               <ul className="divide-y">
                 {unbudgetedSeries.map((s) => (

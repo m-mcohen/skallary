@@ -207,7 +207,7 @@ describe("all recurring charges", () => {
 });
 
 describe("the budget checks and the unavailable state", () => {
-  test("a charge with no fixed-cost line is listed; so is a fixed cost with no charge", async () => {
+  test("a charge with no budget line is listed; so is a fixed cost with no charge", async () => {
     render(
       <BillsSection
         dataLayer={layer({
@@ -217,7 +217,7 @@ describe("the budget checks and the unavailable state", () => {
       />
     );
     const unbudgeted = await screen.findByTestId("audit-unbudgeted");
-    expect(unbudgeted.textContent).toContain("Recurring charges with no fixed-cost line on your budget");
+    expect(unbudgeted.textContent).toContain("Recurring charges your budget has no line for");
     expect(unbudgeted.textContent).toContain("Netflix");
     const missing = screen.getByTestId("audit-missing");
     expect(missing.textContent).toContain("Fixed costs on your budget with no recurring charge found");
