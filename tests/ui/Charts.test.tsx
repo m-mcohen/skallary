@@ -155,15 +155,39 @@ test("applies transaction adjustments before charting (a $1,300 miscoded transfe
   });
 });
 
-test("the running total says it counts what happened so far, and that the top figures are the whole-year plan", async () => {
-  const { findAllByTestId } = render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-01-31" />);
-  const note = (await findAllByTestId("running-total-note"))[0].textContent!;
-  expect(note).toBe("What actually came in and went out so far, through Jan 31, 2027, then the budget for the months after. The figures at the top are the plan for the whole year.");
-  expect(note).not.toMatch(/pay has not come in/);
+const TOP = "The top bar works from the plan, so its figures can differ.";
+const note = async (r: ReturnType<typeof render>) => (await r.findAllByTestId("running-total-note"))[0].textContent!;
+
+// No year in the dates: both are in the plan's own year, whatever the wall clock says (these pass on New Year's Day too).
+test("the running total says it counts what happened so far, then the budget, and that the top bar works from the plan", async () => {
+  const text = await note(render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-01-31" />));
+  expect(text).toBe(`What actually came in and went out so far, through Jan 31, then the budget for the months after. ${TOP}`);
+  expect(text).not.toMatch(/pay has not come in/);
 });
 
-test("when the as-of month has no income yet, the running total says that month's pay has not come in", async () => {
-  const { findAllByTestId } = render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-02-10" />);
-  const note = (await findAllByTestId("running-total-note"))[0].textContent!;
-  expect(note).toBe("What actually came in and went out so far, through Feb 10, 2027. The figures at the top are the plan for the whole year. February's pay has not come in yet.");
+test("when pay is planned for the as-of month and none has come in, the running total says so", async () => {
+  const text = await note(render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-02-10" />));
+  expect(text).toBe(`What actually came in and went out so far, through Feb 10. ${TOP} February's pay has not come in yet.`);
+});
+
+test("when no pay is planned for the as-of month, it does not say pay has not come in", async () => {
+  const noPay = { ...makeStubDataLayer(), getBudgetLines: async () => BUDGET_LINES.filter((l) => l.planningCategory !== "Paychecks"), getTransactions: async () => TXNS.filter((t) => t.sourceCategory !== "Paychecks") };
+  const text = await note(render(<Charts dataLayer={noPay} planId="2027" asOfDate="2027-02-10" />));
+  expect(text).toBe(`What actually came in and went out so far, through Feb 10. ${TOP}`);
+});
+
+test("before the plan starts, every month is the budget", async () => {
+  const text = await note(render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2026-12-10" />));
+  expect(text).toBe(`Every month here is the budget, because the plan has not started. ${TOP}`);
+});
+
+test("after the plan ends, the line is what happened through the plan's end, with no 'so far' date", async () => {
+  const text = await note(render(<Charts dataLayer={makeStubDataLayer()} planId="2027" asOfDate="2027-06-15" />));
+  expect(text).toBe(`What actually came in and went out, through the end of the plan. ${TOP}`);
+});
+
+test("the date shows its year when it is not in the plan's year", async () => {
+  const longPlan = { ...makeStubDataLayer(), getPlan: async () => ({ ...PLAN, startDate: "2026-11-01", endDate: "2027-02-28" }) };
+  const text = await note(render(<Charts dataLayer={longPlan} planId="2027" asOfDate="2027-01-10" />));
+  expect(text).toContain("through Jan 10, 2027");
 });

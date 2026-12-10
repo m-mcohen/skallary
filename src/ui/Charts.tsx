@@ -250,10 +250,10 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
     return () => {
       cancelled = true;
     };
-    // effectiveAsOfDate/deps only meaningfully change identity across remounts
-    // in this app; re-running on every render would refetch needlessly.
+    // deps (the data layer) only change identity across remounts
+    // in this app; re-running on every render would refetch needlessly. The as-of date is a string, so it is a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectivePlanId]);
+  }, [effectivePlanId, effectiveAsOfDate]);
 
   const cashFlowData = useMemo(() => (forecast ? buildCashFlowData(forecast) : []), [forecast]);
   const surplusData = useMemo(() => (forecast ? buildSurplusData(forecast) : []), [forecast]);
@@ -281,14 +281,23 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
 
   const asOfMonth = effectiveAsOfDate.slice(0, 7);
   // The line counts what really came in and went out through the as-of month (a month not over yet is counted as it stands),
-  // and the budget for any month after it. The top bar is the plan for the whole year, so the two differ until the year ends.
+  // and the budget for any month after it. The top bar works from the budget (this month's, or the year's with finished months
+  // at what happened), so the two can differ. Where today sits against the plan decides the words.
   const runningNote = useMemo(() => {
-    if (!forecast) return "";
-    const through = formatShortDate(effectiveAsOfDate);
+    if (!forecast || forecast.months.length === 0) return "";
+    const first = forecast.months[0].period;
+    const last = forecast.months[forecast.months.length - 1].period;
+    const topBar = "The top bar works from the plan, so its figures can differ.";
+    if (asOfMonth < first) return `Every month here is the budget, because the plan has not started. ${topBar}`;
+    if (asOfMonth > last) return `What actually came in and went out, through the end of the plan. ${topBar}`;
+    // The year shows only when it differs from the plan's own year, so the words do not change on New Year's Day.
+    const through = formatShortDate(effectiveAsOfDate, `${first.slice(0, 4)}-01-01`);
     const later = forecast.months.some((m) => m.period > asOfMonth);
-    let note = `What actually came in and went out so far, through ${through}${later ? ", then the budget for the months after" : ""}. The figures at the top are the plan for the whole year.`;
+    let note = `What actually came in and went out so far, through ${through}${later ? ", then the budget for the months after" : ""}. ${topBar}`;
     const current = forecast.months.find((m) => m.period === asOfMonth);
-    if (current && !current.cells.some((c) => c.kind === "income" && c.forecastCents > 0)) {
+    const income = current?.cells.filter((c) => c.kind === "income") ?? [];
+    // Said only when pay is planned this month and none has arrived.
+    if (income.some((c) => c.planCents > 0) && !income.some((c) => c.forecastCents > 0)) {
       note += ` ${formatPeriodLabel(asOfMonth).split(" ")[0]}'s pay has not come in yet.`;
     }
     return note;
