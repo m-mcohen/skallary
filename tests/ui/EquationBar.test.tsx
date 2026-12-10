@@ -52,6 +52,15 @@ describe("desktop", () => {
     expect(9000 - 900 - 5600).toBe(2500);
   });
 
+  // The walk-through: before a paycheck lands, the bar's month figure ($2,500 here) and the Dashboard's
+  // "Left over so far" (earned less spent since the 1st) differ. The month figure is the plan, and says so.
+  test("this month's result is labeled as the plan; the year's is not", () => {
+    render(<EquationBar equation={EQ} />);
+    expect(term("left").textContent).toBe("$2,500.00planned left over");
+    fireEvent.click(screen.getByRole("tab", { name: "Year" }));
+    expect(term("left").textContent).not.toContain("planned");
+  });
+
   test("spent so far sits under the budget, with a bar measured against the budget without Charity", () => {
     render(<EquationBar equation={EQ} />);
     expect(term("budget").textContent).toContain("$2,400.00 spent so far");
@@ -194,7 +203,7 @@ describe("desktop", () => {
     rerender(<EquationBar equation={EQ} collapsed onCollapsedChange={onCollapsedChange} />);
     expect(screen.queryByTestId("eq-bank")).toBeNull();
     expect(term("left").textContent).toContain("$2,500.00");
-    expect(term("left").textContent).toContain("left over, Current month \u00b7 January 2027");
+    expect(term("left").textContent).toContain("planned left over, Current month \u00b7 January 2027");
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     expect(term("left").textContent).toContain("left over, Budget year \u00b7 2027");
     const show = screen.getByRole("button", { name: "Show the equation" });

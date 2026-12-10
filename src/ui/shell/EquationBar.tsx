@@ -2,7 +2,7 @@
 //
 // The top of every screen as one statement that adds up on screen: into the bank,
 // less the charity pot's amount put away (only while the pot is on), less the budget,
-// equals left over, for this month or the budget year.
+// equals left over, for this month (labeled planned left over) or the budget year.
 // Spent so far sits under the budget term; the pay steps sit behind the "into the
 // bank" info point. On a phone it folds to the result; on a desktop it
 // folds to one line on request.
@@ -254,9 +254,13 @@ export default function EquationBar({
     const estimated = v === "year" ? equation!.paySteps.estimated.yearly : equation!.paySteps.estimated.monthly;
     const noSalaryFor = m.noSalaryMonth && m.noSalaryMonth !== m.month ? `add ${formatPeriodLabel(m.noSalaryMonth)} in` : "add it in";
     const leftFigure = fig(4, `${FIGURE} ${leftTone}`, t.leftOverCents === null ? NOT_KNOWN : formatCents(t.leftOverCents));
+    // This month's result is the plan (pay expected, less the budget), not what is left so far: the Dashboard's
+    // "Left over so far" is that. The year mixes finished months with the plan, so it keeps the plain name.
+    const leftLabel = v === "month" ? "planned left over" : "left over";
     return {
       t,
       periodName,
+      leftLabel,
       leftTone,
       leftFigure,
       period: (
@@ -308,7 +312,7 @@ export default function EquationBar({
       left: (
         <span data-testid={id("left")} className="block whitespace-nowrap rounded-lg border bg-background px-3 py-1">
           {leftFigure}
-          <span className={LABEL}>left over</span>
+          <span className={LABEL}>{leftLabel}</span>
         </span>
       ),
     };
@@ -352,7 +356,7 @@ export default function EquationBar({
           <button type="button" aria-expanded={open} onClick={toggleOpen} className="flex min-w-0 items-center gap-2 text-left">
             <span className="min-w-0">
               {now.leftFigure}
-              <span className={LABEL}>left over, {now.periodName}</span>
+              <span className={LABEL}>{now.leftLabel}, {now.periodName}</span>
             </span>
             {open ? <ChevronUpIcon className="size-4 shrink-0" aria-hidden /> : <ChevronDownIcon className="size-4 shrink-0" aria-hidden />}
           </button>
@@ -415,7 +419,7 @@ export default function EquationBar({
                 </span>
               )}
             </span>
-            <span className="text-sm text-muted-foreground">left over, {now.periodName}</span>
+            <span className="text-sm text-muted-foreground">{now.leftLabel}, {now.periodName}</span>
           </span>,
           )}
         </div>

@@ -23,7 +23,7 @@ The sidebar is grouped by what each screen is about.
 
 You choose which pages show and their order inside each group under **Settings, Pages and layout** (see [Choose your pages](#choose-your-pages)). Dashboard, Settings and Help are always shown.
 
-The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over. **Month** and **Year** switch it between this month and the year. The top bar also holds the period picker, the **Sync** button, the **Help** button, and the menu that reads **Real numbers**, where you turn a what-if on or off.
+The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over. In Month that figure is the plan, labeled **planned left over**; the Dashboard's **Left over so far** is what came in less what was spent since the 1st, so it is lower before payday. **Month** and **Year** switch it between this month and the year. The top bar also holds the period picker, the **Sync** button, the **Help** button, and the menu that reads **Real numbers**, where you turn a what-if on or off.
 
 ## Screens
 
@@ -36,7 +36,7 @@ How is this month going, how did an earlier month end, and how close am I to my 
 - **Top categories** starts folded to one line. Press it to see every category, each with what it had by the same day last month. Click an amount to see the transactions behind it.
 - **Budget against actual** compares the month's budget with what you spent.
 - **Income this month** shows what came in and from whom.
-- **Compare periods** puts two ranges side by side as a month on average: spending, income, left over and each spending line, with the difference. Pick This month, Last month, Last 3, 6 or 12 months, This year or Last year in each box. A range that ends today counts this month so far, and the other range counts the same days.
+- **Compare periods** puts two ranges side by side as a month on average: spending, income, left over and each spending line, with the difference. Pick This month, Last month, Last 3, 6 or 12 months, This year or Last year in each box. Last 3, 6 or 12 months are the whole months before this one plus this month so far, the same dates as Reports, and an average counts only months that are over, as on Reports. A range with no month over yet (This month, or This year in January) counts this month so far, and the other range counts the same days.
 - **Waiting on you** lists transactions with no category and, when the budget has not been reviewed for 90 days, **Review your budget**.
 - At the bottom: **Synced** (the last bank sync), **Rules**, **Reviewed** (the last time you applied Set up budget) and **Accounts**.
 
