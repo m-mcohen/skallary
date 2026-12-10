@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatCents } from "../../domain/money";
 import { formatPeriodLabel, localDateIso } from "../../domain/period";
 import { endedRecurringMonth, recurringMonth } from "../../domain/recurring-month";
+import { seriesForTab } from "../../domain/recurring-tabs";
 import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "../recurring/MonthSelect";
 import RecurringMonthList from "../recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "../recurring/useRecurring";
@@ -37,6 +38,10 @@ export default function RecurringPanel({
   const [which, setWhich] = useState<WhichMonth>("this");
   const month = data ? (pastMonth ? endedRecurringMonth(data.series, pastMonth) : recurringMonth(data.series, monthFor(which, asOf), asOf)) : null;
 
+  // The card counts every recurring charge. The Recurring screen's Monthly tab leaves out quarterly and yearly ones, so
+  // the card says how much of its figure they are.
+  const yearlyDueCents = data && !pastMonth ? recurringMonth(seriesForTab(data.series, "yearly"), monthFor(which, asOf), asOf).remainingCents : 0;
+
   return (
     <Card aria-label="Recurring" foldId="dash-recurring">
       <CardHeader>
@@ -50,6 +55,12 @@ export default function RecurringPanel({
           {month && !pastMonth && (
             <span data-testid="recurring-remaining" className="text-sm font-normal text-muted-foreground">
               <span className="font-mono tabular-nums">{formatCents(month.remainingCents)}</span> remaining due
+              {yearlyDueCents > 0 && (
+                <span data-testid="recurring-yearly-part">
+                  {" "}
+                  (includes <span className="font-mono tabular-nums">{formatCents(yearlyDueCents)}</span> of yearly bills)
+                </span>
+              )}
             </span>
           )}
         </CardTitle>

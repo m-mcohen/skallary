@@ -64,6 +64,23 @@ describe("RecurringPanel", () => {
     expect(rows[2].textContent).toContain("Paid Oct 2");
   });
 
+  test("names the yearly bills inside the remaining due, since the Recurring Monthly tab leaves them out", async () => {
+    const water = monthly("Hillside Water Utility", ["2026-03-12", "2026-06-12", "2026-09-12"], -9000);
+    render(<RecurringPanel dataLayer={layer({ getTransactions: async () => [...txns, ...water] })} asOfDate="2026-10-10" />);
+    expect((await screen.findByTestId("recurring-remaining")).textContent).toBe("$215.00 remaining due");
+    cleanup();
+    render(<RecurringPanel dataLayer={layer({ getTransactions: async () => [...txns, ...water] })} asOfDate="2026-12-10" />);
+    const remaining = await screen.findByTestId("recurring-remaining");
+    expect(screen.getByTestId("recurring-yearly-part").textContent).toBe(" (includes $90.00 of yearly bills)");
+    expect(remaining.textContent).toMatch(/remaining due \(includes \$90\.00 of yearly bills\)$/);
+  });
+
+  test("says nothing about yearly bills when none is due", async () => {
+    render(<RecurringPanel dataLayer={layer()} asOfDate="2026-10-10" />);
+    await screen.findByTestId("recurring-remaining");
+    expect(screen.queryByTestId("recurring-yearly-part")).toBeNull();
+  });
+
   test("a charge's name opens its payments", async () => {
     render(<RecurringPanel dataLayer={layer()} asOfDate="2026-10-10" />);
     const row = await screen.findByTestId("recurring-row-Netflix");
