@@ -607,10 +607,8 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between gap-2">
-        <div>
-          <h2 className="font-heading text-base font-semibold">Goals</h2>
-        </div>
+      {/* No "Goals" heading: the page title and the tab already say it (the title drops a tab named like its page, as here). */}
+      <div className="flex items-center justify-end gap-2">
         {phase !== "loading" && phase !== "unavailable" && (
           <Button onClick={openAdd}>
             <PlusIcon />
