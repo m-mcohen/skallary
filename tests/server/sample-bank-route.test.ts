@@ -147,6 +147,9 @@ describe("the sample bank route", () => {
   it("the sample goal has a target date 18 months after the load, so the card shows a plan and the date is never in the past", async () => {
     const { server, url, repo } = await serve("walkthrough");
     try {
+      // The clock is pinned, so the server's load and this test agree on the day even across midnight.
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 0));
       const today = localDateIso();
       expect((await load(url)).status).toBe(200);
       const target = repo.listGoals()[0].targetDate!;
@@ -154,9 +157,12 @@ describe("the sample bank route", () => {
       expect(target > today).toBe(true);
       // A monthly plan is set, so the card does not say "No plan yet".
       expect(repo.listGoals()[0].plannedMonthlyCents).toBe(50000);
+      expect(today).toBe("2026-12-31");
+      expect(target).toBe("2028-06-01");
       expect(sampleGoalTargetDate("2026-12-10")).toBe("2028-06-01");
       expect(sampleGoalTargetDate("2026-08-31")).toBe("2028-02-01");
     } finally {
+      vi.useRealTimers();
       server.close();
     }
   });

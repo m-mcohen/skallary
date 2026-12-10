@@ -75,10 +75,13 @@ describe("RecurringPanel", () => {
     expect(remaining.textContent).toMatch(/remaining due \(includes \$90\.00 of quarterly or yearly bills\)$/);
   });
 
-  test("with no quarterly or yearly bill due, the card shows its remaining due and no extra part", async () => {
-    render(<RecurringPanel dataLayer={layer()} asOfDate="2026-10-10" />);
-    expect((await screen.findByTestId("recurring-remaining")).textContent).toBe("$215.00 remaining due");
+  test("the quarterly or yearly part is shown while such a bill is due, and gone for a month with none", async () => {
+    const water = monthly("Hillside Water Utility", ["2026-03-12", "2026-06-12", "2026-09-12"], -9000);
+    render(<RecurringPanel dataLayer={layer({ getTransactions: async () => [...txns, ...water] })} asOfDate="2026-12-10" />);
+    await screen.findByTestId("recurring-yearly-part");
+    fireEvent.change(screen.getByLabelText("Which month"), { target: { value: "next" } });
     expect(screen.queryByTestId("recurring-yearly-part")).toBeNull();
+    expect(screen.getByTestId("recurring-remaining").textContent).toMatch(/remaining due$/);
   });
 
   test("a charge's name opens its payments", async () => {
