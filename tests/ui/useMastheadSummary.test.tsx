@@ -173,6 +173,8 @@ describe("pay schedule for the Income card", () => {
   test("is passed on only while a salary that has started is expected", async () => {
     expect(await run({ currentSalary: { kind: "gross", grossAnnualCents: 9_000_000, fromPeriod: "2020-01" } })).toBe("every-two-weeks");
     expect(await run({})).toBeNull();
+    // An added earner's salary has started but the user's has not: the saved frequency is the user's, so it stays out.
+    expect(await run({ currentSalary: { kind: "gross", grossAnnualCents: 9_000_000, fromPeriod: "2999-01" }, additionalSalary: { kind: "monthly", monthlyCents: 100_000, fromPeriod: "2020-01" } })).toBeNull();
     expect(await run({ currentSalary: { kind: "gross", grossAnnualCents: 9_000_000, fromPeriod: "2999-01" } })).toBeNull();
   });
 });
