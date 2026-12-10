@@ -1,6 +1,7 @@
 // demo/write-yearly.ts -- the sample household's yearly costs, written through the app's own service: two
 // yearly bills (one every three months), a raise tied to US Thanksgiving Day, and the US national holidays
-// switched on. Every name and amount is invented. build-sample-db.ts calls it after the budget exists.
+// switched on. Every name and amount is invented. build-sample-db.ts calls it after the budget exists; the
+// walk-through writes the same bills and payments when its setup finishes (server/services/sampleHistoryService.ts).
 import type { FinanceRepository } from "../server/repositories/financeRepository.js";
 import { openRepo } from "../server/db/openDb.js";
 import { yearlyCostsStore } from "../src/data/yearly-costs.store.js";
@@ -32,9 +33,15 @@ export const DEMO_RAISE: DemoRaiseInput = {
 /** The months the sample's transactions cover, YYYY-MM, first and last. */
 export interface HistoryBounds { firstMonth: string; endMonth: string }
 
+/** What writing the yearly costs needs of the app's yearly-costs service. */
+export type YearlyWriter = { addBill(input: unknown): { id: number; months: string[] }; addRaise(input: unknown): unknown };
+
+/** How the sample's own ledger is written: the payments, and the category mapping for Water. */
+export type YearlyRepo = Pick<FinanceRepository, "upsertTransactions" | "getCategoryMappings" | "setCategoryMapping">;
+
 /**
- * Run after LOCALAPPDATA points at the sample folder: the services open the database when called.
- * Payments are written only inside `history` (default: the 24 months ending with today's month), so
+ * Run after LOCALAPPDATA points at the sample folder (the filled build) or inside the app (the walk-through).
+ * Payments are written only inside `bounds`, so
  * every due date lines up with a payment and nothing is dated before the history starts. The
  * renter's-insurance payments are not written here: the generated history already holds each one.
  *
@@ -45,15 +52,18 @@ export interface HistoryBounds { firstMonth: string; endMonth: string }
  * leaves them out of every payment after that day. They are the hidden earlier-year obligations
  * (shown nowhere). The marks themselves appear on no screen, but they change what the screens show
  * on purpose: each payment pairs with its own due month, so paid status and planned amounts are right.
+ *
+ * The yearly bills, their payments inside the history and the holiday raise, through `service`.
+ * `takeOutOfLine`: reserve each bill's monthly share out of the current budget's line. The filled
+ * sample's budget already holds those lines; the walk-through's budget is still empty when this runs,
+ * so there Set up budget leaves the bills' payments out of each line's suggestion instead.
  */
-export async function writeYearly(
-  repo: Pick<FinanceRepository, "upsertTransactions" | "getCategoryMappings" | "setCategoryMapping">,
-  accountId: string, today: string, history?: HistoryBounds,
-): Promise<void> {
+export function writeYearlyWith(
+  repo: YearlyRepo, service: YearlyWriter, accountId: string, today: string, bounds: HistoryBounds, takeOutOfLine: boolean,
+): void {
   const water = DEMO_YEARLY_BILLS[1];
   const months = quarterly(today);
   const now = today.slice(0, 7);
-  const bounds = history ?? { firstMonth: addMonths(now, -23), endMonth: now };
   const earlierBlockEnds = addMonths(bounds.firstMonth, 12);
   const paid: NormalizedTxn[] = [];
   // Each earlier due month inside the history, so every due date lines up with its payment.
@@ -66,18 +76,24 @@ export async function writeYearly(
   }
   repo.upsertTransactions(paid, "csv");
   if (repo.getCategoryMappings()[water.planningCategory] === undefined) repo.setCategoryMapping(water.planningCategory, water.planningCategory);
-  const { holidayService } = await import("../server/services/holidayService.js");
-  const { yearlyCostsService } = await import("../server/services/yearlyCostsService.js");
-  holidayService().setUsNational(true);
-  const service = yearlyCostsService();
-  // takeOutOfLine: the budget line already holds each bill's monthly share, so the app reserves it there, never twice.
   const store = yearlyCostsStore(openRepo().connection(), () => new Date(Date.UTC(Number(bounds.firstMonth.slice(0, 4)), Number(bounds.firstMonth.slice(5)) - 1, 0, 12)));
   for (const bill of DEMO_YEARLY_BILLS) {
-    const added = service.addBill({ ...bill, months: bill.months.length ? bill.months : months, takeOutOfLine: true });
+    const added = service.addBill({ ...bill, months: bill.months.length ? bill.months : months, takeOutOfLine });
     for (const mm of added.months) {
       const due = `${bounds.firstMonth.slice(0, 4)}-${mm}`;
       if (due < bounds.firstMonth) store.addEvent({ billId: added.id, obligationYear: Number(due.slice(0, 4)), dueMonth: due, kind: "ticked", sourceTransactionId: null });
     }
   }
   service.addRaise(DEMO_RAISE);
+}
+
+/** The filled sample's yearly costs: the US national holidays switched on, then writeYearlyWith with each share taken out of its line. */
+export async function writeYearly(repo: YearlyRepo, accountId: string, today: string, history?: HistoryBounds): Promise<void> {
+  const now = today.slice(0, 7);
+  const bounds = history ?? { firstMonth: addMonths(now, -23), endMonth: now };
+  const { holidayService } = await import("../server/services/holidayService.js");
+  const { yearlyCostsService } = await import("../server/services/yearlyCostsService.js");
+  holidayService().setUsNational(true);
+  // takeOutOfLine: the budget line already holds each bill's monthly share, so the app reserves it there, never twice.
+  writeYearlyWith(repo, yearlyCostsService(), accountId, today, bounds, true);
 }

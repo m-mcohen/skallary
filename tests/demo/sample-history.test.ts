@@ -142,6 +142,47 @@ describe("the walk-through's finish writes the earlier budgets, and nothing else
     expect(JSON.stringify(f.repo.listPlans())).toBe(before);
   });
 
+  it("on a walk-through sample with the sample bank, writes the filled sample's yearly bills and payments, budgeted once", async () => {
+    const f = await finish("walkthrough", true);
+    const now = f.today.slice(0, 7);
+    const { yearlyCostsService } = await import("../../server/services/yearlyCostsService.js");
+    const [y, m, d] = f.today.split("-").map(Number);
+    const service = yearlyCostsService(() => new Date(y, m - 1, d, 12));
+    // Recurring, Yearly lists the same two bills and the holiday raise as the filled sample.
+    expect(service.listBills().map((b) => b.label).sort()).toEqual(["Car insurance", "Water and sewer"]);
+    expect(service.listRaises().map((r) => r.label)).toEqual(["Thanksgiving gifts"]);
+    // Water has payments, and nothing is dated before the history starts.
+    const all = f.repo.getTransactions();
+    const water = new Map(all.filter((t) => t.merchant === "Hillside Water Utility").map((t) => [t.sourceTransactionId, t.date.slice(0, 7)]));
+    expect(water.size).toBeGreaterThan(5);
+    expect(new Set(all.map((t) => t.date.slice(0, 7))).size).toBe(24);
+    for (const t of all) expect(t.date >= `${addMonths(now, -23)}-01`, t.sourceTransactionId).toBe(true);
+    // Each payment pairs with its own due month, and no question is raised about one the sample wrote.
+    const waterId = service.listBills().find((b) => b.label === "Water and sewer")!.id;
+    const mine = service.householdProjection().occurrences.filter((o) => o.billId === waterId);
+    const paidMonths = new Set(water.values());
+    const earlier = mine.filter((o) => o.dueMonth < now && paidMonths.has(o.dueMonth));
+    expect(earlier.length).toBeGreaterThan(0);
+    for (const o of earlier) {
+      expect(o.matchedTxnIds.map((id) => water.get(id)), o.dueMonth).toEqual([o.dueMonth]);
+      expect(o.status, o.dueMonth).toBe("landed");
+    }
+    expect(mine.filter((o) => o.status === "ask" || o.status === "late" || o.status === "part-paid").map((o) => o.dueMonth)).toEqual([]);
+    // Budgeted once: the current budget is still empty, so nothing is reserved out of it, and Set up budget
+    // leaves the bills' payments out of the Water and Auto Insurance suggestions.
+    const { yearlyCostsRepository } = await import("../../server/repositories/yearlyCostsRepository.js");
+    expect(yearlyCostsRepository().listShares(f.out.planId)).toEqual([]);
+    const suggested = Object.fromEntries(f.setupService(() => new Date(y, m - 1, d, 12)).suggestions(f.out.planId).map((s) => [s.planningCategory, s.amountCents]));
+    expect(suggested.Water ?? 0).toBe(0);
+    expect(suggested["Auto Insurance"] ?? 0).toBe(0);
+    // A second finish writes nothing more.
+    const count = f.repo.getTransactions().length;
+    f.setupService().finishSetup();
+    expect(service.listBills()).toHaveLength(2);
+    expect(service.listRaises()).toHaveLength(1);
+    expect(f.repo.getTransactions()).toHaveLength(count);
+  });
+
   it("does nothing on a real install, even one holding the sample's rows", async () => {
     const f = await finish("real", true);
     expect(f.repo.listPlans().map((p) => p.id)).toEqual([f.out.planId]);
