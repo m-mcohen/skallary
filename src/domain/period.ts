@@ -150,11 +150,18 @@ export const PERIOD_PRESETS: { id: Exclude<PeriodPresetId, "custom">; label: str
 
 export const DEFAULT_PRESET: Exclude<PeriodPresetId, "custom"> = "last-12";
 
+/** "Last n months" on `asOf`: the n complete months before this month, then this month through `asOf`. */
+export function lastMonthsRange(n: number, asOf: string): { from: string; to: string } {
+  return { from: `${periodFromIndex(monthIndex(periodOf(asOf)) - n)}-01`, to: asOf };
+}
+
 /**
  * A preset as of a given day.
  *
- * "Last 3 months" and "Last 12 months" mean the current month to date plus the
- * 2 or 11 complete months before it, so the newest data is always in view.
+ * "Last 3 months" and "Last 12 months" mean the 3 or 12 complete months before
+ * this month, plus this month so far, so the newest data is always in view and a
+ * monthly average (complete months only, report-view.ts) covers all 3 or 12. The
+ * Dashboard's Compare periods card reads them the same way (lastMonthsRange).
  * "Last month" and "Last year" are complete. Every to-date preset ends on
  * `asOf`, which is what lets a comparison line up the same days of another month.
  */
@@ -170,9 +177,9 @@ export function resolvePeriod(preset: Exclude<PeriodPresetId, "custom">, asOf: s
     case "this-quarter":
       return { preset, from: startOf(thisMonth - ((thisMonth % 12) % 3)), to: asOf };
     case "last-3":
-      return { preset, from: startOf(thisMonth - 2), to: asOf };
+      return { preset, ...lastMonthsRange(3, asOf) };
     case "last-12":
-      return { preset, from: startOf(thisMonth - 11), to: asOf };
+      return { preset, ...lastMonthsRange(12, asOf) };
     case "ytd":
       return { preset, from: `${year}-01-01`, to: asOf };
     case "last-year": {

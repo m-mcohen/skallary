@@ -4,6 +4,8 @@
 import { describe, expect, test } from "vitest";
 import { amountsForPeriod, buildPeriodComparison, resolveComparisonPeriods, type ComparisonRangeId } from "../../src/domain/period-comparison";
 import { buildSpendingReport } from "../../src/domain/spending-report";
+import { formatDateRange, resolvePeriod } from "../../src/domain/period";
+import { monthlyAverage, reportEntries, reportRange, spendingView } from "../../src/domain/report-view";
 import { DEFAULT_SALARY_ASSUMPTIONS } from "../../src/domain/salary";
 import type { MonthSource } from "../../src/domain/dashboard-month";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
@@ -40,17 +42,20 @@ const source = (prepared: NormalizedTxn[], today: string): MonthSource => ({
 });
 
 describe("dates", () => {
-  test("the five whole-month ranges and the two ranges so far, on a mid-month day", () => {
+  test("each range's dates, and the months its average divides over, on a mid-month day", () => {
     const at = (id: ComparisonRangeId) => resolveComparisonPeriods(id, id, "2026-12-09", "2000-01-01").left;
-    expect(at("this-month")).toMatchObject({ ranges: [{ from: "2026-12-01", to: "2026-12-09" }], months: 1, soFar: true, dates: "Dec 1 to Dec 9, 2026" });
+    expect(at("this-month")).toMatchObject({ ranges: [{ from: "2026-12-01", to: "2026-12-09" }], months: 1, soFar: true, notAveraged: null, dates: "Dec 1 to Dec 9, 2026" });
     expect(at("last-month")).toMatchObject({ ranges: [{ from: "2026-11-01", to: "2026-11-30" }], months: 1, soFar: false });
-    expect(at("last-3").ranges.map((r) => r.from)).toEqual(["2026-09-01", "2026-10-01", "2026-11-01"]);
-    expect(at("last-3").dates).toBe("Sep 1 to Nov 30, 2026");
+    // Last 3 and Last 12 months: the whole months before this one, then this month so far, which is not averaged.
+    expect(at("last-3").ranges.map((r) => r.from)).toEqual(["2026-09-01", "2026-10-01", "2026-11-01", "2026-12-01"]);
+    expect(at("last-3").averaged.map((r) => r.from)).toEqual(["2026-09-01", "2026-10-01", "2026-11-01"]);
+    expect(at("last-3")).toMatchObject({ months: 3, soFar: true, notAveraged: "2026-12", dates: "Sep 1 to Dec 9, 2026" });
     expect(at("last-6").months).toBe(6);
-    expect(at("last-12")).toMatchObject({ months: 12, dates: "Dec 1, 2025 to Nov 30, 2026" });
-    expect(at("this-year")).toMatchObject({ months: 12, soFar: true, dates: "Jan 1 to Dec 9, 2026" });
+    expect(at("last-12")).toMatchObject({ months: 12, notAveraged: "2026-12", dates: "Dec 1, 2025 to Dec 9, 2026" });
+    // This year: January through November are over; December so far is in the range, not the average.
+    expect(at("this-year")).toMatchObject({ months: 11, soFar: true, notAveraged: "2026-12", dates: "Jan 1 to Dec 9, 2026" });
     expect(at("this-year").ranges[11]).toEqual({ from: "2026-12-01", to: "2026-12-09" });
-    expect(at("last-year")).toMatchObject({ months: 12, soFar: false, dates: "Jan 1 to Dec 31, 2025" });
+    expect(at("last-year")).toMatchObject({ months: 12, soFar: false, notAveraged: null, dates: "Jan 1 to Dec 31, 2025" });
   });
 
   test("this month so far against last month counts the same days of last month", () => {
@@ -68,70 +73,73 @@ describe("dates", () => {
     expect(p.left.dates).toBe("Days 1 to 9 of each month, Sep 1 to Nov 9, 2026");
   });
 
-  test("this year so far against last year is last year through the same date", () => {
+  test("this year in January, so far, against last year is last year through the same date", () => {
+    const p = resolveComparisonPeriods("last-year", "this-year", "2026-01-15", "2000-01-01");
+    expect(p.left.ranges).toEqual([{ from: "2025-01-01", to: "2025-01-15" }]);
+    expect(p.left).toMatchObject({ months: 1, sameDaysThrough: 15, dates: "Jan 1 to Jan 15, 2025" });
+  });
+
+  test("this year against last year, once a month is over: last year averages the same whole months", () => {
     const p = resolveComparisonPeriods("last-year", "this-year", "2026-03-15", "2000-01-01");
     expect(p.left.ranges).toEqual([
       { from: "2025-01-01", to: "2025-01-31" },
       { from: "2025-02-01", to: "2025-02-28" },
-      { from: "2025-03-01", to: "2025-03-15" },
     ]);
-    expect(p.left).toMatchObject({ months: 3, dates: "Jan 1 to Mar 15, 2025" });
+    expect(p.left).toMatchObject({ months: 2, sameMonths: true, sameDaysThrough: null, dates: "Jan 1 to Feb 28, 2025" });
+    expect(p.right).toMatchObject({ months: 2, notAveraged: "2026-03" });
   });
 
-  test("this year so far over several months against another range: only that range's last month is cut", () => {
+  test("this year against another range of whole months: nothing is cut; each averages its own months that are over", () => {
     const p = resolveComparisonPeriods("this-year", "last-3", "2026-12-09", "2000-01-01");
-    expect(p.right.ranges).toEqual([
+    expect(p.right.averaged).toEqual([
       { from: "2026-09-01", to: "2026-09-30" },
       { from: "2026-10-01", to: "2026-10-31" },
-      { from: "2026-11-01", to: "2026-11-09" },
+      { from: "2026-11-01", to: "2026-11-30" },
     ]);
+    expect(p.right.sameDaysThrough).toBeNull();
+    expect(p.left.sameDaysThrough).toBeNull();
   });
 
-  test("February: a later day is clamped to its last day; a month end is a whole month, not so far", () => {
+  test("February: a later day is clamped to its last day; on a month's last day the month is still so far, as on Reports", () => {
     expect(resolveComparisonPeriods("this-month", "last-month", "2026-03-30", "2000-01-01").right.ranges).toEqual([{ from: "2026-02-01", to: "2026-02-28" }]);
     expect(resolveComparisonPeriods("this-month", "last-month", "2026-03-15", "2000-01-01").right.ranges).toEqual([{ from: "2026-02-01", to: "2026-02-15" }]);
+    // A month is over the day after its last day (report-view.ts completeMonths), so Feb 28 is still so far.
     const end = resolveComparisonPeriods("this-month", "last-month", "2026-02-28", "2000-01-01");
-    expect(end.left).toMatchObject({ ranges: [{ from: "2026-02-01", to: "2026-02-28" }], soFar: false });
-    expect(end.right).toMatchObject({ ranges: [{ from: "2026-01-01", to: "2026-01-31" }], sameDaysThrough: null });
-    // A leap year's Feb 29 a year back lands on Feb 28.
-    expect(resolveComparisonPeriods("this-year", "last-year", "2028-02-29", "2000-01-01").right.ranges[1]).toEqual({ from: "2027-02-01", to: "2027-02-28" });
+    expect(end.left).toMatchObject({ ranges: [{ from: "2026-02-01", to: "2026-02-28" }], soFar: true });
+    expect(end.right).toMatchObject({ ranges: [{ from: "2026-01-01", to: "2026-01-28" }], sameDaysThrough: 28 });
+    // A leap year's Feb 29 against last year's February lands on Feb 28.
+    expect(resolveComparisonPeriods("this-month", "last-year", "2028-02-29", "2000-01-01").right.ranges[1]).toEqual({ from: "2027-02-01", to: "2027-02-28" });
   });
 
-  test("this year so far on a month's last day: last year counts the same months, not the whole year", () => {
-    for (let m = 1; m <= 11; m++) {
-      const mm = String(m).padStart(2, "0");
+  test("this year against last year on each month's last day: the same whole months on both sides", () => {
+    for (let m = 1; m <= 12; m++) {
       const end = new Date(Date.UTC(2026, m, 0)).toISOString().slice(0, 10);
       const p = resolveComparisonPeriods("this-year", "last-year", end, "2000-01-01");
-      expect(p.left).toMatchObject({ months: m, soFar: true });
-      expect(p.right.months).toBe(m);
-      expect(p.right.ranges[m - 1]).toEqual({ from: `2025-${mm}-01`, to: new Date(Date.UTC(2025, m, 0)).toISOString().slice(0, 10) });
-      // Whole months on both sides: another range is not cut to days.
+      if (m === 1) {
+        // January 31: no month is over yet, so this year is so far and last year runs through Jan 31.
+        expect(p.left).toMatchObject({ months: 1, soFar: true });
+        expect(p.right).toMatchObject({ ranges: [{ from: "2025-01-01", to: "2025-01-31" }], sameDaysThrough: 31 });
+        continue;
+      }
+      expect(p.left).toMatchObject({ months: m - 1, soFar: true, notAveraged: end.slice(0, 7) });
+      expect(p.right).toMatchObject({ months: m - 1, sameMonths: true });
+      expect(p.right.ranges[m - 2]).toEqual({ from: `2025-${String(m - 1).padStart(2, "0")}-01`, to: new Date(Date.UTC(2025, m - 1, 0)).toISOString().slice(0, 10) });
+      // Another range of whole months is not cut to days.
       const q = resolveComparisonPeriods("this-year", "last-3", end, "2000-01-01");
       expect(q.right.sameDaysThrough).toBeNull();
-      expect(q.right.ranges.every((r) => r.to === new Date(Date.UTC(Number(r.from.slice(0, 4)), Number(r.from.slice(5, 7)), 0)).toISOString().slice(0, 10))).toBe(true);
     }
-    const feb = resolveComparisonPeriods("this-year", "last-year", "2026-02-28", "2000-01-01");
-    expect(feb.right.ranges).toEqual([
-      { from: "2025-01-01", to: "2025-01-31" },
-      { from: "2025-02-01", to: "2025-02-28" },
-    ]);
-    // A leap February's last day against a short one, and a short one against a leap one.
-    expect(resolveComparisonPeriods("this-year", "last-year", "2028-02-29", "2000-01-01").right.ranges).toEqual([
-      { from: "2027-01-01", to: "2027-01-31" },
-      { from: "2027-02-01", to: "2027-02-28" },
-    ]);
-    expect(resolveComparisonPeriods("this-year", "last-year", "2029-02-28", "2000-01-01").right.ranges[1]).toEqual({ from: "2028-02-01", to: "2028-02-29" });
-    // Dec 31: the year is finished, so both years are whole.
-    const dec = resolveComparisonPeriods("this-year", "last-year", "2026-12-31", "2000-01-01");
-    expect(dec.left).toMatchObject({ months: 12, soFar: false, sameDaysThrough: null });
-    expect(dec.right).toMatchObject({ months: 12, soFar: false, sameDaysThrough: null });
   });
 
-  test("two ranges both so far are both read through today, unchanged", () => {
+  test("this month so far against this year: the same days of this year's months that are over", () => {
     const p = resolveComparisonPeriods("this-month", "this-year", "2026-12-09", "2000-01-01");
     expect(p.left.sameDaysThrough).toBeNull();
-    expect(p.right.sameDaysThrough).toBeNull();
-    expect(p.right.ranges[0]).toEqual({ from: "2026-01-01", to: "2026-01-31" });
+    expect(p.right).toMatchObject({ months: 11, sameDaysThrough: 9 });
+    expect(p.right.ranges[0]).toEqual({ from: "2026-01-01", to: "2026-01-09" });
+    // In January both are so far, and both are read through today, unchanged.
+    const jan = resolveComparisonPeriods("this-month", "this-year", "2026-01-20", "2000-01-01");
+    expect(jan.left.ranges).toEqual([{ from: "2026-01-01", to: "2026-01-20" }]);
+    expect(jan.right.ranges).toEqual([{ from: "2026-01-01", to: "2026-01-20" }]);
+    expect(jan.right.sameDaysThrough).toBeNull();
   });
 });
 
@@ -139,11 +147,12 @@ describe("figures, worked by hand", () => {
   test("Last 3 against Last 12: refunds, transfers and an account left out; an empty month counts; months before the records do not", () => {
     const c = buildPeriodComparison(source(FALL, "2026-12-09"), "last-3", "last-12");
     expect(c.available).toBe(true);
-    // Sep 350.00 + Oct (360.00 - 60.00 + 40.00) + Nov 0 = 690.00 over 3 months.
-    expect(c.left.totals).toEqual({ spendingCents: 69_000, incomeCents: 600_000, leftOverCents: 531_000, byLine: { Groceries: 60_000, Dining: 9_000 } });
+    // The totals run through today: Sep 350.00 + Oct (360.00 - 60.00 + 40.00) + Nov 0 + Dec so far 120.00 = 810.00.
+    expect(c.left.totals).toEqual({ spendingCents: 81_000, incomeCents: 800_000, leftOverCents: 719_000, byLine: { Groceries: 69_000, Dining: 12_000 } });
+    // The average is over the three months that are over: 690.00 / 3. December so far is not in it.
     expect(c.left.averages).toEqual({ spendingCents: 23_000, incomeCents: 200_000, leftOverCents: 177_000, byLine: { Groceries: 20_000, Dining: 3_000 } });
-    // Last 12 reaches back before Sep 1: only Sep, Oct and Nov are counted, not nine months of zero.
-    expect(c.right.period).toMatchObject({ months: 3, shortened: true, dates: "Sep 1 to Nov 30, 2026" });
+    // Last 12 reaches back before Sep 1: only Sep, Oct and Nov are averaged, not nine months of zero.
+    expect(c.right.period).toMatchObject({ months: 3, shortened: true, notAveraged: "2026-12", dates: "Sep 1 to Dec 9, 2026" });
     expect(c.right.averages.spendingCents).toBe(23_000);
     expect(c.difference).toEqual({ spendingCents: 0, incomeCents: 0, leftOverCents: 0 });
   });
@@ -185,7 +194,7 @@ describe("figures, worked by hand", () => {
   test("records that begin mid-month keep that month; only the months before it are left out", () => {
     const rows = [txn("2026-10-15", -2_000, "Groceries"), txn("2026-11-03", -4_000, "Groceries")];
     const c = buildPeriodComparison(source(rows, "2026-12-09"), "last-3", "last-month");
-    expect(c.left.period.ranges).toEqual([
+    expect(c.left.period.averaged).toEqual([
       { from: "2026-10-01", to: "2026-10-31" },
       { from: "2026-11-01", to: "2026-11-30" },
     ]);
@@ -227,9 +236,52 @@ describe("agrees with skl spending", () => {
   });
 
   test("this year so far: the same total as skl spending for the year to date", () => {
-    const c = buildPeriodComparison(source(YEAR, "2026-02-14"), "this-year", "this-month");
+    const c = buildPeriodComparison(source(YEAR, "2026-02-14"), "this-year", "last-month");
     expect(c.left.totals.spendingCents).toBe(11_100 + 7_700);
     expect(c.left.totals.spendingCents).toBe(report("2026", "2026-02-14").totals.spentCents);
     expect(amountsForPeriod(source(YEAR, "2026-02-14"), [{ from: "2026-01-01", to: "2026-02-14" }]).spendingCents).toBe(18_800);
+  });
+});
+
+// The walk-through found Reports' "Last 12 months" reading Jan 1 to Dec 9 while the card read Dec to Nov, and the
+// two "This year" averages dividing by different months. One rule now: Last N months is the N whole months before
+// this one plus this month so far (period.ts lastMonthsRange), and an average counts only months that are over.
+describe("agrees with Reports", () => {
+  // Fifteen months of invented spending, Sep 2025 to Dec 2026, with a refund and a transfer.
+  const ROWS: NormalizedTxn[] = [];
+  for (let i = 0; i < 16; i++) {
+    const ym = new Date(Date.UTC(2025, 8 + i, 1)).toISOString().slice(0, 7);
+    ROWS.push(txn(`${ym}-02`, 250_000, "Paychecks"));
+    ROWS.push(txn(`${ym}-06`, -(18_000 + i * 731), "Groceries"));
+    ROWS.push(txn(`${ym}-17`, -(3_000 + i * 97), "Dining"));
+    if (i % 5 === 0) ROWS.push(txn(`${ym}-21`, 1_500, "Groceries"));
+    ROWS.push(txn(`${ym}-23`, -40_000, "Transfer", { isTransfer: true }));
+  }
+  const reports = (preset: "last-12" | "last-3" | "ytd", today: string) => {
+    const kept = ROWS.filter((t) => t.date <= today);
+    const range = reportRange(resolvePeriod(preset, today), kept.map((t) => t.date).sort()[0], today)!;
+    const view = spendingView(reportEntries(kept, accounts, mapping, "expense"), range, true);
+    return { dates: formatDateRange(range.from, range.to), average: monthlyAverage(view.totalByMonth, range, today) };
+  };
+
+  for (const today of ["2026-12-09", "2026-11-30", "2026-07-01"]) {
+    test(`Last 12 months, Last 3 months and This year: the same dates and the same monthly average (read ${today})`, () => {
+      const card = (left: ComparisonRangeId, right: ComparisonRangeId) => buildPeriodComparison(source(ROWS.filter((t) => t.date <= today), today), left, right);
+      const twelve = card("last-12", "this-year");
+      const three = card("last-3", "last-month");
+      for (const [side, preset] of [[twelve.left, "last-12"], [three.left, "last-3"], [twelve.right, "ytd"]] as const) {
+        const r = reports(preset, today);
+        expect(side.period.dates, preset).toBe(r.dates);
+        expect(side.period.months, preset).toBe(r.average.months.length);
+        expect(side.averages.spendingCents, preset).toBe(r.average.averageCents);
+      }
+    });
+  }
+
+  test("Last 12 months averages twelve whole months, never this month so far", () => {
+    const r = reports("last-12", "2026-12-09");
+    expect(r.dates).toBe("Dec 1, 2025 to Dec 9, 2026");
+    expect(r.average.months).toHaveLength(12);
+    expect(r.average.months[11]).toBe("2026-11");
   });
 });

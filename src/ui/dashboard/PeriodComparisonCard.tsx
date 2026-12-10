@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 import type { MonthSource } from "../../domain/dashboard-month";
 import { formatCents } from "../../domain/money";
+import { formatMonthShort } from "../../domain/period";
 import { buildPeriodComparison, COMPARISON_RANGES, type ComparisonPeriod, type ComparisonRangeId } from "../../domain/period-comparison";
 
 /** Lines shown before "Show every line". */
@@ -44,6 +45,8 @@ function datesWords(period: ComparisonPeriod, other: ComparisonPeriod): string {
   if (period.months === 0) return "No months in your records yet.";
   let words = period.soFar ? `${period.dates}, so far` : period.dates;
   if (period.sameDaysThrough !== null) words += `: the same days as ${labelOf(other.id).toLowerCase()} so far`;
+  if (period.sameMonths) words += `: the same months as ${labelOf(other.id).toLowerCase()}`;
+  if (period.notAveraged !== null) words += `. ${formatMonthShort(period.notAveraged)} is not over, so it is not in the average`;
   if (period.shortened) words += `. Only the ${period.months === 1 ? "month" : `${period.months} months`} in your records`;
   return `${words}.`;
 }

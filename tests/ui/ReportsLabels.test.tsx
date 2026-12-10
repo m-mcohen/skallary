@@ -53,8 +53,9 @@ test.each(["previous", "last-year", "avg-3", "avg-12"] as const)("the %s chart b
     } else {
       const months = preset === "this-month" ? ["2026-09"] : preset === "last-month" ? ["2026-08"]
         : preset === "last-year" ? Array.from({ length: 12 }, (_, i) => `2025-${String(i + 1).padStart(2, "0")}`)
-        : preset === "last-12" ? ["2025-10", "2025-11", "2025-12", ...Array.from({ length: 9 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`)]
+        : preset === "last-12" ? ["2025-09", "2025-10", "2025-11", "2025-12", ...Array.from({ length: 9 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`)]
         : preset === "ytd" ? Array.from({ length: 9 }, (_, i) => `2026-${String(i + 1).padStart(2, "0")}`)
+        : preset === "last-3" ? ["2026-06", "2026-07", "2026-08", "2026-09"]
         : ["2026-07", "2026-08", "2026-09"];
       expect(baseline(), preset).toEqual(months.map((month) => [month, month === "2026-09" ? 200 : 1100]));
     }

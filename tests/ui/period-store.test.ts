@@ -51,12 +51,14 @@ test("repeated reads return the same snapshot without notifying during render", 
 });
 
 test("presets with identical dates still change the selected preset", () => {
-  go("#/reports?period=this-quarter");
+  // In April, Year to date and Last 3 months (Jan, Feb, Mar and April so far) are the same dates.
+  configurePeriodStore({ asOf: () => "2026-04-20" });
+  go("#/reports?period=ytd");
   const heard = vi.fn();
   const stop = subscribePeriod(heard);
   try {
-    pickPeriod(resolvePeriod("last-3", AS_OF));
-    expect(getPeriod()).toEqual({ preset: "last-3", from: "2026-07-01", to: "2026-09-20" });
+    pickPeriod(resolvePeriod("last-3", "2026-04-20"));
+    expect(getPeriod()).toEqual({ preset: "last-3", from: "2026-01-01", to: "2026-04-20" });
     expect(heard).toHaveBeenCalledTimes(1);
   } finally {
     stop();
@@ -201,7 +203,7 @@ describe("local storage that misbehaves", () => {
     pickCompare("avg-3");
     go("#/transactions?ledger=1&from=2026-08-01&to=2026-08-31");
     go("#/reports");
-    expect(getPeriod()).toEqual({ preset: "last-3", from: "2026-07-01", to: "2026-09-20" });
+    expect(getPeriod()).toEqual({ preset: "last-3", from: "2026-06-01", to: "2026-09-20" });
     expect(getCompare()).toBe("avg-3");
   });
 

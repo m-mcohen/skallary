@@ -6,20 +6,23 @@
 // The ranges, read on `today`:
 //   this-month  the 1st through today
 //   last-month  the whole month before
-//   last-3/6/12 the 3, 6 or 12 whole months before this month
+//   last-3/6/12 the 3, 6 or 12 whole months before this month, then this month so far
+//               (period.ts lastMonthsRange: the same dates Reports' Last 3 and Last 12 months use)
 //   this-year   Jan 1 through today
 //   last-year   the whole year before
 //
-// The same-days rule (compare.ts): a range that ends in the unfinished month counts
-// that month only "so far", and the other side then counts the same days, so a
+// The average rule is Reports' (report-view.ts completeMonths): a month counts toward the
+// average only once it is over, its last day before today. The month so far is in the
+// range and its totals but not in the average, so "This year" and "Last 12 months" average
+// exactly what Reports averages for the same dates.
+//
+// A range with no month over yet (this month, or this year in January) is counted so far,
+// as one month, and the other side then counts the same days (compare.ts's rule), so a
 // partial month is never set against a whole one and never projected to a full one:
-//   - this year so far against last year: last year through the same date;
-//   - on a month's last day this month is whole, but this year is still so far until
-//     Dec 31: last year then counts the same whole months, and no other range is cut;
-//   - a one-month side so far (this month, or this year in January): days 1 to today's
-//     day of every month on the other side (the 3- and 12-month averages' rule);
-//   - this year so far over several months against another range: that range's last
-//     month counts days 1 to today's day; its earlier months stay whole.
+//   - against last month or an average: days 1 to today's day of each of its whole months;
+//   - this year so far against last year: last year through the same date.
+// This year against last year, once a month of this year is over: last year averages the
+// same whole months, a year back, so the two are like for like.
 // A day a shorter month lacks is clamped to its last day (no Feb 30).
 //
 // Months before the records begin are left out, never counted as zero: a range keeps
@@ -34,8 +37,9 @@
 // months divided by the number of months, rounded once.
 //
 // Pure: today is passed in.
-import { isMonthEnd, monthSegments, shiftMonths, sumForBaseline, type DateRange } from "./compare";
-import { formatDateRange, monthBounds, monthIndex, periodFromIndex, periodOf } from "./period";
+import { monthSegments, shiftMonths, sumForBaseline, type DateRange } from "./compare";
+import { formatDateRange, lastMonthsRange, monthBounds, monthIndex, periodFromIndex, periodOf } from "./period";
+import { completeMonths } from "./report-view";
 import type { MonthSource } from "./dashboard-month";
 
 export type ComparisonRangeId = "this-month" | "last-month" | "last-3" | "last-6" | "last-12" | "this-year" | "last-year";
@@ -53,12 +57,18 @@ export const COMPARISON_RANGES: { id: ComparisonRangeId; label: string }[] = [
 
 export interface ComparisonPeriod {
   id: ComparisonRangeId;
-  /** One stretch per month counted, oldest first. */
+  /** One stretch per month counted in the totals, oldest first. */
   ranges: DateRange[];
-  /** Months counted: the number the totals are divided by. */
+  /** The stretches the average divides over: the months that are over, or the one month so far. */
+  averaged: DateRange[];
+  /** Months averaged: the number the averages are divided by. */
   months: number;
   /** True when the range ends in the unfinished month, counted through today. */
   soFar: boolean;
+  /** The month so far, YYYY-MM, when it is in the range but left out of the average. */
+  notAveraged: string | null;
+  /** True when last year counts the same whole months as this year, a year back. */
+  sameMonths: boolean;
   /** Set when this side counts only days 1 to this day of a month to match a side "so far". */
   sameDaysThrough: number | null;
   /** True when months before the records begin were left out. */
@@ -110,6 +120,8 @@ function wholeMonths(first: string, count: number): DateRange[] {
   return out;
 }
 
+const segments = (range: DateRange): DateRange[] => monthSegments(range).map(({ from, to }) => ({ from, to }));
+
 /** The range as it reads on `today`, before any same-days matching: one stretch per month. */
 function baseRanges(id: ComparisonRangeId, today: string): DateRange[] {
   const thisMonth = periodOf(today);
@@ -121,13 +133,11 @@ function baseRanges(id: ComparisonRangeId, today: string): DateRange[] {
     case "last-month":
       return wholeMonths(periodFromIndex(idx - 1), 1);
     case "this-year":
-      return monthSegments({ from: `${year}-01-01`, to: today }).map(({ from, to }) => ({ from, to }));
+      return segments({ from: `${year}-01-01`, to: today });
     case "last-year":
       return wholeMonths(`${year - 1}-01`, 12);
-    default: {
-      const n = LAST_N[id]!;
-      return wholeMonths(periodFromIndex(idx - n), n);
-    }
+    default:
+      return segments(lastMonthsRange(LAST_N[id]!, today));
   }
 }
 
@@ -144,9 +154,14 @@ function describe(ranges: DateRange[], sameDaysThrough: number | null, everyMont
   return everyMonth && sameDaysThrough !== null && ranges.length > 1 ? `Days 1 to ${sameDaysThrough} of each month, ${span}` : span;
 }
 
+/** The months of `ranges` that are over on `today` (Reports' rule), YYYY-MM. */
+function overMonths(ranges: DateRange[], today: string): Set<string> {
+  return ranges.length ? new Set(completeMonths({ from: ranges[0].from, to: ranges[ranges.length - 1].to }, today)) : new Set();
+}
+
 /**
- * Both sides' dates on `today`, with the same-days rule applied when one side ends
- * "so far" and the other does not. Months before `earliest` (the first transaction's
+ * Both sides' dates on `today`, with the same-days rule applied when one side has no
+ * month over yet and the other does. Months before `earliest` (the first transaction's
  * date, when given) are left out.
  */
 export function resolveComparisonPeriods(
@@ -155,47 +170,48 @@ export function resolveComparisonPeriods(
   today: string,
   earliest: string | null = null,
 ): { left: ComparisonPeriod; right: ComparisonPeriod } {
-  // The month and the year finish separately: on Feb 28 this month is whole but this
-  // year is still so far; only on Dec 31 is the year finished.
-  const monthSoFar = !isMonthEnd(today);
-  const yearSoFar = today.slice(5, 10) !== "12-31";
-  const partial = (id: ComparisonRangeId) => (id === "this-month" && monthSoFar) || (id === "this-year" && yearSoFar);
   const day = Number(today.slice(8, 10));
+  // The month of the first transaction is kept; only months before it are left out.
+  const inRecords = (ranges: DateRange[]) => (earliest == null ? [] : ranges.filter((r) => periodOf(r.from) >= periodOf(earliest.slice(0, 10))));
+  // A range with no month over yet, whatever the records hold: this month, or this year in January.
+  const soFarOnly = (id: ComparisonRangeId) => overMonths(baseRanges(id, today), today).size === 0;
 
   const sideOf = (id: ComparisonRangeId, other: ComparisonRangeId): ComparisonPeriod => {
-    let ranges = baseRanges(id, today);
+    const base = baseRanges(id, today);
+    let ranges = inRecords(base);
+    const over = overMonths(base, today);
+    let averaged = soFarOnly(id) ? ranges : ranges.filter((r) => over.has(periodOf(r.from)));
     let sameDaysThrough: number | null = null;
     let everyMonth = false;
-    if (!partial(id) && partial(other)) {
-      const otherRanges = baseRanges(other, today);
+    let sameMonths = false;
+    if (!soFarOnly(id) && soFarOnly(other)) {
       sameDaysThrough = day;
-      if (other === "this-year" && id === "last-year") {
-        // Last year through the same date: each month of this year so far, a year back.
-        // A whole month (every month but an unfinished last one) maps to a whole month.
-        ranges = otherRanges.map((r, i) => ({
-          from: shiftMonths(r.from, -12, false),
-          to: shiftMonths(r.to, -12, i < otherRanges.length - 1 || !monthSoFar),
-        }));
-      } else if (!monthSoFar) {
-        // This year so far in whole months against another range of whole months: nothing to cut.
-        sameDaysThrough = null;
-      } else if (otherRanges.length === 1) {
-        ranges = ranges.map((r) => firstDays(r, day));
-        everyMonth = true;
+      if (id === "last-year" && other === "this-year") {
+        // Last year through the same date: this year so far, a year back.
+        averaged = inRecords(baseRanges(other, today).map((r) => ({ from: shiftMonths(r.from, -12, false), to: shiftMonths(r.to, -12, false) })));
       } else {
-        ranges = ranges.map((r, i) => (i === ranges.length - 1 ? firstDays(r, day) : r));
+        averaged = averaged.map((r) => firstDays(r, day));
+        everyMonth = averaged.length > 1;
       }
+      ranges = averaged;
+    } else if (id === "last-year" && other === "this-year" && !soFarOnly(other)) {
+      // The same whole months as this year's, a year back.
+      const months = [...overMonths(baseRanges(other, today), today)].sort();
+      averaged = ranges = inRecords(months.map((m) => monthBounds(periodFromIndex(monthIndex(m) - 12))));
+      sameMonths = true;
     }
-    // The month of the first transaction is kept; only months before it are left out.
-    const kept = earliest == null ? [] : ranges.filter((r) => periodOf(r.from) >= periodOf(earliest.slice(0, 10)));
+    const left = ranges.find((r) => !averaged.includes(r));
     return {
       id,
-      ranges: kept,
-      months: kept.length,
-      soFar: partial(id),
+      ranges,
+      averaged,
+      months: averaged.length,
+      soFar: ranges.length > 0 && ranges[ranges.length - 1].to === today,
+      notAveraged: left && averaged.length > 0 ? periodOf(left.from) : null,
+      sameMonths,
       sameDaysThrough,
-      shortened: kept.length < ranges.length,
-      dates: describe(kept, sameDaysThrough, everyMonth),
+      shortened: inRecords(base).length < base.length,
+      dates: describe(ranges, sameDaysThrough, everyMonth),
     };
   };
 
@@ -231,7 +247,8 @@ export function buildPeriodComparison(source: MonthSource, left: ComparisonRange
   const periods = resolveComparisonPeriods(left, right, source.today, earliest);
   const side = (period: ComparisonPeriod): ComparisonSide => {
     const totals = amountsForPeriod(source, period.ranges);
-    return { period, totals, averages: average(totals, period.months) };
+    const counted = period.averaged.length === period.ranges.length ? totals : amountsForPeriod(source, period.averaged);
+    return { period, totals, averages: average(counted, period.months) };
   };
   const l = side(periods.left);
   const r = side(periods.right);

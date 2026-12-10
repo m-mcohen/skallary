@@ -57,8 +57,9 @@ test("at first, Last 3 months against Last 12 months as monthly averages, lines 
   render(<PeriodComparisonCard source={source()} />);
   expect(screen.getByRole("combobox", { name: "First period" }).textContent).toContain("Last 3 months");
   expect(screen.getByRole("combobox", { name: "Second period" }).textContent).toContain("Last 12 months");
-  expect(screen.getByTestId("compare-dates-first").textContent).toBe("Sep 1 to Nov 30, 2026.");
-  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Dec 1, 2025 to Nov 30, 2026.");
+  // The same dates Reports shows for Last 3 and Last 12 months; December so far is in the dates, not the average.
+  expect(screen.getByTestId("compare-dates-first").textContent).toBe("Sep 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
+  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Dec 1, 2025 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
   expect(cells(screen.getByRole("table", { name: "Spending, income and left over" }))).toEqual([
     ["Spending", "$160.00", "$115.00", "-$45.00"],
     ["Income", "$3,000.00", "$3,000.00", "$0.00"],
@@ -93,5 +94,5 @@ test("with no history before this month there is nothing to compare", () => {
 
 test("a range reaching back before the records says it counts only the months there are", async () => {
   render(<PeriodComparisonCard source={source(txns.filter((x) => x.date >= "2026-09-01"))} />);
-  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Sep 1 to Nov 30, 2026. Only the 3 months in your records.");
+  expect(screen.getByTestId("compare-dates-second").textContent).toBe("Sep 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average. Only the 3 months in your records.");
 });
