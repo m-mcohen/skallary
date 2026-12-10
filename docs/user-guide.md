@@ -245,7 +245,7 @@ To see how the budget is doing, use `skl spending`. It lists each spending line'
 
 ### Track yearly bills
 
-1. Open **Recurring, Yearly bills**.
+1. Open **Recurring**, then the **Yearly** tab.
 2. Press **Add a yearly bill**. Give its name, who it is paid to, the budget line, the months it is due, and the amount (leave it blank if you do not know it yet).
 3. Or look at **Suggestions from your history** and press **Add** on a bill the app found.
 4. **Take it out of the line** lowers the line's usual amount by the bill's share, so the bill is not counted twice.

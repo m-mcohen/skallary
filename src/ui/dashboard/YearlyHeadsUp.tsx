@@ -1,6 +1,6 @@
 // src/ui/dashboard/YearlyHeadsUp.tsx -- the Dashboard's heads-up on yearly costs: what needs a look this month
 // and next (a bill to answer about, one that is late or part paid, a new amount, a holiday calendar running out,
-// a bill or raise coming). Nothing shows when there is nothing to look at. Each line opens Recurring, Yearly bills
+// a bill or raise coming). Nothing shows when there is nothing to look at. Each line opens Recurring: Yearly
 // at that bill, raise or calendar.
 import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

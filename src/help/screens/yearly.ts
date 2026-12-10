@@ -1,4 +1,4 @@
-// Help for Recurring, Yearly bills: bills that come once or a few times a year, raises, and holiday calendars.
+// Help for Recurring: Yearly: bills that come once or a few times a year, raises, and holiday calendars.
 import type { HelpScreen } from "../types";
 
 export const YEARLY_HELP: HelpScreen[] = [

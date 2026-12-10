@@ -312,7 +312,7 @@ Decisions and spending cuts carried over from a budget log kept before the app, 
 
 ### `budget_raises`
 
-Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. Shown under **Raises** on **Recurring, Yearly bills**.
+Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. Shown under **Raises** on **Recurring: Yearly**.
 
 - **Key**: `id`.
 - **Links**: no `plan_id`; a raise lands in whichever plan covers its month. `planning_category` names the line. `calendar_id` and `holiday_key` point softly at `holiday_calendars` and `holidays`.
@@ -524,7 +524,7 @@ Holiday calendars imported from `.ics` files. The built-in US national holidays 
 
 - **Key**: `id`, such as `imported-1`.
 - **Links**: `holidays` (foreign key, cascading); `budget_raises.calendar_id` points here softly.
-- **Written by**: the interview's **Holidays** step and **Holiday calendars** on **Recurring, Yearly bills**: **Import a calendar file**, **Replace from a new file**, the switch and delete (`server/services/holidayService.ts`). Delete is refused while a raise uses the calendar. Each change adds a `change_log` row.
+- **Written by**: the interview's **Holidays** step and **Holiday calendars** on **Recurring: Yearly**: **Import a calendar file**, **Replace from a new file**, the switch and delete (`server/services/holidayService.ts`). Delete is refused while a raise uses the calendar. Each change adds a `change_log` row.
 - **Read by**: Yearly bills, raise placement, and the notice that a calendar is running out.
 
 | Column | Type | Meaning |
@@ -934,7 +934,7 @@ Answers about one due date of a yearly bill: which payment it was, or that it wa
 
 - **Key**: `id`.
 - **Links**: `bill_id` is a foreign key to `yearly_bills` (not cascading); `source_transaction_id` points softly at `transactions`.
-- **Written by**: **Pick the payment**, **Tick as paid**, **Accept the new amount** and the still-due and gone answers on **Recurring, Yearly bills** (`recordEvent`). Each adds a `change_log` row.
+- **Written by**: **Pick the payment**, **Tick as paid**, **Accept the new amount** and the still-due and gone answers on **Recurring: Yearly** (`recordEvent`). Each adds a `change_log` row.
 - **Read by**: `projectYearlyCosts` in `src/domain/yearly-costs.ts`, where an answer overrides the app's own matching.
 
 | Column | Type | Meaning |
@@ -989,7 +989,7 @@ Bills due once or a few times a year, such as car insurance. The app plans for t
 
 - **Key**: `id`.
 - **Links**: `yearly_bill_events`, `yearly_bill_shares` and `yearly_bill_terms` point here with foreign keys. `payee_key` is a merchant key; `account_id` points softly at `accounts`; `planning_category` names a line.
-- **Written by**: **Add a yearly bill**, its edit and remove, **Add** on **Suggestions from your history**, and a `gone` answer, on **Recurring, Yearly bills** (`yearlyCostsService`). Each change adds a `change_log` row. No `skl` command.
+- **Written by**: **Add a yearly bill**, its edit and remove, **Add** on **Suggestions from your history**, and a `gone` answer, on **Recurring: Yearly** (`yearlyCostsService`). Each change adds a `change_log` row. No `skl` command.
 - **Read by**: `projectYearlyCosts`, which places bills as big months; bill payments are also left out of spending averages and budget suggestions.
 
 | Column | Type | Meaning |
@@ -1040,7 +1040,7 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `ui_theme` | `light`, `dark` or `system` | Light or dark colors; anything else reads as `system` (Match my computer). | Settings, Appearance | Every screen |
 | `merchant_zelle_memo_names` | `true` or `false` | Show names from Zelle payment notes. Empty: `false`. | Settings, Merchants | Reports, Transactions, merchant pages, yearly bills |
 | `bank_grace_days` | JSON object: bank name (lower case) to days 1 to 90 | How long a bank may go without new data before it is flagged. Empty: none set. | Settings, Bank connection | Bank warnings |
-| `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring, Yearly bills, Holiday calendars | Holiday picker and raise placement |
+| `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring: Yearly, Holiday calendars | Holiday picker and raise placement |
 | `backup_copy_folder` | A full folder path (drive letter, network share, or starting with `/`), up to 500 characters | **Also copy backups to**. Empty: no second copy. | Settings, Backups | The daily backup; Settings, Backups |
 | `backup_copy_status` | JSON `{"folder", "day" (YYYY-MM-DD), "error" (text or null)}` | Whether the last second copy worked. | The daily backup | Settings, Backups |
 | `sample_data` | `true` | Marks a sample database; `skl` in the sample window refuses any other. | Sample build | The server; `skl` sample mode |
