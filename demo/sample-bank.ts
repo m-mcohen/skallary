@@ -2,8 +2,9 @@
 //
 // The sample household's bank data: its accounts (with owners, savings and charity-pot
 // flags), two years of transactions recorded as an import, a mapping of each bank category to
-// itself, and a balance reading at each month's end. The filled sample build and the
-// walk-through's "Use the sample bank" button both load it through this one function.
+// itself, and a balance reading at each month's end (this month's on the day the sample runs
+// through). The filled sample build and the walk-through's "Use the sample bank" button both load
+// it through this one function.
 //
 // All or nothing: everything is written inside one database transaction, so a failure part-way
 // leaves no accounts and no transactions behind. A database that already has any account is
@@ -53,7 +54,8 @@ export function loadSampleBank(repo: FinanceRepository, demo: DemoHousehold): { 
     const months = [...new Set(demo.transactions.map((t) => t.date.slice(0, 7)))].sort();
     for (const ym of months) {
       for (const t of demo.transactions) if (t.date.slice(0, 7) === ym) running.set(t.accountId, (running.get(t.accountId) ?? 0) + t.amountCents);
-      const asOf = lastDayOf(ym);
+      // A month's balance is read at its last day; the month in progress is read on the day the sample runs through.
+      const asOf = demo.through !== undefined && demo.through < lastDayOf(ym) ? demo.through : lastDayOf(ym);
       repo.upsertAccountBalances([...running].map(([accountId, balanceCents]) => ({ accountId, balanceCents, asOf })), asOf);
     }
 

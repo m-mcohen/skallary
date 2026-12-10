@@ -121,6 +121,8 @@ export interface DemoHousehold {
   /** Months of transactions in DEMO.transactions. */
   months: number;
   transactions: NormalizedTxn[];
+  /** The last day the sample runs through (today, when built), YYYY-MM-DD; absent for a pinned history. */
+  through?: string;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -411,6 +413,7 @@ export function buildDemo({ endMonth = DEMO_END_MONTH, through }: BuildDemoOptio
     .filter((t) => through === undefined || t.date <= through)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.sourceTransactionId < b.sourceTransactionId ? -1 : 1));
   return {
+    ...(through !== undefined ? { through } : {}),
     householdName: "The Rivera household",
     people: [
       { id: "alex", firstName: "Alex", lastName: "Rivera", role: "adult", ownerTag: "me" },

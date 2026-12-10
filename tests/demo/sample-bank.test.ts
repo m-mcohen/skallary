@@ -36,6 +36,16 @@ describe("loading the sample bank", () => {
     for (const t of demo.transactions) expect(mapped[t.sourceCategory ?? "Uncategorized"]).toBeDefined();
   });
 
+  // The walk-through: the net worth chart's last point said Dec 31 on Dec 9. The month in progress is read today.
+  it("dates each month's balance at its last day, and this month's at the day the sample runs through", async () => {
+    const { repo, loadSampleBank } = await fresh();
+    loadSampleBank(repo, buildDemo({ endMonth: "2026-12", through: "2026-12-09" }));
+    const days = [...new Set(repo.listBalanceReadings().map((r) => r.recordedOn))].sort();
+    expect(days.at(-1)).toBe("2026-12-09");
+    expect(days.at(-2)).toBe("2026-11-30");
+    for (const a of repo.getAccountBalances()) expect(a.asOf, a.accountId).toBe("2026-12-09");
+  });
+
   it("refuses a second load and changes nothing", async () => {
     const { repo, loadSampleBank, SampleBankAlreadyLoaded } = await fresh();
     loadSampleBank(repo, demo);
