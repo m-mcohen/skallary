@@ -58,7 +58,7 @@ export default function RecurringPanel({
               {yearlyDueCents > 0 && (
                 <span data-testid="recurring-yearly-part">
                   {" "}
-                  (includes <span className="font-mono tabular-nums">{formatCents(yearlyDueCents)}</span> of yearly bills)
+                  (includes <span className="font-mono tabular-nums">{formatCents(yearlyDueCents)}</span> of quarterly or yearly bills)
                 </span>
               )}
             </span>
