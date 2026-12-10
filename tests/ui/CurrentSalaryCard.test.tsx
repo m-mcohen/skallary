@@ -154,7 +154,7 @@ test("a later start month is allowed, with the note; setup adds how to keep curr
   await waitFor(() => expect(setIncome).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ currentSalary: { kind: "gross", grossAnnualCents: 12_000_000, fromPeriod: "2027-02" } })));
   cleanup();
   const setup = render(<CurrentSalaryCard dataLayer={layer({ ...BASE, currentSalary: { kind: "gross", grossAnnualCents: 12_000_000, fromPeriod: "2027-02" } }).dataLayer} today={TODAY} inSetup />);
-  await waitFor(() => expect(setup.getByTestId("salary-future-note").textContent).toBe(`${FUTURE_NOTE} Starting a new job? Keep your current pay here and add the new job as a what-if.`));
+  await waitFor(() => expect(setup.getByTestId("salary-future-note").textContent).toBe("This salary is counted starting in February 2027. Starting a new job? Keep your current pay here and add the new job as a what-if."));
 });
 
 // Task 3.5, rows 116-120 (row 117 moved to Help in Task 3.6; 118 and 120 carry the owner's overrides).

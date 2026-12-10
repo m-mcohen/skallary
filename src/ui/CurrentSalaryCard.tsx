@@ -49,7 +49,7 @@ import { SetUpCard } from "./setup/SetUpCard";
 import { incomeProblem, type AdditionalSalary, type CurrentSalary, type IncomeSettings } from "../domain/income";
 import { PAY_SCHEDULES, olderFigures, paycheckProblem, paycheckToMonthAndYear, salaryFigures, type PaySchedule, type PaycheckFigures } from "../domain/paycheck";
 import { monthIncome } from "../domain/cash-forecast";
-import { futureSalaryNote, NEW_JOB_SETUP_NOTE, nextMonth, startsLater } from "../domain/salary-guidance";
+import { futureSalaryNote, futureSalarySetupNote, nextMonth, startsLater } from "../domain/salary-guidance";
 import { localDateIso } from "../domain/period";
 import { potIsOn, potLabel } from "../domain/charity-pot";
 import { formatCents, formatCentsNoSymbol, formatWholeDollarsNoSymbol, parseDollarsToCents, parseLooseDollarsToCents } from "../domain/money";
@@ -338,8 +338,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
                 </label>
                 {futureSalaryNote(hisFrom, today) && (
                   <p data-testid="salary-future-note" className="text-xs text-muted-foreground">
-                    {futureSalaryNote(hisFrom, today)}
-                    {inSetup && ` ${NEW_JOB_SETUP_NOTE}`}
+                    {inSetup ? futureSalarySetupNote(hisFrom, today) : futureSalaryNote(hisFrom, today)}
                   </p>
                 )}
               </div>

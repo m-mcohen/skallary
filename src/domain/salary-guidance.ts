@@ -18,8 +18,16 @@ export function nextMonth(today: string): string {
   return periodFromIndex(monthIndex(periodOf(today)) + 1);
 }
 
+const countedFrom = (fromPeriod: string) => `This salary is counted starting in ${formatPeriodLabel(fromPeriod)}.`;
+
 /** The note for a salary that starts in a later month; null when it is already being paid. */
 export function futureSalaryNote(fromPeriod: string, today: string): string | null {
   if (!startsLater(fromPeriod, today)) return null;
-  return `This salary is counted starting in ${formatPeriodLabel(fromPeriod)}. If you are paid now, enter your current pay and add the new job as a what-if.`;
+  return `${countedFrom(fromPeriod)} If you are paid now, enter your current pay and add the new job as a what-if.`;
+}
+
+/** Setup's version of the same note: the start month, then the design's one setup line (said once, not twice). */
+export function futureSalarySetupNote(fromPeriod: string, today: string): string | null {
+  if (!startsLater(fromPeriod, today)) return null;
+  return `${countedFrom(fromPeriod)} ${NEW_JOB_SETUP_NOTE}`;
 }
