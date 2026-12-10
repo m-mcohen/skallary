@@ -162,6 +162,21 @@ describe("useMastheadInputs + useMastheadSummary", () => {
   });
 });
 
+describe("pay schedule for the Income card", () => {
+  const run = async (salary: Record<string, unknown>) => {
+    const fetchers = stub();
+    fetchers.getSalarySettings = vi.fn(async () => ({ premiumMonthlyCents: 0, maaserRate: 0, children: 0, paySchedule: "every-two-weeks", ...salary })) as never;
+    const { result } = renderHook(() => useMastheadInputs("p1", 0, fetchers));
+    await waitFor(() => expect(result.current).not.toBeNull());
+    return result.current!.paySchedule;
+  };
+  test("is passed on only while a salary that has started is expected", async () => {
+    expect(await run({ currentSalary: { kind: "gross", grossAnnualCents: 9_000_000, fromPeriod: "2020-01" } })).toBe("every-two-weeks");
+    expect(await run({})).toBeNull();
+    expect(await run({ currentSalary: { kind: "gross", grossAnnualCents: 9_000_000, fromPeriod: "2999-01" } })).toBeNull();
+  });
+});
+
 describe("Spent this month", () => {
   test("is computed from the transactions, on the same days of last month, as of today", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

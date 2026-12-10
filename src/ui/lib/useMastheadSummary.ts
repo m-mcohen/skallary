@@ -198,7 +198,9 @@ export function useMastheadInputs(
           // Local today: the tile says "through Sep 20" in the reader's own calendar.
           spentThisMonth: prepared ? spentMonthToDate(prepared, accounts, forTile![2], today) : null,
           spendingCurves: prepared ? spendingCurves(prepared, accounts, forTile![2], today) : null,
-          paySchedule: salaryAssumptions.paySchedule ?? null,
+          // Said on the Income card only while pay is expected: a salary (the user's or the added one) that has started, the
+          // same pay the budget's income comes from.
+          paySchedule: [salaryAssumptions.currentSalary, salaryAssumptions.additionalSalary].some((x) => !!x && x.fromPeriod <= today.slice(0, 7)) ? salaryAssumptions.paySchedule ?? null : null,
           incomeThisMonth: prepared ? incomeMonthToDate(prepared, accounts, forTile![2], today) : null,
           // Kept so the Dashboard can show a past month without reading again.
           // The budget of record, never a what-if: a what-if never changes a past month.
