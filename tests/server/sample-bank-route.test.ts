@@ -151,6 +151,8 @@ describe("the sample bank route", () => {
       const target = repo.listGoals()[0].targetDate!;
       expect(target).toBe(sampleGoalTargetDate(localDateIso()));
       expect(target > localDateIso()).toBe(true);
+      // A monthly plan is set, so the card does not say "No plan yet".
+      expect(repo.listGoals()[0].plannedMonthlyCents).toBe(50000);
       expect(sampleGoalTargetDate("2026-12-10")).toBe("2028-06-01");
       expect(sampleGoalTargetDate("2026-08-31")).toBe("2028-02-01");
     } finally {

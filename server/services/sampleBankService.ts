@@ -44,7 +44,7 @@ export function loadWalkthroughBank(today: string = localDateIso()): { accounts:
 
 /** The invented emergency fund: $15,000 to reach, with $6,000 of the sample's rainy day savings set aside for it. */
 const SAMPLE_GOAL_ID = "demo-emergency-fund";
-/** The target is the first of the month 18 months after the sample is loaded, so it never falls in the past and the goal shows a plan. */
+/** The goal also plans $500 a month, so its card shows a real plan rather than "No plan yet". The target is the first of the month 18 months after the sample is loaded, so it never falls in the past and the goal shows a plan. */
 export function sampleGoalTargetDate(today: string): string {
   return `${addMonths(today.slice(0, 7), 18)}-01`;
 }
@@ -58,7 +58,7 @@ function addSampleGoal(repo: ReturnType<typeof sqliteFinanceRepository>, today: 
     targetDate: sampleGoalTargetDate(today),
     priority: 0,
     currentAmountCents: 0,
-    plannedMonthlyCents: 0,
+    plannedMonthlyCents: 500_00,
     notes: "",
     archivedAt: null,
   });
