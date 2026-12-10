@@ -238,3 +238,16 @@ test("other templates offer every account", () => {
   render(<GoalAccountsDialog open onOpenChange={() => {}} goal={{ ...RETIRE, goalType: "vacation", name: "Trip" }} summaries={SUMMARIES} links={[]} goalNames={{}} onSave={vi.fn(async () => {})} />);
   for (const name of ["Checking", "Invented IRA", "Brokerage"]) expect(screen.getByText(name)).toBeTruthy();
 });
+
+// The walk-through: a Retirement goal offered Work out the payment, a loan payment helper with nothing to pay off.
+test("a Retirement goal does not offer Work out the payment; other goals still do", () => {
+  dialog();
+  expect(screen.getByRole("button", { name: "Work out the payment" })).toBeTruthy();
+  useTemplate("Retirement");
+  expect(screen.queryByRole("button", { name: "Work out the payment" })).toBeNull();
+  useTemplate("Vacation");
+  expect(screen.getByRole("button", { name: "Work out the payment" })).toBeTruthy();
+  cleanup();
+  dialog({ editing: RETIRE });
+  expect(screen.queryByRole("button", { name: "Work out the payment" })).toBeNull();
+});

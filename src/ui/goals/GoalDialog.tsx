@@ -335,7 +335,8 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
                 placeholder="$0.00"
                 readOnly={!!editing?.ongoingStartedPeriod}
               />
-              {!editing?.ongoingStartedPeriod && (
+              {/* A loan payment helper: a retirement goal has nothing to pay off. */}
+              {!editing?.ongoingStartedPeriod && draft.goalType !== "retirement" && (
                 <Button type="button" variant="outline" size="sm" onClick={() => setHelperOpen((v) => !v)} aria-expanded={helperOpen}>
                   Work out the payment
                 </Button>
@@ -346,7 +347,7 @@ export default function GoalDialog({ open, onOpenChange, editing, linkedCents, t
             ) : (
               <span className="text-sm text-muted-foreground">What it costs a month once you have it.</span>
             )}
-            {helperOpen && (
+            {helperOpen && draft.goalType !== "retirement" && (
               <GoalPaymentHelper
                 targetCents={positiveCents(draft.targetDollars) ?? 0}
                 initialPriceCents={draft.goalType === "home_down_payment" ? positiveCents(draft.homePriceDollars) : null}
