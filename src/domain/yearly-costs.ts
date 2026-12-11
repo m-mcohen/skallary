@@ -129,7 +129,7 @@ export function validateRaise(input: unknown): Omit<Raise, "id" | "createdAt" | 
   const trim = (value: unknown) => typeof value === "string" ? value.trim() : "";
   const planningCategory = trim(data.planningCategory);
   const label = trim(data.label);
-  if (!planningCategory || !label) return "Choose a budget line and a name for this raise.";
+  if (!planningCategory || !label) return "Choose a budget line and a name for this occasional extra.";
   const { amountCents } = data;
   if (typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) || amountCents <= 0) {
     return "Enter a positive amount in whole cents.";
@@ -142,7 +142,7 @@ export function validateRaise(input: unknown): Omit<Raise, "id" | "createdAt" | 
     when = { kind: "every-year", monthOfYear: w.monthOfYear };
   } else if (w.kind === "holiday" && trim(w.calendarId) && trim(w.holidayKey)) {
     when = { kind: "holiday", calendarId: trim(w.calendarId), holidayKey: trim(w.holidayKey), countIn: w.countIn === "end" ? "end" : "start" };
-  } else return "Choose when the raise happens: a month, a month every year, or a holiday.";
+  } else return "Choose when the occasional extra happens: a month, a month every year, or a holiday.";
   return { planningCategory, label, amountCents, when };
 }
 

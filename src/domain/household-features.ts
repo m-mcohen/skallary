@@ -21,7 +21,7 @@ export const EXTRA_LABELS: Record<ExtraId, string> = {
 export const EXTRA_DESCRIPTIONS: Record<ExtraId, string> = {
   partner: "Track a partner's accounts and pay alongside yours.",
   charityPot: "Set aside a share of your pay for giving, and see what you owe against what you have given.",
-  holidays: "Raise a budget line in a holiday's month, using US holidays or your own calendar.",
+  holidays: "Add an occasional extra to a budget line in a holiday's month, using US holidays or your own calendar.",
   yearlyBills: "Plan bills that come once a year, like insurance or property tax.",
   goals: "Save toward goals and keep a list of things you want.",
   whatif: "Try changes, like a new job or a move, without touching your real budget.",

@@ -101,7 +101,7 @@ function RaiseCard({ p, onAdd }: { p: RaiseProposal; onAdd: () => Promise<void> 
             }
           }}
         >
-          Add this raise
+          Add this extra
         </Button>
       </div>
     </li>
@@ -161,7 +161,7 @@ export default function ProposalReview({ lineMonthly, onClose, onChanged }: {
           )}
           {raises.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="text-sm font-semibold">Raises</h3>
+              <h3 className="text-sm font-semibold">Occasional extras</h3>
               <ul className="flex flex-col gap-2">
                 {raises.map((p) => (
                   <RaiseCard
