@@ -1,6 +1,6 @@
 # Skallary
 
-A budget and planning app that runs on your own Windows PC. Your numbers stay on your computer.
+A budget and planning app that runs on your own computer: Windows, Mac or Linux. Your numbers stay on your computer.
 
 ## What it is
 
@@ -14,7 +14,7 @@ It is for someone who likes working with numbers, is not a developer, and is wil
 
 Please read this before you install.
 
-1. It runs on Windows only. Mac and Linux are untested.
+1. It is built and used on Windows. Mac and Linux are tested automatically on every change, and not yet by a person. If something is wrong there, please open an issue.
 2. It is for the United States only. The tax estimate and the built-in holidays are American.
 3. It assumes you are paid a salary. Self-employed income and irregular pay are not planned for.
 4. It is a personal project, shared as is. No support is promised, and nothing here is financial, tax, or legal advice.
@@ -22,7 +22,7 @@ Please read this before you install.
 
 ## Install
 
-Skallary runs on 64-bit Windows and needs **Node.js 22 or newer (tested with 26)**, 64-bit (x64). If you already have Node.js 22, update to the latest 22 release before running setup.
+Skallary runs on 64-bit Windows and needs **Node.js 22 or newer (tested with 26)**, 64-bit (x64). If you already have Node.js 22, update to the latest 22 release before running setup. The steps below are for Windows; on a Mac or Linux, see [On a Mac or Linux](#on-a-mac-or-linux) after them.
 
 ### 1. Install Node.js and Git
 
@@ -70,6 +70,19 @@ Setup downloads the app's packages and builds its screens. It may take a few min
 
 In File Explorer, open the **skallary** folder and double-click **Start.cmd**. Or run `.\Start.cmd` from PowerShell in that folder. The app opens in your browser. Keep the Command Prompt window open while you use the app. Close it to stop the app. The app also stops on its own about 10 minutes after you close its last browser window.
 
+### On a Mac or Linux
+
+1. Install **Node.js 22 or newer** from [nodejs.org](https://nodejs.org/en/download), and **Git** from [git-scm.com](https://git-scm.com/downloads). On Linux, also install `lsof` if your system does not have it (the sample uses it to check its port); on Debian or Ubuntu, `sudo apt install lsof`.
+2. Open a terminal and run these one at a time:
+   ```sh
+   git clone https://github.com/m-mcohen/skallary
+   cd skallary
+   npm run setup
+   ```
+3. Start the app with `./start.sh` from the **skallary** folder. It opens in your browser. Keep the terminal open while you use the app; press Ctrl+C in it to stop the app.
+
+Everywhere this README says **Start.cmd**, use `./start.sh`; for **Start-Sample.cmd**, use `./start-sample.sh`; and for `skl`, use `./bin/skl` (for example, `./bin/skl help`).
+
 ## Try it with sample data first
 
 You can look around before you set anything up. The sample is a made-up household. Nothing in it is real, and it never connects to a bank.
@@ -85,28 +98,31 @@ Each time you run **Start-Sample.cmd**, it stops the sample it started before an
 
 To skip the interview and open a sample that already has a year of data, run `.\Start-Sample.cmd --filled` in PowerShell. That sample is built once and reopened as it is on later starts.
 
+On a Mac or Linux, run `./start-sample.sh` for the walk-through or `./start-sample.sh --filled` for the filled sample, from the **skallary** folder. No extra windows open there. Instead, the terminal prints the line to type to run `skl` commands on the sample; it takes the place of the **Skallary Sample commands** window described below. The sample stops on its own about 10 minutes after you close its last browser tab.
+
 Either way, two more windows open:
 
 - A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
 - A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with AI tools** below.
 
-The sample keeps its own data in separate folders, so it never mixes with your own: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
+The sample keeps its own data in separate folders under your Windows account's AppData, Local folder, so it never mixes with your own. Paste either path into the File Explorer address bar: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
 
 ## The first-run interview
 
-The first time you start the app, it asks a short set of questions. Only your name is required. You can skip every other step and come back later: a screen that needs an answer you skipped shows a small "set this up" card that takes you to the step. Everything can be changed later in Settings.
+The first time you start the app, it asks a short set of questions. Only the first step and your name are required. You can skip every other step and come back later: a screen that needs an answer you skipped shows a small "set this up" card that takes you to the step. Everything can be changed later in Settings.
 
 ![The first step of the interview](docs/images/interview-first-step.png)
 
-1. **Who is in your household.** Type your name. Add a partner's name, or leave it blank if it is just you. With no partner, the partner is hidden everywhere.
-2. **How you are paid.** Choose your yearly base salary or the amount that lands in your bank each month. Then say how often you are paid: weekly, every two weeks, twice a month, or monthly. If you have a pay stub, you can enter its figures to replace the estimates for those items.
-3. **Your tax estimate.** Covered in its own section below.
-4. **Charity.** Covered in its own section below.
-5. **Holidays.** Covered in its own section below.
-6. **Link your banks.** Covered in its own section below.
-7. **Your accounts.** Say whose each account is (yours, your partner's, or shared) and what type it is, such as checking, savings, or credit card.
-8. **How to start filing.** Choose how purchases get their categories. The first choice gives you standard categories and files purchases at well-known stores for you. The second gives you the categories only, and you file each purchase yourself. The third gives you the categories and lets you tick the stores you use from a list. If you skip this step, you get the second choice.
-9. **Your first budget.** The app creates this year's budget and opens **Set up budget**. Review the suggested amounts from your spending history. Type in any missing amounts or replace suggestions with your own. Check the boxes for the changes you want to save, then click **Apply changes**. The button shows how many changes you selected.
+1. **What do you want to use?** Switch off any extra you do not need: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, and Tax estimate. An extra you switch off disappears from the menu, the Dashboard, the interview and `skl help`, and the steps below that belong to it are skipped. Nothing is lost: switch it back on in **Settings, Pages and layout**. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on.
+2. **Who is in your household.** Type your name. Add a partner's name, or leave it blank if it is just you. With no partner, the partner is hidden everywhere.
+3. **How you are paid.** Choose your yearly base salary or the amount that lands in your bank each month. Then say how often you are paid: weekly, every two weeks, twice a month, or monthly. If you have a pay stub, you can enter its figures to replace the estimates for those items.
+4. **Your tax estimate.** Covered in its own section below.
+5. **Charity.** Covered in its own section below.
+6. **Holidays.** Covered in its own section below.
+7. **Link your banks.** Covered in its own section below.
+8. **Your accounts.** Say whose each account is (yours, your partner's, or shared) and what type it is, such as checking, savings, or credit card.
+9. **How to start filing.** First pick a **starting set**, a starter pack of categories and store rules: Standard US household, Single renter, or Family with a mortgage (see "Make it yours" below). Then choose how purchases get their categories. The first choice gives you standard categories and files purchases at well-known stores for you. The second gives you the categories only, and you file each purchase yourself. The third gives you the categories and lets you tick the stores you use from a list. If you skip this step, you get the second choice.
+10. **Your first budget.** The app creates this year's budget and opens **Set up budget**. Review the suggested amounts from your spending history. Type in any missing amounts or replace suggestions with your own. Check the boxes for the changes you want to save, then click **Apply changes**. The button shows how many changes you selected.
 
 You can start without bank history. Skip **Link your banks** if you want to start by hand. On **Set up budget**, enter what you expect to spend on each line you want to budget for, even if the suggested amount is zero. Click **Apply changes** to save your amounts.
 
@@ -116,7 +132,7 @@ SimpleFIN Bridge is a separate service that reads your bank accounts for you and
 
 1. Sign up at SimpleFIN Bridge (https://beta-bridge.simplefin.org) and link your banks there.
 2. Make a **setup token** there and copy it. A setup token is a long line of letters and numbers that lets one app read your linked accounts.
-3. In the app's **Link your banks** step, press **Open the folder**. This opens the app's data folder, where it keeps your budget and bank records. To open it yourself, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar and press Enter. Windows fills in the path to your account's app data folder. If your copy was set up before the folder was renamed, use `%LOCALAPPDATA%\finance` instead (see "Where your data lives").
+3. In the app's **Link your banks** step, press **Open the folder**. This opens the app's data folder, where it keeps your budget and bank records. To open it yourself, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar and press Enter. Windows fills in the path to your account's app data folder. If your copy was set up before the folder was renamed, use `%LOCALAPPDATA%\finance` instead (see "Where your data lives"). On a Mac or Linux, the folder is listed in "Where your data lives".
 4. Open Notepad and paste the token. Choose **File**, then **Save As**, and go to the app's data folder. Set **Save as type** to **All files** and save as `simplefin-token.txt`. This prevents Notepad from adding a second `.txt`.
 5. Back in the app, press **Connect**.
 
@@ -126,9 +142,9 @@ After the first link, you can press **Sync** at the top of any screen to bring i
 
 ## Yearly bills and raises
 
-Some costs come once or a few times a year: car insurance, a water bill every three months, a membership. Others make one month cost more, like gifts in the holiday season. Open **Recurring**, then the **Yearly bills** tab.
+Some costs come once or a few times a year: car insurance, a water bill every three months, a membership. Others make one month cost more, like gifts in the holiday season. Open **Recurring**, then the **Yearly** tab.
 
-![The Yearly bills tab](docs/images/yearly-costs.png)
+![The Yearly tab](docs/images/yearly-costs.png)
 
 - **Add a yearly bill.** Name it, pick the budget line it belongs to, and say the amount and the months it is due. The app plans for it in those months and marks it paid when it sees the payment in your bank.
 - **Add a raise.** A raise is extra money a budget line needs. Pick the line and the amount, then choose when: once in a month, every year in a month, or around a holiday. A raise tied to a holiday repeats every year and moves with the holiday's month by itself. A holiday that spans two months counts in the month it starts, unless you change that.
@@ -138,8 +154,8 @@ Some costs come once or a few times a year: car insurance, a water bill every th
 
 If you set money aside for charity, the app can plan for it. It is off until you switch it on, and you name it yourself.
 
-1. Switch it on and type the name you want to see, for example "Charity".
-2. Choose how much: a share of the pay that lands in your bank (a percent), a set amount each month, or a set amount each year.
+1. Switch it on and type the name you want to see, for example "Charity", or pick one of the suggested names.
+2. Choose how much: a share of the pay that lands in your bank (a percent), a set amount each month, or a set amount each year. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month, or a set amount a year) that fill in these choices for you; nothing is saved until you press Save.
 3. Press Save.
 
 It then appears as its own line in the budget and in the top bar. You can change it later in Settings, then Salary.
@@ -157,21 +173,34 @@ It is an estimate, not tax advice, and it will not match your return. State tax 
 
 Some of your costs follow holidays. The app knows holidays in two ways.
 
-- **US national holidays** are built in. They are the 11 federal holidays, and they come from fixed rules, so they never run out. Switch them on in the Holidays step, or later on the **Yearly bills** tab of Recurring under "Holiday calendars".
+- **US national holidays** are built in. They are the 11 federal holidays, and they come from fixed rules, so they never run out. Switch them on in the Holidays step, or later under "Holiday calendars" on the **Yearly** tab of **Recurring**.
 - **Any other calendar** comes from a file you choose. The app never goes online to fetch a calendar. It reads a file from your computer. The file must be an `.ics` file, which is the standard calendar file format. Each all-day entry in it becomes a named holiday on its date.
 
-![Holiday calendars on the Yearly bills tab](docs/images/holidays.png)
+![Holiday calendars on the Yearly tab](docs/images/holidays.png)
 
 ### Worked example: the Jewish holidays
 
 1. In your browser, go to https://www.hebcal.com, a free site for Jewish calendars. Find its holidays section and its option to download a calendar file. The site changes its layout from time to time, so look for words like "Download" and "iCalendar" or ".ics".
 2. Choose the holidays you want and a range of years that covers the next few years. Download the file. It ends in `.ics`.
-3. In the app, open **Recurring**, then **Yearly bills**, and find **Holiday calendars**.
+3. In the app, open **Recurring**, then the **Yearly** tab, and find **Holiday calendars**.
 4. Under **Import a calendar file**, type a name such as "Jewish holidays". Choose the `.ics` file you downloaded, then import it.
 5. The new calendar appears in the list with the dates it covers. Make sure its switch is on.
 6. Now add a raise and choose one of those holidays. It follows the holiday's date every year for as long as the file covers.
 
 The same steps work for any calendar that can be exported as an `.ics` file, such as school holidays or a holiday list from your employer. The app warns you when a calendar's dates are about to run out. When that happens, download a newer file and press **Replace from a new file** next to the calendar.
+
+## Make it yours
+
+Skallary shows everything at first. You can trim it to what your household uses. Nothing you hide is deleted, and no figure changes.
+
+- **Extras.** In **Settings, Pages and layout**, under **Features**, switch off any extra you do not use (the same switches as the interview's **What do you want to use?** step). Its screens, cards, interview steps and commands go away, and its data is kept for when you switch it back on.
+- **Pages.** In **Settings, Pages and layout**, hide a page from the sidebar or move it up or down inside its group. Dashboard, Settings and Help always stay. **Put everything back** returns the standard pages and order.
+- **Dashboard.** Press **Customize** on the Dashboard to hide cards and change the order of sections and of the cards inside them. Press **Done** to save, or **Put everything back** for the standard layout.
+- **First steps.** After the interview, a **First steps** card on the Dashboard lists what to do first, each with a link, and ticks each step off by itself. Hide it whenever you like; **Settings, Guide** brings it back.
+- **Starter packs.** A starter pack is a starting set of categories, groups and store rules. Pick one in the interview, or add one later with `skl pack apply`. A pack only adds what you are missing; it never removes or renames anything. You can write your own; [the pack guide](docs/packs.md) explains the file.
+- **Charity presets.** In the Charity settings, **Start from** fills in common choices, such as a tenth of pay, that you can then adjust.
+
+The same changes can be made from a terminal with `skl features`, `skl pages`, `skl dashboard`, `skl first-steps` and `skl pack`. The [user guide](docs/user-guide.md) walks through each one.
 
 ## A tour of the main screens
 
@@ -190,7 +219,7 @@ The same steps work for any calendar that can be exported as an `.ics` file, suc
 
 Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an AI command-line tool such as Claude Code or Codex can use it for you.
 
-Two longer documents help people and AI tools alike: the [user guide](docs/user-guide.md) walks through each screen and common tasks, with the matching `skl` command, and the [data dictionary](docs/data-dictionary.md) explains every table, column and setting in the database and how the screens' figures are worked out.
+Two longer documents help people and AI tools alike: the [user guide](docs/user-guide.md) walks through each screen and common tasks, with the matching `skl` command, and the [data dictionary](docs/data-dictionary.md) explains every table, column and setting in the database and how the screens' figures are worked out. The [entity relationship diagram](docs/erd.md) shows how the tables link to each other.
 
 ### How it works
 
@@ -224,15 +253,32 @@ When a command reads the sample, its first line says "Sample data (invented), no
 
 A what-if needs a budget year. If there is none yet, the command says where to make it: **Make this year's budget** on the interview's last step, or **Budget**, **Set up budget** once the interview is done.
 
-In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH. In Git Bash, which some AI tools use as their terminal, type `./skl` in the **skallary** folder, or add the folder to your PATH and type `skl`.
+In PowerShell outside the commands window, type `.\skl` instead of `skl`, or add the **skallary** folder to your PATH. In Git Bash, which some AI tools use as their terminal, type `./skl` in the **skallary** folder, or add the folder to your PATH and type `skl`. On a Mac or Linux, type `./bin/skl` in the **skallary** folder, for example `./bin/skl help`.
+
+## For developers
+
+- [The local API and `skl` guide](docs/api.md) lists the routes and commands that scripts can rely on, what each takes and answers, and the version rule.
+- [The starter pack guide](docs/packs.md) explains how to write a pack file.
+- [The bank feed guide](docs/bank-feeds.md) explains how a bank feed plugs in.
+- Every pull request and every change to main runs the install, the type check and the tests on Windows, Mac and Linux. To run them yourself, see [AGENTS.md](AGENTS.md).
 
 ## Where your data lives, and how to back it up
 
 Everything you enter and everything your banks send is saved in one folder on your computer:
 
-`%LOCALAPPDATA%\skallary`
+On Windows, this is the `skallary` folder inside your account's AppData, Local folder. Paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar to open it.
 
-Paste that into the address bar of a File Explorer window to open it. Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\skallary` |
+| Mac | `~/Library/Application Support/skallary` |
+| Linux | `~/.local/share/skallary` |
+
+On a Mac or Linux, a database already in a `skallary` or `finance` folder directly inside your home folder keeps being used. Nothing is moved.
+
+On Linux, a folder you set in `XDG_DATA_HOME` (a full path starting with `/`) is used in place of `~/.local/share`. The database is `finance.db` inside the data folder. Sample folders sit beside it, named `skallary-walkthrough` and `skallary-sample`.
+
+Copies of the app set up before this folder was renamed keep using `%LOCALAPPDATA%\finance`, and nothing is moved. The folder holds your database (`finance.db`) and, if you linked banks, your `simplefin-token.txt`. The app asks SimpleFIN for your transactions. It also fetches public mortgage rates from the St. Louis Fed's FRED service. The rate request sends only the names of the rate series.
 
 To back up:
 
@@ -244,7 +290,7 @@ To restore, close the app and copy the folder back to the same place.
 
 ### Backups
 
-The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder: `%LOCALAPPDATA%\skallary\backups`, or `%LOCALAPPDATA%\finance\backups` on an older copy. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.
+The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder (on Windows, open the app's data folder in File Explorer, then open `backups`): `%LOCALAPPDATA%\skallary\backups`, or `%LOCALAPPDATA%\finance\backups` on an older copy. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.
 
 Under **Settings**, **Backups** you can see when the last backup was made and open the folder. You can also choose a second folder under **Also copy backups to**, such as a USB drive or a cloud-synced folder. The app then copies each daily backup there too and keeps the same number of copies. If that folder cannot be reached on a given day, the app skips the copy and shows a note in Settings. The copy is not encrypted, so pick a folder only you can reach.
 
@@ -257,7 +303,7 @@ To restore a backup:
 
 ## Updating
 
-Your budget and bank records live in your Windows app data folder (see "Where your data lives"). Updating the app leaves that folder in place.
+Your budget and bank records live in your app data folder (see "Where your data lives"). Updating the app leaves that folder in place.
 
 1. Close the Command Prompt window that is running Skallary. If the sample is running, close its window too.
 2. In File Explorer, open the **skallary** folder. Click the address bar, type `powershell`, and press Enter.
@@ -268,6 +314,8 @@ Your budget and bank records live in your Windows app data folder (see "Where yo
    ```
    If PowerShell says running scripts is disabled, use `npm.cmd run setup`.
 4. Double-click **Start.cmd** to open the updated app.
+
+On a Mac or Linux, stop the app (Ctrl+C in its terminal), then run `git pull` and `npm run setup` in the **skallary** folder, and start it again with `./start.sh`.
 
 ## Known issues
 

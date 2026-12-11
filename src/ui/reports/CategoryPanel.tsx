@@ -41,6 +41,7 @@ import {
   byMerchant,
   flowBaseline,
   monthlyAverage,
+  shareText,
   spendingView,
   type DateRange,
   type ReportEntry,
@@ -65,13 +66,7 @@ const OTHER_LABEL = "Other";
 // Total stays in view at the right edge while the months scroll under it.
 const TOTAL_PIN = "sticky right-0 z-10 bg-card";
 
-/** Whole percent of purchases; a sliver reads "<1%" rather than a misleading 0%. */
-export function shareText(cents: number, purchasesCents: number): string {
-  if (purchasesCents <= 0) return "";
-  const pct = (cents / purchasesCents) * 100;
-  if (pct > 0 && pct < 0.5) return "<1%";
-  return `${Math.round(pct)}%`;
-}
+export { shareText };
 
 /** "the 2 complete months, Aug 2026 to Sep 2026", "the 1 complete month, Jul 2026". */
 function completeMonthsText(months: string[]): string {
@@ -103,6 +98,11 @@ export interface CategoryPanelProps {
   onGroup?: (next: ReportGroup) => void;
   /** A merchant's page, for its name, with the dates the panel shows. */
   merchantLink?: (name: string, shown: Period) => string;
+  /**
+   * Grouped by category: where a line's name goes, the merchants inside that line for the dates
+   * the panel shows. Without it, the name opens the line's ledger as before.
+   */
+  lineLink?: (line: string, shown: Period) => string;
   /** The month or week the whole panel is narrowed to, or null for the whole period. */
   drill?: Drill | null;
   onDrill?: (next: Drill | null) => void;
@@ -123,6 +123,7 @@ export default function CategoryPanel({
   group = "category",
   onGroup,
   merchantLink,
+  lineLink,
   drill = null,
   onDrill,
 }: CategoryPanelProps) {
@@ -235,10 +236,14 @@ export default function CategoryPanel({
     flow: flowOf(s),
     ...dates,
   });
-  /** A merchant's name opens its page; a category's name stays as it was. */
+  /** A merchant's name opens its page; a line's name opens the merchants inside it, when it can. */
   const nameCell = (s: CategoryMonthSeries) =>
     byShop && merchantLink ? (
       <a href={merchantLink(s.category, shownPeriod)} className="text-foreground underline-offset-4 hover:underline">
+        {s.category}
+      </a>
+    ) : !byShop && lineLink ? (
+      <a data-testid={`open-line-${s.category}`} href={lineLink(s.category, shownPeriod)} className="text-foreground underline-offset-4 hover:underline">
         {s.category}
       </a>
     ) : (
@@ -366,7 +371,7 @@ export default function CategoryPanel({
               <span data-testid="summary-refunds" className={MONEY}>
                 {formatCents(-view.refunds.total)}
               </span>{" "}
-              that came back as refunds and credits.
+              in refunds and credits.
             </p>
           )}
           <p className="text-sm text-muted-foreground">
@@ -375,12 +380,12 @@ export default function CategoryPanel({
                 <span data-testid="summary-average" className={MONEY}>
                   {formatCents(average.averageCents)}
                 </span>{" "}
-                a month on average,{" "}
+                a month on average{" "}
               </>
             )}
             <span data-testid="summary-average-note">
               {average.averageCents != null
-                ? `over ${completeMonthsText(average.months)}. A month the period cuts short, or one not over yet, is in the total but not the average.`
+                ? `over ${completeMonthsText(average.months)}. Partial months are left out of the average.`
                 : "No complete month in this period yet, so there is no monthly average."}
             </span>
           </p>
@@ -408,16 +413,10 @@ export default function CategoryPanel({
       <Card>
         <CardContent className="p-4">
           <p data-testid="click-hint" className="pb-3 text-xs text-muted-foreground">{CLICK_HINT}</p>
-          {drill && comparisonProp ? (
-            <p data-testid="drill-compare-note" className="pb-3 text-sm text-muted-foreground">
-              The comparison is for the whole period. Press Back to the whole period to see it again.
+          {!(drill && comparisonProp) && caption && (
+            <p data-testid="compare-caption" className="pb-3 text-sm">
+              {caption}
             </p>
-          ) : (
-            caption && (
-              <p data-testid="compare-caption" className="pb-3 text-sm">
-                {caption}
-              </p>
-            )
           )}
           <div className="overflow-x-auto">
             <table data-testid="ranked-list" className="w-full text-sm">
@@ -473,9 +472,6 @@ export default function CategoryPanel({
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardDescription>{kindWord}, per month</CardDescription>
-        </CardHeader>
         <CardContent className="px-4 pb-4">
           <div className="overflow-x-auto">
             <table data-testid="monthly-table" className="w-full text-sm">
@@ -500,9 +496,15 @@ export default function CategoryPanel({
                           <span className="text-muted-foreground">{isOther(s) ? OTHER_LABEL : REFUNDS_LABEL}</span>
                         ) : (
                           <a
-                            data-ledger={byShop && merchantLink ? undefined : "1"}
+                            data-ledger={(byShop && merchantLink) || (!byShop && lineLink) ? undefined : "1"}
                             data-testid={`report-link-${s.category}`}
-                            href={byShop && merchantLink ? merchantLink(s.category, shownPeriod) : ledgerHref(lineSpec(s, periodDates))}
+                            href={
+                              byShop && merchantLink
+                                ? merchantLink(s.category, shownPeriod)
+                                : !byShop && lineLink
+                                  ? lineLink(s.category, shownPeriod)
+                                  : ledgerHref(lineSpec(s, periodDates))
+                            }
                             className="text-foreground underline-offset-4 hover:underline"
                           >
                             {s.category}

@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/what-if/WhatIfSection.tsx
 //
 // The What if screen. One place to answer "what salary
@@ -151,6 +152,7 @@ function newId(prefix: string): string {
 }
 
 export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLayer, unavailable = false }: WhatIfSectionProps) {
+  const features = useHouseholdFeatures();
   const deps = useMemo(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState(false);
@@ -437,27 +439,27 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
         <>
           {/* The answer first; the ladder below explains it. */}
           {/* Every figure below estimates federal tax: until the tax step is set up, the card stands in. */}
-          {taxSetUpNeeded(loaded.assumptions) ? (
+          {features.taxEstimate && (taxSetUpNeeded(loaded.assumptions) ? (
             <SetUpCard step="tax" what="The verdict, the salary ladder and Check a salary estimate federal tax, which needs your filing status and children." />
           ) : (
             verdict && <VerdictBlock text={verdict.text} short={verdict.short} />
-          )}
+          ))}
 
           {/* Remounted whenever the saved income changes, so it always starts from what is saved. */}
-          <IncomeCard
+          {features.taxEstimate && <IncomeCard
             key={`${whatIf.scenarioId}|${whatIf.salaryGrossAnnualCents}|${whatIf.salaryFromPeriod}|${JSON.stringify(whatIf.additionalSalary ?? null)}`}
             whatIf={whatIf}
             busy={busy}
             currentSalary={loaded.assumptions.currentSalary ?? null}
             onSave={(cents, from, additional) => persist({ ...whatIf, salaryGrossAnnualCents: cents, salaryFromPeriod: from, additionalSalary: additional })}
-          />
+          />}
 
           <div className="grid gap-4 lg:grid-cols-2">
             {/* Reading order: the ladder on the left, the list on the right; first on a phone. */}
-            <Card data-testid="ladder-panel">
+            {features.taxEstimate && <Card data-testid="ladder-panel">
               <CardHeader>
                 <CardTitle>Salary ladder</CardTitle>
-                <CardDescription>Base salary only. Your salary as an income statement, then the salary you would need. Uses Settings, Salary for tax, benefits and charity. State and local taxes are not estimated; type them from a pay stub.</CardDescription>
+                <CardDescription>Base salary only. State and local tax are not estimated unless you add your pay stub.</CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
                 {ladder && taxSetUpNeeded(loaded.assumptions) && <SetUpCard step="tax" what="Salary needed estimates federal tax, which needs your filing status and children." />}
@@ -477,12 +479,12 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
                   </>
                 )}
               </CardContent>
-            </Card>
+            </Card>}
             <Card>
               <CardHeader>
                 <CardTitle>What this what-if includes</CardTitle>
                 <CardDescription>
-                  Budget before these changes <span className="font-mono">{formatCents(budgetBeforeCents)}</span>. Switch a row off to leave it out everywhere while this what-if is on. The ladder and Check a salary take the rows in this order.
+                  Budget before these changes <span className="font-mono">{formatCents(budgetBeforeCents)}</span>. Switch a row off to leave it out.
                 </CardDescription>
               </CardHeader>
               <CardContent className="flex flex-col gap-3 text-sm">
@@ -509,7 +511,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
                     ))}
                   </ol>
                 )}
-                <p className="text-xs text-muted-foreground">A goal's saving a month is set up on the Goals screen. New goals arrive switched off.</p>
+                <p className="text-xs text-muted-foreground">Goal savings are set on the Goals screen. New goals start off.</p>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" variant="outline" onClick={() => openForm({ kind: "add", editing: null })} disabled={busy}>
                     Add a cost

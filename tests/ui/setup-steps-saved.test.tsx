@@ -69,6 +69,22 @@ test("Tax shows the saved answer when opened", async () => {
   expect(valueOf("Number of children")).toBe(String(demo.salary.children));
 });
 
+test("Tax in the walk-through with Partner off starts on Single, and the saved status is not changed", async () => {
+  const features = await (await fetch("/api/settings/household-features")).json();
+  await fetch("/api/settings/household-features", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...features, partner: false }) });
+  const { configureHouseholdFeaturesStore } = await import("../../src/ui/lib/household-features-store");
+  configureHouseholdFeaturesStore();
+  try {
+    render(<TaxStep onDone={noop} onSkip={noop} />);
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Single" }).getAttribute("aria-checked")).toBe("true"), { timeout: 5000 });
+    expect(screen.getByRole("radio", { name: "Married filing jointly" }).getAttribute("aria-checked")).toBe("false");
+    expect((await (await fetch("/api/settings/tax")).json()).filingStatus).toBe("mfj");
+  } finally {
+    await fetch("/api/settings/household-features", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(features) });
+    configureHouseholdFeaturesStore();
+  }
+});
+
 test("Charity shows the saved answer when opened", async () => {
   render(<CharityStep onDone={noop} onSkip={noop} />);
   await waitFor(() => expect(valueOf("The pot's name")).toBe(demo.pot.name), { timeout: 5000 });

@@ -98,9 +98,10 @@ export const NAV: NavItem[] = [
     icon: CalendarClockIcon,
     group: "plan",
     tabs: [
-      { id: "charges", label: "Charges" },
-      // Yearly bills moved here from Budget (old #/budget/yearly links land here, see TAB_ALIASES).
-      { id: "yearly", label: "Yearly bills" },
+      // Weekly, every-two-weeks and monthly charges. The old Charges tab lands here (TAB_ALIASES).
+      { id: "monthly", label: "Monthly" },
+      // Quarterly and yearly charges, and the yearly bills, which moved here from Budget (old #/budget/yearly links land here, see TAB_ALIASES).
+      { id: "yearly", label: "Yearly" },
     ],
   },
   {
@@ -130,12 +131,16 @@ export const NAV: NavItem[] = [
       { id: "connection", label: "Bank connection" },
       { id: "accounts", label: "Accounts" },
       { id: "mappings", label: "Mappings" },
+      // Add a starter pack's categories and store rules after setup.
+      { id: "packs", label: "Starter packs" },
       // The rename list and the suggested merges.
       { id: "merchants", label: "Merchants" },
       { id: "salary", label: "Salary" },
       // The guide line's on/off switch.
       { id: "guide", label: "Guide" },
       { id: "appearance", label: "Appearance" },
+      // Which pages the sidebar shows, and in what order.
+      { id: "layout", label: "Pages and layout" },
       // Where the daily backups are kept, and a second folder to copy them to.
       { id: "backups", label: "Backups" },
       // The household's names and what is still to set up.
@@ -193,6 +198,7 @@ export const ROUTE_ALIASES: Record<string, Route> = {
 /** Tabs that moved to another screen: "section.tab" to where it lives now. */
 export const TAB_ALIASES: Record<string, Route> = {
   "budget.yearly": { section: "recurring", tab: "yearly" },
+  "recurring.charges": { section: "recurring", tab: "monthly" },
 };
 
 /**

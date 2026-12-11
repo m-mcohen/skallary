@@ -21,7 +21,9 @@ The sidebar is grouped by what each screen is about.
 3. **Model** is what would change the picture: What if and Forecast.
 4. **Notes**, **Settings** and **Help** sit below the groups.
 
-The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over. **Month** and **Year** switch it between this month and the year. The top bar also holds the period picker, the **Sync** button, the **Help** button, and the menu that reads **Real numbers**, where you turn a what-if on or off.
+You choose which pages show and their order inside each group under **Settings, Pages and layout** (see [Choose your pages](#choose-your-pages)). Dashboard, Settings and Help are always shown.
+
+The bar at the top of every screen is one statement that adds up: what lands in the bank, less the charity pot put away (while one is on), less the budget, equals left over. In Month that figure is the plan, labeled **planned left over**; the Dashboard's **Left over so far** is what came in less what was spent since the 1st, so it is lower before payday. **Month** and **Year** switch it between this month and the year. The top bar also holds the period picker, the **Sync** button, the **Help** button, and the menu that reads **Real numbers**, where you turn a what-if on or off.
 
 ## Screens
 
@@ -34,8 +36,13 @@ How is this month going, how did an earlier month end, and how close am I to my 
 - **Top categories** starts folded to one line. Press it to see every category, each with what it had by the same day last month. Click an amount to see the transactions behind it.
 - **Budget against actual** compares the month's budget with what you spent.
 - **Income this month** shows what came in and from whom.
+- **Compare periods** puts two ranges side by side as a month on average: spending, income, left over and each spending line, with the difference. Pick This month, Last month, Last 3, 6 or 12 months, This year or Last year in each box. Last 3, 6 or 12 months are this month so far plus the 2, 5 or 11 whole months before it, the same dates as Reports, and an average counts only months that are over, as on Reports. A range with no month over yet (This month, or This year in January) counts this month so far, and the other range counts the same days.
 - **Waiting on you** lists transactions with no category and, when the budget has not been reviewed for 90 days, **Review your budget**.
 - At the bottom: **Synced** (the last bank sync), **Rules**, **Reviewed** (the last time you applied Set up budget) and **Accounts**.
+
+**First steps** is a card under the month bar after a new household finishes the setup interview. It lists what to do first, each step a link to where it is done: link a bank or add an account (left out when setup already did it), file the transactions waiting for a category, set up your budget, add a goal or a wish-list item, and choose your pages and Dashboard cards. Each step ticks itself when the app's data shows it done; you never tick one by hand. A step whose page is hidden is left out. **Hide this** puts the card away, and it goes away by itself when every step is done. **Settings, Guide**, **Show the first steps card** brings it back. A household that set up before this version does not see it unless it switches it on there.
+
+**Customize** opens the Dashboard's edit view: a switch to show or hide each card, and a handle or up and down buttons to move sections and the cards inside them. **Done** saves, **Cancel** leaves things as they were, and **Put everything back** returns the standard order. See [Customize the Dashboard](#customize-the-dashboard).
 
 **Previous month** and **Next month** beside the month name step through earlier months, as far back as the first month with transactions. **This month** comes back to today. On an earlier month, figures marked **As of today** are today's figures.
 
@@ -56,18 +63,22 @@ Click a row's category to file it (see [File a charge](#file-a-charge)). Click t
 
 This list includes accounts that are not counted, so its totals can differ from the budget's.
 
+Commands: `skl transactions` lists only the transactions that count as spending, newest first, for this month unless you add `--month`, `--year`, or `--from` with `--to`. Add `--merchant "<merchant>"` or `--line "<line>"` to narrow it and `--limit N` to see more than 100 rows. Its last lines give the count and total of every match, and say how many other rows this screen shows that are not spending; with `--line` it does not count the rows it left out.
+
 ### Reports
 
 How much you spent or earned over the period, where it went, what was saved and left over, and how it compares with an earlier period. Four tabs: **Spending**, **Income**, **Cash flow** and **Left over**.
 
 1. Pick the period in the top bar, and what to compare it with.
-2. Read the total, the chart, then every category ranked by its total, with its share and monthly average.
+2. Read the total, the chart, then every category ranked by its total, with its share and monthly average. On Spending, click a category's name to see the merchants inside it for the same dates, each with its part of the category. **All transactions** opens the category's transactions; **Back to every line** returns to the list as it was.
 3. Press **Merchant** beside **Group by** to rank by who was paid. A merchant's name opens its own page, with its spending by month and its transactions.
 4. On Spending, type in the **Show** box to look at only some budget lines. **All categories** brings everything back.
 5. Click a month or week in the chart to narrow the whole page to it. **Back to the whole period** undoes that.
 6. Click any figure to see the transactions behind it.
 
 Refunds on a spending category are on their own line, **Refunds and credits**. Transfers and accounts that are not counted are left out.
+
+Commands: `skl merchants` prints this screen's Spending tab grouped by Merchant, for this year unless you add `--month`, `--year`, or `--from` with `--to`; `skl merchants "<merchant>"` shows one merchant month by month and gives its total after refunds, while the list gives each merchant's purchases before refunds, with refunds on their own row. Add `--line "<line>"` to look at one budget line. A period given to these commands includes any transaction dated after today, so a "so far" figure can differ from this screen's Year to date when a charge is dated ahead.
 
 ### Budget
 
@@ -83,14 +94,15 @@ Months before this month are locked: their budget changes only through **Every m
 
 ### Recurring
 
-- **Charges** lists the charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for.
-- **Yearly bills** holds the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**.
+- **Monthly** (Recurring: Monthly) lists the weekly, every-two-weeks and monthly charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for, and fixed costs that no recurring charge matches (that second check looks at monthly and yearly charges together).
+- **Yearly** (Recurring: Yearly) holds the quarterly and yearly recurring charges under **Recurring charges**, and the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**. With Yearly bills switched off, the page keeps the recurring charges and hides the yearly bill cards. Each charge is on one page only, so splitting them changes no total.
 
 Only money going out counts as a recurring charge. A charge the app found by itself drops off once it has gone a whole extra cycle past its next date, so a canceled subscription leaves by itself. A charge you marked as recurring stays until you change the mark.
 
 ### Goals and Wish List
 
 - **Goals** shows how much is saved toward each goal, whether you are on pace (**Needed per month**, **Projected finish**), and how much balance no goal has claimed yet (**Available for goals**). A goal can be funded by linked accounts, either their **entire balance** or a **fixed amount**, plus anything saved outside them. A goal can also carry an ongoing cost, such as a mortgage, which joins the budget when you press **Start this cost** or **Mark complete**. Each card's **On What if** line says what the goal saves a month on What if.
+- **Add goal** templates: **Emergency fund** suggests six months of your every-month spending budget; **Down payment** asks the **Home price** and suggests 20% of it, and **Work out the payment** starts from that price; **Retirement** offers only retirement accounts to link. Every suggestion can be changed, and a target you typed is never replaced.
 - **Wish List** is a list of one-time things you want to buy, each with its cost, in the order you would buy them, with the total at the bottom. Nothing on it reaches the Budget, the Forecast or the top bar.
 
 Goals are for tracking. Saving for a goal never changes the budget or the Forecast.
@@ -109,13 +121,13 @@ A what-if never changes the real budget. Editing one never turns it on: only the
 
 Starting from the money you can draw on today, your income from **Settings, Salary** and the budget's costs month by month, where is your cash heading over the next 24 months?
 
-- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began.
+- **Runway** is how many months pass until the balance reaches zero. **Cash-flow positive** means it never does and ends no lower than it began. While the budget has no costs at all, the screen says **No budget yet** instead and links to Set up budget.
 - A second figure says how long the money lasts with no income at all.
 - The chart has one point per month, starting next month, and keeps going below zero so you can see how deep a shortfall gets.
 
 The projection reads balances, income and the budget, not transactions. Saving for a goal is never in the forecast.
 
-Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does.
+Commands: `skl forecast` prints this screen's 24 months (money in, money out, net and Drawable) with the runway; `skl runway` prints the runway and Drawable month by month. Add `--what-if "<name>"` to count a what-if, as picking it in the top bar does. With an empty budget both say so and point to Set up budget on the Budget screen, as the screen does. If a charity pot still puts money aside then, or the what-if counted adds costs of its own, they say how much, and the month Drawable reaches zero if that alone runs it down; the "If no money came in" line is left out.
 
 ### Notes
 
@@ -126,9 +138,11 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Bank connection**: whether the bank feed is connected and current, which banks need a sign-in, each account's type, and the **Categorization rules** list with a search box, delete, and **Rebuild learned rules**.
 - **Accounts**: each account's **Owner**, and the switches **Counted** (its transactions count toward spending), **Drawable** (its balance counts toward cash you can use), **Money put away**, and **Archive**.
 - **Mappings**: which budget line each incoming bank category rolls up into. A mapping cannot be deleted; map the category back to its own name to undo it.
+- **Starter packs**: add a starter pack's categories and store rules after setup. It names what it would add before anything changes, and asks before adding. See [Use a starter pack](#use-a-starter-pack).
 - **Merchants**: renames, **Suggested merges**, and names on Zelle payments.
 - **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and the **Charity** card.
-- **Guide**: the switch for the "This page answers" line.
+- **Guide**: the switch for the "This page answers" line, and **Show the first steps card**.
+- **Pages and layout**: **Features**, a switch for each extra (see [Turn extras on or off](#turn-extras-on-or-off)), then every page with a switch to show it and a handle or up and down buttons to move it inside its group. **Put everything back** shows every page in the standard order and leaves the feature switches as they are.
 - **Appearance**: Light, Dark or Match my computer.
 - **Backups**: when the last backup was made, **Open the folder**, and **Also copy backups to**. See [Back up and restore](#back-up-and-restore).
 - **Household**: your name and your partner's, and **Still to set up** for any interview step you skipped.
@@ -136,17 +150,18 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 
 ### The setup interview
 
-The first time you start the app, it asks a short set of questions. Only your name is required. A skipped step never fills in a guess: each screen that needs it shows a **Set this up** card. You can come back to any step under **Settings, Household**, **Still to set up**.
+The first time you start the app, it asks a short set of questions. Only the first step (what you want to use) and your name are required. A skipped step never fills in a guess: each screen that needs it shows a **Set this up** card. You can come back to any step under **Settings, Household**, **Still to set up**.
 
-1. **Who is in your household.** Your name, and a partner's if there is one.
-2. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid.
-3. **Your tax estimate.** Filing status and number of children.
-4. **Charity.** Off until you switch it on. A percent of take-home pay, a set amount each month, or a set amount each year.
-5. **Holidays.** Switch on US national holidays, or import a calendar file.
-6. **Link your banks.** Connect SimpleFIN Bridge (see the README), or skip to start by hand.
-7. **Your accounts.** Whose each account is and what type it is.
-8. **How to start filing.** Standard categories with well-known stores filed for you, categories only, or categories with a list of stores to tick.
-9. **Your first budget.** **Make this year's budget** creates the year and opens Set up budget.
+1. **What do you want to use?** A switch for each extra: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
+2. **Who is in your household.** Your name, and a partner's if there is one (with Partner off, just yours).
+3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank. Enter the pay you get now: it starts as **Already being paid**. A later start month is allowed, but the Forecast counts no pay before it; starting a new job, keep your current pay here and add the new job as a what-if.
+4. **Your tax estimate.** Filing status and number of children.
+5. **Charity.** Off until you switch it on. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**.
+6. **Holidays.** Switch on US national holidays, or import a calendar file.
+7. **Link your banks.** Connect SimpleFIN Bridge (see the README), or skip to start by hand.
+8. **Your accounts.** Whose each account is and what type it is.
+9. **How to start filing.** First a **Starting set**: a starter pack of categories and store rules, such as Standard US household, Single renter or Family with a mortgage. Then how much of it to use: categories with well-known stores filed for you, categories only, or categories with a list of stores to tick. See [Use a starter pack](#use-a-starter-pack).
+10. **Your first budget.** **Make this year's budget** creates the year and opens Set up budget.
 
 ### The sample and the walk-through
 
@@ -164,7 +179,7 @@ Each task gives the clicks, what will happen, and the `skl` command when there i
 ### Link your banks
 
 1. Sign up at SimpleFIN Bridge and link your banks there. Make a setup token and copy it.
-2. Open the app's data folder. In the interview's **Link your banks** step, press **Open the folder**. Outside the interview, paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar (`%LOCALAPPDATA%\finance` on a copy set up before the folder was renamed); **Settings, Bank connection** shows the token's full path.
+2. Open the app's data folder. In the interview's **Link your banks** step, press **Open the folder**. Outside the interview, the data folder is `skallary` inside your Windows account's AppData, Local folder. Paste `%LOCALAPPDATA%\skallary` into the File Explorer address bar (`%LOCALAPPDATA%\finance` on a copy set up before the folder was renamed); **Settings, Bank connection** shows the token's full path.
 3. Save the token in that folder as `simplefin-token.txt` with Notepad (Save as type: All files).
 4. Press **Connect**, in the interview step or on **Settings, Bank connection**.
 
@@ -184,6 +199,15 @@ To fix a bank listed in red under **Settings, Bank connection**: press **Open Si
 What will happen: the row is filed. A message at the bottom says what was filed; press **Undo** in it, or use **Recent categorizations** on Transactions within 30 days. Picking a category on a row with no category files every transaction from that payee the same way, past and future.
 
 Command: `skl file "<merchant>" "<category>"` files the latest charge from that merchant. Add `--all` to file every charge from that merchant from now on (a rule). Use `"Transfer"` as the category for a transfer.
+
+### Review charges with no category by number
+
+Useful from a terminal, or with an AI tool such as Claude Code walking through the list with you.
+
+1. Run `skl review`. It lists every transaction with no category, newest first, numbered from 1, with its date, merchant, amount, account and a likely category when every earlier charge from that merchant was filed the same way. It also prints a batch word for this list.
+2. Run `skl review file <numbers> "<category>" --batch <batch>` with that batch word, for one row (`3`) or several (`1,3,4`). It files only the numbers you choose; to file a store's other charges too, make a rule with `skl file "<store>" "<category>" --all`. Add `--dry-run` to check first without filing.
+
+What will happen: the rows you chose are filed, all of them or none. A likely category is only a suggestion; nothing is filed until you file it. The numbers belong to that one list and last 30 minutes. If a bank sync has changed, removed or filed one of the chosen rows since the list was printed, nothing is filed and you are asked to run `skl review` again, so a number never files a different transaction. Each filing is listed under **Recent categorizations** on Transactions, with **Undo**. If an earlier correction would put a chosen row somewhere other than the category you named, nothing is filed and the refusal names the row and where it would land.
 
 ### Make a rule
 
@@ -221,14 +245,14 @@ To see how the budget is doing, use `skl spending`. It lists each spending line'
 
 ### Track yearly bills
 
-1. Open **Recurring, Yearly bills**.
+1. Open **Recurring**, then the **Yearly** tab.
 2. Press **Add a yearly bill**. Give its name, who it is paid to, the budget line, the months it is due, and the amount (leave it blank if you do not know it yet).
 3. Or look at **Suggestions from your history** and press **Add** on a bill the app found.
 4. **Take it out of the line** lowers the line's usual amount by the bill's share, so the bill is not counted twice.
 
 What will happen: the budget plans for the bill in its months, and the app marks it paid when it matches a payment by the payee's name. **Tick as paid** and **Pick the payment** fix a match by hand. When a bill cost a different amount, **Accept the new amount** plans next year with it.
 
-For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or an `.ics` file imported under **Import a calendar file**.
+For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or a calendar file (.ics) saved from Google Calendar, Outlook or Apple Calendar and imported under **Import a calendar file**.
 
 For charges that repeat monthly, weekly and so on, use **Recurring, Charges** instead. Commands: `skl recurring list` lists your marks; `skl recurring mark "<merchant>" <dollars|all> <cadence>` marks a charge recurring (cadence: monthly, weekly, biweekly, quarterly or annual); `skl recurring unmark "<merchant>"` removes a mark; `skl recurring hide "<merchant>"` marks it not recurring. Add `--account "<name part>"` when the merchant charges more than one account.
 
@@ -271,6 +295,45 @@ To restore:
 
 There is no `skl` command for backups.
 
+### Choose your pages
+
+1. Open **Settings, Pages and layout**.
+2. Switch a page off to hide it from the sidebar and from Help. Its data stays, and a link to it from another screen still opens it.
+3. Drag a page by its handle, or use its up and down buttons, to move it inside its group. A page cannot move to another group.
+4. **Put everything back** shows every page in the standard order. The feature switches stay as they are.
+
+From a terminal: `skl pages list`, `skl pages hide "<page>"`, `skl pages show "<page>"`, `skl pages order plan "Budget" "Goals" "Recurring"` (name every page in the group once) and `skl pages reset`.
+
+### Customize the Dashboard
+
+1. On the Dashboard, press **Customize**.
+2. Switch a card off to hide it. The month bar cannot be hidden. A card whose page is hidden (such as Goals) is hidden with it, and the edit view says why.
+3. Move whole sections up and down, or the cards inside a section. A card stays in its own section.
+4. Press **Done** to save, or **Cancel** to leave things as they were. **Put everything back** returns the standard order.
+
+The same layout is used for this month and for earlier months. From a terminal: `skl dashboard list`, `skl dashboard hide "<card>"`, `skl dashboard show "<card>"`, `skl dashboard order sections ...`, `skl dashboard order "<section>" ...` and `skl dashboard reset`.
+
+### Turn extras on or off
+
+The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
+
+1. Open **Settings, Pages and layout**, **Features**.
+2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything. Each switch has one line under it saying what the extra does.
+3. While the Charity pot is switched off and it still sets money aside (a share of your pay or a set amount), this screen says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it. The screen says this each time you open it, not only when you switch. Once the pot puts nothing aside, if your Charity budget line still plans money of its own from this month on, the screen says how much a month and offers a second button, **Also stop planning $X a month for Charity**, each time you open the screen. That button sets that line to $0 from this month on in this year's budget and every later one, one-month amounts included; earlier months and finished years keep their budget. If a goal adds to Charity or you planned a big month on it, those are kept, and the app says what they still add. Each button changes only its own part. If you later switch the Charity pot back on, the pot stays stopped until you start it again in Settings, Salary, and the app says so.
+4. With Partner off, the partner's choices are hidden but what you saved still counts. If that leaves a partner's own accounts out, Settings, Accounts says so; if the charity pot counts other accounts than your own and shared ones (and a partner's, when you have one), Settings, Salary names the ones it counts. Turn Partner on to change either.
+
+From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
+
+### Use a starter pack
+
+A starter pack is a set of categories, groups and store rules. Skallary comes with three: Standard US household (the usual starting set), Single renter and Family with a mortgage. You can add your own pack files to a `packs` folder inside your data folder; [packs.md](packs.md) explains the file.
+
+- **At setup:** pick it under **How to start filing**, **Starting set**.
+- **Later, in the app:** open **Settings**, **Starter packs**. Pick a pack and how much of it to use; **What it would add** names each new category and store rule before anything changes. Press **Add from this pack**, then **Add** to confirm. The result, like the confirmation, says where the new rules and categories show up.
+- **Later, from a terminal:** run `skl pack list`, then `skl pack apply "<pack>" --dry-run` to see what it would add, then the same without `--dry-run`. Add `--rules none` to add only its categories.
+
+A pack only adds categories and rules you are missing. It never removes or renames anything. Its new rules file matching purchases, as any rule you add does. New store rules are listed under Settings, Bank connection, and a new category shows in Settings, Mappings once a purchase is filed under it. Its groups become your groups only if you have not saved your own; the command says so, since your groups change how spending is grouped on What if. `skl pack check <file>` checks a pack file you are writing and says in plain words what is wrong.
+
 ### Start the sample
 
 1. In the **skallary** folder, double-click **Start-Sample.cmd**, or run `.\Start-Sample.cmd` in PowerShell.
@@ -284,7 +347,7 @@ Run `.\Start-Sample.cmd --filled` to skip the interview and open a sample with a
 `skl` does many of the things the screens do, from a terminal. Run `skl help` for the full list, grouped by screen. In PowerShell outside the sample's commands window, type `.\skl` from the **skallary** folder, or add the folder to your PATH.
 
 - Commands without "(file)" talk to the open app, so its screens show the change. Add `--dry-run` to preview a change without making it.
-- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl forecast`, `skl runway` and `skl what-if check` take it too.
+- Commands with "(file)" work with the app closed. Add `--json` for structured results; `skl spending`, `skl merchants`, `skl transactions`, `skl review`, `skl forecast`, `skl runway`, `skl what-if check`, `skl features list`, `skl pages list`, `skl dashboard list` and `skl pack list` take it too.
 - When a command reads the sample, its first line says "Sample data (invented), not your own." Your own data gets nothing extra.
 - `--port <n>` picks which running app to reach, and `--db <path>` picks a database file. In the **Skallary Sample commands** window these are refused: commands there reach only the sample.
 - When a command refuses, it says why and names the step to take, such as opening Budget and choosing Set up budget.
@@ -303,6 +366,10 @@ The commands, as `skl help` lists them:
 | Budget | `skl pot floor <dollars>` | Sets the least the charity pot's account keeps. |
 | Budget | `skl pot account "<account name part>"` | Makes an account the charity pot's account. |
 | Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
+| Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
+| Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |
+| Review | `skl review` | Lists the transactions with no category, numbered, with a likely category where the history is clear. Changes nothing. |
+| Review | `skl review file <numbers> "<category>" --batch <batch>` | Files rows of that list by number, all or none. A rule for a store comes from `skl file --all`. |
 | Recurring | `skl recurring list` | Lists your recurring and not-recurring marks. |
 | Recurring | `skl recurring mark "<merchant>" <dollars\|all> <cadence>` | Marks a charge recurring. |
 | Recurring | `skl recurring unmark\|hide "<merchant>" [<dollars>]` | Removes a mark, or hides a charge as not recurring. |
@@ -314,6 +381,22 @@ The commands, as `skl help` lists them:
 | Forecast | `skl runway [--what-if "<name>"]` | The Forecast screen's runway, and Drawable month by month. |
 | Forecast | `skl actuals rollup` (file) | Monthly actual totals by line. |
 | Bank | `skl sync` | Runs a bank sync. |
+| Settings | `skl features list [--json]` | Lists each extra and whether it is on. |
+| Settings | `skl features on\|off "<extra>"` | Turns an extra on or off. Its data and the figures are kept. |
+| Settings | `skl pages list [--json]` | Lists the pages by sidebar group and marks the hidden ones. |
+| Settings | `skl pages hide\|show "<page>"` | Hides or shows a page. |
+| Settings | `skl pages order record\|plan\|model "<page>" ...` | Sets the page order inside one group; name every page in it once. |
+| Settings | `skl pages reset` | Shows every page in the standard order. |
+| Dashboard | `skl dashboard list [--json]` | Lists the sections and cards and marks the hidden ones. |
+| Dashboard | `skl dashboard hide\|show "<card>"` | Hides or shows a card. |
+| Dashboard | `skl dashboard order sections "<section>" ...` | Sets the order of the sections; name every section once. |
+| Dashboard | `skl dashboard order "<section>" "<card>" ...` | Sets the card order inside one section; name every card in it once. |
+| Dashboard | `skl dashboard reset` | Puts every card back in the standard order. |
+| Dashboard | `skl first-steps` | Lists the first steps and which are done. |
+| Dashboard | `skl first-steps show\|hide` | Turns the first steps card on or off. |
+| Settings | `skl pack list [--json]` | Lists the starter packs. |
+| Settings | `skl pack check <file>` (file) | Checks a pack file you wrote. Needs no app. |
+| Settings | `skl pack apply "<pack>" [--rules all\|none]` | Shows what a pack would add, then adds its missing categories and rules. |
 
 ## For AI tools
 
@@ -324,3 +407,7 @@ If you are an AI tool (such as Claude Code or Codex) helping someone with their 
 3. Compute figures through `skl` (for example `skl spending` or `skl spending "<line>"`), not by querying the database. `skl forecast` and `skl runway` give the Forecast screen's figures, and `skl what-if check "<name>"` gives the What if screen's verdict and salary needed. Spending totals depend on rules, corrections, transfer matching, category mappings, which accounts count, and the charity pot, and a plain query gets them wrong.
 4. Read [the data dictionary](data-dictionary.md) to understand what the app stores and how its figures are derived.
 5. Use this guide to tell the person which screen and clicks do what they asked, when no command does it.
+
+## Data folders on a Mac or Linux
+
+On a Mac, new installs keep data in `~/Library/Application Support/skallary`. On Linux, they use `$XDG_DATA_HOME/skallary` when `XDG_DATA_HOME` names a folder you set, starting with `/`, or `~/.local/share/skallary` otherwise. The database is `finance.db` inside that folder. An existing database under `~/skallary` or `~/finance` keeps being used until a database exists in the new location; nothing is moved. Sample folders sit beside the app's folder, named `skallary-walkthrough` and `skallary-sample`. On a Mac or Linux, use `start.sh` and `start-sample.sh` from a terminal (for example, `sh start-sample.sh --filled`).

@@ -1,6 +1,6 @@
 // cli/finance.ts
 import { mkdirSync } from "node:fs";
-import { spawn } from "node:child_process";
+import { openSampleUrl, sampleStartFile } from "../server/platform.js";
 import { dirname } from "node:path";
 import { NodeRepository } from "../src/data/repo.node.js";
 import { dbFile } from "../src/data/data-folder.node.js";
@@ -13,7 +13,7 @@ import { readHealthInput } from "../src/data/health-input.node.js";
 import { householdFromSetting, includePartnerFromSetting, HOUSEHOLD_KEY, INCLUDE_PARTNER_KEY } from "../src/domain/household.js";
 import { rememberHouseholdPeople } from "../src/domain/account-display.js";
 import type { Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
-import { APP_USAGE, isRefusal, runAppVerb, SAMPLE_BANNER, sampleJson } from "./app-verbs.js";
+import { APP_USAGE, commandUsage, isRefusal, runAppVerb, printHouseholdHelp, SAMPLE_BANNER, sampleJson } from "./app-verbs.js";
 import { SAMPLE_STAMP_KEY } from "../src/domain/sample-data.js";
 import { runWhy } from "./why.js";
 import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
@@ -96,15 +96,21 @@ if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
 }
 
 if (cmd === "help" || cmd === "--help" || cmd === "-h") {
-  console.log(USAGE);
-  process.exit(0);
-}
-if (cmd === "--open-sample") {
   try {
-    if (!sample) throw new Error("Open the sample with Start-Sample.cmd.");
+    await printHouseholdHelp({ base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`, sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
+  } catch (e) {
+    // The sample's refusal (not running, not the sample) in its own words, not a stack trace.
+    if (!isRefusal(e)) throw e;
+    console.error(e.message);
+    process.exitCode = 1;
+  }
+  // Not process.exit() after a refusal: see the note on runAppVerb below.
+  if (process.exitCode !== 1) process.exit(0);
+} else if (cmd === "--open-sample") {
+  try {
+    if (!sample) throw new Error(`Open the sample with ${sampleStartFile()}.`);
     await assertSampleServer(`http://127.0.0.1:${sample.port}`);
-    const opener = spawn(process.env.ComSpec ?? "cmd.exe", ["/c", "start", "", "http://127.0.0.1:4330"], { stdio: "ignore", windowsHide: true });
-    opener.on("error", () => { console.error("Open http://127.0.0.1:4330 in your browser."); process.exitCode = 1; });
+    await openSampleUrl();
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error));
     process.exitCode = 1;
@@ -290,7 +296,8 @@ if (handledByApp) {
   if (process.argv.includes("--json")) printJson(items, 2);
   else for (const i of items) print(`${i.priority}. ${i.name.padEnd(24)} cost=${formatCents(i.costCents)}`);
 } else {
-  console.error(USAGE);
+  // A known first word with a missing or unknown next word gets its own commands, not the whole list.
+  console.error(commandUsage(cmd) ?? USAGE);
   process.exit(1);
 }
 

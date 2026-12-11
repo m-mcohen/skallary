@@ -26,7 +26,7 @@ export const FORECAST_HELP: HelpScreen[] = [
         label: "Income in the forecast",
         meaning: "The line under the heading: what comes in each month once every salary has started, and where it comes from.",
         how:
-          "Your current salary from Settings, Salary, from its start month. A yearly base salary is worked the way the salary ladder works it: federal income tax and Social Security and Medicare come out, and your benefits; what is left is what lands in the bank. Tax figures from your paycheck, typed under Settings, Salary with how often you are paid, take the place of the estimates for your current salary only; state and local taxes are not estimated, so type them from a pay stub. Monthly pay into the bank is counted as you typed it. An additional salary joins from its own month: a W-2 salary is taxed with yours (on one return when married filing jointly, otherwise on its own single return), and a monthly amount is counted as it is. Any income line on the budget itself is added too. With no salary set it says so, and nothing comes in.",
+          "Your current salary from Settings, Salary, from its start month. A yearly base salary is worked the way the salary ladder works it: federal income tax and Social Security and Medicare come out, and your benefits; what is left is what lands in the bank. Tax figures from your paycheck, typed under Settings, Salary with how often you are paid, take the place of the estimates for your current salary only; state and local taxes are not estimated, so type them from a pay stub. Monthly pay into the bank is counted as you typed it. An additional salary joins from its own month: a W-2 salary is taxed with yours (on one return when married filing jointly, otherwise on its own single return), and a monthly amount is counted as it is. Any income line on the budget itself is added too. With no salary set it says so, and nothing comes in. When your current salary starts in a later month, that salary is counted only from that month (other pay still counts), and the line says so: if you are paid now, enter your current pay under Settings, Salary and add the new job as a what-if.",
       },
       {
         label: "Runway",
@@ -43,13 +43,13 @@ export const FORECAST_HELP: HelpScreen[] = [
         label: "Cash-flow positive, or Lasts past 24 months",
         meaning: "No month in the projection reaches zero.",
         how:
-          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling.",
+          "Cash-flow positive is shown when the balance never reaches zero and ends the 24 months no lower than it began, so more comes in than goes out. Lasts past 24 months is shown when the balance never reaches zero but is still falling. While the budget has no costs at all, No budget yet is shown instead, with a link to Set up budget. If a charity pot still puts money aside then, the screen says how much a month, and the month Drawable reaches zero if that alone runs it down.",
       },
       {
         label: "If no money came in",
         meaning: "The small safety line under the heading: how long the money would last with no income at all.",
         how:
-          "The same 24 months and the same costs, with every salary and income line left out and the Charity line as budgeted. It counts whole months from next month, like Runway, or says more than 24 months when the money outlasts the projection.",
+          "The same 24 months and the same costs, with every salary and income line left out and the Charity line as budgeted. It counts whole months from next month, like Runway, or says more than 24 months when the money outlasts the projection. It is left out while the budget is empty.",
       },
       {
         label: "Average monthly change",

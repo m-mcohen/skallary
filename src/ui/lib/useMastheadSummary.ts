@@ -40,6 +40,7 @@ import type { Account, NormalizedTxn } from "../../domain/types";
 import type { AccountBalance, BudgetLine, Goal, GoalAccountLink, Plan } from "../../domain/plan-types";
 import type { CategorySetting } from "../../domain/category-settings";
 import type { CategorizationRule } from "../../domain/rules";
+import type { PaySchedule } from "../../domain/paycheck";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../../domain/salary";
 import type { TransactionAdjustment } from "../../domain/adjustments";
 import { prepareTransactions } from "../../domain/pipeline";
@@ -108,6 +109,8 @@ export type MastheadInputs = Omit<MastheadSummaryInput, "scenario"> & {
   spendingCurves?: SpendingCurves | null;
   /** Income this month so far against last month, the top payers, and what investments paid. Null when it could not be read. */
   incomeThisMonth?: IncomeMonthToDate | null;
+  /** How often the user is paid, from Settings, Salary; null when none is set. The Income card says it while no pay has come in. */
+  paySchedule?: PaySchedule | null;
   /** What the Dashboard's month bar needs to show a past month. Null when the rows could not be read. */
   monthSource?: MonthSource | null;
   /** The transactions could not be read, so the top bar has no statement: it says so rather than loading forever. */
@@ -120,7 +123,7 @@ export type MastheadInputs = Omit<MastheadSummaryInput, "scenario"> & {
 
 /** The head's summary plus the reads that are not part of the projection. */
 export type HeadState = MastheadSummary &
-  Pick<MastheadInputs, "trailingCents" | "trailingWindow" | "spentThisMonth" | "spendingCurves" | "incomeThisMonth" | "monthSource" | "equationUnreadable" | "lastSeedAt" | "reseedDue" | "bankProblems">;
+  Pick<MastheadInputs, "trailingCents" | "trailingWindow" | "spentThisMonth" | "spendingCurves" | "incomeThisMonth" | "paySchedule" | "monthSource" | "equationUnreadable" | "lastSeedAt" | "reseedDue" | "bankProblems">;
 
 /**
  * The raw reads, refreshed when the plan or the tick changes and at no other
@@ -196,6 +199,8 @@ export function useMastheadInputs(
           // Local today: the tile says "through Sep 20" in the reader's own calendar.
           spentThisMonth: prepared ? spentMonthToDate(prepared, accounts, forTile![2], today) : null,
           spendingCurves: prepared ? spendingCurves(prepared, accounts, forTile![2], today) : null,
+          // Said on the Income card only while the user's own salary has started (the saved frequency is the user's, not an added earner's).
+          paySchedule: salaryAssumptions.currentSalary && salaryAssumptions.currentSalary.fromPeriod <= today.slice(0, 7) ? salaryAssumptions.paySchedule ?? null : null,
           incomeThisMonth: prepared ? incomeMonthToDate(prepared, accounts, forTile![2], today) : null,
           // Kept so the Dashboard can show a past month without reading again.
           // The budget of record, never a what-if: a what-if never changes a past month.
@@ -234,8 +239,8 @@ export function useMastheadSummary(
 ): HeadState | null {
   return useMemo(() => {
     if (!inputs) return null;
-    const { trailingCents, trailingWindow, spentThisMonth, spendingCurves, incomeThisMonth, monthSource, equationUnreadable, lastSeedAt, reseedDue, bankProblems: problems, ...summaryInput } = inputs;
-    return { ...summariseForMasthead({ ...summaryInput, scenario, whatIf, goals, goalLinks }), trailingCents, trailingWindow, spentThisMonth, spendingCurves, incomeThisMonth, monthSource, equationUnreadable, lastSeedAt, reseedDue, bankProblems: problems };
+    const { trailingCents, trailingWindow, spentThisMonth, spendingCurves, incomeThisMonth, paySchedule, monthSource, equationUnreadable, lastSeedAt, reseedDue, bankProblems: problems, ...summaryInput } = inputs;
+    return { ...summariseForMasthead({ ...summaryInput, scenario, whatIf, goals, goalLinks }), trailingCents, trailingWindow, spentThisMonth, spendingCurves, incomeThisMonth, paySchedule, monthSource, equationUnreadable, lastSeedAt, reseedDue, bankProblems: problems };
   }, [inputs, scenario, whatIf, goals, goalLinks]);
 }
 

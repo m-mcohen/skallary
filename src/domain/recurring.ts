@@ -372,23 +372,31 @@ export function detectRecurring(
 /**
  * Cross-reference detected series with the recurring lines on the budget.
  *
- * The cross-check is the value: a series with no budget line is a bill you
- * are not planning for, and a budget line with no series is either a dead
+ * The cross-check is the value: a series with no budget line at all (fixed or
+ * variable) is a bill you are not planning for, and a budget line with no series is either a dead
  * subscription or a feed that stopped reporting it. Both are actionable in
  * ways the raw list is not.
  */
 export function auditAgainstBudget(
   series: RecurringSeries[],
-  recurringCategories: string[]
+  recurringCategories: string[],
+  /** Every line the budget plans an amount for in the month checked, fixed or not. A charge on one of these is planned for. Null when the budget could not be read: only the fixed lines then count. */
+  plannedLines: string[] | null = null,
+  /** Lines the budget plans for anywhere in the year, plus categories a yearly bill covers. A quarterly or yearly charge is planned for when its line is here, in whatever months it lands. Ignored while the budget could not be read. */
+  plannedThroughYear: string[] = []
 ): BillsAudit {
   const budgeted = new Set(recurringCategories);
+  const planned = new Set(plannedLines ?? recurringCategories);
+  const yearWide = new Set(plannedLines === null ? [] : plannedThroughYear);
   const detectedCats = new Set(
     series.map((s) => s.planningCategory).filter((c): c is string => Boolean(c))
   );
   return {
     detectedSeries: series,
     unbudgetedSeries: series.filter(
-      (s) => !s.planningCategory || !budgeted.has(s.planningCategory)
+      (s) =>
+        !s.planningCategory ||
+        !(planned.has(s.planningCategory) || ((s.cadence === "quarterly" || s.cadence === "annual") && yearWide.has(s.planningCategory)))
     ),
     missingActuals: [...budgeted].filter((c) => !detectedCats.has(c)),
   };

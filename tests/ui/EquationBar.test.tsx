@@ -52,6 +52,15 @@ describe("desktop", () => {
     expect(9000 - 900 - 5600).toBe(2500);
   });
 
+  // The walk-through: before a paycheck lands, the bar's month figure ($2,500 here) and the Dashboard's
+  // "Left over so far" (earned less spent since the 1st) differ. The month figure is the plan, and says so.
+  test("this month's result is labeled as the plan; the year's is not", () => {
+    render(<EquationBar equation={EQ} />);
+    expect(term("left").textContent).toBe("$2,500.00planned left over");
+    fireEvent.click(screen.getByRole("tab", { name: "Year" }));
+    expect(term("left").textContent).not.toContain("planned");
+  });
+
   test("spent so far sits under the budget, with a bar measured against the budget without Charity", () => {
     render(<EquationBar equation={EQ} />);
     expect(term("budget").textContent).toContain("$2,400.00 spent so far");
@@ -92,6 +101,17 @@ describe("desktop", () => {
     expect(term("budget").textContent).toContain("over by $1,400.00");
   });
 
+  test("before any budget is set up: says so and points to Set up budget, never over by or a huge left over", () => {
+    const none = { ...EQ, month: { ...MONTH, budgetCents: 0, spentAgainstCents: 0, leftOverCents: 900000, spentSoFarCents: 240000 } };
+    render(<EquationBar equation={none} />);
+    expect(term("budget").textContent).toContain("no budget yet");
+    expect(term("budget").textContent).not.toContain("over by");
+    expect(within(term("budget")).getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+    expect(term("left").textContent).toContain("–");
+    expect(term("left").textContent).not.toContain("$9,000.00");
+    expect(within(term("budget")).getByRole("progressbar").getAttribute("aria-valuetext")).not.toContain("over by");
+  });
+
   test("Month / Year switches every figure, and the choice is remembered", () => {
     render(<EquationBar equation={EQ} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
@@ -122,23 +142,23 @@ describe("desktop", () => {
     const firmMonthly = { ...EQ, paySteps: { ...EQ.paySteps, estimated: { monthly: false, yearly: true } } };
     const { unmount } = render(<EquationBar equation={EQ} />);
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).toContain("Tax is estimated, without state or local tax. Add your pay stub in Settings, Salary for exact figures.");
     unmount();
     cleanup();
     render(<EquationBar equation={firmMonthly} />);
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Tax is estimated, without state or local tax");
     // The Year steps follow their own flag, both ways.
     cleanup();
     render(<EquationBar equation={{ ...EQ, paySteps: { ...EQ.paySteps, estimated: { monthly: true, yearly: false } } }} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).not.toContain("Tax is estimated, without state or local tax");
     cleanup();
     render(<EquationBar equation={firmMonthly} />);
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     fireEvent.click(within(term("bank")).getByRole("button", { name: "About Into the bank" }));
-    expect(screen.getByTestId("pay-steps").textContent).toContain("Some lines are estimates");
+    expect(screen.getByTestId("pay-steps").textContent).toContain("Tax is estimated, without state or local tax. Add your pay stub in Settings, Salary for exact figures.");
   });
 
   // The period is named out loud and the figures need to be easy to tell apart, with no motion.
@@ -194,7 +214,7 @@ describe("desktop", () => {
     rerender(<EquationBar equation={EQ} collapsed onCollapsedChange={onCollapsedChange} />);
     expect(screen.queryByTestId("eq-bank")).toBeNull();
     expect(term("left").textContent).toContain("$2,500.00");
-    expect(term("left").textContent).toContain("left over, Current month \u00b7 January 2027");
+    expect(term("left").textContent).toContain("planned left over, Current month \u00b7 January 2027");
     fireEvent.click(screen.getByRole("tab", { name: "Year" }));
     expect(term("left").textContent).toContain("left over, Budget year \u00b7 2027");
     const show = screen.getByRole("button", { name: "Show the equation" });
@@ -316,5 +336,48 @@ describe("phone", () => {
     fireEvent.click(year);
     expect(screen.getByRole("button", { name: /left over, Budget year \u00b7 2027/ }).textContent).toContain("$28,200.00");
     expect(fold.getAttribute("aria-expanded")).toBe("false");
+  });
+});
+
+describe("no budget yet, when only yearly-bill rows are budgeted", () => {
+  test("the walk-through sample: a $90 yearly row and no lines reads no budget yet, with the link, not over by", () => {
+    const sample = { ...EQ, month: { ...MONTH, budgetCents: 9000, spentAgainstCents: 9000, spentSoFarCents: 353450 + 9000, leftOverCents: 900000, hasOwnLines: false } };
+    render(<EquationBar equation={sample} />);
+    expect(term("budget").textContent).toContain("no budget yet");
+    expect(term("budget").textContent).not.toContain("over by");
+    expect(within(term("budget")).getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+    expect(term("left").textContent).toContain("–");
+  });
+
+  test("the budget figure is a dash, not the yearly row's $90, beside no budget yet", () => {
+    const sample = { ...EQ, month: { ...MONTH, budgetCents: 9000, spentAgainstCents: 9000, spentSoFarCents: 353450 + 9000, leftOverCents: 900000, hasOwnLines: false } };
+    render(<EquationBar equation={sample} />);
+    expect(term("budget").textContent).not.toContain("$90.00");
+    expect(term("budget").textContent).toContain("–");
+  });
+
+  test("a household with lines never sees it, even with nothing spent", () => {
+    const real = { ...EQ, month: { ...MONTH, spentSoFarCents: 0, hasOwnLines: true } };
+    render(<EquationBar equation={real} />);
+    expect(term("budget").textContent).not.toContain("no budget yet");
+  });
+});
+
+describe("the flag is authoritative; zero totals only decide when it is absent", () => {
+  const zero = { budgetCents: 0, spentAgainstCents: 0, spentSoFarCents: 0 };
+  test("month: a line planned only for another month (zero totals) with hasOwnLines true is a real budget", () => {
+    render(<EquationBar equation={{ ...EQ, month: { ...MONTH, ...zero, hasOwnLines: true } }} />);
+    expect(term("budget").textContent).not.toContain("no budget yet");
+    expect(within(term("budget")).queryByRole("link", { name: "Set up budget" })).toBeNull();
+    expect(term("left").textContent).toContain("$2,500.00");
+  });
+  test("year: the same", () => {
+    render(<EquationBar equation={{ ...EQ, year: { ...YEAR, ...zero, hasOwnLines: true } }} />);
+    fireEvent.click(screen.getByRole("tab", { name: "Year" }));
+    expect(term("budget").textContent).not.toContain("no budget yet");
+  });
+  test("an absent flag with zero totals keeps the old reading: no budget yet", () => {
+    render(<EquationBar equation={{ ...EQ, month: { ...MONTH, ...zero } }} />);
+    expect(term("budget").textContent).toContain("no budget yet");
   });
 });

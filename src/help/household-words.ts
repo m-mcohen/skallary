@@ -7,6 +7,17 @@ import type { Household } from "../domain/household";
 import type { CharityPot } from "../domain/charity-pot";
 
 let partnerName: string | null = null;
+let yearlySaved = false;
+
+/** Remembers whether the current salary saved is a yearly salary, for the switched-off help note. */
+export function rememberSalaryForHelp(current: { kind: string } | null | undefined): void {
+  yearlySaved = current?.kind === "gross";
+}
+
+/** True when the saved current salary is a yearly salary (Settings, Salary then shows a note with Tax estimate off). */
+export function yearlySalarySaved(): boolean {
+  return yearlySaved;
+}
 let pot: Pick<CharityPot, "on" | "name"> | null = null;
 
 /** Remembers the charity pot (null: off) for the help and the screens that name it. */

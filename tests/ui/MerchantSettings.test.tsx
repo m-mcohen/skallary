@@ -132,3 +132,30 @@ describe("Your renames", () => {
     expect(data.calls.saved).toEqual([{ sourceName: "Lakeshore Credit Card Payment", displayName: "Lakeshore" }]);
   });
 });
+
+// Task 3.5, rows 111-115: the Merchants screen's explanations, one short line each.
+describe("copy rows 111-115", () => {
+  test("each card keeps one short line", async () => {
+    const data = layer();
+    const base = data.getTransactions;
+    data.getTransactions = async () => [...(await base()), { sourceTransactionId: "z1", accountId: "a1", date: "2026-09-01", amountCents: -2000, sourceCategory: "Transfers", merchant: "Zelle", payee: "Zelle", isTransfer: false, sourceUpdatedAt: null, memo: "Zelle payment to Sam Example" } as never];
+    render(<MerchantSettings dataLayer={data} />);
+    await screen.findByTestId("suggestion-NETFLIX");
+    expect(screen.getByText("A rename changes only the name shown, on past and future transactions.")).toBeTruthy();
+    expect(screen.getByText("Accept shows the first name as the second. Dismiss hides the suggestion for good. Nothing changes until you press one.")).toBeTruthy();
+    expect(screen.getByText("Each line shows a bank's name as another name. Remove one to show the bank's name again.")).toBeTruthy();
+    expect(screen.getByText("Some banks label a payment Zelle and put the person's name in the note. Turn this on to show that name.")).toBeTruthy();
+    for (const gone of [/Which names are the same merchant/, /Category rules and recurring charges still read/, /reference code at the end/, /whatever its capital letters/, /restore the original labels/]) {
+      expect(document.body.textContent).not.toMatch(gone);
+    }
+  });
+
+  test("dismissed pairs keep one short line", async () => {
+    const data = layer();
+    render(<MerchantSettings dataLayer={data} />);
+    await screen.findByTestId("suggestion-NETFLIX");
+    await userEvent.setup().click(within(suggestionRow("NETFLIX")).getByRole("button", { name: /Dismiss/ }));
+    await screen.findByText("Pairs you chose to keep apart.");
+    expect(document.body.textContent).not.toMatch(/Show again puts one back in Suggested merges/);
+  });
+});

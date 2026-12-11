@@ -4,10 +4,10 @@
 import { PORT } from "./security.js";
 import { startServer } from "./start.js";
 
-import { openRepo } from "./db/openDb.js";
+import { openRepoAtStartup } from "./db/openDb.js";
 import { OlderDatabaseError } from "../src/data/migrate.node.js";
 
-try { openRepo(); }
+try { openRepoAtStartup(); }
 catch (error) {
   if (!(error instanceof OlderDatabaseError)) throw error;
   console.error(error.message);

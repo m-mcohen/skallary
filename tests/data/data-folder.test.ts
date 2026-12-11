@@ -72,8 +72,12 @@ describe("the base folder", () => {
     putDb("finance");
     expect(dbFile()).toBe(join(base, "finance", "finance.db"));
     vi.stubEnv("LOCALAPPDATA", "");
+    vi.stubEnv("XDG_DATA_HOME", "");
     vi.stubEnv("HOME", join(base, "home"));
-    expect(appDataBase()).toBe(join(base, "home"));
-    expect(dbFile()).toBe(join(base, "home", "skallary", "finance.db"));
+    // Windows uses HOME itself; a Mac and Linux use the system's data place inside it.
+    const home = process.platform === "win32" ? join(base, "home")
+      : process.platform === "darwin" ? join(base, "home", "Library", "Application Support") : join(base, "home", ".local", "share");
+    expect(appDataBase()).toBe(home);
+    expect(dbFile()).toBe(join(home, "skallary", "finance.db"));
   });
 });

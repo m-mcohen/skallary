@@ -17,8 +17,14 @@ import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
+import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
+import { REVIEW_USAGE, reviewArgsOrRefuse, runReviewVerb } from "./review-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
+import { emptyBudgetWords, type EmptyBudgetPot, type EmptyBudgetWhatIf } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
+import { answerRange, limitFrom, periodWords, MAX_LIMIT, type MerchantsReport, type PeriodQuery, type TransactionsList } from "../src/domain/merchant-report.js";
+import { householdExtras, type HouseholdExtras, type HouseholdFeatures } from "../src/domain/household-features.js";
+import type { PageLayout } from "../src/domain/page-layout.js";
 
 export const APP_USAGE = `Running-app commands use the open app. Add --dry-run to preview a change.
 File commands work with the app closed. Add --json for structured results.
@@ -39,6 +45,18 @@ skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
 skl plan list                                               (file)
 skl pot floor <dollars>
 skl pot account "<account name part>"
+
+Reports
+skl merchants ["<merchant>"] [<period>] [--line "<line>"]
+Spending by merchant, as Reports shows it grouped by Merchant. One merchant shows each month.
+Period: --month YYYY-MM, --year YYYY, or --from YYYY-MM-DD --to YYYY-MM-DD. Default: this year.
+
+Transactions
+skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]
+The transactions that count as spending, newest first. Default: this month, 100 rows.
+Take totals from the last lines, not by adding rows. Period: as for skl merchants.
+
+${REVIEW_USAGE}
 
 Recurring charges
 skl recurring list
@@ -73,9 +91,50 @@ skl runway [--what-if "<name>"]
 The Forecast screen's 24 months. --what-if counts one what-if, as picking it in the top bar does.
 
 Bank
-skl sync`;
+skl sync
+
+${LAYOUT_USAGE}`;
 
 const CADENCES = Object.keys(CADENCE_LABELS) as Cadence[];
+
+/** The help lines for one first word, such as skl budget, or null when skl help has none. */
+export function commandUsage(cmd: string | undefined): string | null {
+  if (!cmd || cmd.startsWith("-")) return null;
+  const lines = APP_USAGE.split("\n").filter((line) => line === `skl ${cmd}` || line.startsWith(`skl ${cmd} `));
+  return lines.length ? [...lines, "Run skl help for every command."].join("\n") : null;
+}
+
+export function renderHouseholdUsage(extras: HouseholdExtras): string {
+  return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
+    .map((block) => block.split("\n").filter((line) => extras.charityPot || !line.startsWith("skl pot "))
+      .map((line) => !extras.whatif && /^skl (forecast|runway) /.test(line) ? line.split(" [")[0] : !extras.whatif && line.startsWith("The Forecast screen's 24 months.") ? "The Forecast screen's 24 months." : line).join("\n"))
+    .join("\n\n");
+}
+
+export async function printHouseholdHelp(ctx: AppContext, readHousehold = true): Promise<void> {
+  // The sample's own refusals (not running, not the sample) are passed on in their own words.
+  if (readHousehold && ctx.sample) await assertSampleServer(ctx.base);
+  let extras: HouseholdExtras | null = null;
+  let sample = false;
+  if (readHousehold) {
+    try {
+      sample = ctx.sample || await appIsSample(ctx.base);
+      const [features, pages] = await Promise.all([call<HouseholdFeatures>(ctx, "GET", "/settings/household-features"), call<PageLayout>(ctx, "GET", "/settings/page-layout")]);
+      extras = householdExtras(features, pages);
+    } catch (error) {
+      if (ctx.sample) throw error;
+    }
+  }
+  if (extras) {
+    if (sample) ctx.out(SAMPLE_BANNER);
+    ctx.out(renderHouseholdUsage(extras));
+    return;
+  }
+  ctx.out(readHousehold
+    ? "Every command is shown because the app did not answer. Open it and run skl help again to see yours."
+    : "Every command is shown because --db reads a file. Run skl help with the app open to see yours.");
+  ctx.out(renderHouseholdUsage({ partner: true, charityPot: true, holidays: true, yearlyBills: true, taxEstimate: true, goals: true, whatif: true }));
+}
 
 
 function flag(argv: string[], name: string): string | undefined {
@@ -136,16 +195,19 @@ async function appIsSample(base: string): Promise<boolean> {
   return sample;
 }
 
-/** What a verb says once its write is done; in a dry run, what it would have said. */
+/**
+ * What a verb says once its write is done. In a dry run, nothing was sent: it says so in plain
+ * words, then what the result would be without --dry-run.
+ */
 function done(ctx: AppContext, text: string): void {
-  ctx.out(ctx.dryRun ? `Nothing sent (dry run). It would say: ${text}` : text);
+  if (!ctx.dryRun) return ctx.out(text);
+  ctx.out(DRY_RUN_NOTE);
+  ctx.out(`Without --dry-run, the result would be: ${text}`);
 }
 
+/** Reads always go to the app. In a dry run a change is not sent, and the verb's done() says what it would have done. */
 async function call<T>(ctx: AppContext, method: string, path: string, body?: unknown): Promise<T> {
-  if (ctx.dryRun && method !== "GET") {
-    ctx.out(`Would send ${method} ${path}${body === undefined ? "" : " " + JSON.stringify(body)}`);
-    return undefined as T;
-  }
+  if (ctx.dryRun && method !== "GET") return undefined as T;
   let res: Response;
   try {
     res = await fetch(ctx.base + "/api" + path, {
@@ -194,7 +256,8 @@ async function merchantRows(ctx: AppContext, merchant: string): Promise<{ key: s
   return { key: ruleKeyFor(rows[0]), rows };
 }
 
-async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null): Promise<Account> {
+/** `toPick` says how to name one account when several fit: the command's own way to narrow it. */
+async function accountsByName(ctx: AppContext, part: string | undefined, among: Set<string> | null, toPick = 'Add --account "<name part>" to pick one.'): Promise<Account> {
   const accounts = await call<Account[]>(ctx, "GET", "/accounts/manage");
   let pool = accounts.filter((a) => !a.archived && (!among || among.has(a.id)));
   if (part) {
@@ -203,7 +266,7 @@ async function accountsByName(ctx: AppContext, part: string | undefined, among: 
   }
   if (pool.length === 1) return pool[0];
   if (pool.length === 0) throw new Refused(part ? `No account named like "${part}".` : "No account found.");
-  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. Add --account "<name part>" to pick one.`);
+  throw new Refused(`Several accounts fit${part ? ` "${part}"` : ""}: ${pool.map((a) => displayAccountName(a.name)).join(", ")}. ${toPick}`);
 }
 
 function cadenceOf(word: string | undefined): Cadence {
@@ -221,7 +284,7 @@ async function currentPlan(ctx: AppContext, today: string): Promise<Plan> {
     // While the setup interview is under way (a step answered or skipped, not finished), its last
     // step is where the budget year is made.
     const progress = await call<Record<string, unknown>>(ctx, "GET", "/settings/setup-progress").catch(() => null);
-    const started = !!progress && SETUP_STEPS.some((step) => progress[step] !== undefined);
+    const started = !!progress && SETUP_STEPS.some((step) => step !== "features" && progress[step] !== undefined);
     if (started && !progress?.finishedAt) {
       throw new Refused("No budget year in the app yet. In the setup interview, go to its last step, Your first budget, and choose Make this year's budget.");
     }
@@ -370,6 +433,12 @@ interface ForecastReport {
   noIncomeRunwayMonths: number | null;
   avgMonthlyNetCents: number | null;
   income: { none: boolean; monthlyCents: number; fromPeriod: string; source: string };
+  /** True when the budget has no costs at all, as the Forecast screen decides it. */
+  budgetEmpty?: boolean;
+  /** With an empty budget, what the charity pot still puts aside, as the Forecast screen says it. */
+  emptyBudgetPot?: EmptyBudgetPot | null;
+  /** With an empty budget, the what-if's own costs, as the Forecast screen says them. */
+  emptyBudgetWhatIf?: EmptyBudgetWhatIf | null;
 }
 
 /** skl forecast and skl runway: the Forecast screen's figures, from GET /api/forecast. */
@@ -398,13 +467,16 @@ async function forecastVerb(cmd: "forecast" | "runway", argv: string[], ctx: App
     ? "Money in: none. No current salary is set, so nothing comes in. Add it under Settings, Salary."
     : `Money in: ${formatCents(r.income.monthlyCents)} a month from ${formatPeriodLabel(r.income.fromPeriod)}, from ${r.income.source}.`);
   const avg = r.avgMonthlyNetCents;
-  const runwayWords = r.runway.crossZeroPeriod !== null
+  const runwayWords = r.budgetEmpty
+    ? `no budget yet. ${emptyBudgetWords(r.emptyBudgetPot ?? null, first ?? null, r.runway.crossZeroPeriod, r.emptyBudgetWhatIf ?? null)} Open the Budget screen and choose Set up budget.`
+    : r.runway.crossZeroPeriod !== null
     ? `${r.runway.runwayMonths} month${r.runway.runwayMonths === 1 ? "" : "s"}. Drawable crosses zero in ${formatPeriodLabel(r.runway.crossZeroPeriod)}.`
     : avg !== null && avg >= 0
       ? `cash-flow positive. No runway limit found within the ${r.horizonMonths}-month projection.`
       : `lasts past ${r.horizonMonths} months. The balance is still falling, but it does not reach zero within the ${r.horizonMonths}-month projection.`;
   ctx.out(`Runway: ${runwayWords}`);
-  ctx.out(r.noIncomeRunwayMonths === null
+  // With an empty budget there is no runway to compare against, so no "If no money came in" line, as on the screen.
+  if (!r.budgetEmpty) ctx.out(r.noIncomeRunwayMonths === null
     ? `If no money came in, it would last more than ${r.horizonMonths} months.`
     : `If no money came in, it would last ${r.noIncomeRunwayMonths} month${r.noIncomeRunwayMonths === 1 ? "" : "s"}.`);
   if (avg !== null) ctx.out(`Average monthly change in Drawable: ${formatCents(avg)}.`);
@@ -469,30 +541,196 @@ async function spendingVerb(argv: string[], ctx: AppContext, words: string[]): P
   ctx.out(row("Total", r.totals));
 }
 
+/** Runs a check from the shared figures that refuses, and passes its words on as the CLI's own refusal. */
+function askedWords(check: () => unknown): void {
+  try {
+    check();
+  } catch (error) {
+    throw new Refused(error instanceof Error ? error.message : String(error));
+  }
+}
+
+/** The options every app command accepts, besides the ones a verb lists for itself. */
+const GLOBAL_OPTIONS = ["--json", "--port", "--db", "--dry-run"];
+
+/**
+ * Refuses, before anything is sent, a `--` word that this verb does not take: a mistyped name, the
+ * --name=value form (which the CLI does not read), or --merchant on skl merchants.
+ */
+function checkOptions(argv: string[], verb: "merchants" | "transactions"): void {
+  const own = verb === "merchants" ? ["--month", "--year", "--from", "--to", "--line"] : ["--merchant", "--month", "--year", "--from", "--to", "--line", "--limit"];
+  for (const word of argv) {
+    if (!word.startsWith("--")) continue;
+    const name = word.split("=")[0];
+    if (verb === "merchants" && name === "--merchant") throw new Refused(`skl merchants takes the merchant's name without --merchant, such as skl merchants "Corner Grocer".`);
+    if (![...own, ...GLOBAL_OPTIONS].includes(name)) throw new Refused(`skl ${verb} has no option ${name}. Its options: ${own.join(", ")}.`);
+    if (word.includes("=")) throw new Refused(`Write ${name} ${word.slice(name.length + 1)}, with a space, not ${word}.`);
+  }
+}
+
+/** The period, line and merchant arguments of skl merchants and skl transactions, as the route's query. A flag with no value is refused in the words the route would use. */
+function answerQuery(argv: string[], today: string, names: { merchant?: boolean; limit?: boolean }): URLSearchParams {
+  const q = new URLSearchParams();
+  const given = (name: string) => {
+    if (!argv.includes(name)) return undefined;
+    const v = flag(argv, name);
+    return v === undefined || v.startsWith("--") ? null : v;
+  };
+  for (const key of ["month", "year", "from", "to"] as const) {
+    const v = given(`--${key}`);
+    // An empty value is never a good date, so answerRange refuses it in its own words.
+    if (v === null) askedWords(() => answerRange({ [key]: "" } as PeriodQuery, "month", today));
+    else if (v !== undefined) q.set(key, v);
+  }
+  const line = given("--line");
+  if (line === null) throw new Refused('Give the budget line after --line, such as --line "Groceries".');
+  if (line !== undefined) q.set("line", line);
+  if (names.merchant) {
+    const merchant = given("--merchant");
+    if (merchant === null) throw new Refused('Give the name after --merchant, such as --merchant "Corner Grocer".');
+    if (merchant !== undefined) q.set("merchant", merchant);
+  }
+  if (names.limit) {
+    const limit = given("--limit");
+    if (limit === null) askedWords(() => limitFrom("none"));
+    else if (limit !== undefined) q.set("limit", limit);
+  }
+  return q;
+}
+
+/** skl merchants ["<merchant>"]: the Reports screen's Spending tab grouped by Merchant, from GET /api/merchant-spending. */
+async function merchantsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  checkOptions(argv, "merchants");
+  const q = answerQuery(argv, today, {});
+  const merchant = words.slice(1).join(" ").trim();
+  if (merchant) q.set("merchant", merchant);
+  const r = await call<MerchantsReport>(ctx, "GET", `/merchant-spending${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  const period = periodWords({ from: r.from, to: r.to }, r.today);
+  const lineWords = r.line ? ` Budget line: ${r.line}.` : "";
+  const d = r.detail;
+  if (d) {
+    if (d.purchasesCents === 0 && d.refundsCents === 0) {
+      ctx.out(`No spending at ${d.merchant}${r.line ? ` on ${r.line}` : ""} in ${period}.`);
+      return;
+    }
+    ctx.out(`Spending at ${d.merchant}, ${period}.${lineWords}`);
+    ctx.out("");
+    // A month after today with no money is not worth a row; a later month that has money still prints.
+    const months = [...d.months];
+    while (months.length > 0 && months[months.length - 1].month > r.today.slice(0, 7) && months[months.length - 1].spentCents === 0) months.pop();
+    const soFar = months.length > 0 && months[months.length - 1].month === r.today.slice(0, 7) && r.to > r.today ? months[months.length - 1].month : null;
+    // A range that crosses a year names the year, so two Marches cannot be mistaken for one.
+    const manyYears = new Set(d.months.map((m) => m.month.slice(0, 4))).size > 1;
+    const label = (m: { month: string }) => `${manyYears ? formatPeriodLabel(m.month) : monthName(m.month)}${m.month === soFar ? " (so far)" : ""}`;
+    const width = Math.max(24, ...months.map((m) => label(m).length + 2));
+    const row = (name: string, spent: string) => `${name.padEnd(width)}${spent.padStart(14)}`;
+    ctx.out(row("Month", "Spent"));
+    for (const m of months) ctx.out(row(label(m), formatCents(m.spentCents)));
+    ctx.out(row("Total", formatCents(d.spentCents)));
+    ctx.out(`${d.charges} ${d.charges === 1 ? "charge" : "charges"}.${d.refundsCents !== 0 ? ` Purchases ${formatCents(d.purchasesCents)}, refunds ${formatCents(-d.refundsCents)}.` : ""}`);
+    return;
+  }
+  if (r.merchants.length === 0 && r.refundsCents === null) {
+    ctx.out(`No spending${r.line ? ` on ${r.line}` : ""} in ${period}.`);
+    return;
+  }
+  ctx.out(`Spending by merchant, ${period}.${lineWords}`);
+  ctx.out("");
+  // The name column fits the longest merchant name, so the figures stay lined up and no name is cut.
+  const width = Math.max(24, ...r.merchants.map((m) => m.merchant.length + 2));
+  const row = (name: string, spent: string, charges: string, share: string) => `${name.padEnd(width)}${spent.padStart(14)}${charges.padStart(10)}${share.padStart(8)}`.trimEnd();
+  ctx.out(row("Merchant", "Spent", "Charges", "Share"));
+  for (const m of r.merchants) ctx.out(row(m.merchant, formatCents(m.spentCents), String(m.charges), m.share));
+  if (r.refundsCents !== null) ctx.out(row("Refunds and credits", formatCents(r.refundsCents), "", ""));
+  ctx.out(row("Total", formatCents(r.totalCents), "", ""));
+  if (r.refundsCents !== null) {
+    ctx.out("");
+    ctx.out("Each merchant's figure is its purchases. Money that came back is on the Refunds and credits row. Name a merchant to see its total after refunds.");
+  }
+}
+
+/** skl transactions: the rows that count as spending, from GET /api/transaction-list. */
+async function transactionsVerb(argv: string[], ctx: AppContext, words: string[], today: string): Promise<void> {
+  checkOptions(argv, "transactions");
+  const q = answerQuery(argv, today, { merchant: true, limit: true });
+  if (words.length > 1) throw new Refused(`skl transactions takes no name. Drop "${words.slice(1).join(" ")}". To narrow it, add --merchant "<merchant>" or --line "<line>".`);
+  const r = await call<TransactionsList>(ctx, "GET", `/transaction-list${q.size ? `?${q}` : ""}`);
+  if (argv.includes("--json")) return json(ctx, r);
+  const period = periodWords({ from: r.from, to: r.to }, r.today);
+  ctx.out(`Transactions that count as spending, ${period}.${r.merchant ? ` Merchant: ${r.merchant}.` : ""}${r.line ? ` Budget line: ${r.line}.` : ""}`);
+  ctx.out("");
+  if (r.count === 0) {
+    ctx.out(`No spending in ${period}.`);
+  } else {
+    const merchantWidth = Math.max(24, ...r.rows.map((x) => x.merchant.length + 2));
+    const lineWidth = Math.max(6, ...r.rows.map((x) => x.line.length + 2));
+    const row = (date: string, merchant: string, amount: string, line: string, account: string) =>
+      `${date.padEnd(12)}${merchant.padEnd(merchantWidth)}${amount.padStart(12)}  ${line.padEnd(lineWidth)}${account}`.trimEnd();
+    ctx.out(row("Date", "Merchant", "Amount", "Line", "Account"));
+    for (const x of r.rows) ctx.out(row(x.date, x.merchant, formatCents(x.amountCents), x.line, x.account));
+    if (r.rows.length < r.count) ctx.out(`Showing the newest ${r.rows.length} of ${r.count}.${r.count > MAX_LIMIT ? "" : ` Add --limit ${r.count} to see them all.`}`);
+    ctx.out(`${r.count} ${r.count === 1 ? "transaction" : "transactions"}, total ${formatCents(r.totalCents)}.`);
+  }
+  if (r.leftOut > 0) {
+    ctx.out(r.leftOut === 1
+      ? "1 other row in this period is not spending (a transfer, income, or an account that is not counted). The Transactions screen shows it; choose Show transfers if it is a transfer."
+      : `${r.leftOut} other rows in this period are not spending (transfers, income, or accounts that are not counted). The Transactions screen shows them; choose Show transfers to see transfers.`);
+  }
+}
+
 /**
  * Runs one app verb. Returns false when the words are not an app verb (finance.ts then tries
  * its own). Throws Refused with plain words for anything the app or the input refuses.
  */
 export async function runAppVerb(argv: string[], ctx: AppContext, today = new Date().toISOString().slice(0, 10)): Promise<boolean> {
+  const sampleLine = { sample: false, shown: false };
+  try {
+    return await runVerb(argv, ctx, today, sampleLine);
+  } catch (error) {
+    // In the sample, a refusal starts with the sample line too, once; --json keeps its one JSON value.
+    if (isRefusal(error) && sampleLine.sample && !sampleLine.shown && !argv.includes("--json")) ctx.out(SAMPLE_BANNER);
+    throw error;
+  }
+}
+
+async function runVerb(argv: string[], ctx: AppContext, today: string, sampleLine: { sample: boolean; shown: boolean }): Promise<boolean> {
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "spending" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change");
+  const appVerb = cmd === "review" || cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
+  // The sample commands window reaches only the sample, so its refusals of the words start with the sample line.
+  sampleLine.sample = appVerb && ctx.sample === true;
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
+  if (cmd === "review") reviewArgsOrRefuse(argv);
   if (ctx.sample && appVerb) await assertSampleServer(ctx.base);
   if (appVerb && (ctx.sample || await appIsSample(ctx.base))) {
     // The banner goes first, once, before whatever the verb prints.
-    const sampleData = { shown: false };
+    sampleLine.sample = true;
+    const sampleData = sampleLine;
     const out = ctx.out;
     ctx = { ...ctx, sampleData, out: (line) => { if (!sampleData.shown) { sampleData.shown = true; out(SAMPLE_BANNER); } out(line); } };
   }
+  if (await runLayoutVerb(argv, ctx, { call, done, flag, positional, json })) return true;
 
+  if (cmd === "review") {
+    await runReviewVerb(argv, ctx, { call, done, flag, positional, json });
+    return true;
+  }
   if (cmd === "what-if") {
     await whatIfVerb(argv, ctx, today);
     return true;
   }
   if (cmd === "spending") {
     await spendingVerb(argv, ctx, words);
+    return true;
+  }
+  if (cmd === "merchants") {
+    await merchantsVerb(argv, ctx, words, today);
+    return true;
+  }
+  if (cmd === "transactions") {
+    await transactionsVerb(argv, ctx, words, today);
     return true;
   }
   if (cmd === "forecast" || cmd === "runway") {
@@ -529,7 +767,10 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const choices = await call<{ label: string; amountCents?: number | null; cadence: Cadence | null; choice: string; accountId: string }[]>(ctx, "GET", "/recurring-choices");
     const accounts = await call<Account[]>(ctx, "GET", "/accounts/manage");
     const name = (id: string) => displayAccountName(accounts.find((a) => a.id === id)?.name ?? id);
-    if (choices.length === 0) ctx.out("No marks yet. The Recurring screen lists what the app finds on its own.");
+    // Only the household's own marks; the Recurring screen adds the charges the app finds on its own.
+    ctx.out(choices.length === 0
+      ? "You have not marked any charge yourself. The Recurring screen also lists the charges the app finds on its own."
+      : "Your own marks. The Recurring screen also lists the charges the app finds on its own.");
     for (const c of choices) {
       const amount = c.amountCents ? `charges of about ${formatCents(c.amountCents)}` : "every charge";
       ctx.out(c.choice === "recurring" ? `${c.label}: recurring, ${CADENCE_LABELS[c.cadence!].toLowerCase()}, ${amount}, on ${name(c.accountId)}` : `${c.label}: not recurring (hidden), ${amount}, on ${name(c.accountId)}`);
@@ -546,6 +787,11 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     const amountCents = amountWord && amountWord.toLowerCase() !== "all" ? dollars(amountWord) : null;
     const where = `${label} on ${displayAccountName(account.name)}${amountCents ? `, charges of about ${formatCents(amountCents)}` : ""}`;
     if (sub === "unmark") {
+      // Read first, in a dry run too: a mark that is not there is refused, never reported as removed.
+      const marks = await call<{ payeeKey: string; accountId: string; amountCents?: number | null }[]>(ctx, "GET", "/recurring-choices");
+      if (!marks.some((c) => c.payeeKey === key && c.accountId === account.id && (c.amountCents || null) === (amountCents || null))) {
+        throw new Refused(`There is no mark on ${where} to remove, so nothing was changed. skl recurring list shows the marks you made.`);
+      }
       const q = new URLSearchParams({ payeeKey: key, accountId: account.id });
       if (amountCents) q.set("amountCents", String(amountCents));
       await call(ctx, "DELETE", `/recurring-choices?${q}`);
@@ -566,7 +812,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
 
   if (cmd === "budget" && sub === "change") {
     const [line, amountWord] = rest;
-    if (!line || !amountWord) throw new Refused(APP_USAGE);
+    if (!line || !amountWord) throw new Refused(commandUsage("budget") ?? APP_USAGE);
     const amountCents = dollars(amountWord);
     const from = flag(argv, "--from") ?? null;
     if (from && !/^\d{4}-\d{2}$/.test(from)) throw new Refused("--from takes a month as YYYY-MM, such as 2026-11.");
@@ -583,7 +829,7 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
     return true;
   }
   if (cmd === "pot" && sub === "account") {
-    const account = await accountsByName(ctx, rest[0], null);
+    const account = await accountsByName(ctx, rest[0], null, "Type more of the account's name to pick one.");
     await call(ctx, "POST", `/accounts/${encodeURIComponent(account.id)}/maaser-pot`, { on: true });
     done(ctx, `${displayAccountName(account.name)} is the charity pot's account.`);
     return true;
@@ -612,7 +858,12 @@ export async function runAppVerb(argv: string[], ctx: AppContext, today = new Da
   }
 
   if (cmd === "sync") {
-    const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/simplefin/sync");
+    const r = await call<{ summary: { inserted: number; updated: number; accounts: number; errors: { message?: string }[]; signInNeeded: string[]; needsReconnect: boolean } }>(ctx, "POST", "/bank/sync");
+    if (ctx.dryRun) {
+      ctx.out(DRY_RUN_NOTE);
+      ctx.out("Without --dry-run, the app would ask your bank for new transactions and balances.");
+      return true;
+    }
     if (!r) return true;
     const s = r.summary;
     ctx.out(`Bank sync: ${s.inserted} new, ${s.updated} updated, ${s.accounts} accounts.`);

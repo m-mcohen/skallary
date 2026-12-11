@@ -114,6 +114,21 @@ test("Available for goals is the balance no goal has claimed: Brokerage's $9,000
   expect(getByText("of $10,000 targeted")).toBeTruthy();
 });
 
+// Task 3.5, rows 68-72: the Goals page and its three cards say less under their titles.
+test("copy rows 68, 69, 71 and 72: no page description, a bare active-goal count, no unclaimed-balance line, no wish-list caption", async () => {
+  const items: WishlistItem[] = [{ id: "w1", name: "Couch", costCents: 200000, kind: "wish", targetDate: null, priority: 1, planningCategory: null }];
+  const { dataLayer } = makeStubDataLayer({ ...FUNDED, wish: items });
+  const { findByText, queryByText, getByText } = render(<GoalsSection dataLayer={dataLayer} />);
+  await findByText("$9,000");
+  expect(getByText("1 active goal")).toBeTruthy();
+  expect(queryByText(/Across 1 active goal/)).toBeNull();
+  expect(queryByText(/Save-up goals funded by your accounts/)).toBeNull();
+  expect(queryByText("Balance no goal has claimed yet")).toBeNull();
+  expect(queryByText("Running total of everything on the Wish List tab")).toBeNull();
+  // Kept (row 70): what is in and out of the Available figure.
+  expect(getByText("Cash and brokerage, less card balances and what goals already claim")).toBeTruthy();
+});
+
 test("Available for goals subtracts what is owed on cards, so it cannot read above net worth", async () => {
   const withCard = [...ACCOUNTS, acct("acc-card", "Rewards Card", "credit")];
   const balances = [...BALANCES, { accountId: "acc-card", balanceCents: -350_000, asOf: "2026-09-16T00:00:00Z" }];

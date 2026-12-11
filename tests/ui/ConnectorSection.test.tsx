@@ -10,7 +10,15 @@ import type { CategorizationRule } from "../../src/domain/rules";
 
 // This repo's convention (see GoalsSection.test.tsx): clean up explicitly,
 // since vitest.config.ts has no `globals: true`.
-afterEach(cleanup);
+const instance = vi.hoisted(() => ({ sample: false }));
+vi.mock("../../src/ui/lib/useSampleInstance", async (orig) => ({
+  ...(await orig<typeof import("../../src/ui/lib/useSampleInstance")>()),
+  useSampleInstance: () => instance.sample,
+}));
+afterEach(() => {
+  cleanup();
+  instance.sample = false;
+});
 
 const DB = {} as Db;
 
@@ -252,10 +260,10 @@ describe("account typing", () => {
     await waitFor(() => expect(setAccountType).toHaveBeenCalledWith(DB, "a1", "credit"));
   });
 
-  test("explains why typing matters rather than just demanding it", async () => {
+  test("says what an unconfirmed account does to Drawable (row 103)", async () => {
     const { dataLayer } = makeStub({ connected: true });
     const { findByText } = render(<ConnectorSection dataLayer={dataLayer} />);
-    await findByText(/adds to or subtracts from your drawable cash/i);
+    await findByText("SimpleFIN does not say what kind each account is. Unconfirmed accounts are left out of Drawable.");
   });
 
   test("says so when nothing needs typing", async () => {
@@ -343,5 +351,68 @@ describe("rules search", () => {
     await userEvent.setup().type(await screen.findByRole("searchbox", { name: "Search rules" }), "zzz");
     expect(screen.getByText("No rule matches.")).toBeTruthy();
     expect(screen.queryAllByTestId(/^rule-row-/)).toHaveLength(0);
+  });
+});
+
+// Task 3.5, rows 97-105: the Bank connection screen's explanations, one short line each.
+describe("copy rows 97-105", () => {
+  const text = () => document.body.textContent ?? "";
+
+  test("connected: the days box, last pull, warnings, account typing, review and rules cards read short", async () => {
+    const { dataLayer } = makeStub({
+      connected: true,
+      lastSyncedAt: "2026-09-02T12:00:00.000Z",
+      lastErrors: [{ code: "x", message: "Reported by the bank.", accountId: null, connectionId: null }],
+      accountsNeedingType: [{ id: "a1", name: "Example Savings", suggestedType: "depository" } as never],
+    });
+    dataLayer.getAccounts = async () => [
+      { id: "s1", name: "Card", type: "credit", institution: "Lakeshore Example Credit Union", currency: "USD", isOwned: true, includeInSpend: true, owner: "me" },
+    ];
+    dataLayer.setBankGrace = async () => {};
+    render(<ConnectorSection dataLayer={dataLayer} />);
+    await screen.findByText(/Last pulled/);
+    expect(await screen.findByText("Give a bank more days before it is flagged as needing you. Blank uses the usual 3.")).toBeTruthy();
+    expect(screen.getByText(/Last pulled .+\. SimpleFIN updates about once a day\./)).toBeTruthy();
+    expect(screen.getByText("Reported by SimpleFIN on the last pull. One failing account is usually temporary.")).toBeTruthy();
+    expect(screen.getByText("SimpleFIN does not say what kind each account is. Unconfirmed accounts are left out of Drawable.")).toBeTruthy();
+    expect(screen.getByText("Rules file future purchases the way you filed past ones. Rules you wrote take priority.")).toBeTruthy();
+    for (const gone of [/stay signed/, /on its own schedule/, /transient bank/, /rather than guessed at/, /merchants or bank notes/]) expect(text()).not.toMatch(gone);
+  });
+
+  test("not connected: the setup-token line stops at Connect", async () => {
+    const { dataLayer } = makeStub();
+    render(<ConnectorSection dataLayer={dataLayer} />);
+    await screen.findByText("Not connected");
+    expect(document.querySelector('[data-slot="card-description"]')?.textContent ?? "").toBeDefined();
+    expect(screen.getByText(/^Save a setup token from SimpleFIN Bridge to/).textContent).toMatch(/simplefin-token\.txt, then connect\.$/);
+    expect(text()).not.toMatch(/decodes to credentials/);
+  });
+
+  test("access lost: ended, a new token, Reconnect, and the data is kept", async () => {
+    const { dataLayer } = makeStub({ connected: true, accessLost: true, lastErrors: [] });
+    render(<ConnectorSection dataLayer={dataLayer} />);
+    await screen.findByRole("button", { name: "Reconnect" });
+    expect(text()).toMatch(/SimpleFIN access ended\. Make a new setup token on the SimpleFIN Bridge site, save it to .+simplefin-token\.txt, then press Reconnect\. Your data is kept\./);
+    expect(text()).not.toMatch(/stay exactly as they are/);
+  });
+
+  test("sample data: the notice stands alone", async () => {
+    instance.sample = true;
+    const { dataLayer } = makeStub();
+    render(<ConnectorSection dataLayer={dataLayer} />);
+    await screen.findByText("This is sample data. It cannot be linked to a bank.");
+    expect(text()).not.toMatch(/started the usual way, is where banks are linked/);
+  });
+
+  test("the review card with transactions waiting, and with none", async () => {
+    const waiting = makeStub({ connected: true }, [{ sourceTransactionId: "u1", accountId: "a1", date: "2026-09-01", amountCents: -500, sourceCategory: "", merchant: null, isTransfer: false, sourceUpdatedAt: null, payee: "ZELLE" } as NormalizedTxn]);
+    render(<ConnectorSection dataLayer={waiting.dataLayer} />);
+    const link = await screen.findByRole("link", { name: "Transactions, Needs a category" });
+    expect(link.parentElement?.textContent).toBe("1 transaction no rule covers yet. File them under Transactions, Needs a category.");
+    cleanup();
+    const none = makeStub({ connected: true });
+    render(<ConnectorSection dataLayer={none.dataLayer} />);
+    await screen.findByText("Nothing is waiting for a category.");
+    expect(text()).not.toMatch(/filing one there writes a rule/);
   });
 });

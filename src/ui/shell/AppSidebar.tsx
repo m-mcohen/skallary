@@ -21,6 +21,8 @@ import {
   SidebarSeparator,
 } from "@/components/ui/sidebar";
 
+import { applyPageLayout } from "../../domain/page-layout";
+import { usePageLayout } from "../lib/page-layout-store";
 import { GROUP_LABELS, NAV, type NavGroup, type NavItem } from "./nav";
 import { formatRoute, navigate } from "./router";
 import { useEffect, useRef, useState } from "react";
@@ -115,10 +117,10 @@ export function readSidebarCookie(): boolean {
   return match ? match[1] === "true" : true;
 }
 
-/** Groups in first-occurrence order, so NAV alone controls layout. */
-function groupOrder(): NavGroup[] {
+/** Groups in first-occurrence order among the pages shown, so a group with no shown pages has no heading. */
+function groupOrder(items: readonly NavItem[]): NavGroup[] {
   const seen: NavGroup[] = [];
-  for (const item of NAV) if (!seen.includes(item.group)) seen.push(item.group);
+  for (const item of items) if (!seen.includes(item.group)) seen.push(item.group);
   return seen;
 }
 
@@ -160,7 +162,9 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 }
 
 export default function AppSidebar({ activeSection }: { activeSection: string }) {
-  const groups = groupOrder();
+  // The saved layout hides pages and reorders them inside their group. A hidden page still opens from a link.
+  const shown = applyPageLayout(NAV, usePageLayout()).shown;
+  const groups = groupOrder(shown);
 
   return (
     // The shadcn Sidebar is position:fixed from the top of the viewport, so
@@ -190,7 +194,7 @@ export default function AppSidebar({ activeSection }: { activeSection: string })
                 i > 0 && <SidebarSeparator className="mb-1" />
               )}
               <SidebarMenu>
-                {NAV.filter((item) => item.group === group).map((item) => (
+                {shown.filter((item) => item.group === group).map((item) => (
                   <NavLink key={item.id} item={item} active={item.id === activeSection} />
                 ))}
               </SidebarMenu>

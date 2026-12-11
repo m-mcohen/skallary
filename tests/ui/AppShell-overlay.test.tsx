@@ -80,3 +80,52 @@ test("when goal costs could not be read, the banner under the top bar says so", 
   render(<AppShell />);
   await waitFor(() => expect(screen.getByRole("status").textContent).toContain("Goals could not be read, so their rows are left out of these figures."));
 });
+
+// What if can be hidden from the sidebar while a what-if is on; the banner keeps the way back.
+async function withPageLayout(layout: { hidden: string[]; order: object }) {
+  const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+  configurePageLayoutStore();
+  vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+    String(url).endsWith("/settings/page-layout")
+      ? new Response(JSON.stringify(layout), { status: 200 })
+      : new Response("{}", { status: 500 })));
+  return configurePageLayoutStore;
+}
+
+test("a what-if that is on stays reachable when the What if page is hidden", async () => {
+  active = "w1";
+  const reset = await withPageLayout({ hidden: ["whatif"], order: {} });
+  try {
+    window.location.hash = "#/budget/month";
+    const { default: AppShell } = await import("../../src/ui/shell/AppShell");
+    render(<AppShell />);
+    const link = await screen.findByRole("link", { name: "Open What if" });
+    expect(screen.queryByTestId("overlay-trigger")).toBeNull();
+    expect(active).toBe("w1");
+    expect(link.getAttribute("href")).toBe("#/whatif");
+    expect(screen.queryByRole("link", { name: "What if" })).toBeNull();
+    await userEvent.setup().click(link);
+    await waitFor(() => expect(screen.getByTestId("page-title").textContent).toMatch(/What if/));
+    expect(screen.queryByRole("link", { name: "Open What if" })).toBeNull();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Turn off" }));
+    expect(setScenarioId).toHaveBeenCalledWith(null);
+  } finally {
+    vi.unstubAllGlobals();
+    reset();
+  }
+});
+
+test("with What if shown the banner has no extra link", async () => {
+  active = "w1";
+  const reset = await withPageLayout({ hidden: [], order: {} });
+  try {
+    window.location.hash = "#/budget/month";
+    const { default: AppShell } = await import("../../src/ui/shell/AppShell");
+    render(<AppShell />);
+    await screen.findByRole("status");
+    expect(screen.queryByRole("link", { name: "Open What if" })).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+    reset();
+  }
+});

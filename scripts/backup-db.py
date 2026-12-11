@@ -33,6 +33,9 @@ if label.startswith("-"):
 if label and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", label):
     sys.exit(f"The label may use letters, digits, - and _ only, up to 40 characters (got {label!r}).")
 
+if sys.platform != "win32" or not os.environ.get("LOCALAPPDATA"):
+    sys.exit("This backup tool requires Windows and LOCALAPPDATA. No files were changed.")
+
 folder = data_folder(os.environ["LOCALAPPDATA"])
 src = os.path.join(folder, "finance.db")
 if not os.path.isfile(src):

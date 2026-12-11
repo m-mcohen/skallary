@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/Charts.tsx
 //
 // Monthly cash-flow and cumulative-projected-surplus charts derived from `buildForecast`'s
@@ -36,6 +37,7 @@ import { maaserLedger, type MaaserLedger } from "../domain/maaser-pot";
 import type { MaaserMark } from "../domain/maaser-marks";
 import { potIsOn } from "../domain/charity-pot";
 import { buildPayFlow } from "../domain/sankey";
+import { PAYCHECKS_LINE, settingsMoneyIn } from "../domain/budget-income";
 import { currentSalaryBreakdown, hasFirmTaxes, type SalaryAssumptions, type SalaryBreakdown } from "../domain/salary";
 import { taxSetUpNeeded } from "../domain/tax";
 
@@ -48,7 +50,7 @@ import SankeyChart from "./charts/SankeyChart";
 import { ledgerSpecForFlowNode } from "./charts/click-through";
 import { useStable } from "./charts/useStable";
 import type { ChartMark, ChartSeries } from "./charts/types";
-import { formatMonthShort, localDateIso, monthBounds } from "../domain/period";
+import { formatMonthShort, formatPeriodLabel, localDateIso, monthBounds } from "../domain/period";
 import { ledgerHref } from "./lib/ledger-link";
 
 // ---------------------------------------------------------------------------
@@ -175,6 +177,7 @@ function paycheckOf(salary: SalaryAssumptions | null): { breakdown: SalaryBreakd
 type Phase = "loading" | "unavailable" | "no-data" | "ready" | "error";
 
 export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
+  const features = useHouseholdFeatures();
   const deps = useMemo<ChartsDataLayer>(() => ({ ...defaultDataLayer, ...dataLayer }), [dataLayer]);
   const effectiveAsOfDate = asOfDate ?? localDateIso();
   const effectivePlanId = planId ?? null;
@@ -249,10 +252,10 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
     return () => {
       cancelled = true;
     };
-    // effectiveAsOfDate/deps only meaningfully change identity across remounts
-    // in this app; re-running on every render would refetch needlessly.
+    // deps (the data layer) only change identity across remounts
+    // in this app; re-running on every render would refetch needlessly. The as-of date is a string, so it is a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectivePlanId]);
+  }, [effectivePlanId, effectiveAsOfDate]);
 
   const cashFlowData = useMemo(() => (forecast ? buildCashFlowData(forecast) : []), [forecast]);
   const surplusData = useMemo(() => (forecast ? buildSurplusData(forecast) : []), [forecast]);
@@ -275,13 +278,37 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
   }, [cashFlowData]);
   const surplusDescription = useMemo(() => {
     const last = surplusData[surplusData.length - 1];
-    return last ? `The running total of forecast surplus reaches ${formatCents(last.cumulativeCents)} by ${last.label}.` : "No months to show.";
+    return last ? `The running total left over reaches ${formatCents(last.cumulativeCents)} by ${last.label}.` : "No months to show.";
   }, [surplusData]);
 
   const asOfMonth = effectiveAsOfDate.slice(0, 7);
+  // The line counts what really came in and went out through the as-of month (a month not over yet is counted as it stands),
+  // and the budget for any month after it. The top bar works from the budget (this month's, or the year's with finished months
+  // at what happened), so the two can differ. Where today sits against the plan decides the words.
+  const runningNote = useMemo(() => {
+    if (!forecast || forecast.months.length === 0) return "";
+    const first = forecast.months[0].period;
+    const last = forecast.months[forecast.months.length - 1].period;
+    const topBar = "The top bar works from the plan, so its figures can differ.";
+    if (asOfMonth < first) return `Every month here is the budget, because the plan has not started. ${topBar}`;
+    if (asOfMonth > last) return `What actually came in and went out, through the end of the plan. ${topBar}`;
+    // The chart counts the whole as-of month as it stands, so the words name the month, not a day. The year shows only when it
+    // differs from the plan's own year, so the words do not change on New Year's Day.
+    const monthName = formatPeriodLabel(asOfMonth).split(" ")[0];
+    const through = asOfMonth.slice(0, 4) === first.slice(0, 4) ? monthName : formatPeriodLabel(asOfMonth);
+    const later = forecast.months.some((m) => m.period > asOfMonth);
+    let note = `What actually came in and went out, through ${through} so far${later ? ", then the budget for the months after" : ""}. ${topBar}`;
+    // Pay is expected when Settings, Salary has a salary running this month (the Budget's Paychecks row), and has come in when a
+    // paycheck is recorded under Paychecks this month.
+    const current = forecast.months.find((m) => m.period === asOfMonth);
+    const expected = sankeyData?.salary ? settingsMoneyIn(sankeyData.salary, asOfMonth).paycheckCents !== null : false;
+    const arrived = current?.cells.some((c) => c.planningCategory === PAYCHECKS_LINE && c.actualCents > 0) ?? false;
+    if (expected && !arrived) note += ` ${monthName}'s pay has not come in yet.`;
+    return note;
+  }, [forecast, sankeyData, effectiveAsOfDate, asOfMonth]);
   const from = span === "month" ? asOfMonth : `${asOfMonth.slice(0, 4)}-01`;
   const paycheck = useMemo(() => paycheckOf(sankeyData?.salary ?? null), [sankeyData]);
-  const showPaycheck = flowView === "paycheck" && paycheck.breakdown !== null;
+  const showPaycheck = features.taxEstimate && flowView === "paycheck" && paycheck.breakdown !== null;
   const builtFlow = useMemo(() => {
     if (!sankeyData) return null;
     const { prepared, accounts, mapping, salary, marks } = sankeyData;
@@ -351,7 +378,6 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Monthly cash flow</CardTitle>
-          <CardDescription>Forecast income vs. expense per month</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartBase
@@ -371,7 +397,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
       <Card>
         <CardHeader>
           <CardTitle>Running total, left over</CardTitle>
-          <CardDescription>Running total of forecast surplus across the plan</CardDescription>
+          <CardDescription data-testid="running-total-note">{runningNote}</CardDescription>
         </CardHeader>
         <CardContent>
           <ChartBase
@@ -388,11 +414,11 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
         </CardContent>
       </Card>
 
-      <Card className="md:col-span-2">
+      {features.charityPot && <Card className="md:col-span-2">
         <CardHeader>
           <CardTitle>Where pay goes</CardTitle>
           <CardDescription>
-            Where the money that reached your bank went. Click a spending, income or Saving band to see its transactions.
+            Where the money that reached your bank went. Click a band to see its transactions.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
@@ -411,9 +437,9 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
               aria-label="What to draw"
             >
               <ToggleGroupItem value="bank">Bank money</ToggleGroupItem>
-              <ToggleGroupItem value="paycheck" disabled={paycheck.breakdown === null}>Full paycheck</ToggleGroupItem>
+              {features.taxEstimate && <ToggleGroupItem value="paycheck" disabled={paycheck.breakdown === null}>Full paycheck</ToggleGroupItem>}
             </ToggleGroup>
-            {paycheck.note && <span className="text-xs text-muted-foreground">{paycheck.note}</span>}
+            {features.taxEstimate && paycheck.note && <span className="text-xs text-muted-foreground">{paycheck.note}</span>}
           </div>
           {flow && flow.links.length > 0 ? (
             <SankeyChart flow={flow} view={showPaycheck ? "paycheck" : "bank"} onNodeClick={openBand} />
@@ -421,7 +447,7 @@ export default function Charts({ dataLayer, asOfDate, planId }: ChartsProps) {
             <p className="text-sm text-muted-foreground">No money moved in this period.</p>
           )}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

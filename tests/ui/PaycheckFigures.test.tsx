@@ -75,7 +75,7 @@ describe("the pay schedule and the three paycheck boxes", () => {
     // $9,700.008 / 12 = $808.334 -> $808.33.
     await waitFor(() => expect(r.getByTestId("current-salary-bank").textContent).toMatch(/\$8,083\.34 a month/));
     expect(r.getByTestId("current-salary-bank").textContent).toMatch(/\$808\.33 a month/);
-    expect(r.getByTestId("current-salary-bank").textContent).toMatch(/your firm figures/);
+    expect(r.getByTestId("current-salary-bank").textContent).toMatch(/State and local taxes: not estimated\./);
     fireEvent.click(r.getByText("Save salary"));
     await waitFor(() =>
       expect(setIncome).toHaveBeenCalledWith(expect.anything(), {
@@ -170,8 +170,10 @@ describe("the grey text in a blank box", () => {
     const { dataLayer } = layer({ ...ESTIMATED, currentSalary: current });
     const r = render(<CurrentSalaryCard dataLayer={dataLayer} />);
     await r.findByLabelText("Federal income tax, a paycheck");
-    expect(r.container.textContent).toContain("Leave a box blank to keep a figure typed earlier, or to estimate when there is none.");
-    expect(r.container.textContent).not.toContain("Leave a box blank to estimate.");
+    // Row 118: "Blank boxes are estimated" would read falsely here, so the card says what a blank box really does.
+    expect(r.container.textContent).toContain("Blank boxes keep saved figures or use an estimate.");
+    expect(r.container.textContent).not.toContain("Blank boxes are estimated.");
+    expect(r.container.textContent).toContain("State and local taxes are not estimated.");
   });
 
   test("with the older premium, $650.00 a month, in force, the tax boxes still say Estimated", async () => {
@@ -223,7 +225,7 @@ describe("which boxes show", () => {
     await r.findByText("Add a benefit");
     expect(r.queryByLabelText("Federal income tax, a paycheck")).toBeNull();
     expect(r.queryByLabelText("Social Security and Medicare, a paycheck")).toBeNull();
-    r.getByText(/Tax figures from the pay stub go with a yearly base salary/);
+    r.getByText("Pick Yearly base salary above to type pay stub tax figures.");
   });
 
   test("Salary assumptions no longer has a premium box, and its Save leaves the premium alone", async () => {
@@ -233,7 +235,7 @@ describe("which boxes show", () => {
     );
     fireEvent.change(await r.findByLabelText("Number of children"), { target: { value: "2" } });
     expect(r.queryByLabelText(/Health premium/)).toBeNull();
-    r.getByText(/Benefits are typed under Current salary/);
+    r.getByText("Behind Salary needed. Federal income tax is estimated from 2026 figures for your filing status. State and local taxes are not estimated.");
     fireEvent.click(r.getByText("Save"));
     await waitFor(() => expect(setTaxProfile).toHaveBeenCalledWith({ filingStatus: "mfj", children: 2 }));
   });

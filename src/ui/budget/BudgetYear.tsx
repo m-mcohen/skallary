@@ -117,7 +117,7 @@ export default function BudgetYear({ planId, onChanged, dataLayer, today: todayP
           </Select>
         )}
         <p className="text-sm text-muted-foreground">
-          Finished months show what was spent; shaded months were unusual for that line. Later months show the budget.
+          Past months show spending, later months show the budget. Shaded months were unusual.
         </p>
       </div>
       <YearTable view={view} showEmpty={showEmpty} onCell={onCell} onEditBig={setBigEdit} onDeleteBig={setBigDelete} />

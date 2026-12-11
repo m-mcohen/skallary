@@ -118,9 +118,11 @@ echo %SAMPLE_BASE% and FINANCE_PORT set to %SAMPLE_PORT% to see why.
 goto :fail
 
 :open
-start "" "%SAMPLE_URL%"
-rem A PowerShell window where skl reaches only the sample.
-start "Skallary Sample commands" powershell -NoExit -NoProfile -ExecutionPolicy Bypass -File "%HERE%sample-commands.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"
+rem The sample in an app window of its own (Edge or Chrome, never a tab beside another copy of
+rem the app), then the "Skallary Sample commands" window, where skl reaches only the sample,
+rem brought to the front so it does not land behind the browser. When no browser opens, the
+rem helper says how to open the sample, and this window stays open so it can be read.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%open-sample-windows.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%" -Url "%SAMPLE_URL%" || goto :fail
 popd
 exit /b 0
 

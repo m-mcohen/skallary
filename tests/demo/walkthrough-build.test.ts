@@ -75,6 +75,20 @@ describe("the walk-through build", () => {
     }
   });
 
+  it("prefills the salary's start with the month of the first generated paycheck, and rewrites no pay", async () => {
+    const dest = join(root, "sample");
+    expect(build("--walkthrough", "--test-dir", dest).status).toBe(0);
+    const today = localDateIso();
+    const demo = buildDemo({ endMonth: today.slice(0, 7), through: today });
+    const firstPaycheckMonth = demo.transactions.filter((t) => t.sourceCategory === "Paychecks").map((t) => t.date.slice(0, 7)).sort()[0];
+    const { getSalarySettings } = await open(dest);
+    const prefilled = getSalarySettings().currentSalary!;
+    expect(prefilled.fromPeriod).toBe(firstPaycheckMonth);
+    // Twenty-four months back, so a start this early is the first month of the history, not a typed answer.
+    expect(firstPaycheckMonth).toBe(demo.firstMonth);
+    expect(prefilled).toEqual(demo.salary.current);
+  });
+
   it("is stamped as sample and as walk-through", async () => {
     const dest = join(root, "sample");
     expect(build("--walkthrough", "--test-dir", dest).status).toBe(0);
@@ -148,6 +162,20 @@ describe("the walk-through build", () => {
     const r = build("--if-needed", "--test-dir", dest);
     expect(r.status).toBe(0);
     expect(read().mark).toBe(filled.mark);
+  });
+
+  it("the filled build holds two years, the earlier budgets, and each yearly payment once", async () => {
+    const dest = join(root, "filled-history");
+    const r = build("--test-dir", dest, "--end-month", "2026-10");
+    expect(r.status, r.stderr).toBe(0);
+    const { repo } = await open(dest);
+    expect(repo.listPlans().map((p) => p.id).sort()).toEqual(["demo-2024", "demo-2025", "demo-2026"]);
+    const rows = repo.getTransactions();
+    expect(new Set(rows.map((t) => t.sourceTransactionId)).size).toBe(rows.length);
+    expect(new Set(rows.map((t) => t.date.slice(0, 7))).size).toBe(24);
+    expect(rows.filter((t) => t.merchant === "Homestead Renters Mutual").map((t) => t.date).sort()).toEqual(["2025-08-05", "2026-08-05"]);
+    expect(rows.every((t) => t.date >= "2024-11-01")).toBe(true);
+    expect(rows.filter((t) => !t.sourceCategory)).toHaveLength(10);
   });
 
   it("the filled build is not marked as a walk-through", async () => {

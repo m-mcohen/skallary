@@ -99,7 +99,7 @@ describe("monthly averages over complete months only", () => {
     expect(text("summary-total")).toBe(formatCents(563846));
     expect(text("summary-average")).toBe(formatCents(201923));
     expect(text("summary-average-note")).toMatch(/2 complete months, Aug 2026 to Sep 2026/);
-    expect(text("summary-average-note")).toMatch(/not over yet, is in the total but not the average/);
+    expect(text("summary-average-note")).toMatch(/Partial months are left out of the average/);
     expect(text("rank-grand-avg")).toBe(formatCents(201923));
   });
 
@@ -242,7 +242,7 @@ describe("a click on a month or week narrows the whole page", () => {
     expect(hashQuery().get("drill")).toBeNull();
   });
 
-  test("a comparison stays with the whole period: hidden while narrowed, and said so", async () => {
+  test("a comparison stays with the whole period: hidden while narrowed", async () => {
     const user = userEvent.setup();
     // History back to February, so the period before June to August has something to compare with.
     render(<ReportsSection dataLayer={layer([t("rent-feb", "2026-02-05", -150000, "Rent"), ...txns])} period={summer} compare="previous" categories={[]} />);
@@ -251,6 +251,7 @@ describe("a click on a month or week narrows the whole page", () => {
     await user.click(screen.getByRole("button", { name: "Month" }));
     await user.click(screen.getByRole("button", { name: "Groceries 2026-07" }));
     expect(screen.queryByTestId("baseline-total")).toBeNull();
-    expect(text("drill-compare-note")).toMatch(/comparison is for the whole period/i);
+    expect(screen.queryByTestId("drill-compare-note")).toBeNull();
+    expect(screen.queryByTestId("compare-caption")).toBeNull();
   });
 });

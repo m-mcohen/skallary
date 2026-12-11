@@ -50,3 +50,16 @@ test("when goal costs were read, there is no such note", () => {
   render(<OverlayBanner name="House" onTurnOff={() => {}} />);
   expect(screen.getByRole("status").textContent).not.toContain("Goal costs");
 });
+
+test("with What if hidden, the banner links to it and still turns the what-if off", async () => {
+  const off = vi.fn();
+  render(<OverlayBanner name="Offer A $120k" usesWhatIf={false} whatIfLink onTurnOff={off} />);
+  expect(screen.getByRole("link", { name: "Open What if" }).getAttribute("href")).toBe("#/whatif");
+  await userEvent.setup().click(screen.getByRole("button", { name: "Turn off" }));
+  expect(off).toHaveBeenCalledOnce();
+});
+
+test("without the prop there is no link", () => {
+  render(<OverlayBanner name="Offer A $120k" onTurnOff={() => {}} />);
+  expect(screen.queryByRole("link", { name: "Open What if" })).toBeNull();
+});

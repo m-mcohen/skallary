@@ -97,6 +97,24 @@ test("add item dialog converts dollars to cents and calls upsertWishlistItemUI, 
   await findByText("Kayak");
 });
 
+// Task 3.5, row 77.
+test("copy row 77: the page says in one short line what the list is and how to reorder it", async () => {
+  const { dataLayer } = makeStubDataLayer([WISH_ITEM], { plan: null });
+  const { findByText, getByText, queryByText } = render(<WishlistSection dataLayer={dataLayer} planId={null} />);
+  await findByText("New couch");
+  expect(getByText("One-time things you want to buy, in order. Drag a row to reorder.")).toBeTruthy();
+  expect(queryByText(/in the order you would buy them/)).toBeNull();
+});
+
+test("the page has no heading of its own: the tab and the title already say Wish List", async () => {
+  const { dataLayer } = makeStubDataLayer([WISH_ITEM], { plan: null });
+  const { findByText, queryByRole, getByRole } = render(<WishlistSection dataLayer={dataLayer} planId={null} />);
+  await findByText("New couch");
+  expect(queryByRole("heading", { name: "Wish List" })).toBeNull();
+  // The button that adds an item stays.
+  expect(getByRole("button", { name: /add/i })).toBeTruthy();
+});
+
 test("delete calls deleteWishlistItemUI and the list re-fetches to empty", async () => {
   const { dataLayer, deleteWishlistItem } = makeStubDataLayer([WISH_ITEM], { plan: null });
   const { findByText, getByRole } = render(<WishlistSection dataLayer={dataLayer} planId={null} />);

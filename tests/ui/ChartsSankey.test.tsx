@@ -62,6 +62,13 @@ async function open(salary: SalaryAssumptions) {
   return view;
 }
 
+// Task 3.5, row 57.
+test("copy row 57: the Where pay goes line says to click a band, not which kinds of band", async () => {
+  await open(DEFAULT_SALARY_ASSUMPTIONS);
+  expect(screen.getByText("Where the money that reached your bank went. Click a band to see its transactions.")).toBeTruthy();
+  expect(screen.queryByText(/Click a spending, income or Saving band/)).toBeNull();
+});
+
 test("the Where pay goes chart starts at the money that reached the bank and offers the paycheck only when Salary is filled in", async () => {
   await open(DEFAULT_SALARY_ASSUMPTIONS);
   expect(sankey().description).toMatch(/^\$3,000\.00 came into your bank/);

@@ -4,7 +4,7 @@
 // against the same length before, where Daily reads Weekly. Both choices are remembered in this browser.
 import { useMemo, useState } from "react";
 
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 import type { MonthSource } from "../../domain/dashboard-month";
@@ -62,17 +62,11 @@ export default function SpendingChartCard({ curves, endedLabel, source = null, a
   );
 
   const monthLabel = endedLabel ?? "This month";
-  const description = long
-    ? `${long.label} against ${long.priorLabel.toLowerCase()}, ${view === "daily" ? "what each week cost" : "added up week by week"}.`
-    : `${endedLabel ?? "This month"} against what you tick in Compare with${
-        view === "daily" ? ": what each day cost" : ", added up day by day"
-      }.`;
 
   return (
     <Card className="@container/spending" aria-label="Spending by day" foldId="dash-spending-chart">
       <CardHeader className="@max-3xl/spending:has-data-[slot=card-action]:grid-cols-1">
         <CardTitle className="text-base">{long ? "Spending by week" : "Spending by day"}</CardTitle>
-        <CardDescription>{description}</CardDescription>
         <CardAction
           className="flex flex-wrap items-center justify-end gap-2 @max-3xl/spending:col-start-1 @max-3xl/spending:row-span-1 @max-3xl/spending:row-start-3 @max-3xl/spending:justify-start @max-3xl/spending:justify-self-start"
         >

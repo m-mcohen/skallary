@@ -40,6 +40,14 @@ describe("GoalCard", () => {
     expect(screen.getByTestId("goal-monthly-line-g1").textContent).toBe("About $4,898 a month to get there");
   });
 
+  // Task 3.5, row 73 (kept): the small line under the name is the goal's type, a label and not an explanation.
+  test("copy row 73: the type label under the goal's name is kept", () => {
+    renderCard();
+    const label = document.querySelector('[data-slot="card-description"]')?.textContent ?? "";
+    expect(label.length).toBeGreaterThan(0);
+    expect(label.length).toBeLessThan(30);
+  });
+
   test("a fully saved goal has no monthly line", () => {
     renderCard({}, 24_000_000);
     expect(screen.queryByTestId("goal-monthly-line-g1")).toBeNull();

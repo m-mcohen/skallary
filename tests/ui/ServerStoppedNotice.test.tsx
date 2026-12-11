@@ -10,8 +10,9 @@ import userEvent from "@testing-library/user-event";
 import { HEARTBEAT_MS, startHeartbeat } from "../../src/ui/lib/heartbeat";
 import { ServerStoppedNotice } from "../../src/ui/ServerStoppedNotice";
 
-const GENERAL = "Skallary has stopped because no window was open for a while. Open it again from the Start menu.";
-const SAMPLE = "Skallary has stopped because no window was open for a while. Open it again with Start-Sample.cmd.";
+// With no answer from the server ever, the page names no file: it cannot know the system or which sample.
+const GENERAL = "Skallary has stopped because no window was open for a while. Open it again the same way you opened it before.";
+const SAMPLE = GENERAL;
 
 let stopHeartbeat: (() => void) | null = null;
 
@@ -73,7 +74,7 @@ test("a failure, then a success, then a failure does not show it", async () => {
   expect(screen.queryByText(GENERAL)).toBeNull();
 });
 
-test("the notice cannot be dismissed, and the sample names its own launcher", async () => {
+test("the notice cannot be dismissed, and the sample names no file it cannot know", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const s = server();
   render(<ServerStoppedNotice sample />);
@@ -134,3 +135,32 @@ test("a sample rebuilt in the page's first half minute still shows the restarted
   await beat();
   expect(screen.getByText(REPLACED)).toBeTruthy();
 });
+
+const STOPPED = "Skallary has stopped because no window was open for a while. ";
+const SYSTEMS = [
+  { name: "Windows", general: "Open it again from the Start menu.", sample: "Open it again with Start-Sample.cmd." },
+  { name: "Mac", general: "Open it again with start.sh.", sample: "Open it again with start-sample.sh." },
+  { name: "Linux", general: "Open it again with start.sh.", sample: "Open it again with start-sample.sh." },
+];
+
+// The server names its own way to reopen in its health answer; the page keeps it for when the server is gone.
+for (const system of SYSTEMS) {
+  for (const sample of [false, true]) {
+    test(`${system.name}: the ${sample ? "sample" : "regular"} notice tells how that system reopens the app`, async () => {
+      vi.useFakeTimers();
+      const reopen = sample ? system.sample : system.general;
+      let up = true;
+      const fetchFn = vi.fn(async () => {
+        if (!up) throw new TypeError("Failed to fetch");
+        return new Response(JSON.stringify({ ok: true, reopen }), { status: 200 });
+      });
+      stopHeartbeat = startHeartbeat(fetchFn as unknown as typeof fetch);
+      render(<ServerStoppedNotice sample={sample} />);
+      await beat();
+      up = false;
+      await beat();
+      await beat();
+      expect(screen.getByText(STOPPED + reopen)).toBeTruthy();
+    });
+  }
+}

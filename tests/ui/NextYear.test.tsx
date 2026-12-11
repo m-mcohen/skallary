@@ -33,7 +33,7 @@ test("from December 1: Start 2027 budget previews from December's amounts and cr
   await screen.findByRole("table", { name: "Budget for December 2026" });
   await user.click(screen.getByRole("button", { name: "Start 2027 budget" }));
   const page = await screen.findByRole("region", { name: "Start 2027 budget" });
-  expect(within(page).getByText(/Now is each line's amount in December 2026/)).toBeTruthy();
+  expect(within(page).getByText(/Unticked lines keep their December 2026 amount in 2027/)).toBeTruthy();
   await within(page).findByRole("checkbox", { name: "Groceries" });
   await user.click(within(page).getByRole("button", { name: "Cancel" }));
   expect(layer.startNextYear).not.toHaveBeenCalled();

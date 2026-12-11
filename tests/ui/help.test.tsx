@@ -4,7 +4,7 @@
 // src/help rather than hard-coding sentences: the prose gets edited, and an
 // edit to wording must not fail a test. What is pinned is the WIRING -- the
 // right article for the right screen, one definition shared by every surface.
-import { afterEach, describe, expect, test, beforeEach } from "vitest";
+import { afterEach, describe, expect, test, beforeEach, vi } from "vitest";
 import { NEEDED_OPEN_KEY } from "../../src/ui/what-if/LadderPanel";
 import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 
@@ -15,6 +15,8 @@ import { GETTING_STARTED_KEY, HELP_SCREENS, helpByKey } from "../../src/help";
 import { GLOSSARY, findTerm } from "../../src/help/glossary";
 import { rememberPotForHelp } from "../../src/help/household-words";
 import { NAV } from "../../src/ui/shell/nav";
+import { configureHouseholdFeaturesStore } from "../../src/ui/lib/household-features-store";
+import { STANDARD_HOUSEHOLD_FEATURES } from "../../src/domain/household-features";
 
 afterEach(cleanup);
 
@@ -40,11 +42,11 @@ describe("HelpPanel (the ? in the header)", () => {
 
   test("it stays open and follows you: moving to another screen swaps the article in place", async () => {
     const forecast = helpByKey("forecast")!;
-    const bills = helpByKey("recurring.charges")!;
+    const bills = helpByKey("recurring.monthly")!;
     const { getByRole, findByText, queryByText, rerender } = render(<HelpPanel sectionId="forecast" tabId={null} />);
     fireEvent.click(getByRole("button", { name: "Help for this screen" }));
     await findByText(forecast.purpose);
-    rerender(<HelpPanel sectionId="recurring" tabId="charges" />);
+    rerender(<HelpPanel sectionId="recurring" tabId="monthly" />);
     await findByText(bills.purpose);
     expect(queryByText(forecast.purpose)).toBeNull();
     // Pressing Help again closes it.
@@ -88,7 +90,8 @@ describe("HelpSection (the manual in the sidebar)", () => {
     // C6: Settings: Appearance makes 21.
     // A6: Settings: Household makes 22, and Budget: Yearly costs 23, which moved to Recurring: Yearly bills (Recurring now has two tabs, so still 24).
     // Settings: Backups makes 25.
-    expect(links.length).toBe(25 + 1 + 2);
+    // Settings: Pages and layout makes 26, and Settings: Starter packs 27.
+    expect(links.length).toBe(27 + 1 + 2);
     expect(links.map((l) => l.textContent)).toEqual(expect.arrayContaining(["Settings: Merchants", "Reports: Merchant"]));
     expect(links.map((l) => l.textContent)).toContain("What if");
     expect(links.map((l) => l.textContent)).toContain("Forecast");
@@ -103,9 +106,9 @@ describe("HelpSection (the manual in the sidebar)", () => {
 
   test("old help bookmarks to the moved articles open them", () => {
     const a = render(<HelpSection selectedKey="budget.yearly" />);
-    expect(a.getByRole("heading", { level: 2, name: "Recurring: Yearly bills" })).toBeTruthy();
+    expect(a.getByRole("heading", { level: 2, name: "Recurring: Yearly" })).toBeTruthy();
     a.unmount();
-    expect(render(<HelpSection selectedKey="recurring" />).getByRole("heading", { level: 2, name: "Recurring: Charges" })).toBeTruthy();
+    expect(render(<HelpSection selectedKey="recurring" />).getByRole("heading", { level: 2, name: "Recurring: Monthly" })).toBeTruthy();
   });
 
   test("the second route segment picks the article and marks it current", () => {
@@ -212,5 +215,44 @@ describe("info points on the screens", () => {
       "About Salary to live", "About Giving", "About Take-home", "About Take-home needed",
       "About Salary to live and hit goals", "About Giving", "About Take-home", "About Take-home needed",
     ]);
+  });
+});
+
+describe("HelpSection follows the saved page layout", () => {
+  test("Help lists no article for a hidden page", async () => {
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ hidden: ["goals"], order: {} }), { status: 200 })));
+    try {
+      const { getByRole } = render(<HelpSection selectedKey={null} />);
+      const nav = getByRole("navigation", { name: "Help articles" });
+      await waitFor(() => expect(within(nav).queryByText("Goals: Goals")).toBeNull());
+      expect(within(nav).queryByText("Goals: Wish List")).toBeNull();
+      expect(within(nav).getByText("Budget: Charts")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+      configurePageLayoutStore();
+    }
+  });
+});
+
+describe("an article whose steps name controls a switched-off extra hides", () => {
+  afterEach(() => { vi.unstubAllGlobals(); configureHouseholdFeaturesStore(); });
+  test("Settings, Salary with Tax estimate off says the controls are missing and how to get them back", async () => {
+    configureHouseholdFeaturesStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/household-features") ? { ...STANDARD_HOUSEHOLD_FEATURES, taxEstimate: false } : { hidden: [], order: {} })));
+    const { findByRole } = render(<HelpSection selectedKey="settings.salary" />);
+    const note = await findByRole("note");
+    expect(note.textContent).toContain("Tax estimate is switched off");
+    expect(note.textContent).toContain("Monthly take-home pay");
+    expect(within(note).getByRole("link", { name: "Open Pages and layout" }).getAttribute("href")).toBe("#/settings/layout");
+  });
+  test("with every extra on, the article has no note", async () => {
+    configureHouseholdFeaturesStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.endsWith("/household-features") ? STANDARD_HOUSEHOLD_FEATURES : { hidden: [], order: {} })));
+    const { findByText, queryByRole } = render(<HelpSection selectedKey="settings.salary" />);
+    await findByText(helpByKey("settings.salary")!.purpose);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(queryByRole("note")).toBeNull();
   });
 });

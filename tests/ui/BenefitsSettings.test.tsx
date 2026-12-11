@@ -25,6 +25,14 @@ const input = (el: HTMLElement) => el as HTMLInputElement;
 const lastSaved = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls[fn.mock.calls.length - 1][1] as IncomeSettings;
 
 describe("Benefits on Settings, Salary", () => {
+  // Task 3.5, row 122.
+  test("copy row 122: the editor says in one short line what a benefit is and what Before tax does", async () => {
+    const r = render(<CurrentSalaryCard dataLayer={layer(BASE).dataLayer} />);
+    await r.findByText("Benefits");
+    expect(r.getByText("Each benefit paid from your paycheck, such as health insurance or an HSA. Untick Before tax for a benefit taken after tax.")).toBeTruthy();
+    expect(r.container.textContent).not.toMatch(/Every salary the app works out uses these/);
+  });
+
   test("the Health premium box is gone", async () => {
     const r = render(<CurrentSalaryCard dataLayer={layer(BASE).dataLayer} />);
     await r.findByText("Benefits");

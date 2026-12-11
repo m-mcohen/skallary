@@ -9,6 +9,7 @@
 // shape the UI's `*UI` functions (src/ui/lib/db.ts) expect.
 import type { FinanceRepository } from "../repositories/financeRepository.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
+import { getHouseholdFeatures } from "./householdFeaturesService.js";
 import * as mappingBootstrapService from "./mappingBootstrapService.js";
 import * as seedBudgetService from "./seedBudgetService.js";
 import { expandedBudgetLines } from "./budgetChangeService.js";
@@ -88,6 +89,9 @@ export function getAccountsManage(): Account[] {
 // POST /api/accounts/:id/owner: one of the three owner slots.
 export function setAccountOwner(id: string, owner: unknown): void {
   if (!isOwnerSlot(owner)) throw new Error("An account belongs to you, your partner, or both of you.");
+  if (!getHouseholdFeatures().partner && owner !== "me" && sqliteFinanceRepository().getAccounts().find((a) => a.id === id)?.owner !== owner) {
+    throw new Error("Turn Partner on in Settings, Pages and layout before assigning an account to your partner or both of you.");
+  }
   sqliteFinanceRepository().setAccountOwner(id, owner);
 }
 

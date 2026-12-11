@@ -194,6 +194,8 @@ export const WHAT_IF_HELP: HelpScreen[] = [
       "Salary needed and the ladder always estimate taxes, even when you typed your paycheck tax figures for your current salary under Settings, Salary; the verdict and Check a salary use them only on that same salary.",
       "A car's payment ends when the loan is paid off, in the Forecast. A mortgage's property tax and insurance keep going after that; only the principal and interest part stops.",
       "A new goal arrives switched off in every what-if, and a new what-if starts with every goal switched off.",
+      "In the ladder, each step shows its cost, then the yearly base salary needed (gross) once it is added, and the take-home (net) it leaves after tax, benefits and the charity pot.",
+      "A change to the Charity line moves the line above Take-home, not Expenses.",
       "Editing a what-if here never turns it on. Only the menu in the top bar does that.",
     ],
   },

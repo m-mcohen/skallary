@@ -11,6 +11,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { AccountFundingSummary, Goal, GoalAccountLink, GoalLinkMode } from "../../domain/plan-types";
 import { formatCents, formatCentsPlain, formatWholeDollars, parseDollarsToCents } from "../../domain/money";
+import { accountsForGoal } from "../../domain/goal-templates";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -90,6 +91,15 @@ export default function GoalAccountsDialog({ open, onOpenChange, goal, summaries
     return out;
   }, [goal, summaries, links]);
 
+  // The accounts offered: a Retirement goal offers retirement accounts only. An account this goal
+  // is already linked to stays listed whatever its type, so opening an older goal never drops a link.
+  const offered = useMemo(() => {
+    if (!goal) return summaries;
+    const linked = new Set(links.filter((l) => l.goalId === goal.id).map((l) => l.accountId));
+    const fits = new Set(accountsForGoal(goal.goalType, summaries.map((s) => s.account)).map((a) => a.id));
+    return summaries.filter((s) => fits.has(s.account.id) || linked.has(s.account.id));
+  }, [goal, summaries, links]);
+
   // This goal's links to accounts that are not listed because they cannot
   // fund a goal right now (Counted is off, or the account is archived). Save
   // keeps them untouched, so switching Counted back on restores the funding.
@@ -151,12 +161,17 @@ export default function GoalAccountsDialog({ open, onOpenChange, goal, summaries
           </DialogDescription>
         </DialogHeader>
         <div className="flex max-h-[70vh] flex-col gap-3 overflow-y-auto pr-1">
-          {summaries.length === 0 && (
+          {goal?.goalType === "retirement" && (
+            <p className="text-sm text-muted-foreground">A retirement goal offers retirement accounts only.</p>
+          )}
+          {offered.length === 0 && (
             <p className="text-sm text-muted-foreground">
-              No accounts can fund a goal yet. Savings, checking, brokerage and retirement accounts with a type set will show here.
+              {goal?.goalType === "retirement"
+                ? "No retirement accounts can fund this goal yet. Accounts with a retirement, IRA, 401k, 403b or pension type will show here."
+                : "No accounts can fund a goal yet. Savings, checking, brokerage and retirement accounts with a type set will show here."}
             </p>
           )}
-          {summaries.map((s) => {
+          {offered.map((s) => {
             const row = rows[s.account.id] ?? { mode: "none" as RowMode, dollars: "" };
             const takenBy = s.entireGoalId && goal && s.entireGoalId !== goal.id ? s.entireGoalId : null;
             const max = maxById[s.account.id];

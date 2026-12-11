@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "./lib/household-features-store";
 // src/ui/CurrentSalaryCard.tsx
 //
 // Settings > Salary: the user's current salary and an optional additional salary.
@@ -42,12 +43,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { getSalarySettingsUI, loadDb, setIncomeSettingsUI, type Db } from "./lib/db";
-import { DEFAULT_SALARY_ASSUMPTIONS, hasFirmTaxes, type SalaryAssumptions } from "../domain/salary";
+import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../domain/salary";
 import { taxSetUpNeeded } from "../domain/tax";
 import { SetUpCard } from "./setup/SetUpCard";
 import { incomeProblem, type AdditionalSalary, type CurrentSalary, type IncomeSettings } from "../domain/income";
 import { PAY_SCHEDULES, olderFigures, paycheckProblem, paycheckToMonthAndYear, salaryFigures, type PaySchedule, type PaycheckFigures } from "../domain/paycheck";
 import { monthIncome } from "../domain/cash-forecast";
+import { futureSalaryNote, futureSalarySetupNote, nextMonth, startsLater } from "../domain/salary-guidance";
+import { localDateIso } from "../domain/period";
 import { potIsOn, potLabel } from "../domain/charity-pot";
 import { formatCents, formatCentsNoSymbol, formatWholeDollarsNoSymbol, parseDollarsToCents, parseLooseDollarsToCents } from "../domain/money";
 import { benefitsProblem, type Benefit } from "../domain/benefits";
@@ -69,12 +72,30 @@ const monthlyText = (cents: number) => formatCentsNoSymbol(cents);
 
 const LABEL = "flex flex-col gap-1 text-xs text-muted-foreground";
 
-export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?: Partial<CurrentSalaryDataLayer>; onChanged?: () => void }) {
+import MonthlyTakeHomeForm from "./setup/MonthlyTakeHomeForm";
+interface CurrentSalaryCardProps {
+  dataLayer?: Partial<CurrentSalaryDataLayer>;
+  onChanged?: () => void;
+  /** The local date, YYYY-MM-DD; tests pin it. */
+  today?: string;
+  /** In the setup interview: a later start month also says how to add a new job. */
+  inSetup?: boolean;
+}
+export default function CurrentSalaryCard(props: CurrentSalaryCardProps) {
+  const features = useHouseholdFeatures();
+  return features.taxEstimate ? <FullCurrentSalaryCard {...props} /> : <MonthlyTakeHomeForm onSaved={props.onChanged} today={props.today} inSetup={props.inSetup} />;
+}
+function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), inSetup = false }: CurrentSalaryCardProps) {
+  const features = useHouseholdFeatures();
   const deps = { ...defaults, ...dataLayer };
   const [assumptions, setAssumptions] = useState<SalaryAssumptions>(DEFAULT_SALARY_ASSUMPTIONS);
   const [hisKind, setHisKind] = useState<HisKind>("none");
   const [hisAmount, setHisAmount] = useState("");
-  const [hisFrom, setHisFrom] = useState("");
+  // A new salary is pay already coming in, from this month; a saved start month is kept as saved.
+  const thisMonth = today.slice(0, 7);
+  const [hisFrom, setHisFrom] = useState(thisMonth);
+  // The saved start month when it is not a later month, so "Already being paid" goes back to it.
+  const [savedPastFrom, setSavedPastFrom] = useState<string | null>(null);
   const [otherKind, setOtherKind] = useState<OtherKind>("none");
   const [otherAmount, setOtherAmount] = useState("");
   const [otherFrom, setOtherFrom] = useState("");
@@ -100,6 +121,7 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
           setHisKind(c.kind);
           setHisAmount(c.kind === "gross" ? yearlyText(c.grossAnnualCents) : monthlyText(c.monthlyCents));
           setHisFrom(c.fromPeriod);
+          if (!startsLater(c.fromPeriod, today)) setSavedPastFrom(c.fromPeriod);
         }
         // The paycheck figures as typed; an older monthly or yearly figure is said under its box instead.
         setSchedule(a.paySchedule ?? null);
@@ -218,7 +240,6 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
         : null,
   });
   const previewFirm = figures.firmTaxes;
-  const firmTyped = hasFirmTaxes(previewFirm);
   // Federal income tax, or Social Security and Medicare, still estimated: the estimate waits for the
   // tax step (filing status and children). Typed pay-stub figures need no estimate and still show.
   const estimating = previewFirm?.federalAnnualCents == null || previewFirm?.payrollAnnualCents == null || (typeof preview !== "string" && preview.additionalSalary?.kind === "w2");
@@ -276,7 +297,7 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
       <CardHeader>
         <CardTitle>Current salary</CardTitle>
         <CardDescription>
-          What you earn now. The Forecast screen counts it from the month it starts. With an additional salary, Salary needed is your salary given that one.
+          What you earn now. The Forecast counts it from the month it starts.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
@@ -299,10 +320,28 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
                   <Input aria-label="Monthly pay, the amount that hits the bank" inputMode="decimal" className="font-mono" placeholder="9,000.00" value={hisAmount} onChange={(e) => setHisAmount(e.target.value)} />
                 </label>
               )}
-              <label className={LABEL}>
-                Salary starts
-                <Input aria-label="Salary starts" type="month" className="w-44" value={hisFrom} onChange={(e) => setHisFrom(e.target.value)} />
-              </label>
+              <div className="flex flex-col gap-2 sm:col-span-2">
+                <ToggleGroup
+                  value={[startsLater(hisFrom, today) ? "later" : "now"]}
+                  onValueChange={(v: string[]) => {
+                    if (v[0] === "now" && startsLater(hisFrom, today)) setHisFrom(savedPastFrom ?? thisMonth);
+                    if (v[0] === "later" && !startsLater(hisFrom, today)) setHisFrom(nextMonth(today));
+                  }}
+                  aria-label="When this pay starts"
+                >
+                  <ToggleGroupItem value="now">Already being paid</ToggleGroupItem>
+                  <ToggleGroupItem value="later">Starts in a later month</ToggleGroupItem>
+                </ToggleGroup>
+                <label className={LABEL}>
+                  Salary starts
+                  <Input aria-label="Salary starts" type="month" className="w-44" value={hisFrom} onChange={(e) => setHisFrom(e.target.value)} />
+                </label>
+                {futureSalaryNote(hisFrom, today) && (
+                  <p data-testid="salary-future-note" className="text-xs text-muted-foreground">
+                    {inSetup ? futureSalarySetupNote(hisFrom, today) : futureSalaryNote(hisFrom, today)}
+                  </p>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -333,18 +372,13 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
               </label>
             </div>
           )}
-          <p className="text-xs text-muted-foreground">
-            A W-2 salary is taxed with yours: married filing jointly, on one return (federal tax on the combined wages); otherwise on its own single return. Either way, Social Security and Medicare for each of you, your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.
-          </p>
         </div>
 
         <div className="flex flex-col gap-3 border-t pt-4">
           <p className="text-sm font-medium">From your pay stub, a paycheck</p>
           <p className="text-xs text-muted-foreground">
-            Type what comes out of one paycheck, as the pay stub shows it, and the app works out the month and the year. Typed figures replace
-            the estimate for those lines; anything still estimated is labelled as an estimate. The tax figures apply to this salary only: Salary
-            needed and any other salary the app tries keep estimated taxes. State and local taxes are not estimated; type them from a pay stub.
-            Benefits are typed below. Leave a box blank to keep a figure typed earlier, or to estimate when there is none.
+            Type what comes out of one paycheck, as the pay stub shows it. Blank boxes keep saved figures or use an estimate. State and local
+            taxes are not estimated.
           </p>
           <ToggleGroup value={schedule ? [schedule] : []} onValueChange={pick<PaySchedule>(setSchedule)} aria-label="How often you are paid">
             {PAY_SCHEDULES.map((s) => (
@@ -364,7 +398,7 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
             )}
           </div>
           {hisKind !== "gross" && (
-            <p className="text-xs text-muted-foreground">Tax figures from the pay stub go with a yearly base salary. Pick Yearly base salary above to type them.</p>
+            <p className="text-xs text-muted-foreground">Pick Yearly base salary above to type pay stub tax figures.</p>
           )}
         </div>
 
@@ -384,14 +418,12 @@ export default function CurrentSalaryCard({ dataLayer, onChanged }: { dataLayer?
 
         {bank && !waitsForTax && (
           <p data-testid="current-salary-bank" className="text-sm text-muted-foreground">
-            After tax and benefits, about <span className="font-mono tabular-nums">{formatCents(bank.bankCents)} a month</span> reaches the bank once
-            everything has started.{" "}
-            {(assumptions.pot === undefined || potIsOn(assumptions.pot)) && (
+            After tax and benefits, about <span className="font-mono tabular-nums">{formatCents(bank.bankCents)} a month</span> reaches the bank.{" "}
+            {features.charityPot && (assumptions.pot === undefined || potIsOn(assumptions.pot)) && (
               <>
                 {potLabel(assumptions.pot)} on it: <span className="font-mono tabular-nums">{formatCents(bank.maaserCents)} a month</span>.{" "}
               </>
             )}
-            {firmTyped ? "Taxes: your firm figures, with any box left blank estimated." : "Taxes: estimated."}{" "}
             {(previewFirm?.otherAnnualCents ?? 0) > 0 ? "State and local taxes: from your pay stub." : "State and local taxes: not estimated."}
           </p>
         )}

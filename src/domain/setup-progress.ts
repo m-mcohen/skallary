@@ -1,12 +1,16 @@
 // src/domain/setup-progress.ts -- the first-run interview's steps and how far a household
 // has got through them,
 // plus the value forms of the settings the interview's steps write.
-export type SetupStepId = "household" | "pay" | "tax" | "charity" | "holidays" | "banks" | "accounts" | "filing";
+import type { HouseholdExtras } from "./household-features";
+export type SetupStepId = "features" | "household" | "pay" | "tax" | "charity" | "holidays" | "banks" | "accounts" | "filing";
 export type SetupStepState = "done" | "skipped";
 export type SetupProgress = Partial<Record<SetupStepId, SetupStepState>> & { finishedAt?: string };
 
 /** The interview's steps, in the order it asks them. */
-export const SETUP_STEPS: readonly SetupStepId[] = ["household", "pay", "tax", "charity", "holidays", "banks", "accounts", "filing"];
+export const SETUP_STEPS: readonly SetupStepId[] = ["features", "household", "pay", "tax", "charity", "holidays", "banks", "accounts", "filing"];
+export function activeSetupStepIds(extras: HouseholdExtras, progress: SetupProgress = {}): SetupStepId[] {
+  return SETUP_STEPS.filter((id) => id === "features" ? !progress.finishedAt : id === "charity" ? extras.charityPot : id === "tax" ? extras.taxEstimate : id === "holidays" ? extras.holidays : true);
+}
 
 /** The app_settings key that holds the interview's progress. */
 export const SETUP_PROGRESS_KEY = "setup_progress";
@@ -50,8 +54,8 @@ export function setupProgressFromStored(raw: unknown): SetupProgress {
 }
 
 /** The steps not yet done (skipped ones included), in the interview's order. */
-export function stillToSetUp(p: SetupProgress): SetupStepId[] {
-  return SETUP_STEPS.filter((s) => p[s] !== "done");
+export function stillToSetUp(p: SetupProgress, steps: readonly SetupStepId[] = SETUP_STEPS): SetupStepId[] {
+  return steps.filter((s) => p[s] !== "done" && !(s === "features" && p.finishedAt));
 }
 
 /** The filing step's choice (`starter_filing`): choices a, b, c. */

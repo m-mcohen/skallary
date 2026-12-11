@@ -19,7 +19,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     purpose:
       "How is this month going, how did an earlier month end, and how close am I to my goals? Spending so far this month against last month, what is left over, where the money went, what came in and from whom, each goal's progress, anything waiting on a decision from you, and the figures the budget rests on. The month bar at the top switches to an earlier month to see how it ended, with its budget against what you spent. How long the money lasts is on the Forecast screen.",
     answers: "How is this month going, how did an earlier month end, and how close am I to my goals?",
-    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data"],
+    termIds: ["month-bar", "budget-against-actual", "drawable", "burn", "held-back", "trailing-spending", "spent-this-month", "same-days", "baseline", "net-cash-flow", "money-put-away", "ledger", "recurring-mark", "re-seed", "fully-saved", "mark-complete", "needs-sign-in", "no-new-data", "first-steps"],
     numbers: [
       {
         label: "Month bar",
@@ -43,7 +43,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Left over so far",
         meaning: "What came in this month, less what was spent, so far.",
         how:
-          "Income plus investment income, less spending, for the 1st through today. Money moved into or out of savings is not part of it: the line under it names that move (Put into investments, or Taken from investments) and opens those rows. It is the Left over figure the Reports cash flow table shows for this month. On an earlier month it reads Left over: the whole month.",
+          "Income plus investment income, less spending, for the 1st through today. Money moved into or out of savings is not part of it: the line under it names that move (Put into investments, or Taken from investments) and opens those rows. It is the Left over figure the Reports cash flow table shows for this month. The bar across the top shows planned left over, which is the plan (pay expected, less the budget), so it is not the same figure. On an earlier month it reads Left over: the whole month.",
       },
       {
         label: "Top categories",
@@ -64,6 +64,12 @@ export const DASHBOARD_HELP: HelpScreen[] = [
           "Income dated the 1st through today, counted the same way as Reports. The line beneath compares it with the same days of last month, or with all of last month on the last day of a month; more income is marked favorable. Top sources are your biggest payers so far, named as your bank names them. What your investments paid, such as interest and dividends, is its own line and is not part of the income figure. Every amount opens its ledger. On an earlier month it reads Income in that month: the whole month, compared with the whole month before it.",
       },
       {
+        label: "Compare periods",
+        meaning: "Two stretches of your history side by side, each as a month on average: spending, income and left over, then each spending line, with the difference.",
+        how:
+          "Pick a range in each box: This month, Last month, Last 3, 6 or 12 months (this month so far plus the 2, 5 or 11 whole months before it, the same dates as Reports), This year or Last year. It starts with Last 3 months against Last 12 months. Each figure is a month on average, by the same rule as Reports: only months that are over count, and this month so far is left out of the average, so This year and Last 12 months show what Reports shows for the same dates. Amounts are counted the same way as Spent this month, so transfers and accounts you left out are not in it and refunds lower their line. A month with no spending counts as zero; months before your records begin are left out, and the dates under the box say so. A range with no month over yet (This month, or This year in January) counts this month so far, and the other range then counts the same days: last month through the same day, last year through the same date, or the same days of each month of an average; the unfinished month is never stretched to a whole one. This year against Last year counts the same whole months of last year. Difference is the second range less the first, and lines are listed by the size of the difference. It is always read on today, whatever month the bar shows, and a what-if never changes it. No earlier data to compare means one of the two ranges has no month in your records yet.",
+      },
+      {
         label: "Waiting on you",
         meaning: "Things that need a decision: transactions with no category, and a budget that is due to be refreshed. Review all uncategorized transactions, right under it, opens the full list on Transactions.",
         how:
@@ -78,7 +84,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
       },
       {
         label: "Monthly budget",
-        meaning: "What the budget says a normal month costs. It is the plan, not what you actually spent. The bar at the top shows the same number.",
+        meaning: "What the budget says a normal month costs. It is the plan, not what you actually spent. The bar at the top shows this month's budget instead: this month's amounts, including one-month changes and big months, less the charity put away. The Budget screen's Fixed costs and Variable costs rows are also this month's.",
         how:
           "The sum of the usual monthly amount of every cost line in the budget. One-month changes are left out, because a one-month amount replaces the usual one rather than adding to it. While a what-if is on, this number includes it.",
       },
@@ -92,7 +98,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Average spent, last 12 months",
         meaning: "What you actually spent in an average month over the last 12 complete months.",
         how:
-          "Total spending in the 12 calendar months before this one, divided by 12. Transfers between your own accounts and all income are left out. Refunds reduce the category they belong to. Transactions on accounts switched off for spending are left out. Pending transactions are included. Uncategorized transactions still count as spending. Click the figure to open the ledger of those 12 months; it shows the total and the division.",
+          "Total spending in the 12 calendar months before this one, divided by 12. Transfers between your own accounts and all income are left out. Refunds reduce the category they belong to. Transactions on accounts switched off for spending are left out. Pending transactions are included. Uncategorized transactions still count as spending. The line under the figure names the months. It is not the Compare periods card's Last 12 months, which is this month so far plus the 11 full months before it. Click the figure to open the ledger of those 12 months; it shows the total and the division.",
       },
       {
         label: "Recurring",
@@ -110,7 +116,7 @@ export const DASHBOARD_HELP: HelpScreen[] = [
         label: "Fixed costs (budget)",
         meaning: "The part of the monthly budget that is fixed costs.",
         how:
-          "The sum of the usual monthly amounts of budget lines marked as a fixed cost. A line is marked automatically when it had spending in more than half the months of the period the budget was last built from. You can set the mark yourself in the Fixed cost column of the Budget table, and your choice is never overwritten.",
+          "The sum of the usual monthly amounts of budget lines marked as a fixed cost (a usual month, not this month's one-time amounts). A line is marked automatically when it had spending in more than half the months of the period the budget was last built from. You can set the mark yourself in the Fixed cost column of the Budget table, and your choice is never overwritten.",
       },
       {
         label: "Variable costs (budget)",
@@ -131,6 +137,24 @@ export const DASHBOARD_HELP: HelpScreen[] = [
           "Press Previous month beside the month name at the top. Each press goes back one month, as far as the first month with transactions.",
           "Read the spending card: the whole month's spending, what was left over, the top categories, and Budget against actual.",
           "Press This month, or Next month until you reach it, to come back. Figures marked As of today did not change while you looked.",
+        ],
+      },
+      {
+        title: "Follow the first steps",
+        steps: [
+          "After setup, a First steps card sits under the month bar. It says how many steps are done.",
+          "Press a step to go where it is done. Each step ticks by itself when the app sees it is done, so there is nothing to tick.",
+          "Press Hide this to put the card away. Settings, Guide has a switch to bring it back, and skl first-steps lists the steps from the command line.",
+        ],
+      },
+      {
+        title: "Choose which cards show",
+        steps: [
+          "Press Customize, at the right end of the month bar. A panel opens above the cards.",
+          "Switch a card off to hide it. The cards below change as you go, so you see the result before you save.",
+          "Press Move up or Move down beside a section or a card, or drag its handle, to change its place. A card moves only inside its own section.",
+          "Press Done to save, Cancel to leave things as they were, or Put everything back for the standard layout and then Done. A card that belongs to a hidden page stays hidden with that page.",
+          "From the command line, skl dashboard list shows the cards, and skl dashboard hide, show, order and reset change them. Each can preview a change without making it.",
         ],
       },
       {
@@ -173,6 +197,8 @@ export const DASHBOARD_HELP: HelpScreen[] = [
     dataFrom:
       "Balances come from the SimpleFIN bank sync. It runs by itself when you open the app if the last sync is more than 12 hours old, and whenever you press Sync. A bank that needs a sign-in or has sent no new data for more than 3 days is named in red beside Synced at the bottom. Older transaction history comes from an earlier import, and recent history from the SimpleFIN bank sync. The budget is the first plan in the app. Goals come from the Goals screen. Everything on this screen is read fresh when the screen opens and after each action you take on it.",
     limits: [
+      "The month bar always shows, and the footer line stays last. Customize cannot hide or move either.",
+      "A card whose page is hidden is hidden with it. Customize says so, and you can switch the card on to show it anyway.",
       "Top categories counts spending only; income, saving and transfers are left out.",
       "Goals are for tracking. Nothing on the Goals card changes the budget or the runway.",
       "While a what-if is on, only Monthly budget includes it; Fixed costs and Variable costs stay the budget before the what-if, and every other figure reads the real numbers.",

@@ -75,7 +75,7 @@ export default function RecentCategorizations({
             {entries.map((e) => (
               <li key={e.id} className="flex items-start justify-between gap-3 py-2 text-sm">
                 <div className="flex min-w-0 flex-col">
-                  <span className="text-xs text-muted-foreground">{formatShortDate(localDateIso(new Date(e.createdAt)))}</span>
+                  <span className="text-xs text-muted-foreground">{`Filed ${formatShortDate(localDateIso(new Date(e.createdAt)))}`}</span>
                   <span className="truncate font-medium">{e.label}</span>
                   <span>{`${e.fromCategory} → ${e.toCategory}`}</span>
                   <span className="text-xs text-muted-foreground">{filingScope(e)}</span>

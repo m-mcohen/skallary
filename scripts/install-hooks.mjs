@@ -1,3 +1,7 @@
+if (process.platform !== "win32" || !process.env.LOCALAPPDATA) {
+  console.error("This maintenance tool requires Windows and LOCALAPPDATA. No files were changed.");
+  process.exit(2);
+}
 import { spawnSync } from "node:child_process";
 import { chmodSync, statSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";

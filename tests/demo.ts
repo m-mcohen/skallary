@@ -4,7 +4,7 @@
 // demo household (demo/household.ts), so it is invented. Each call returns fresh copies in
 // the app's own domain types, so a test may change what it gets without touching the next.
 // The names are a contract other work depends on: keep them.
-import { DEMO, generateTransactions, householdOf, type DemoPot } from "../demo/household.js";
+import { DEMO, REVIEW_ROWS, generateTransactions, householdOf, type DemoPot, type DemoReviewRow } from "../demo/household.js";
 import type { Household } from "../src/domain/household.js";
 import type { Account, NormalizedTxn } from "../src/domain/types.js";
 import type { BudgetLine } from "../src/domain/plan-types.js";
@@ -12,7 +12,7 @@ import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../src/domai
 import type { CharityPot } from "../src/domain/charity-pot.js";
 import { benefitsTotals } from "../src/domain/benefits.js";
 
-/** The household's seven accounts. */
+/** The household's six accounts (none is a charity pot account: the household gives from checking and a card). */
 export function demoAccounts(): Account[] {
   return DEMO.accounts.map((a) => structuredClone(a.account));
 }
@@ -22,13 +22,13 @@ export function demoHousehold(): Household {
   return householdOf(DEMO.people);
 }
 
-/** The household's transactions; `months` counts from the first demo month (default: the full year). */
+/** The household's transactions; `months` counts from the first demo month (default: all twenty-four months). */
 export function demoTransactions(opts?: { months?: number }): NormalizedTxn[] {
   const months = opts?.months;
   return months === undefined ? structuredClone(DEMO.transactions) : generateTransactions(months);
 }
 
-/** The every-month lines of the budget year (plan id "demo-2026" in the fixed demo). */
+/** The every-month lines of the current budget year (plan id "demo-2026" in the fixed demo). */
 export function demoBudgetLines(): BudgetLine[] {
   return structuredClone(DEMO.budgetLines);
 }
@@ -57,7 +57,7 @@ export function demoSalary(): SalaryAssumptions {
 
 /**
  * The charity pot "Charity", at 5 percent, in the demo's own shape; its rate is
- * demoSalary().maaserRate and its account is the one demoAccounts() flags with maaserPot.
+ * demoSalary().maaserRate. The default sample has no pot account: accountId is null.
  */
 export function demoPot(): DemoPot {
   return structuredClone(DEMO.pot);
@@ -74,4 +74,18 @@ export function demoCharityPot(): CharityPot {
     counts: { me: true, partner: true, joint: true },
     floorCents: 0,
   };
+}
+
+/**
+ * The ten sample rows that have no category (the review examples): their ids, shop names,
+ * spending and the category the history supports (null for an unfamiliar shop, so no suggestion).
+ * Six have no suggestion and four have one. Fresh copies on every call.
+ */
+export function demoReviewRows(): DemoReviewRow[] {
+  return structuredClone([...REVIEW_ROWS]);
+}
+
+/** The ten review rows' ids, in the order they are written. */
+export function demoReviewRowIds(): string[] {
+  return REVIEW_ROWS.map((r) => r.id);
 }

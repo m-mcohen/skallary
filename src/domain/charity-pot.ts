@@ -130,9 +130,30 @@ export function potCountsOwner(pot: Pick<CharityPot, "on" | "counts"> | null | u
   return pot.counts[owner];
 }
 
+/**
+ * With Partner off the choice of whose accounts count toward the pot is hidden, but the saved choice
+ * still counts. When it is not the plain default (your own and shared accounts, and the partner's
+ * own when there is a partner), the words naming what counts; null otherwise.
+ */
+export function hiddenPotCountsWords(counts: CharityPot["counts"], partnerName: string | null): string | null {
+  if (counts.me && counts.joint && (counts.partner || !partnerName)) return null;
+  const parts = [counts.me ? "your own" : null, partnerName && counts.partner ? `${partnerName}'s own` : null, counts.joint ? "shared" : null].filter((p): p is string => p !== null);
+  const list = parts.length === 0 ? "none" : `${parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`} accounts`;
+  return `Accounts that count toward the pot, as saved: ${list}.`;
+}
+
 /** True when the pot is on: every pot line, panel, label and help entry shows only then. */
 export function potIsOn(pot: Pick<CharityPot, "on"> | null | undefined): boolean {
   return !!pot && pot.on;
+}
+
+/**
+ * The pot set to take nothing, as "Also stop putting money aside" saves it: switched off, with its
+ * name, kind, amount, start month and whose accounts count kept, so switching it back on in
+ * Settings, Salary starts from the same choices. Its saved rate is left as it is.
+ */
+export function potTakingNothing(pot: StoredCharityPot): StoredCharityPot {
+  return { on: false, name: pot.name, kind: pot.kind, fixedCents: pot.fixedCents, fixedFrom: pot.fixedFrom, counts: { ...pot.counts } };
 }
 
 /** The pot's name on screen; "Charity" when there is no pot. */

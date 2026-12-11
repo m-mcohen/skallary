@@ -38,3 +38,12 @@ test("a non-numeric child count is caught before the data layer, plain message, 
   expect(setTaxProfile).not.toHaveBeenCalled();
   expect(onChanged).not.toHaveBeenCalled();
 });
+
+// Task 3.5, row 121 (override): the state-and-local-tax warning stays on screen.
+test("copy row 121: the card says what it sits behind in one line and keeps the state-and-local-tax warning", async () => {
+  const stored: SalaryAssumptions = { ...demoSalary(), tax: { filingStatus: "single", children: 1 } };
+  const dataLayer = { loadDb: async () => ({}) as Db, getSalarySettings: async () => stored, setTaxProfile: vi.fn(async () => {}) };
+  const { findByText, queryByText } = render(<SalaryAssumptionsCard dataLayer={dataLayer} />);
+  await findByText("Behind Salary needed. Federal income tax is estimated from 2026 figures for your filing status. State and local taxes are not estimated.");
+  expect(queryByText(/type them from a pay stub under Current salary/)).toBeNull();
+});

@@ -6,12 +6,17 @@
 // computeRunway. Pure: the as-of date is passed in.
 import { cashForecast, forecastEarners, type CashForecastMonth, type ForecastEarners } from "./cash-forecast";
 import { computeRunway } from "./runway";
+import { isIncomeCategory } from "./dedup";
 import { RUNWAY_HORIZON_MONTHS } from "./runway-projection";
 import { addMonths, applyScenarioToLines, scenarioOverlays, type Scenario } from "./scenario";
 import { linesAcrossPlans } from "./plans-across";
 import type { WhatIf } from "./what-if";
 import type { SalaryAssumptions } from "./salary";
 import type { BigMonth, BudgetLine, Goal, Plan, RunwayResult } from "./plan-types";
+import { potStillTakes } from "./budget-income";
+import { potLabel } from "./charity-pot";
+import { formatCents } from "./money";
+import { formatPeriodLabel } from "./period";
 
 /** Where the forecast's money in comes from, for the line under the heading. */
 export interface IncomeNote {
@@ -66,6 +71,63 @@ export interface ForecastView {
   avgMonthlyNetCents: number | null;
   /** The what-if counted, when one is on. */
   activeWhatIf: WhatIf | null;
+  /**
+   * True when the real budget has no costs at all over the forecast's months (no spending line
+   * with an amount, no big month): the runway would read as cash-flow positive only because
+   * nothing is budgeted to go out, so the screen says the budget is empty instead.
+   */
+  budgetEmpty: boolean;
+  /**
+   * With an empty budget, what the charity pot still puts aside in the forecast's months (the
+   * first month it takes money, and how much), as the Forecast counts it; null when the budget
+   * is not empty or the pot takes nothing in those months.
+   */
+  emptyBudgetPot: EmptyBudgetPot | null;
+  /**
+   * With an empty budget and a what-if on, the what-if's own costs in the forecast's months (the
+   * first month they take money, and how much); null when the budget is not empty or it adds none.
+   */
+  emptyBudgetWhatIf: EmptyBudgetWhatIf | null;
+}
+
+export interface EmptyBudgetPot {
+  name: string;
+  cents: number;
+  fromPeriod: string;
+}
+
+/** With an empty budget, the what-if's own costs: its name, and the first forecast month they take money and how much. */
+export interface EmptyBudgetWhatIf {
+  name: string;
+  cents: number;
+  fromPeriod: string;
+}
+
+/**
+ * What the Forecast says about an empty budget, shared by the screen and skl forecast / skl runway.
+ * It names everything the runway counts: the pot's money, the what-if's own costs, or both. With
+ * nothing going out it has no runway to work out. When what goes out runs Drawable down to zero, it
+ * says the month it does.
+ */
+export function emptyBudgetWords(pot: EmptyBudgetPot | null, firstPeriod: string | null, crossZeroPeriod: string | null, whatIf: EmptyBudgetWhatIf | null = null): string {
+  if (!pot && !whatIf) return "Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.";
+  const parts: string[] = [];
+  if (pot) {
+    const starts = firstPeriod !== null && pot.fromPeriod > firstPeriod ? ` starting ${formatPeriodLabel(pot.fromPeriod)}` : "";
+    parts.push(`${pot.name} still puts ${formatCents(pot.cents)} a month aside${starts}`);
+  }
+  if (whatIf) parts.push(`the what-if "${whatIf.name}" adds its own costs, starting with ${formatCents(whatIf.cents)} in ${formatPeriodLabel(whatIf.fromPeriod)}`);
+  const head = `Your budget is empty, but ${parts.join(", and ")}.`;
+  return crossZeroPeriod !== null
+    ? `${head} Counting only ${parts.length > 1 ? "those" : "that"}, Drawable crosses zero in ${formatPeriodLabel(crossZeroPeriod)}.`
+    : `${head} There is no runway to work out until the rest of your spending is budgeted.`;
+}
+
+/** Whether the budget has no cost with an amount in any of these months, big months included. */
+export function budgetHasNoCosts(lines: readonly BudgetLine[], bigMonths: readonly BigMonth[], months: readonly string[]): boolean {
+  const inHorizon = (l: BudgetLine) => l.period === null || l.period === "" || months.includes(l.period);
+  return !lines.some((l) => !isIncomeCategory(l.planningCategory) && l.amountCents !== 0 && inHorizon(l))
+    && !bigMonths.some((b) => b.amountCents !== 0 && months.includes(b.month));
 }
 
 export function forecastView(input: ForecastViewInput): ForecastView {
@@ -84,9 +146,18 @@ export function forecastView(input: ForecastViewInput): ForecastView {
   const forecastInput = { budgetLines: lines, asOfDate, assumptions, whatIf: activeWhatIf, goals, bigMonths };
   const months = cashForecast(forecastInput);
   const runway = computeRunway(startingLiquidCents, months);
-  const safety = computeRunway(startingLiquidCents, cashForecast({ ...forecastInput, noIncome: true }));
+  const noIncomeMonths = cashForecast({ ...forecastInput, noIncome: true });
+  const safety = computeRunway(startingLiquidCents, noIncomeMonths);
   const earners = forecastEarners(assumptions, activeWhatIf, addMonths(asOfDate.slice(0, 7), 1));
   const last = runway.liquidByMonth[runway.liquidByMonth.length - 1];
+  const budgetEmpty = budgetHasNoCosts(budgetLines, bigMonths, horizon);
+  // The pot's month as the Forecast counts it (monthIncome), within the forecast's own months,
+  // with the what-if that is on (its salary can be the only pay a share of pay is taken from).
+  const takes = budgetEmpty ? potStillTakes(assumptions, horizon[0], activeWhatIf) : null;
+  const emptyBudgetPot = takes && horizon.includes(takes.fromMonth) ? { name: potLabel(assumptions.pot), cents: takes.cents, fromPeriod: takes.fromMonth } : null;
+  // With no budgeted costs and no pay, what goes out is the what-if's own costs alone.
+  const whatIfCost = budgetEmpty && activeWhatIf && scenario ? noIncomeMonths.find((m) => m.costCents > 0) : undefined;
+  const emptyBudgetWhatIf = whatIfCost && scenario ? { name: scenario.name, cents: whatIfCost.costCents, fromPeriod: whatIfCost.period } : null;
   return {
     months,
     runway,
@@ -94,5 +165,8 @@ export function forecastView(input: ForecastViewInput): ForecastView {
     income: incomeNote(earners, months, !!activeWhatIf && activeWhatIf.salaryGrossAnnualCents !== null),
     avgMonthlyNetCents: last ? Math.round((last.cents - runway.startingLiquidCents) / runway.liquidByMonth.length) : null,
     activeWhatIf,
+    budgetEmpty,
+    emptyBudgetPot,
+    emptyBudgetWhatIf,
   };
 }

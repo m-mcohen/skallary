@@ -12,7 +12,7 @@
 import { useSyncExternalStore } from "react";
 import { getShowGuideLinesUI, loadDb, setShowGuideLinesUI } from "./db";
 
-// null: not yet read from the server. Treated as shown below, the same
+// null: not yet read from the server. Treated as hidden below, the same
 // default the server itself uses when the setting was never saved, so
 // nothing flashes on then off (or off then on) while the read is in flight.
 let state: boolean | null = null;
@@ -37,8 +37,8 @@ function hydrate(): void {
       const db = await loadDb();
       next = await getShowGuideLinesUI(db);
     } catch {
-      // Server unreachable (headless build, jsdom, offline): default shown.
-      next = true;
+      // Server unreachable (headless build, jsdom, offline): default hidden.
+      next = false;
     }
     hydrating = false;
     // Nothing wrote a value while this GET was in flight: safe to apply it.
@@ -50,7 +50,7 @@ function hydrate(): void {
 }
 
 export function getShowGuideLines(): boolean {
-  return state ?? true;
+  return state ?? false;
 }
 
 export function subscribeGuideLines(listener: () => void): () => void {

@@ -61,7 +61,7 @@ describe("composeWhatIf", () => {
     expect(t.paycheckCents).toBe(Math.round((b.afterTaxAnnualCents - b.premiumAnnualCents) / 12));
     // The pot is 5% of what lands in the bank. $150,000, the demo's $340.00 benefits ($4,080.00 a year):
     // wages 145,920; payroll 7.65% = 11,162.88; federal on 113,720: 2,480 + 9,120 + 22% x 12,920 = 2,842.40,
-    // 14,442.40 less 2,200 = 12,242.40; after tax 150,000 - 11,162.88 - 12,242.40 = 126,594.72;
+    // federal tax is 14,442.40 less the 2,200 credit; after tax, 150,000 less payroll and federal tax = 126,594.72;
     // into the bank 126,594.72 - 4,080 = 122,514.72; the pot 6,125.736 / 12 = 510.478 -> $510.48
     expect(t.maaserCents).toBe(Math.round((0.05 * (b.afterTaxAnnualCents - b.premiumAnnualCents)) / 12));
     expect(t.maaserCents).toBe(51_048);

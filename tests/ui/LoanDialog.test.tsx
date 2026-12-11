@@ -26,7 +26,7 @@ describe("Car", () => {
     expect(screen.getByTestId("loan-monthly").textContent).toBe(`About ${formatCents(loanMonthlyCents(car))} a month`);
     // No first-payment month; the Forecast takes the down payment when the what-if's costs begin.
     expect(screen.getByTestId("loan-down").textContent).toBe(
-      "Down payment $5,000.00, paid once. It never counts toward a salary; the Forecast takes it in the month this what-if's costs begin."
+      "Down payment $5,000.00, paid once. It never counts toward a salary."
     );
     expect(screen.queryByLabelText("First payment")).toBeNull();
   });

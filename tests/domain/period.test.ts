@@ -72,6 +72,14 @@ test("formatDateRange reads the way a person would say it", () => {
   expect(formatDateRange(null, null)).toBe("All dates");
 });
 
+describe("Last 3 and Last 12 months keep main's meaning", () => {
+  test("this month to date plus the 2 or 11 complete months before it", () => {
+    expect(resolvePeriod("last-12", "2026-12-09")).toMatchObject({ from: "2026-01-01", to: "2026-12-09" });
+    expect(resolvePeriod("last-3", "2026-12-09")).toMatchObject({ from: "2026-10-01", to: "2026-12-09" });
+    expect(resolvePeriod("last-3", "2026-01-15")).toMatchObject({ from: "2025-11-01", to: "2026-01-15" });
+  });
+});
+
 describe("period presets", () => {
   const at = (preset: Exclude<PeriodPresetId, "custom">, asOf: string) => {
     const p = resolvePeriod(preset, asOf);

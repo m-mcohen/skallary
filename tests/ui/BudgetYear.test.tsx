@@ -28,13 +28,19 @@ test("12 months across plus Average, a line between finished and future months",
   expect(screen.getByRole("columnheader", { name: "Sep" }).className).not.toContain("border-l");
 });
 
+test("copy row 54: one short line says what past and later months show", async () => {
+  await open();
+  expect(screen.getByText("Past months show spending, later months show the budget. Shaded months were unusual.")).toBeTruthy();
+  expect(screen.queryByText(/Finished months show what was spent/)).toBeNull();
+});
+
 test("a finished cell opens the panel on that month, budget locked", async () => {
   const user = userEvent.setup();
   await open();
   const row = screen.getByRole("row", { name: /^Groceries\b/ });
   await user.click(within(row).getByRole("button", { name: /^Groceries, March 2026/ }));
   const panel = await screen.findByRole("region", { name: "Groceries" });
-  expect(within(panel).getByText("12 months to March 2026")).toBeTruthy();
+  expect(within(panel).queryByText("12 months to March 2026")).toBeNull();
   expect(within(panel).queryByRole("button", { name: "Change budget" })).toBeNull();
 });
 
@@ -103,6 +109,6 @@ test("in December, a cell in next year's budget opens the panel on that budget's
   const row = screen.getByRole("row", { name: /^Groceries\b/ });
   await user.click(within(row).getByRole("button", { name: /^Groceries, March 2027/ }));
   const panel = await screen.findByRole("region", { name: "Groceries" });
-  expect(within(panel).getByText("12 months to January 2027")).toBeTruthy();
+  expect(within(panel).queryByText("12 months to January 2027")).toBeNull();
   expect(within(panel).getByRole("radio", { name: "From March 2027 on (something changed)" }).getAttribute("aria-checked")).toBe("true");
 });

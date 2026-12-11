@@ -6,6 +6,8 @@ The database is one SQLite file, `finance.db`, in the app's data folder. Its str
 
 Every example value here is invented.
 
+For a picture of how the tables link to each other, see the [entity relationship diagram](erd.md).
+
 ## Contents
 
 1. [The rule for AI tools](#the-rule-for-ai-tools)
@@ -61,6 +63,10 @@ A **budget year** is a row in `plans`. The app makes plans with id `plan-YYYY`, 
 ### Merchant key
 
 A **merchant key** is the payee (or, when there is none, the merchant) lower-cased and trimmed (`ruleKeyFor` in `src/domain/rules.ts`). Rules, recurring choices and yearly bills match charges by it.
+
+### Review numbers
+
+The numbers `skl review` prints, and the batch word beside them, are temporary references to one list, not transaction ids or database keys. Nothing about them is stored in the database: the running app keeps each list in memory for 30 minutes (at most 100 lists) and forgets them when it restarts. Each number is tied to the transaction id and to the date, account, amount and merchant that were shown, so `skl review file` refuses, filing nothing, when any chosen row has changed, gone or been filed since. Use `source_transaction_id` (`sourceTransactionId` in `--json`) to name a transaction anywhere else.
 
 ## Easy to get wrong
 
@@ -308,7 +314,7 @@ Decisions and spending cuts carried over from a budget log kept before the app, 
 
 ### `budget_raises`
 
-Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. Shown under **Raises** on **Recurring, Yearly bills**.
+Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. Shown under **Raises** on **Recurring: Yearly**.
 
 - **Key**: `id`.
 - **Links**: no `plan_id`; a raise lands in whichever plan covers its month. `planning_category` names the line. `calendar_id` and `holiday_key` point softly at `holiday_calendars` and `holidays`.
@@ -336,7 +342,7 @@ One row per filing made with the category picker, so it can be undone and listed
 
 - **Key**: `id`.
 - **Links**, all soft: `source_transaction_id` to `transactions`, `rule_id` to `categorization_rules`, `adjustment_id` to `transaction_adjustments`, and `recurring_payee_key` with `recurring_account_id` to `recurring_choices`.
-- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, and `skl file`. **Undo** sets `undone_at`.
+- **Written by**: every filing (`writeFiling` in `server/services/categorizationService.ts`), from Transactions, Waiting on you on the Dashboard, `skl file` and `skl review file` (one row per transaction filed). **Undo** sets `undone_at`.
 - **Read by**: `listRecentCategorizations` (the last 30 days), and undo.
 
 | Column | Type | Meaning |
@@ -520,7 +526,7 @@ Holiday calendars imported from `.ics` files. The built-in US national holidays 
 
 - **Key**: `id`, such as `imported-1`.
 - **Links**: `holidays` (foreign key, cascading); `budget_raises.calendar_id` points here softly.
-- **Written by**: the interview's **Holidays** step and **Holiday calendars** on **Recurring, Yearly bills**: **Import a calendar file**, **Replace from a new file**, the switch and delete (`server/services/holidayService.ts`). Delete is refused while a raise uses the calendar. Each change adds a `change_log` row.
+- **Written by**: the interview's **Holidays** step and **Holiday calendars** on **Recurring: Yearly**: **Import a calendar file**, **Replace from a new file**, the switch and delete (`server/services/holidayService.ts`). Delete is refused while a raise uses the calendar. Each change adds a `change_log` row.
 - **Read by**: Yearly bills, raise placement, and the notice that a calendar is running out.
 
 | Column | Type | Meaning |
@@ -997,7 +1003,7 @@ Answers about one due date of a yearly bill: which payment it was, or that it wa
 
 - **Key**: `id`.
 - **Links**: `bill_id` is a foreign key to `yearly_bills` (not cascading); `source_transaction_id` points softly at `transactions`.
-- **Written by**: **Pick the payment**, **Tick as paid**, **Accept the new amount** and the still-due and gone answers on **Recurring, Yearly bills** (`recordEvent`). Each adds a `change_log` row.
+- **Written by**: **Pick the payment**, **Tick as paid**, **Accept the new amount** and the still-due and gone answers on **Recurring: Yearly** (`recordEvent`). Each adds a `change_log` row.
 - **Read by**: `projectYearlyCosts` in `src/domain/yearly-costs.ts`, where an answer overrides the app's own matching.
 
 | Column | Type | Meaning |
@@ -1052,7 +1058,7 @@ Bills due once or a few times a year, such as car insurance. The app plans for t
 
 - **Key**: `id`.
 - **Links**: `yearly_bill_events`, `yearly_bill_shares` and `yearly_bill_terms` point here with foreign keys. `payee_key` is a merchant key; `account_id` points softly at `accounts`; `planning_category` names a line.
-- **Written by**: **Add a yearly bill**, its edit and remove, **Add** on **Suggestions from your history**, and a `gone` answer, on **Recurring, Yearly bills** (`yearlyCostsService`). Each change adds a `change_log` row. No `skl` command.
+- **Written by**: **Add a yearly bill**, its edit and remove, **Add** on **Suggestions from your history**, and a `gone` answer, on **Recurring: Yearly** (`yearlyCostsService`). Each change adds a `change_log` row. No `skl` command.
 - **Read by**: `projectYearlyCosts`, which places bills as big months; bill payments are also left out of spending averages and budget suggestions.
 
 | Column | Type | Meaning |
@@ -1075,8 +1081,13 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | --- | --- | --- | --- | --- |
 | `household` | JSON `{"youName": text up to 40, "partnerName": text up to 40 or null}` | The household's names. Empty: the interview asks. | Interview Household step; Settings, Household | Every screen that shows owners; `skl` (account names) |
 | `include_partner_accounts` | `true` or `false` | Whether a partner's own accounts count. Empty means `true`. | Settings, Household and Accounts | Account lists for figures, the budget seed, snapshots, `skl` |
-| `setup_progress` | JSON: each step (`household`, `pay`, `tax`, `charity`, `holidays`, `banks`, `accounts`, `filing`) set to `done` or `skipped`, plus `finishedAt` (timestamp) | How far the interview has got. | The interview | The interview; Settings, Household (Still to set up); `skl` refusals |
+| `setup_progress` | JSON: each step (`features`, `household`, `pay`, `tax`, `charity`, `holidays`, `banks`, `accounts`, `filing`) set to `done` or `skipped`, plus `finishedAt` (timestamp) | How far the interview has got. | The interview | The interview; Settings, Household (Still to set up); `skl` refusals |
 | `starter_filing` | `standard-rules`, `categories-only` or `checklist` | The interview's How to start filing choice. Empty: not asked yet; finishing the interview sets `categories-only`. | Interview Filing step | The interview |
+| `starter_pack` | A starter pack id, such as `standard-us-household` | The starter pack applied last, at setup or with `skl pack apply`. Empty: none applied since this version. | Interview Filing step (Starting set); `skl pack apply` | Nothing yet |
+| `household_features` | JSON `{"partner", "charityPot", "holidays", "yearlyBills", "taxEstimate"}`, each `true` or `false` | Which in-screen extras are on. Off hides that part of the screens, the interview and `skl help`; its data is kept and no figure changes. Empty, or a missing field: on. Goals and wish list, and What-ifs, are switched by hiding their pages in `page_layout`. | Interview What do you want to use? step; Settings, Pages and layout (Features); `skl features on\|off` | The sidebar, Dashboard, the interview, Help, `skl help` |
+| `page_layout` | JSON `{"hidden": [page ids], "order": {"record", "plan" or "model": [page ids]}}` | Pages hidden from the sidebar and Help, and the page order inside each sidebar group. Dashboard, Settings and Help cannot be hidden; a page never moves to another group. A page not named keeps its usual place at the end of its group. Hiding keeps the page's data, and a direct link still opens it. Empty: every page shown, in the standard order. | Settings, Pages and layout; the What do you want to use? step; `skl pages` and `skl features` | The sidebar, Help, the Dashboard, first steps |
+| `dashboard_layout` | JSON `{"hidden": [card ids], "shownAnyway": [card ids], "sections": [section ids], "cards": {section id: [card ids]}}` | Dashboard cards hidden, cards shown although their page is hidden, the order of the sections, and the order of cards inside a section. The month bar cannot be hidden and a card never moves to another section. Empty: every card, in the standard order. | The Dashboard's Customize; `skl dashboard` | The Dashboard |
+| `first_steps` | JSON `{"enabled", "dismissed", "layoutOpened", "accountsStep"}`: the first three `true` or `false`; `accountsStep` `true`, `false` or null | The first steps card: whether it is switched on, dismissed, whether Settings, Pages and layout has been opened (step 5), and whether the bank-or-account step is on the list (null: not decided yet). Each step's tick is worked out from the data, not stored. Empty: off, so a household that finished setup before this version never sees it unless it is switched on. | The setup interview (switches it on for a new household); the card's dismiss; Settings, Guide; `skl first-steps show\|hide` | The Dashboard; `skl first-steps` |
 | `launch_browser` | JSON `{"browser": "edge", "chrome" or "default", "profile": text or null}` | Unclear: a route saves and returns it, but no screen sets it and nothing that opens the browser reads it. | No screen | Nothing |
 | `tax_filing_status` | `single`, `mfj` (married filing jointly) or `hoh` (head of household) | Filing status for the tax estimate. Empty: not set up. | Interview Tax step; Settings, Salary | Tax estimate |
 | `salary_child_count` | Whole number 0 to 10 | Children claimed for the tax estimate. Empty: not set up. | Interview Tax step; Settings, Salary | Tax estimate |
@@ -1093,11 +1104,12 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `last_seed_at` | Timestamp | Last time the budget was set up or reviewed (Set up budget applied). The Dashboard asks for a review after 90 days. | Set up budget, the next year's Start budget button (such as Start 2027 budget), the budget seed | Dashboard |
 | `last_seed_window_months` | Whole number | How many past months the last budget seed averaged. | The budget seed | Dashboard |
 | `lifestyle_groups` | JSON list of `{"id": number 1 or more, "name": up to 40, "categories": [line names]}` | Groups of lines for a grouped view. Empty: the starter groups. | The lifestyle groups card | The same card |
-| `show_guide_lines` | `true` or `false` | Whether screens show the "This page answers" line. Empty: `true`. | Settings, Guide | Every screen |
+| `starter_category_renames_v1` | JSON `{"skipped": [{"from", "to"}], "pendingNotes": [{"id", "text"}]}` | Record that the one-time rename of the starter lines (`Gas` to `Gasoline`, `Gas & Electric` to `Utilities`) has run. A pair is skipped whole, with a note in Notes, when its new name already exists anywhere, so no two lines are ever combined; the bank's own wording (a transaction's category, what a rule files it under, what an adjustment matches and where it sends a row, the filing log) is never rewritten, and `category_mappings` gains `Gas` to `Gasoline` and `Gas & Electric` to `Utilities` so later imports file under the new lines. Notes wait here until a plan exists. | App start-up (`applyStarterCategoryRenames`) | The same function, to place waiting notes |
+| `show_guide_lines` | `true` or `false` | Whether screens show the "This page answers" line. Empty: `false` (hidden until turned on). | Settings, Guide | Every screen |
 | `ui_theme` | `light`, `dark` or `system` | Light or dark colors; anything else reads as `system` (Match my computer). | Settings, Appearance | Every screen |
 | `merchant_zelle_memo_names` | `true` or `false` | Show names from Zelle payment notes. Empty: `false`. | Settings, Merchants | Reports, Transactions, merchant pages, yearly bills |
 | `bank_grace_days` | JSON object: bank name (lower case) to days 1 to 90 | How long a bank may go without new data before it is flagged. Empty: none set. | Settings, Bank connection | Bank warnings |
-| `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring, Yearly bills, Holiday calendars | Holiday picker and raise placement |
+| `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring: Yearly, Holiday calendars | Holiday picker and raise placement |
 | `backup_copy_folder` | A full folder path (drive letter, network share, or starting with `/`), up to 500 characters | **Also copy backups to**. Empty: no second copy. | Settings, Backups | The daily backup; Settings, Backups |
 | `backup_copy_status` | JSON `{"folder", "day" (YYYY-MM-DD), "error" (text or null)}` | Whether the last second copy worked. | The daily backup | Settings, Backups |
 | `sample_data` | `true` | Marks a sample database; `skl` in the sample window refuses any other. | Sample build | The server; `skl` sample mode |
@@ -1138,3 +1150,4 @@ Collected from the sections above.
 6. `launch_browser` setting: saved by a route, used by nothing.
 7. Routes that write but have no screen or command calling them: `POST /api/account-balances`, `POST` and `DELETE /api/transaction-adjustments`, `POST /api/category-settings` and its `pinned` route, `POST /api/bootstrap-mappings`, `POST /api/plans/:id/seed-budget`, `POST` and `DELETE /api/budget-lines`, `POST /api/settings/salary`, `PUT /api/settings/starter-filing`, `PUT /api/settings/launch-browser`.
 8. The snapshot written after a sync prepares transactions without category mappings, and the budget seed does not turn the pot account mark off when the charity pot is off, so in those two places a few rows can be classed differently from the screens.
+9. `starter_pack` setting: saved when a pack is applied, read by nothing yet.

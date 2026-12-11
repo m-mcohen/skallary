@@ -6,6 +6,8 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import BudgetMonth from "../../src/ui/budget/BudgetMonth";
 import TransactionsSection from "../../src/ui/TransactionsSection";
+import CharityStep from "../../src/ui/setup/CharityStep";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { makeBudgetLayer, PLAN, TODAY } from "./budget-fixtures";
 import type { Period } from "../../src/domain/period";
 import type { CharityPot } from "../../src/domain/charity-pot";
@@ -72,4 +74,20 @@ test("with a fixed-amount pot, the per-row income marks are hidden", async () =>
   render(<TransactionsSection period={ALL_TIME} dataLayer={transactionsLayer(monthly, [row("p", 400000, "Paychecks", "Payroll")])} />);
   await screen.findByText("Payroll");
   expect(screen.queryAllByTestId("pot-mark-cell")).toHaveLength(0);
+});
+
+test("setup's charity step needs no account: the pot saves without one and the card says an account is optional", async () => {
+  const setPot = vi.fn(async () => {});
+  render(
+    <CharityStep
+      onDone={() => {}}
+      onSkip={() => {}}
+      dataLayer={{ loadDb: async () => ({}) as never, getPot: async () => null, setPot, getFloor: async () => 0, setFloor: vi.fn(async () => {}), getHousehold: async () => null }}
+    />,
+  );
+  fireEvent.click(await screen.findByRole("switch", { name: "Keep a charity pot" }));
+  fireEvent.change(screen.getByLabelText("Percent of pay into the bank"), { target: { value: "5" } });
+  expect(screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").startsWith("An account is optional. Without one, the ledger compares what you owe with what you gave."))).toBeTruthy();
+  fireEvent.click(screen.getByText("Save"));
+  await waitFor(() => expect(setPot).toHaveBeenCalledWith(expect.objectContaining({ on: true, kind: "percent", rateBps: 500 })), { timeout: 5000 });
 });

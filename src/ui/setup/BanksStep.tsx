@@ -61,7 +61,7 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
               <code className="rounded bg-muted px-1 py-0.5 text-xs">simplefin-token.txt</code>, paste the token in, and save
               it. The token unlocks every linked bank, so it stays on this computer and is never typed into a page.
             </li>
-            <li>Press Connect below.</li>
+            <li>{walkthrough ? "Press Use the sample bank below." : "Press Connect below."}</li>
           </ol>
           {!walkthrough && (
             <div>
@@ -83,7 +83,7 @@ export default function BanksStep({ onDone, onSkip }: SetupStepProps): JSX.Eleme
                 Use the sample bank
               </Button>
             </div>
-            {loading && <p role="status" className="text-muted-foreground">Loading a year of sample accounts and transactions.</p>}
+            {loading && <p role="status" className="text-muted-foreground">Loading two years of sample accounts and transactions.</p>}
             {bankError && <p role="alert" className="text-destructive">{bankError}</p>}
           </CardContent>
         </Card>

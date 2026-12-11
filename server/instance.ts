@@ -7,6 +7,7 @@
 // at start and refuses every bank route, whatever the environment says.
 import { SAMPLE_BUILD_KEY, SAMPLE_STAMP_KEY, SAMPLE_WALKTHROUGH_KEY } from "../src/domain/sample-data.js";
 import { sqliteFinanceRepository } from "./repositories/sqliteFinanceRepository.js";
+import type { AppKind } from "./idleStop.js";
 
 /** What a bank route answers on sample data, and what the screens say. */
 export const SAMPLE_NO_BANK =
@@ -33,4 +34,9 @@ let build: string | null | undefined;
 export function sampleBuild(): string | null {
   if (build === undefined) build = isSampleInstance() ? sqliteFinanceRepository().getSetting(SAMPLE_BUILD_KEY) : null;
   return build;
+}
+
+/** The household's own app, the filled sample, or the walk-through sample: how it is opened again. */
+export function appKind(): AppKind {
+  return !isSampleInstance() ? "app" : isWalkthroughInstance() ? "walkthrough-sample" : "filled-sample";
 }

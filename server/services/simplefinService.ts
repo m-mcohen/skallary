@@ -7,13 +7,13 @@
 // All parsing and mapping lives in src/domain/simplefin.ts (pure, tested
 // against a live-captured payload); this file owns only the I/O and the
 // repository writes.
-import type { NodeRepository } from "../../src/data/repo.node.js";
+import type { FeedRepository, SyncSummary } from "../feeds/bankFeed.js";
+export type { SyncSummary } from "../feeds/bankFeed.js";
 import {
   mapSimpleFinResponse,
   planFetchWindows,
   settledPairs,
   signInNeeded,
-  type MappedError,
   type SimpleFinResponse,
 } from "../../src/domain/simplefin.js";
 
@@ -24,21 +24,6 @@ export interface SimpleFinDeps {
   now: () => number;
 }
 
-export interface SyncSummary {
-  inserted: number;
-  updated: number;
-  accounts: number;
-  holdings: number;
-  errors: MappedError[];
-  /** True when credentials are dead and the user must paste a fresh setup token. */
-  needsReconnect: boolean;
-  /** Bank connections that need a fresh sign-in on the Bridge; the rest still imported. */
-  signInNeeded: string[];
-  /** Rows the feed sent that we could not use (e.g. no usable date). */
-  skipped: number;
-  /** Pending rows retired because a posted row settled them under a new id. */
-  retiredPending: number;
-}
 
 /**
  * Splits an access URL of the form https://user:pass@host/path into a
@@ -111,7 +96,7 @@ export async function claimSetupToken(setupToken: string, fetchFn: typeof fetch)
  * Never throws on a per-account failure: a transient `act.failed` at one
  * institution must not discard the accounts that did come back.
  */
-export async function runSimpleFinSync(repo: NodeRepository, deps: SimpleFinDeps): Promise<SyncSummary> {
+export async function runSimpleFinSync(repo: FeedRepository, deps: SimpleFinDeps): Promise<SyncSummary> {
   const state = repo.getSimpleFinState();
   if (!state?.accessUrl) {
     throw new Error("Not connected to SimpleFIN yet -- paste a setup token from the Bridge first.");

@@ -126,3 +126,23 @@ test("a slice left on an account another goal holds entirely can still be set to
   fireEvent.click(getByRole("button", { name: "Save accounts" }));
   await waitFor(() => expect(replaceGoalAccountLinks).toHaveBeenCalledWith(expect.anything(), "g1", []));
 });
+
+// Task 3.5, rows 74-76: the goal editor's helper lines.
+test("copy rows 74-76: the cost box and the planned box carry one short line each; a locked cost says why", async () => {
+  const base = { accounts: [acct("sav", "Savings")], balances: [{ accountId: "sav", balanceCents: 100_000, asOf: "2026-09-18T00:00:00Z" }], links: [] };
+  const open = async (g: Goal) => {
+    const { dataLayer } = layer({ goals: [g], ...base });
+    const view = render(<GoalsSection dataLayer={dataLayer} />);
+    await view.findByText(g.name);
+    fireEvent.click(view.getByRole("button", { name: `Edit ${g.name}` }));
+    return view;
+  };
+  const view = await open(goal("g1", "Trip", { targetDate: "2026-10-31", ongoingMonthlyCents: 120_000 }));
+  await view.findByText("What it costs a month once you have it.");
+  expect(view.queryByText(/such as a mortgage or class fees/)).toBeNull();
+  expect(view.getByText("What if saves this a month. Blank saves what the target date needs.")).toBeTruthy();
+  expect(view.queryByText(/for the goal\. Leave it blank/)).toBeNull();
+  cleanup();
+  const started = await open(goal("g2", "House", { targetDate: "2026-10-31", ongoingMonthlyCents: 120_000, ongoingStartedPeriod: "2026-09", ongoingBudgetLine: "Housing" }));
+  await started.findByText("This cost is in your budget. Change it on the Budget screen.");
+});

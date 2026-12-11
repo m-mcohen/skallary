@@ -16,6 +16,19 @@ export function isFilingStatus(v: unknown): v is FilingStatus {
   return typeof v === "string" && (FILING_STATUSES as readonly string[]).includes(v);
 }
 
+/**
+ * The filing status the tax step starts on: the saved one whenever there is one, never changed;
+ * with none saved, Single while Partner is off, and no choice made for the user otherwise.
+ * `samplePrefill`: the walk-through sample's tax step has not been answered yet, so its saved status
+ * is the sample's own prefill, not the user's; with Partner off the step starts on Single. Nothing
+ * is saved until the user presses Save.
+ */
+export function startingFilingStatus(saved: FilingStatus | null, partnerOn: boolean, samplePrefill = false): FilingStatus | null {
+  if (samplePrefill && !partnerOn) return "single";
+  if (saved) return saved;
+  return partnerOn ? null : "single";
+}
+
 /** The filing status in plain words, as the screens say it. */
 export const FILING_STATUS_LABELS: Record<FilingStatus, string> = {
   single: "Single",

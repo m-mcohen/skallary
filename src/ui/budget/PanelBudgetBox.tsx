@@ -86,7 +86,6 @@ export default function PanelBudgetBox({ row, from, data, db, deps, onChanged }:
             onBlur={() => void commit()}
           />
         </label>
-        <span className="text-xs text-muted-foreground">Enter or clicking away saves; Esc puts it back.</span>
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">

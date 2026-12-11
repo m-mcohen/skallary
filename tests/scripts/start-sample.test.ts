@@ -9,6 +9,9 @@ const launcher = readFileSync(resolve("scripts/start-sample.cmd"), "utf8");
 const outer = readFileSync(resolve("Start-Sample.cmd"), "utf8");
 const stopScript = resolve("scripts/sample-stop-walkthrough.ps1");
 const commandsScript = resolve("scripts/sample-commands.ps1");
+// The tests that run PowerShell or cmd.exe test Windows-only files, so they run only on Windows.
+// tests/scripts/start-sample-node.test.ts covers the same stop and start rules for start-sample.sh.
+const onWindows = process.platform === "win32";
 const ps = (args: string[]) => spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", ...args], { encoding: "utf8" });
 
 const cleanup: Array<() => void> = [];
@@ -48,9 +51,8 @@ test("walk-through start rebuilds with --walkthrough", () => {
   expect(launcher).toMatch(/set "MODE=walkthrough"/);
   // The walk-through is the default; only --filled changes it.
   expect(launcher).toMatch(/if \/i "%~1"=="--filled"[\s\S]{0,40}set "MODE=filled"/);
-  // After the walk-through build the browser and the commands window open.
-  expect(launcher).toMatch(/start "" "%SAMPLE_URL%"/);
-  expect(launcher).toMatch(/start "Skallary Sample commands" powershell[^\r\n]*sample-commands\.ps1/);
+  // After the walk-through build the helper opens the browser window and the commands window.
+  expect(launcher).toMatch(/powershell [^\r\n]*open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%" -Url "%SAMPLE_URL%" \|\| goto :fail/);
   // It waits for the server to say it is a walk-through before opening anything.
   expect(launcher).toMatch(/if "%MODE%"=="walkthrough" if "%INSTANCE%"=="walkthrough" goto :open/);
   expect(outer).toMatch(/start-sample\.cmd" %\*/);
@@ -72,9 +74,25 @@ test("the walk-through and the filled sample live in separate folders", () => {
   expect(launcher).toContain('set "FILLED_BASE=%LOCALAPPDATA%\\skallary-sample"');
   expect(launcher).toContain('set "WALK_BASE=%LOCALAPPDATA%\\skallary-walkthrough"');
   // The commands window is told which folder the running sample uses.
-  expect(launcher).toMatch(/sample-commands\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
+  expect(launcher).toMatch(/open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
   const text = readFileSync(commandsScript, "utf8");
   expect(text).toMatch(/\$env:SKALLARY_SAMPLE_BASE = \$Base/);
+});
+
+test("the sample opens on its fixed port, never as a plain tab, with the commands window started by the helper", () => {
+  expect(launcher).toContain('set "SAMPLE_PORT=4330"');
+  expect(launcher).toContain('set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"');
+  const open = launcher.slice(launcher.indexOf("\n:open"), launcher.indexOf("\n:not_sample"));
+  // No bare start of the URL, which opens a tab in whatever browser window is in front.
+  expect(open).not.toMatch(/^start /m);
+  expect(open).toMatch(/^powershell [^\r\n]*open-sample-windows\.ps1/m);
+  // The server is still started with the sample's own folder and port only.
+  expect(launcher).toMatch(/\$env:LOCALAPPDATA = '%SAMPLE_BASE%'; \$env:FINANCE_PORT = '%SAMPLE_PORT%'/);
+});
+
+test("the commands window ends by saying to type claude", () => {
+  const text = readFileSync(commandsScript, "utf8");
+  expect(text.trimEnd().split(/\r?\n/).at(-1)).toBe("Write-Host 'Type claude to begin.'");
 });
 
 test("something that is not the sample is still refused", () => {
@@ -94,7 +112,7 @@ test("stops only the remembered PID", () => {
   expect(stopLine).toContain("/PID %SERVER_PID%");
 });
 
-test("the stop helper stops the remembered walk-through server and waits for the port", async () => {
+test.skipIf(!onWindows)("the stop helper stops the remembered walk-through server and waits for the port", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -106,7 +124,7 @@ test("the stop helper stops the remembered walk-through server and waits for the
   expect(existsSync(pidFile)).toBe(false);
 });
 
-test("the stop helper leaves a walk-through it did not start alone", async () => {
+test.skipIf(!onWindows)("the stop helper leaves a walk-through it did not start alone", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -122,7 +140,7 @@ test("the stop helper leaves a walk-through it did not start alone", async () =>
   expect(alive(other.pid!)).toBe(true);
 });
 
-test("the stop helper refuses a remembered PID whose start time differs (a reused PID)", async () => {
+test.skipIf(!onWindows)("the stop helper refuses a remembered PID whose start time differs (a reused PID)", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -136,7 +154,7 @@ test("the stop helper refuses a remembered PID whose start time differs (a reuse
   expect(alive(child.pid!)).toBe(true);
 });
 
-test("the stop helper refuses a remembered node process that does not own the port", async () => {
+test.skipIf(!onWindows)("the stop helper refuses a remembered node process that does not own the port", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: true });
@@ -150,7 +168,7 @@ test("the stop helper refuses a remembered node process that does not own the po
   expect(alive(idle.pid!)).toBe(true);
 });
 
-test("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
+test.skipIf(!onWindows)("the stop helper leaves a server that is not a walk-through alone, even with a matching PID", async () => {
   const dir = mkdtempSync(join(tmpdir(), "toy-sample-"));
   cleanup.push(() => rmSync(dir, { recursive: true, force: true }));
   const { port, child } = await fakeServer({ sample: true, walkthrough: false });
@@ -160,12 +178,12 @@ test("the stop helper leaves a server that is not a walk-through alone, even wit
   expect(alive(child.pid!)).toBe(true);
 });
 
-test("the stop helper says none when nothing answers", async () => {
+test.skipIf(!onWindows)("the stop helper says none when nothing answers", async () => {
   const port = await freePort();
   expect(ps(["-File", stopScript, "-Port", String(port), "-PidFile", join(tmpdir(), "toy-no-such.pid")]).stdout.trim()).toBe("none");
 });
 
-test("commands window sets SKALLARY_SAMPLE and PATH", () => {
+test.skipIf(!onWindows)("commands window sets SKALLARY_SAMPLE and PATH", () => {
   const text = readFileSync(commandsScript, "utf8");
   expect(text).toContain("'Skallary Sample commands'");
   expect(text).toMatch(/\$env:SKALLARY_SAMPLE = '1'/);
@@ -174,10 +192,16 @@ test("commands window sets SKALLARY_SAMPLE and PATH", () => {
   // Run it for real against a toy repo folder holding a stand-in skl.cmd.
   const repo = mkdtempSync(join(tmpdir(), "toy-repo-"));
   cleanup.push(() => rmSync(repo, { recursive: true, force: true }));
-  writeFileSync(join(repo, "skl.cmd"), "@echo off\r\necho SAMPLE=%SKALLARY_SAMPLE% ARGS=%* CWD=%CD%\r\n");
+  // The stand-in proves where it ran by finding a file only the toy repo holds, because
+  // Windows can spell one folder two ways (C:\Users\RUNNER~1 and C:\Users\runneradmin).
+  writeFileSync(join(repo, "toy-repo-marker.txt"), "");
+  writeFileSync(
+    join(repo, "skl.cmd"),
+    "@echo off\r\nif exist toy-repo-marker.txt (set WHERE=repo) else (set WHERE=elsewhere)\r\necho SAMPLE=%SKALLARY_SAMPLE% ARGS=%* IN=%WHERE%\r\n",
+  );
   const r = ps(["-File", commandsScript, "-Repo", repo]);
   expect(r.status).toBe(0);
-  expect(r.stdout).toContain("SAMPLE=1 ARGS=help CWD=" + repo);
+  expect(r.stdout).toContain("SAMPLE=1 ARGS=help IN=repo");
   expect(r.stdout.match(/ARGS=help/g)!.length).toBe(1);
 });
 
@@ -188,7 +212,8 @@ test("start files always check out with Windows line endings", () => {
   expect(rules).toContain(".githooks/* text eol=lf");
 });
 
-test("--filled still finds the app's folder (shift does not move the launcher's own folder)", () => {
+// Runs the Windows launcher in cmd.exe; tests/scripts/shell-files.test.ts covers start-sample.sh.
+test.skipIf(!onWindows)("--filled still finds the app's folder (shift does not move the launcher's own folder)", () => {
   // A copy of the launcher in a toy app folder whose version check says where it ran, then stops.
   const app = mkdtempSync(join(tmpdir(), "toy-app-"));
   cleanup.push(() => rmSync(app, { recursive: true, force: true }));

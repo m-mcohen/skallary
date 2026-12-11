@@ -64,13 +64,16 @@ describe.skipIf(!bash)("skl in Git Bash", () => {
     expect(r.stdout.trim()).toBe("stand-in Start.cmd ran");
   });
 
-  test("with no words it opens the app with Start.cmd, or the sample in sample mode", async () => {
+  test("with no words it opens the app for this system, or the sample in sample mode", async () => {
     // Stand-ins for node and cmd.exe that only say how they were called, so nothing opens.
     const fakes = mkdtempSync(join(tmpdir(), "skl-sh-fakes-"));
-    for (const name of ["node", "cmd.exe"]) writeFileSync(join(fakes, name), `#!/bin/sh\necho "${name} $*"\necho "in $(pwd)"\n`, { mode: 0o755 });
+    for (const name of ["node", "cmd.exe"]) {
+      const platform = name === "node" ? `if [ "$1" = "-p" ]; then echo "${process.platform}"; exit 0; fi\n` : "";
+      writeFileSync(join(fakes, name), `#!/bin/sh\n${platform}echo "${name} $*"\necho "in $(pwd)"\n`, { mode: 0o755 });
+    }
     const app = await runBash(`${ADD_TO_PATH} ./skl`, [fakes], REPO);
     expect(app.code).toBe(0);
-    expect(app.stdout.split("\n")[0]).toBe("cmd.exe /c .\\Start.cmd");
+    expect(app.stdout.split("\n")[0]).toBe(process.platform === "win32" ? "cmd.exe /c .\\Start.cmd" : "node --import tsx scripts/start-app.ts");
     const sample = await runBash(`${ADD_TO_PATH} ./skl`, [fakes], REPO, { SKALLARY_SAMPLE: "1" });
     expect(sample.code).toBe(0);
     expect(sample.stdout.split("\n")[0]).toBe("node --import tsx cli/finance.ts --open-sample");

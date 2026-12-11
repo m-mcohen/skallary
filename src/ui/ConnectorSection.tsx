@@ -162,8 +162,7 @@ function BankWaitDays({ banks, grace, disabled, onSave }: {
       <CardHeader>
         <CardTitle>How long a bank may wait</CardTitle>
         <CardDescription>
-          A bank is named as needing you after 3 days without new data. If a bank can&rsquo;t stay signed
-          in, give it more days here. Leave a box blank to use the usual 3.
+          Give a bank more days before it is flagged as needing you. Blank uses the usual 3.
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
@@ -310,26 +309,22 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
           </CardTitle>
           <CardDescription>
             {sample ? (
-              <>{SAMPLE_NO_BANK_SHORT} Your own copy of the app, started the usual way, is where banks are linked.</>
+              <>{SAMPLE_NO_BANK_SHORT}</>
             ) : status.accessLost ? (
               <>
-                SimpleFIN access was revoked or expired, so nothing new can come in. Generate a new setup
-                token on the SimpleFIN Bridge website and save it to{" "}
+                SimpleFIN access ended. Make a new setup token on the SimpleFIN Bridge site, save it to{" "}
                 <code className="rounded bg-muted px-1 py-0.5 text-xs">{status.setupTokenPath}</code>, then
-                press Reconnect. Your data is kept: accounts, transactions and sync dates stay exactly as
-                they are.
+                press Reconnect. Your data is kept.
               </>
             ) : status.connected ? (
               <>
-                Last pulled {formatWhen(status.lastSyncedAt)}. SimpleFIN refreshes each account about once a
-                day on its own schedule, so syncing more often won&rsquo;t fetch anything newer.
+                Last pulled {formatWhen(status.lastSyncedAt)}. SimpleFIN updates about once a day.
               </>
             ) : (
               <>
-                Save a setup token from the SimpleFIN Bridge to{" "}
+                Save a setup token from SimpleFIN Bridge to{" "}
                 <code className="rounded bg-muted px-1 py-0.5 text-xs">{status.setupTokenPath}</code>, then
-                connect. The token decodes to credentials for every linked bank, so it stays on disk rather
-                than being pasted into the app.
+                connect.
               </>
             )}
           </CardDescription>
@@ -407,8 +402,7 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
           <CardHeader>
             <CardTitle>Feed warnings</CardTitle>
             <CardDescription>
-              Reported by SimpleFIN on the last pull. A single account failing is usually a transient bank
-              error; everything else still imported.
+              Reported by SimpleFIN on the last pull. One failing account is usually temporary.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-1 text-sm">
@@ -439,9 +433,7 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
         <CardHeader>
           <CardTitle>Confirm account types</CardTitle>
           <CardDescription>
-            SimpleFIN doesn&rsquo;t say what kind of account each one is, and the answer decides whether a
-            balance adds to or subtracts from your drawable cash. Unconfirmed accounts are left out of
-            drawable rather than guessed at, so this list is worth clearing once.
+            SimpleFIN does not say what kind each account is. Unconfirmed accounts are left out of Drawable.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -492,14 +484,17 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
             {uncategorized.length > 0 && <Badge variant="secondary">{uncategorized.length}</Badge>}
           </CardTitle>
           <CardDescription>
-            {uncategorized.length === 0
-              ? "Nothing is waiting for a category. "
-              : `${uncategorized.length} transaction${uncategorized.length === 1 ? "" : "s"} no rule covers yet. `}
-            They are filed on{" "}
-            <a href="#/transactions/needs-category" className="underline underline-offset-4 hover:text-foreground">
-              Transactions, Needs a category
-            </a>
-            ; filing one there writes a rule from its payee.
+            {uncategorized.length === 0 ? (
+              "Nothing is waiting for a category."
+            ) : (
+              <>
+                {uncategorized.length} transaction{uncategorized.length === 1 ? "" : "s"} no rule covers yet. File them under{" "}
+                <a href="#/transactions/needs-category" className="underline underline-offset-4 hover:text-foreground">
+                  Transactions, Needs a category
+                </a>
+                .
+              </>
+            )}
           </CardDescription>
         </CardHeader>
       </Card>
@@ -509,8 +504,7 @@ export default function ConnectorSection({ dataLayer = defaultDataLayer }: { dat
         <CardHeader>
           <CardTitle>Categorization rules</CardTitle>
           <CardDescription>
-            Create rules from past categories to file future purchases the same way. The app looks for merchants or bank notes
-            you usually file in the same category. Rules you wrote by hand take priority.
+            Rules file future purchases the way you filed past ones. Rules you wrote take priority.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">

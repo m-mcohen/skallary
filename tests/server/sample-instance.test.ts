@@ -1,3 +1,4 @@
+import { API_VERSION } from "../../server/api/contract.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Database from "better-sqlite3";
 import { createHash } from "node:crypto";
@@ -36,7 +37,9 @@ describe("building the sample database", () => {
     const outside = join(process.cwd(), ".sample-refused-" + Date.now());
     try {
       for (const liveFolder of [join(local, "finance"), join(local, "skallary")]) {
-        for (const dest of [outside, local, liveFolder.toUpperCase(), liveFolder + "/", liveFolder + "\\", join(liveFolder, "inner")]) {
+        // Only Windows reads a trailing backslash as a separator; elsewhere "finance\" is another folder's name.
+        const spellings = [outside, local, liveFolder.toUpperCase(), liveFolder + "/", ...(process.platform === "win32" ? [liveFolder + "\\"] : []), join(liveFolder, "inner")];
+        for (const dest of spellings) {
           const r = build("--test-dir", dest);
           expect(r.status, dest).toBe(2);
         }
@@ -120,7 +123,7 @@ describe("a server on sample data", () => {
       await openFresh(stamped);
       const { server, url } = await listen();
       try {
-        expect(await (await fetch(`${url}/api/instance`)).json()).toEqual({ sample: stamped, walkthrough: false });
+        expect(await (await fetch(`${url}/api/instance`)).json()).toEqual({ sample: stamped, walkthrough: false, apiVersion: API_VERSION });
       } finally {
         server.close();
       }

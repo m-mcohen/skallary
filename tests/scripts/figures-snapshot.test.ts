@@ -5,6 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
 import { applyMigrations } from "../../src/data/migrate.node.js";
+import { compareSnapshots } from "../../scripts/figures-compare.js";
+import { figureCategoryOrder } from "../../scripts/lib/figure-category-order.js";
 
 /** A copy folder holding a made-up household: one account, one plan with one line, three transactions. */
 function madeUpCopy(): string {
@@ -76,5 +78,77 @@ it("keeps the Salary page's and the top bar's Salary needed as two figures", () 
     const salary = JSON.parse(snapshotOf(root, "out.json")).cases.salary;
     expect(salary).toHaveProperty("needed-ladder");
     expect(salary).toHaveProperty("needed-top-bar");
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+/** A made-up household with one budget line and one purchase per named category; the nth category's purchase is 1000 * n cents (plus bump on the first). */
+function namedCopy(names: string[], bump = 0): string {
+  const root = madeUpCopy();
+  const db = new Database(join(root, "finance", "finance.db"));
+  try {
+    db.pragma("foreign_keys = OFF");
+    db.exec("DELETE FROM budget_lines; DELETE FROM transactions");
+    names.forEach((name, i) => {
+      db.prepare("INSERT INTO budget_lines(plan_id,planning_category,period,amount_cents) VALUES ('toy',?,'',?)").run(name, 5000 * (i + 1));
+      db.prepare("INSERT INTO transactions(source_transaction_id,account_id,date,amount_cents,source_category,first_seen_at,last_seen_at) VALUES (?, 'toy', '2026-03-01', ?, ?, '2026-03-01', '2026-03-01')")
+        .run("n-" + i, -(1000 * (i + 1) + (i === 0 ? bump : 0)), name);
+    });
+  } finally { db.close(); }
+  return root;
+}
+const snap = (root: string, name: string) => JSON.parse(snapshotOf(root, name));
+
+it("orders categories so a renamed pair keeps its place, and keeps both when both exist", () => {
+  expect(figureCategoryOrder(["Toy blocks", "Gas & Electric", "Groceries", "Gas"])).toEqual(["Gas", "Groceries", "Toy blocks", "Gas & Electric"]);
+  expect(figureCategoryOrder(["Toy blocks", "Utilities", "Groceries", "Gasoline"])).toEqual(["Gasoline", "Groceries", "Toy blocks", "Utilities"]);
+  expect(figureCategoryOrder(["Gasoline", "Gas", "Gas"])).toEqual(["Gas", "Gasoline"]);
+});
+
+it("gives a category the same figure ids and values before and after a rename, and a table of names", () => {
+  const roots = [namedCopy(["Gas", "Gas & Electric", "Groceries", "Toy blocks"]), namedCopy(["Gasoline", "Utilities", "Groceries", "Toy blocks"])];
+  try {
+    const [before, after] = roots.map((r, i) => snap(r, "o" + i + ".json"));
+    expect(before.labels.categories).toEqual(["Gas", "Groceries", "Toy blocks", "Gas & Electric"]);
+    expect(after.labels.categories).toEqual(["Gasoline", "Groceries", "Toy blocks", "Utilities"]);
+    const result = compareSnapshots(before, after, { Gas: "Gasoline", "Gas & Electric": "Utilities" });
+    expect(result).toMatchObject({ changed: [], onlyInA: [], onlyInB: [], labelChanges: [] });
+    expect(result.same).toBeGreaterThan(50);
+    // Without the agreed mapping the renamed names are reported, never passed silently.
+    expect(compareSnapshots(before, after).labelChanges.length).toBeGreaterThan(0);
+  } finally { roots.forEach(r => rmSync(r, { recursive: true, force: true })); }
+});
+
+it("measures old and new names separately when both exist", () => {
+  const root = namedCopy(["Gas", "Gasoline", "Toy blocks"]);
+  try {
+    const s = snap(root, "o.json");
+    expect(s.labels.categories).toEqual(["Gas", "Gasoline", "Toy blocks"]);
+    expect(s.cases.ledger["unbounded/category-1/expense"]).toBe(1000);
+    expect(s.cases.ledger["unbounded/category-2/expense"]).toBe(2000);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+it("still fails on a one-cent change in one amount", () => {
+  const roots = [namedCopy(["Gas", "Groceries"]), namedCopy(["Gas", "Groceries"], 1)];
+  try {
+    const [a, b] = roots.map((r, i) => snap(r, "o" + i + ".json"));
+    expect(compareSnapshots(a, b).changed.length).toBeGreaterThanOrEqual(1);
+  } finally { roots.forEach(r => rmSync(r, { recursive: true, force: true })); }
+});
+
+it("with --rename-starter-categories, the figures match the un-renamed ones under the mapping, and the source copy is untouched", () => {
+  const root = namedCopy(["Gas", "Gas & Electric", "Groceries", "Toy blocks"]);
+  try {
+    const file = join(root, "finance", "finance.db");
+    const source = readFileSync(file);
+    const before = snap(root, "before.json");
+    const after = JSON.parse(snapshotOf(root, "after.json", "--rename-starter-categories"));
+    expect(after.labels.categories).toEqual(["Gasoline", "Groceries", "Toy blocks", "Utilities"]);
+    const map = { Gas: "Gasoline", "Gas & Electric": "Utilities" };
+    expect(compareSnapshots(before, after, map)).toMatchObject({ onlyInA: [], onlyInB: [], labelChanges: [],
+      // The rename's own bookkeeping rows, the only figures that move: the completion record and the two bank-name mappings.
+      changed: ["row-counts/app_settings", "row-counts/category_mappings"] });
+    expect(compareSnapshots(before, after).labelChanges.length).toBeGreaterThan(0);
+    expect(readFileSync(file).equals(source)).toBe(true);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });

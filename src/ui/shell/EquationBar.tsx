@@ -2,13 +2,14 @@
 //
 // The top of every screen as one statement that adds up on screen: into the bank,
 // less the charity pot's amount put away (only while the pot is on), less the budget,
-// equals left over, for this month or the budget year.
+// equals left over, for this month (labeled planned left over) or the budget year.
 // Spent so far sits under the budget term; the pay steps sit behind the "into the
 // bank" info point. On a phone it folds to the result; on a desktop it
 // folds to one line on request.
 //
 // Presentational only: it takes the summary's statement and renders it.
 import { useState } from "react";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { formatCents, formatWholeDollars } from "../../domain/money";
 import { formatPeriodLabel } from "../../domain/period";
@@ -94,22 +95,35 @@ function PaySteps({ lines, estimated, taxSetUpNeeded }: { lines: StatementLine[]
       ))}
       {estimated && (
         <p className="pt-1 text-xs text-muted-foreground">
-          Some lines are estimates; figures typed from your pay stub in <a className="underline underline-offset-4" href="#/settings/salary">Settings, Salary</a> replace them. State and local taxes are not estimated.
+          Tax is estimated, without state or local tax. Add your pay stub in <a className="underline underline-offset-4" href="#/settings/salary">Settings, Salary</a> for exact figures.
         </p>
       )}
     </dl>
   );
 }
 
+/**
+ * No budget has been set up yet: the plan has no ordinary lines of its own (nothing, or only yearly-bill rows).
+ * The flag is authoritative when present; an absent flag falls back to the old rule, zero totals.
+ */
+function noBudget(t: EquationTerms): boolean {
+  if (t.hasOwnLines !== undefined) return !t.hasOwnLines;
+  return t.budgetCents === 0 && t.spentAgainstCents === 0;
+}
+
 /** "budget", "budget, incl. holiday groceries +$650", or "budget, incl. 3 big months +$1,950". */
-function budgetLabel(t: EquationTerms): string {
-  if (t.bigMonths.length === 0) return "budget";
+function budgetLabel(t: EquationTerms, v: View): string {
+  if (noBudget(t)) return "no budget yet";
+  // Named for its period: the Dashboard's Monthly budget is a usual month, and this one is the month's own plan.
+  const base = v === "month" ? "this month's budget" : "spent so far plus budget for the rest of the year";
+  if (t.bigMonths.length === 0) return base;
   const total = formatWholeDollars(t.bigMonths.reduce((s, b) => s + b.cents, 0));
-  return t.bigMonths.length === 1 ? `budget, incl. ${t.bigMonths[0].label} +${total}` : `budget, incl. ${t.bigMonths.length} big months +${total}`;
+  return t.bigMonths.length === 1 ? `${base}, incl. ${t.bigMonths[0].label} +${total}` : `${base}, incl. ${t.bigMonths.length} big months +${total}`;
 }
 
 /** "$2,400.00 spent so far", with the overspend in words when there is one. */
 function spentText(t: EquationTerms): string {
+  if (noBudget(t)) return `${formatCents(t.spentSoFarCents)} spent so far`;
   const over = t.spentSoFarCents - t.spentAgainstCents;
   const base = `${formatCents(t.spentSoFarCents)} spent so far`;
   return over > 0 ? `${base}, over by ${formatCents(over)}` : base;
@@ -120,6 +134,7 @@ function SpentBar({ t, className = "w-48" }: { t: EquationTerms; className?: str
   // (the bar reads full either way); the words carry the overspend.
   const max = Math.max(t.spentSoFarCents, t.spentAgainstCents, 1);
   const over = t.spentSoFarCents - t.spentAgainstCents;
+  if (noBudget(t)) return <Progress value={0} max={1} aria-label="Spent so far" aria-valuetext={`${formatCents(t.spentSoFarCents)} spent so far, no budget yet`} className={`mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10 ${className}`} />;
   const text = `${formatCents(t.spentSoFarCents)} spent of ${formatCents(t.spentAgainstCents)}${over > 0 ? `, over by ${formatCents(over)}` : ""}`;
   return <Progress value={Math.max(0, t.spentSoFarCents)} max={max} aria-label="Spent so far" aria-valuetext={text} className={`mt-1 h-1.5 overflow-hidden rounded-full bg-foreground/10 ${className}`} />;
 }
@@ -167,6 +182,7 @@ export default function EquationBar({
   collapsed = false,
   onCollapsedChange,
 }: EquationBarProps) {
+  const features = useHouseholdFeatures();
   const compact = useIsMobile(1000);
   const [view, setView] = useState<View>(() => (readStored(VIEW_KEY) === "year" ? "year" : "month"));
   const [open, setOpen] = useState<boolean>(() => readStored(OPEN_KEY) === "true");
@@ -191,9 +207,11 @@ export default function EquationBar({
   }
 
   const year = equation.year;
-  // The pot's term shows only while the pot is on (null: off).
-  const potShown = equation.potName !== null;
   const shown: View = view === "year" && year ? "year" : "month";
+  // The pot's term shows while the pot is on. With it switched off it stays only while an amount is still
+  // put away, so the figures shown always add up (null: the household has no pot at all).
+  const kept = (shown === "year" && year ? year : equation.month).maaserCents;
+  const potShown = equation.potName !== null && (features.charityPot || (kept !== null && kept !== 0));
   const other: View | null = year ? (shown === "year" ? "month" : "year") : null;
   const m = equation.month;
   const pick = (v: View) => {
@@ -235,7 +253,7 @@ export default function EquationBar({
   function termsFor(v: View, ghost: boolean) {
     const t: EquationTerms = v === "year" ? year! : m;
     const id = (name: string) => (ghost ? undefined : `eq-${name}`);
-    const leftTone = t.leftOverCents === null ? "text-muted-foreground" : t.leftOverCents < 0 ? "text-destructive" : "";
+    const leftTone = t.leftOverCents === null || noBudget(t) ? "text-muted-foreground" : t.leftOverCents < 0 ? "text-destructive" : "";
     const fig = (order: number, className: string, children: React.ReactNode) =>
       ghost ? (
         <span className={`inline-block ${className}`}>{children}</span>
@@ -249,10 +267,14 @@ export default function EquationBar({
     const steps = v === "year" ? equation!.paySteps.yearly : equation!.paySteps.monthly;
     const estimated = v === "year" ? equation!.paySteps.estimated.yearly : equation!.paySteps.estimated.monthly;
     const noSalaryFor = m.noSalaryMonth && m.noSalaryMonth !== m.month ? `add ${formatPeriodLabel(m.noSalaryMonth)} in` : "add it in";
-    const leftFigure = fig(4, `${FIGURE} ${leftTone}`, t.leftOverCents === null ? NOT_KNOWN : formatCents(t.leftOverCents));
+    const leftFigure = fig(4, `${FIGURE} ${leftTone}`, t.leftOverCents === null || noBudget(t) ? NOT_KNOWN : formatCents(t.leftOverCents));
+    // This month's result is the plan (pay expected, less the budget), not what is left so far: the Dashboard's
+    // "Left over so far" is that. The year mixes finished months with the plan, so it keeps the plain name.
+    const leftLabel = v === "month" ? "planned left over" : "left over";
     return {
       t,
       periodName,
+      leftLabel,
       leftTone,
       leftFigure,
       period: (
@@ -276,7 +298,7 @@ export default function EquationBar({
           <span data-testid={id("bank")} className="whitespace-nowrap">
             {fig(1, FIGURE, formatCents(t.bankCents))}{" "}
             <InfoPoint termId="into-the-bank">
-              <PaySteps lines={steps} estimated={estimated} taxSetUpNeeded={equation!.taxSetUpNeeded} />
+              {features.taxEstimate && features.charityPot && <PaySteps lines={steps} estimated={estimated} taxSetUpNeeded={equation!.taxSetUpNeeded} />}
             </InfoPoint>
             <span className={LABEL}>
               into the bank
@@ -292,8 +314,19 @@ export default function EquationBar({
       ) : null,
       budget: (
         <span data-testid={id("budget")} className="whitespace-nowrap">
-          {fig(3, FIGURE, formatCents(t.budgetCents))}
-          <span className={LABEL}>{budgetLabel(t)}</span>
+          {/* With no budget yet, a yearly bill's share alone is not a budget: show a dash beside the setup link. */}
+          {fig(3, noBudget(t) ? `${FIGURE} text-muted-foreground` : FIGURE, noBudget(t) ? NOT_KNOWN : formatCents(t.budgetCents))}
+          <span className={LABEL}>
+            {budgetLabel(t, v)}
+            {noBudget(t) && (
+              <>
+                {" "}
+                <a className="underline underline-offset-4" href="#/budget/month?setup=1">
+                  Set up budget
+                </a>
+              </>
+            )}
+          </span>
           {/* Spent so far on its own line beside its bar, so the budget cell stays narrow. */}
           <span className="mt-0.5 flex flex-wrap items-center gap-2 whitespace-normal">
             <SpentBar t={t} className="mt-0 w-20" />
@@ -304,7 +337,7 @@ export default function EquationBar({
       left: (
         <span data-testid={id("left")} className="block whitespace-nowrap rounded-lg border bg-background px-3 py-1">
           {leftFigure}
-          <span className={LABEL}>left over</span>
+          <span className={LABEL}>{leftLabel}</span>
         </span>
       ),
     };
@@ -348,7 +381,7 @@ export default function EquationBar({
           <button type="button" aria-expanded={open} onClick={toggleOpen} className="flex min-w-0 items-center gap-2 text-left">
             <span className="min-w-0">
               {now.leftFigure}
-              <span className={LABEL}>left over, {now.periodName}</span>
+              <span className={LABEL}>{now.leftLabel}, {now.periodName}</span>
             </span>
             {open ? <ChevronUpIcon className="size-4 shrink-0" aria-hidden /> : <ChevronDownIcon className="size-4 shrink-0" aria-hidden />}
           </button>
@@ -370,7 +403,7 @@ export default function EquationBar({
             {now.bank}
             {now.maaser}
             {now.budget}
-            {now.left}
+            {/* The result is the heading button above, with its label; saying it again here read as a repeat. */}
             <div className="flex flex-col">{notes}</div>
           </div>
           ),
@@ -411,7 +444,7 @@ export default function EquationBar({
                 </span>
               )}
             </span>
-            <span className="text-sm text-muted-foreground">left over, {now.periodName}</span>
+            <span className="text-sm text-muted-foreground">{now.leftLabel}, {now.periodName}</span>
           </span>,
           )}
         </div>

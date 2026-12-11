@@ -157,8 +157,25 @@ test("positive cash-flow budget reports no runway limit within the projection ho
   );
 
   await findByText("Cash-flow positive");
-  await findByText(/No runway limit found within the 24-month projection horizon/);
+  await findByText("Stays above zero for the 24 months shown.");
   expect(queryByText(/modeled income/)).toBeNull();
+});
+
+// Task 3.5, rows 90-96: the Forecast screen's explanations, one short line each; 91 and 92 are kept.
+test("copy rows 90-96: shorter lines under the title, Drawable, the runway verdict and the average; no chart caption", async () => {
+  const { findByText, getByText, queryByText, findByTestId } = render(
+    <RunwayOverview dataLayer={makeStubDataLayer(POSITIVE_LINES)} planId="plan1" asOfDate="2026-08-31" />
+  );
+  await findByText("Stays above zero for the 24 months shown.");
+  expect(getByText("Where your cash is heading, month by month from today's Drawable.")).toBeTruthy();
+  expect(getByText("Counted accounts, less card balances.")).toBeTruthy();
+  expect(getByText("Money in less money out, per month.")).toBeTruthy();
+  for (const gone of [/your income from Settings, Salary against the budget/, /Settings, Accounts decides which count/, /Average change in Drawable per future month/, /Projected Drawable, month by month, against a zero line/]) {
+    expect(queryByText(gone)).toBeNull();
+  }
+  // Kept: which income the Forecast counts, and the separate no-income answer.
+  expect(document.body.textContent).toMatch(/Money in: \$[\d,.]+ a month from /);
+  expect((await findByTestId("forecast-safety")).textContent).toMatch(/^If no money came in, it would last /);
 });
 
 test("renders a neutral empty state headlessly when the db is unreachable (no local server)", async () => {
@@ -226,4 +243,50 @@ test("with two plans the Forecast reads both budgets; with one it reads only its
   const second = render(<RunwayOverview dataLayer={one} planId="plan1" asOfDate="2026-12-15" />);
   await second.findByText("Cash-flow positive");
   expect(getBudgetLines.mock.calls.map((c) => c[1])).toEqual(["plan1"]);
+});
+
+test("an empty budget gets no verdict: it says the budget is empty and links Set up budget", async () => {
+  const empty: BudgetLine[] = [
+    { planId: "plan1", planningCategory: "Living", period: null, amountCents: 0 },
+    { planId: "plan1", planningCategory: "Income", period: null, amountCents: 500000 },
+  ];
+  const { findByText, queryByText, getByRole, queryByTestId } = render(
+    <RunwayOverview dataLayer={makeStubDataLayer(empty)} planId="plan1" asOfDate="2026-08-31" />
+  );
+  await findByText("No budget yet");
+  expect(queryByText("Cash-flow positive")).toBeNull();
+  expect(queryByText(/Stays above zero for the/)).toBeNull();
+  expect(document.body.textContent).toContain("Your budget is empty, so nothing is planned to go out and there is no runway to work out yet.");
+  expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+  // No "If no money came in" line either: with nothing budgeted it would only say the money lasts.
+  expect(queryByTestId("forecast-safety")).toBeNull();
+});
+
+test("an empty budget with a charity pot still putting money aside says so, and when that alone runs Drawable to zero", async () => {
+  const empty: BudgetLine[] = [{ planId: "plan1", planningCategory: "Living", period: null, amountCents: 0 }];
+  const pot = { on: true, name: "Giving", kind: "monthly" as const, rateBps: null, fixedCents: 500_000, fixedFrom: "2026-11", counts: { me: true, partner: false, joint: true }, floorCents: 0 };
+  const { findByText, getByRole, queryByTestId } = render(
+    <RunwayOverview dataLayer={makeStubDataLayer(empty)} planId="plan1" asOfDate="2026-08-31" salaryAssumptions={{ currentSalary: null, pot }} />
+  );
+  await findByText("No budget yet");
+  // $62,254 less $5,000 a month from November 2026: the 13th such month, November 2027, reaches zero.
+  expect(document.body.textContent).toContain("Your budget is empty, but Giving still puts $5,000.00 a month aside starting November 2026. Counting only that, Drawable crosses zero in November 2027.");
+  expect(document.body.textContent).not.toContain("nothing is planned to go out");
+  expect(getByRole("link", { name: "Set up budget" }).getAttribute("href")).toBe("#/budget/month?setup=1");
+  expect(queryByTestId("forecast-safety")).toBeNull();
+});
+
+test("a salary that starts in a later month: the Forecast says this salary is counted from that month", async () => {
+  const later = { ...TYPED_8K, currentSalary: { ...TYPED_8K.currentSalary, fromPeriod: "2026-11" } };
+  const { findByTestId } = render(<RunwayOverview dataLayer={makeStubDataLayer(LIVING_ONLY)} planId="plan1" asOfDate="2026-08-31" salaryAssumptions={later} />);
+  expect((await findByTestId("forecast-future-salary")).textContent).toBe(
+    " This salary is counted starting in November 2026. If you are paid now, enter your current pay and add the new job as a what-if.",
+  );
+});
+
+test("a salary already being paid: no such note", async () => {
+  // TYPED_8K's pay starts in September 2026.
+  const { findByTestId, queryByTestId } = render(<RunwayOverview dataLayer={makeStubDataLayer(LIVING_ONLY)} planId="plan1" asOfDate="2026-09-30" salaryAssumptions={TYPED_8K} />);
+  await findByTestId("forecast-income");
+  expect(queryByTestId("forecast-future-salary")).toBeNull();
 });

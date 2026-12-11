@@ -208,3 +208,16 @@ test("a big month is paid in its month under Real numbers, and only then", () =>
   expect(cost(withBig, "2026-11")).toBe(cost(base, "2026-11"));
   expect(cost(withBig, "2027-12")).toBe(cost(base, "2027-12"));
 });
+
+// Item 8 changes no forecast arithmetic: a salary saved with a later start month still counts
+// nothing before that month, and its full pay from it (the Forecast and setup say so in words).
+describe("a salary that starts in a later month", () => {
+  test("counts no pay before its start month and its pay from then on", () => {
+    const later = { ...BASE, currentSalary: { kind: "take-home" as const, monthlyCents: 700_000, fromPeriod: "2027-02" } };
+    const m = cashForecast({ budgetLines: LINES, asOfDate: AS_OF, assumptions: later });
+    expect(income(m, "2026-11")).toBe(0);
+    expect(income(m, "2027-01")).toBe(0);
+    expect(income(m, "2027-02")).toBe(7_000);
+    expect(income(m, "2028-10")).toBe(7_000);
+  });
+});

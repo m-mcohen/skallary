@@ -24,12 +24,11 @@ export default function AppearanceSettings() {
     <div className="flex flex-col gap-4">
       <div>
         <h2 className="font-heading text-base font-semibold">Appearance</h2>
-        <p className="text-sm text-muted-foreground">Light or dark colors for every screen.</p>
       </div>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Colors</CardTitle>
-          <CardDescription>Match my computer follows your computer's light or dark setting as it changes.</CardDescription>
+          <CardDescription>Match my computer follows your computer's light or dark setting.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           <ToggleGroup

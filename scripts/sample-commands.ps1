@@ -12,3 +12,5 @@ $env:SKALLARY_SAMPLE_BASE = $Base
 $env:PATH = "$Repo;$env:PATH"
 Write-Host 'Skallary Sample commands. Everything you run here reaches only the sample.'
 & skl help
+Write-Host ''
+Write-Host 'Type claude to begin.'

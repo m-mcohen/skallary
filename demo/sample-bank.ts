@@ -1,9 +1,10 @@
 // demo/sample-bank.ts
 //
 // The sample household's bank data: its accounts (with owners, savings and charity-pot
-// flags), a year of transactions recorded as an import, a mapping of each bank category to
-// itself, and a balance reading at each month's end. The filled sample build and the
-// walk-through's "Use the sample bank" button both load it through this one function.
+// flags), two years of transactions recorded as an import, a mapping of each bank category to
+// itself, its fixed bills marked as fixed, and a balance reading at each month's end (this month's on the day the sample runs
+// through). The filled sample build and the walk-through's "Use the sample bank" button both load
+// it through this one function.
 //
 // All or nothing: everything is written inside one database transaction, so a failure part-way
 // leaves no accounts and no transactions behind. A database that already has any account is
@@ -22,6 +23,9 @@ export class SampleBankAlreadyLoaded extends Error {
     this.name = "SampleBankAlreadyLoaded";
   }
 }
+
+/** The sample's fixed bills: the same amount every month. The Dashboard's "Fixed costs (budget)" adds these lines up. */
+export const SAMPLE_FIXED_LINES = ["Rent", "Child Care", "Internet & Cable", "Phone", "Auto Insurance", "Renter's Insurance", "Memberships"];
 
 const lastDayOf = (ym: string) => {
   const [y, m] = ym.split("-").map(Number);
@@ -48,12 +52,21 @@ export function loadSampleBank(repo: FinanceRepository, demo: DemoHousehold): { 
       if (mapped[c] === undefined) repo.setCategoryMapping(c, c);
     }
 
+    // The fixed bills marked as fixed, as the app's own guess ("auto"), so a line the household already set stays as they set it.
+    const settings = new Map(repo.getCategorySettings().map((s) => [s.planningCategory, s]));
+    for (const line of SAMPLE_FIXED_LINES) {
+      const setting = settings.get(line);
+      if (setting?.recurringSource === "user") continue;
+      repo.upsertCategorySetting({ planningCategory: line, recurring: true, recurringSource: "auto", pinned: setting?.pinned ?? false });
+    }
+
     // A balance reading at each month's end, built from the opening balances and the rows.
     const running = new Map(demo.accounts.map((a) => [a.account.id, a.openingBalanceCents]));
     const months = [...new Set(demo.transactions.map((t) => t.date.slice(0, 7)))].sort();
     for (const ym of months) {
       for (const t of demo.transactions) if (t.date.slice(0, 7) === ym) running.set(t.accountId, (running.get(t.accountId) ?? 0) + t.amountCents);
-      const asOf = lastDayOf(ym);
+      // A month's balance is read at its last day; the month in progress is read on the day the sample runs through.
+      const asOf = demo.through !== undefined && demo.through < lastDayOf(ym) ? demo.through : lastDayOf(ym);
       repo.upsertAccountBalances([...running].map(([accountId, balanceCents]) => ({ accountId, balanceCents, asOf })), asOf);
     }
 

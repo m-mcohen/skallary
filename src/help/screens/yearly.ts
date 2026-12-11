@@ -1,12 +1,12 @@
-// Help for Recurring, Yearly bills: bills that come once or a few times a year, raises, and holiday calendars.
+// Help for Recurring: Yearly: bills that come once or a few times a year, raises, and holiday calendars.
 import type { HelpScreen } from "../types";
 
 export const YEARLY_HELP: HelpScreen[] = [
   {
     key: "recurring.yearly",
-    title: "Recurring: Yearly bills",
+    title: "Recurring: Yearly",
     depth: "short",
-    purpose: "The bills that come once or a few times a year, and the raises you plan for a month or a holiday, so the budget sets money aside before they arrive.",
+    purpose: "The bills that come once or a few times a year, and the raises you plan for a month or a holiday, so the budget sets money aside before they arrive. Quarterly and yearly recurring charges the app found are listed here too, under Recurring charges.",
     answers: "Which yearly bills and raises is the budget planning for, and does any need an answer from you?",
     termIds: ["yearly-bill", "raise", "holiday-calendar", "big-month"],
     howTo: [

@@ -146,7 +146,10 @@ export default function GoalCard({ status, funding, accountsAvailable, busy, onE
             truncates instead of pushing the pill past the card edge. */}
         <div className="flex min-w-0 items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
-            <CardDescription>{goalTemplateLabel(goal.goalType)}</CardDescription>
+            {/* A goal named for its kind ("Retirement", a Retirement goal) would say it twice. */}
+            {goalTemplateLabel(goal.goalType).trim().toLowerCase() !== goal.name.trim().toLowerCase() && (
+              <CardDescription>{goalTemplateLabel(goal.goalType)}</CardDescription>
+            )}
             <CardTitle className="truncate" title={goal.name}>
               {goal.name}
             </CardTitle>

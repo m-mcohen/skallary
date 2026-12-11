@@ -97,7 +97,8 @@ describe("matcher", () => {
   });
 });
 
-describe("command", () => {
+// The publish check refuses off Windows by design; tests/scripts/platform-refusal.test.ts checks that refusal.
+describe.skipIf(process.platform !== "win32")("command", () => {
   let dir: string;
   let repo: string;
   let local: string;

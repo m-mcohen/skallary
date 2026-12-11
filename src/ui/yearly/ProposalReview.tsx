@@ -4,6 +4,7 @@
 // share out, and the months it lands; "Take it out of the line" is ticked, and unticked on its own when the
 // share is larger than the line, with the reason shown.
 import { useEffect, useState } from "react";
+import { useHouseholdFeatures } from "../lib/household-features-store";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -122,7 +123,8 @@ export default function ProposalReview({ lineMonthly, onClose, onChanged }: {
   }, []);
   const drop = (key: string) => setGone((g) => new Set(g).add(key));
   const bills = data?.bills.filter((p) => !gone.has(billKey(p))) ?? [];
-  const raises = data?.raises.filter((p) => !gone.has(raiseKey(p))) ?? [];
+  const features = useHouseholdFeatures();
+  const raises = data?.raises.filter((p) => !gone.has(raiseKey(p)) && (features.holidays || p.when.kind !== "holiday")) ?? [];
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>

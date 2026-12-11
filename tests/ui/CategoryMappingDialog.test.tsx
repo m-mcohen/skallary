@@ -144,3 +144,11 @@ test("inline, the list shows without a click and there is no button to open it",
   expect(queryByRole("button", { name: "Manage category mappings" })).toBeNull();
   expect(await findByText("Category mappings")).toBeTruthy();
 });
+
+// Task 3.5, row 109.
+test("copy row 109: the dialog says in one short line what a mapping is", async () => {
+  const { dataLayer } = makeStubDataLayer({ "Coffee Shops": "Dining Out" });
+  const { findByText, queryByText } = render(<CategoryMappingDialog dataLayer={dataLayer} defaultOpen />);
+  expect(await findByText("Map each bank category to a budget category.")).toBeTruthy();
+  expect(queryByText(/fall through to their raw name/)).toBeNull();
+});

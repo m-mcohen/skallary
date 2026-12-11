@@ -1,3 +1,4 @@
+import { useHouseholdFeatures } from "../lib/household-features-store";
 // src/ui/yearly/RaiseDialog.tsx -- add or change a raise: extra money a line needs in a month, once, every
 // year in the same month, or around a holiday. The next 12 months are listed with the holidays from the
 // calendars that are switched on; pick a month or a holiday from the list. A holiday that crosses two months
@@ -20,12 +21,21 @@ import { monthName, prettyKey } from "./words";
 type Kind = RaiseWhen["kind"];
 interface Picked { calendarId: string; holidayKey: string; name: string; start: string; end: string }
 
-export default function RaiseDialog({ initial, lines, onClose, onSaved }: {
+type RaiseDialogProps = {
+  initial?: Raise; lines: string[]; onClose(): void; onSaved(): void;
+};
+export default function RaiseDialog(props: RaiseDialogProps) {
+  const features = useHouseholdFeatures();
+  if (!features.holidays && props.initial?.when.kind === "holiday") return <Dialog open onOpenChange={(open) => { if (!open) props.onClose(); }}><DialogContent><DialogHeader><DialogTitle>Saved holiday raise</DialogTitle><DialogDescription>The saved amount and holiday rule still count. Turn Holidays on in Settings, Pages and layout before editing this raise.</DialogDescription></DialogHeader><a href="#/settings/layout" className="underline">Restore Holidays</a><DialogFooter><Button onClick={props.onClose}>Close</Button></DialogFooter></DialogContent></Dialog>;
+  return <RaiseEditor {...props} />;
+}
+function RaiseEditor({ initial, lines, onClose, onSaved }: {
   initial?: Raise;
   lines: string[];
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const features = useHouseholdFeatures();
   const thisMonth = localDateIso().slice(0, 7);
   const [label, setLabel] = useState(initial?.label ?? "");
   const [line, setLine] = useState(initial?.planningCategory ?? "");
@@ -43,9 +53,10 @@ export default function RaiseDialog({ initial, lines, onClose, onSaved }: {
 
   useEffect(() => {
     let cancelled = false;
+    if (!features.holidays) { setDays([]); return; }
     getHolidaysUI(thisMonth, addMonths(thisMonth, 12)).then((h) => { if (!cancelled) setDays(h); }).catch(() => { if (!cancelled) setDays([]); });
     return () => { cancelled = true; };
-  }, [thisMonth]);
+  }, [thisMonth, features.holidays]);
   const list = useMemo(() => holidayMonths(days ?? [], thisMonth, 12), [days, thisMonth]);
   const crosses = holiday !== null && holiday.start !== "" && holiday.start.slice(0, 7) !== holiday.end.slice(0, 7);
 
@@ -115,7 +126,7 @@ export default function RaiseDialog({ initial, lines, onClose, onSaved }: {
             <ToggleGroup aria-label="When" value={[kind]} onValueChange={(v: string[]) => v[0] && setKind(v[0] as Kind)} className="flex-wrap">
               <ToggleGroupItem value="once" variant="outline" size="sm">One month</ToggleGroupItem>
               <ToggleGroupItem value="every-year" variant="outline" size="sm">Every year</ToggleGroupItem>
-              <ToggleGroupItem value="holiday" variant="outline" size="sm">A holiday</ToggleGroupItem>
+              {features.holidays && <ToggleGroupItem value="holiday" variant="outline" size="sm">A holiday</ToggleGroupItem>}
             </ToggleGroup>
           </div>
           <div className="flex flex-col gap-1 text-sm">

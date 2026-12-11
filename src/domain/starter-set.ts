@@ -56,10 +56,11 @@ export interface StarterRule {
  */
 export const STARTER_RULES: readonly StarterRule[] = [
   // Groceries
-  { id: "walmart", name: "Walmart", match: "walmart", planningCategory: "Groceries" },
+  { id: "walmart", name: "Walmart", match: "walmart", planningCategory: "Shopping" },
   { id: "costco", name: "Costco", match: "costco", planningCategory: "Groceries" },
   { id: "whole-foods", name: "Whole Foods Market", match: "whole foods", planningCategory: "Groceries" },
-  { id: "trader-joes", name: "Trader Joe's", match: "trader joe", planningCategory: "Groceries" },
+  { id: "trader-joes", name: "Trader Joe's", match: "trader joe's", planningCategory: "Groceries" },
+  { id: "trader-joes-no-apostrophe", name: "Trader Joe's", match: "trader joes", planningCategory: "Groceries" },
   { id: "aldi", name: "Aldi", match: "aldi", planningCategory: "Groceries" },
   { id: "instacart", name: "Instacart", match: "instacart", planningCategory: "Groceries" },
   // Coffee shops
@@ -71,7 +72,7 @@ export const STARTER_RULES: readonly StarterRule[] = [
   { id: "grubhub", name: "Grubhub", match: "grubhub", planningCategory: "Restaurants & Bars" },
   { id: "mcdonalds", name: "McDonald's", match: "mcdonald's", planningCategory: "Restaurants & Bars" },
   { id: "chipotle", name: "Chipotle", match: "chipotle", planningCategory: "Restaurants & Bars" },
-  { id: "subway", name: "Subway", match: "subway", planningCategory: "Restaurants & Bars" },
+  { id: "subway", name: "Subway", match: "subway restaurant", planningCategory: "Restaurants & Bars" },
   { id: "taco-bell", name: "Taco Bell", match: "taco bell", planningCategory: "Restaurants & Bars" },
   { id: "burger-king", name: "Burger King", match: "burger king", planningCategory: "Restaurants & Bars" },
   { id: "chick-fil-a", name: "Chick-fil-A", match: "chick-fil-a", planningCategory: "Restaurants & Bars" },
@@ -81,10 +82,10 @@ export const STARTER_RULES: readonly StarterRule[] = [
   { id: "uber", name: "Uber", match: "uber", planningCategory: "Taxi & Ride Shares", skips: "uber eats" },
   { id: "lyft", name: "Lyft", match: "lyft", planningCategory: "Taxi & Ride Shares" },
   // Fuel
-  { id: "shell", name: "Shell", match: "shell", planningCategory: "Gas" },
-  { id: "chevron", name: "Chevron", match: "chevron", planningCategory: "Gas" },
-  { id: "exxonmobil", name: "ExxonMobil", match: "exxonmobil", planningCategory: "Gas" },
-  { id: "bp", name: "BP", match: "bp", planningCategory: "Gas" },
+  { id: "shell", name: "Shell", match: "shell", planningCategory: "Gasoline" },
+  { id: "chevron", name: "Chevron", match: "chevron", planningCategory: "Gasoline" },
+  { id: "exxonmobil", name: "ExxonMobil", match: "exxonmobil", planningCategory: "Gasoline" },
+  { id: "bp", name: "BP", match: "bp", planningCategory: "Gasoline" },
   // Car care
   { id: "jiffy-lube", name: "Jiffy Lube", match: "jiffy lube", planningCategory: "Auto Maintenance" },
   { id: "autozone", name: "AutoZone", match: "autozone", planningCategory: "Auto Maintenance" },

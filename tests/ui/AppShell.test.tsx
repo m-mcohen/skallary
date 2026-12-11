@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AppShell from "../../src/ui/shell/AppShell";
+import SampleDataStrip from "../../src/ui/shell/SampleDataStrip";
 import { NAV } from "../../src/ui/shell/nav";
 
 beforeEach(() => {
@@ -49,6 +50,17 @@ describe("AppShell", () => {
     await waitFor(() => {
       expect(screen.getByTestId("page-title").textContent).toBe("Forecast");
     });
+  });
+
+  // The walk-through saw "Goals · Goals": a tab named like its page is not said twice.
+  test("a tab with its page's own name is not repeated in the title; another tab is", async () => {
+    window.location.hash = "#/goals/goals";
+    render(<AppShell />);
+    await waitFor(() => expect(screen.getByTestId("page-title").textContent).toBe("Goals"));
+    cleanup();
+    window.location.hash = "#/goals/wishlist";
+    render(<AppShell />);
+    await waitFor(() => expect(screen.getByTestId("page-title").textContent).toBe("Goals · Wish List"));
   });
 
   // The two screens What if replaced still have bookmarks.
@@ -152,7 +164,7 @@ describe("AppShell", () => {
     window.location.hash = "#/settings/salary";
     render(<AppShell />);
     const strip = await screen.findByRole("tablist");
-    expect(screen.getAllByRole("tab")).toHaveLength(10);
+    expect(screen.getAllByRole("tab")).toHaveLength(12);
     const classes = strip.className.split(/\s+/);
     expect(classes).toContain("flex-wrap");
     expect(classes).toContain("gap-1");
@@ -164,5 +176,37 @@ describe("AppShell", () => {
     render(<AppShell />);
     await waitFor(() => screen.getByTestId("page-title"));
     expect(screen.queryByRole("tablist")).toBeNull();
+  });
+});
+
+describe("AppShell with a hidden page", () => {
+  test("a direct link to a hidden page still opens it", async () => {
+    const { configurePageLayoutStore } = await import("../../src/ui/lib/page-layout-store");
+    configurePageLayoutStore();
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      String(url).endsWith("/settings/page-layout")
+        ? new Response(JSON.stringify({ hidden: ["goals"], order: {} }), { status: 200 })
+        : new Response("{}", { status: 500 })));
+    try {
+      window.location.hash = "#/goals/goals";
+      render(<AppShell />);
+      await waitFor(() => expect(screen.queryByRole("link", { name: "Goals" })).toBeNull());
+      expect(screen.getByTestId("page-title").textContent).toMatch(/Goals/);
+      // The Goals screen itself is on the page, not only its title.
+      expect(await screen.findByText("Saved toward goals")).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+      configurePageLayoutStore();
+    }
+  });
+});
+
+// The sample's strip names the commands window and the first thing to type there.
+describe("SampleDataStrip", () => {
+  test("says the data is made up and where to type claude", () => {
+    render(<SampleDataStrip />);
+    expect(screen.getByTestId("sample-data-strip").textContent).toBe(
+      "Sample data Every name and figure here is made up. In the \u201cSkallary Sample commands\u201d window, type claude to begin.",
+    );
   });
 });
