@@ -1,17 +1,18 @@
 // src/ui/yearly/ProposalReview.tsx -- "Suggestions from your history": yearly bills and raises the app
 // noticed in past spending. It only shows them. A suggestion joins your budget when you press its Add button,
 // and not before. A bill's suggestion shows the line's every-month amount before and after taking the bill's
-// share out, and the months it lands; "Take it out of the line" is ticked, and unticked on its own when the
-// share is larger than the line, with the reason shown.
+// share out, and the months it lands. Each card says why it was suggested and what adding it does. The
+// choice to lower the line's monthly budget (TakeOutChoice) is ticked, and off on its own when the share is
+// larger than the line, with the reason shown.
 import { useEffect, useState } from "react";
 import { useHouseholdFeatures } from "../lib/household-features-store";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { formatCents } from "../../domain/money";
 import { formatPeriodLabel, formatShortDate } from "../../domain/period";
 import type { BillProposal, RaiseProposal } from "../../domain/yearly-proposals";
 import { addBillUI, addRaiseUI, getProposalsUI } from "../lib/db-yearly";
+import TakeOutChoice from "./TakeOutChoice";
 import { monthsWords, prettyKey, whenWords } from "./words";
 
 const billKey = (p: BillProposal) => `${p.payeeKey}|${p.accountId}|${p.planningCategory}`;
@@ -19,9 +20,9 @@ const raiseKey = (p: RaiseProposal) => `${p.planningCategory}|${p.label}|${JSON.
 
 function BillCard({ p, lineMonthly, onAdd }: { p: BillProposal; lineMonthly: Record<string, number>; onAdd: (takeOut: boolean) => Promise<void> }) {
   const room = lineMonthly[p.planningCategory] ?? 0;
-  const tooBig = p.shareCents > room;
   const [wantsOut, setWantsOut] = useState(true);
-  const takeOut = wantsOut && !tooBig;
+  const takeOut = wantsOut && p.shareCents <= room;
+  const often = p.months.length === 1 ? "about once a year" : `about ${p.months.length} times a year`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -30,24 +31,20 @@ function BillCard({ p, lineMonthly, onAdd }: { p: BillProposal; lineMonthly: Rec
         <span className="font-medium">{p.label}</span>
         <span className="tabular-nums">{formatCents(p.amountCents)} each time</span>
       </div>
-      <p className="text-muted-foreground">
-        On {p.planningCategory}. Due {monthsWords(p.months)}. Last paid {formatShortDate(p.lastPaid)}. That is {formatCents(p.shareCents)} a month spread across the year.
+      <p>
+        <span className="font-medium">Why: </span>
+        <span className="text-muted-foreground">
+          you paid {p.label} {formatCents(p.amountCents)} {often}, most recently on {formatShortDate(p.lastPaid)}.
+        </span>
       </p>
       <p>
-        {p.planningCategory} every month: <span className="tabular-nums">{formatCents(room)}</span> now,{" "}
-        <span className="tabular-nums">{formatCents(takeOut ? room - p.shareCents : room)}</span> after.
-      </p>
-      <label className="flex items-start gap-2">
-        <Checkbox checked={takeOut} disabled={tooBig} onCheckedChange={(c) => setWantsOut(c === true)} aria-label={`Take ${p.label} out of the line`} />
-        <span>
-          Take it out of the line
-          {tooBig && (
-            <span className="block text-xs text-muted-foreground">
-              Its share is more than the line's {formatCents(room)} a month, so it is left in.
-            </span>
-          )}
+        <span className="font-medium">Suggestion: </span>
+        <span className="text-muted-foreground">
+          plan it as a yearly bill on {p.planningCategory}, due in {monthsWords(p.months)}. The budget then sets aside{" "}
+          {formatCents(p.shareCents)} a month, so the money is there when it comes.
         </span>
-      </label>
+      </p>
+      <TakeOutChoice line={p.planningCategory} shareCents={p.shareCents} roomCents={room} checked={wantsOut} onChange={setWantsOut} />
       {error && <p role="alert" className="text-destructive">{error}</p>}
       <div>
         <Button
@@ -71,6 +68,13 @@ function BillCard({ p, lineMonthly, onAdd }: { p: BillProposal; lineMonthly: Rec
   );
 }
 
+/** When a suggested extra lands, to follow "add $X to <line>". */
+function extraWhen(when: RaiseProposal["when"], holiday: string | undefined): string {
+  if (when.kind === "once") return `once, in ${formatPeriodLabel(when.month)}`;
+  if (when.kind === "every-year") return `every ${whenWords(when).slice("Every ".length)}`;
+  return `every year in the month ${holiday ?? "the holiday"} ${when.countIn === "end" ? "ends" : "starts"}`;
+}
+
 function RaiseCard({ p, onAdd }: { p: RaiseProposal; onAdd: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -81,9 +85,18 @@ function RaiseCard({ p, onAdd }: { p: RaiseProposal; onAdd: () => Promise<void> 
         <span className="font-medium">{p.label}</span>
         <span className="tabular-nums">{formatCents(p.amountCents)}</span>
       </div>
-      <p className="text-muted-foreground">
-        On {p.planningCategory}. {whenWords(p.when, holiday)}. Spending ran over the usual in{" "}
-        {p.basis.map((b) => `${formatPeriodLabel(b.month)} (${formatCents(b.excessCents)} over)`).join(", ")}.
+      <p>
+        <span className="font-medium">Why: </span>
+        <span className="text-muted-foreground">
+          {p.planningCategory} ran over its usual monthly amount in{" "}
+          {p.basis.map((b) => `${formatPeriodLabel(b.month)} (${formatCents(b.excessCents)} over)`).join(", ")}.
+        </span>
+      </p>
+      <p>
+        <span className="font-medium">Suggestion: </span>
+        <span className="text-muted-foreground">
+          add {formatCents(p.amountCents)} to {p.planningCategory} {extraWhen(p.when, holiday)}. The usual monthly amount stays as it is.
+        </span>
       </p>
       {error && <p role="alert" className="text-destructive">{error}</p>}
       <div>
@@ -132,7 +145,10 @@ export default function ProposalReview({ lineMonthly, onClose, onChanged }: {
         <DialogHeader>
           <DialogTitle>Suggestions from your history</DialogTitle>
           <DialogDescription>
-            Bills that came about once a year, and months that ran over the usual, in the spending you have already recorded. Nothing is added until you press its Add button.
+            The app looked through the spending you have already recorded for two patterns: bills you pay about once a
+            year, and lines that cost more in certain months. Planning for them now means the money is set aside before
+            they arrive. Each card says why it was suggested and what adding it would do. Nothing changes until you
+            press its Add button.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4">
