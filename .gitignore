@@ -61,6 +61,7 @@ release/
 !/docs/api.md
 !/docs/user-guide.md
 !/docs/data-dictionary.md
+!/docs/erd.md
 !/docs/packs.md
 /parity/
 /.dbcopy/

@@ -6,6 +6,8 @@ The database is one SQLite file, `finance.db`, in the app's data folder. Its str
 
 Every example value here is invented.
 
+For a picture of how the tables link to each other, see the [entity relationship diagram](erd.md).
+
 ## Contents
 
 1. [The rule for AI tools](#the-rule-for-ai-tools)

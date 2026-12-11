@@ -219,7 +219,7 @@ The same changes can be made from a terminal with `skl features`, `skl pages`, `
 
 Skallary has a command named `skl` that does many of the things the screens do. Because it runs in a terminal, an AI command-line tool such as Claude Code or Codex can use it for you.
 
-Two longer documents help people and AI tools alike: the [user guide](docs/user-guide.md) walks through each screen and common tasks, with the matching `skl` command, and the [data dictionary](docs/data-dictionary.md) explains every table, column and setting in the database and how the screens' figures are worked out.
+Two longer documents help people and AI tools alike: the [user guide](docs/user-guide.md) walks through each screen and common tasks, with the matching `skl` command, and the [data dictionary](docs/data-dictionary.md) explains every table, column and setting in the database and how the screens' figures are worked out. The [entity relationship diagram](docs/erd.md) shows how the tables link to each other.
 
 ### How it works
 
