@@ -1,169 +1,149 @@
 # Entity relationship diagram
 
-How the tables in the app's database relate to each other. The diagrams are drawn from [the data dictionary](data-dictionary.md), which explains every table and column in plain language; read it for what each column means and which figures are easy to get wrong.
-
-## How to read the diagrams
-
-- Each box is a table, listing its columns and their types. **PK** marks the columns that make up its key; **FK** marks a column that points at another table.
-- A **solid line** is a real foreign key: the database knows about the link.
-- A **dotted line** is a soft reference: the code matches the values, and the database does not check them. A soft reference can point at a row that no longer exists.
-- The ends of a line show how many: `||` exactly one, `o|` none or one, `o{` none or many.
-- A table that belongs to another area appears as an empty box, so the link is visible. Its columns are in its own area.
-- **Budget lines have no table.** A line is its name, such as `Groceries`, stored as text in every `planning_category` column. Those columns are not drawn as links.
-- Money is whole cents in INTEGER columns; dates are `YYYY-MM-DD` text. See [Conventions](data-dictionary.md#conventions).
+Skallary keeps everything in one SQLite file. This page shows how its 46 tables link to each other. For what every column means, and which figures are easy to get wrong, see the [data dictionary](data-dictionary.md); each table name below links to its entry there.
 
 ## Contents
 
-1. [Bank data and filing](#bank-data-and-filing)
-2. [The budget](#the-budget)
-3. [Yearly bills, raises and holidays](#yearly-bills-raises-and-holidays)
-4. [Goals, wish list and what-ifs](#goals-wish-list-and-what-ifs)
-5. [Settings and housekeeping](#settings-and-housekeeping)
+1. [How to read the diagrams](#how-to-read-the-diagrams)
+2. [How a transaction becomes a figure](#how-a-transaction-becomes-a-figure)
+3. [Overview](#overview)
+4. [Bank data and filing](#bank-data-and-filing)
+5. [The budget](#the-budget)
+6. [Yearly bills, raises and holidays](#yearly-bills-raises-and-holidays)
+7. [Goals, wish list and what-ifs](#goals-wish-list-and-what-ifs)
+8. [Settings, housekeeping and retired tables](#settings-housekeeping-and-retired-tables)
+
+## How to read the diagrams
+
+| Mark | Meaning |
+| --- | --- |
+| Solid line | A real foreign key: the database enforces the link. |
+| Dotted line | A soft reference: the code matches values, and the database does not check them. It can point at a row that no longer exists. |
+| Line label | The column in the child table that holds the link. |
+| `\|\|` at an end | Exactly one. |
+| `o\|` at an end | None or one. |
+| `o{` at an end | None or many. |
+| PK, FK | The table's key columns; a column that points at another table. |
+| Box with no columns | A table drawn in full in another section. |
+
+The boxes show keys, links and a few columns that say what the table is for. Every table's full column list is in the data dictionary.
+
+Three conventions apply everywhere:
+
+1. **Money** is a whole number of cents in an INTEGER column: 1234 is $12.34. Transaction amounts are signed (negative is money out); budget, goal and bill amounts are positive.
+2. **Dates** are text: `YYYY-MM-DD` for a day, `YYYY-MM` for a month.
+3. **Budget lines have no table.** A line is its name, such as `Groceries`, stored as text in every `planning_category` column. Those columns are labeled "budget line" in the boxes and are not drawn as links.
+
+## How a transaction becomes a figure
+
+Nothing on a screen is stored as a total. Each time a screen asks, the app reads the raw rows and works the figure out (`prepareTransactions` in `src/domain/pipeline.ts`):
+
+1. Read `transactions`, leaving out retired rows (`is_deleted = 1`).
+2. Apply `categorization_rules`, in priority order: fill a missing category, mark a transfer, or leave the row out.
+3. Pair transfers between accounts (equal and opposite amounts within 3 days), and sort out saving into savings accounts.
+4. Apply `transaction_adjustments`, the corrections made to single transactions.
+5. Roll each row's category up to a budget line through `category_mappings`.
+6. Total by month and line, leaving out transfers and accounts that do not count (`accounts.include_in_spend`, and a partner's accounts when that setting is off).
+7. Compare the totals with the budget: `budget_lines` for the year, with `budget_changes` and `budget_big_months` on top, less `yearly_bill_shares`.
+
+The full rules are in [How the figures are derived](data-dictionary.md#how-the-figures-are-derived).
+
+## Overview
+
+The main tables only, without columns. Each section below draws one area in full.
+
+```mermaid
+erDiagram
+    accounts ||--o{ goal_account_links : "account_id"
+    accounts ||..o{ transactions : "account_id"
+    accounts ||..o{ categorization_rules : "account_id"
+    accounts ||..o{ yearly_bills : "account_id"
+    category_mappings ||..o{ transactions : "source_category"
+    transactions ||..o{ transaction_adjustments : "source_transaction_id"
+    plans ||--o{ budget_lines : "plan_id"
+    plans ||--o{ budget_changes : "plan_id"
+    plans ||--o{ yearly_bill_shares : "plan_id"
+    plans ||--o{ scenarios : "plan_id"
+    yearly_bills ||--o{ yearly_bill_shares : "bill_id"
+    goals ||--o{ goal_account_links : "goal_id"
+    goals ||..o{ budget_changes : "goal_id"
+    goals ||..o{ what_if_rows : "ref_id"
+    scenarios ||--o{ what_if_changes : "scenario_id"
+    scenarios ||--o{ what_if_rows : "scenario_id"
+    what_if_changes ||..o{ what_if_rows : "ref_id"
+```
 
 ## Bank data and filing
 
-Accounts and the transactions the bank sent, with everything that files or corrects them. Transactions are never rewritten: rules, mappings and corrections are applied each time the data is read.
+Accounts, and the transactions the bank sent. Rules, mappings and corrections file the transactions when the data is read; the transaction rows themselves are never rewritten.
 
 ```mermaid
 erDiagram
     accounts {
         text id PK
-        text name
         text type
-        text institution
-        text currency
-        integer is_owned
-        integer include_in_spend
         text owner
-        text type_source
-        text conn_id
-        integer balance_cents
-        integer available_balance_cents
-        text balance_date
-        integer drawable
-        integer archived
-        text savings_destination
-        integer maaser_pot
+        integer include_in_spend
     }
     account_balances {
         text account_id PK, FK
-        integer balance_cents
-        text as_of
     }
     account_balance_readings {
         text account_id PK, FK
         text recorded_on PK
-        integer balance_cents
-        text as_of
     }
     holdings {
         text account_id FK
-        text symbol
-        text description
-        text shares
-        integer cost_basis_cents
-        integer market_value_cents
-        integer purchase_price_cents
-        text currency
-        text as_of
     }
     transactions {
         text source_transaction_id PK
         text account_id FK
+        text source_category FK
         text date
         integer amount_cents
-        text source_category FK
         text merchant
-        integer is_transfer
-        text source_updated_at
-        text first_seen_at
-        text last_seen_at
-        integer sync_version
-        integer is_deleted
-        text description
-        text memo
-        text payee
-        text mcc
-        integer pending
-        text source
     }
     transaction_notes {
         text source_transaction_id PK, FK
-        text note
-        text updated_at
     }
     transaction_adjustments {
         integer id PK
-        text match_kind
         text source_transaction_id FK
-        text match_category
-        integer match_amount_cents
+        text match_kind
         text action
-        text note
         text to_category
     }
     maaser_marks {
         text source_transaction_id PK, FK
-        text kind
-        integer counted_cents
-        text updated_at
     }
     category_mappings {
         text source_category PK
-        text planning_category
+        text planning_category "budget line"
     }
     categorization_rules {
         integer id PK
-        integer priority
-        text memo_contains
-        text payee_contains
-        text description_contains
-        text mcc
         text account_id FK
-        integer amount_cents
-        integer amount_min_cents
-        integer amount_max_cents
+        integer priority
         text action
         text to_category
-        text note
-        text created_at
     }
     categorization_log {
         integer id PK
-        text created_at
         text source_transaction_id FK
-        text label
-        text from_category
-        text to_category
         integer rule_id FK
         integer adjustment_id FK
         text recurring_payee_key FK
-        text recurring_account_id
-        text prior_recurring_choice_json
-        text written_recurring_choice_json
-        text undone_at
     }
     recurring_choices {
         text payee_key PK
         text account_id PK, FK
         integer amount_cents PK
-        text choice
-        text cadence
-        text label
-        text created_at
     }
     merchant_renames {
         text source_key PK
-        text source_name
-        text display_name
-        text created_at
     }
     merchant_suggestion_dismissals {
         text id PK
-        text kind
-        text from_name
-        text into_name
-        text created_at
     }
     goal_account_links {
     }
@@ -190,9 +170,26 @@ erDiagram
     recurring_choices ||..o{ categorization_log : "recurring_payee_key"
 ```
 
+| Table | What it holds |
+| --- | --- |
+| [`accounts`](data-dictionary.md#accounts) | One row per bank account, card, loan or investment account, with the switches that decide how it counts. |
+| [`account_balances`](data-dictionary.md#account_balances) | The current balance of each account. |
+| [`account_balance_readings`](data-dictionary.md#account_balance_readings) | A history of balances: one reading per account per day. |
+| [`holdings`](data-dictionary.md#holdings) | Investment positions (one row per security) that the bank feed reported for an account. |
+| [`transactions`](data-dictionary.md#transactions) | Every transaction as the bank feed or import sent it. |
+| [`transaction_notes`](data-dictionary.md#transaction_notes) | A note on a single transaction. |
+| [`transaction_adjustments`](data-dictionary.md#transaction_adjustments) | Corrections to single transactions: treat as a transfer, leave out, or file under another category. |
+| [`maaser_marks`](data-dictionary.md#maaser_marks) | Marks on single transactions for the charity pot's ledger (maaser is the code's word for the pot). |
+| [`category_mappings`](data-dictionary.md#category_mappings) | Which budget line each incoming category rolls up into. |
+| [`categorization_rules`](data-dictionary.md#categorization_rules) | Rules that file transactions: give a category to rows that have none, or treat matches as transfers, or leave them out. |
+| [`categorization_log`](data-dictionary.md#categorization_log) | One row per filing made with the category picker, so it can be undone and listed under **Recent categorizations**. |
+| [`recurring_choices`](data-dictionary.md#recurring_choices) | Corrections to recurring-charge detection: **Not recurring** hides a series, and **Mark as recurring** makes one at a chosen cadence. |
+| [`merchant_renames`](data-dictionary.md#merchant_renames) | Names to show in place of a bank's merchant names. |
+| [`merchant_suggestion_dismissals`](data-dictionary.md#merchant_suggestion_dismissals) | Suggested merchant merges that were dismissed, so they are not offered again. |
+
 ## The budget
 
-A budget year is a row in `plans`. Its lines, one-month changes, big months, notes and checks hang off it, and are deleted with it.
+A budget year is a row in `plans`. Its lines, dated changes, big months, notes and checks hang off it, and are deleted with it.
 
 ```mermaid
 erDiagram
@@ -201,75 +198,48 @@ erDiagram
         text name
         text start_date
         text end_date
-        text created_at
     }
     budget_lines {
         integer id PK
         text plan_id FK
-        text planning_category
+        text planning_category "budget line"
         text period
         integer amount_cents
-        text source
     }
     budget_changes {
         integer id PK
         text plan_id FK
-        text planning_category
+        text goal_id FK
+        text planning_category "budget line"
         text from_month
         integer amount_cents
-        text reason
-        text goal_id FK
-        text created_at
     }
     budget_big_months {
         integer id PK
         text plan_id FK
-        text planning_category
+        text planning_category "budget line"
         text month
-        text label
         integer amount_cents
-        text created_at
     }
     budget_month_notes {
         text plan_id PK, FK
-        text planning_category PK
+        text planning_category PK "budget line"
         text month PK
-        text note
-        text updated_at
     }
     budget_notes {
         text id PK
         text plan_id FK
-        text kind
-        text text
-        text status
-        integer monthly_cents
-        text created_at
     }
     category_settings {
-        text planning_category PK
-        integer recurring
-        text recurring_source
-        integer pinned
+        text planning_category PK "budget line"
     }
     data_quality_flags {
         text id PK
         text plan_id FK
-        text label
-        text detail
-        text status
-        text resolution
-        text created_at
     }
     snapshot_history {
         text id PK
         text plan_id FK
-        text as_of
-        integer drawable_cents
-        integer burn3mo_cents
-        integer burn12mo_cents
-        text note
-        text created_at
     }
     goals {
     }
@@ -289,75 +259,64 @@ erDiagram
     goals ||..o{ budget_changes : "goal_id"
 ```
 
+| Table | What it holds |
+| --- | --- |
+| [`plans`](data-dictionary.md#plans) | Budget years. |
+| [`budget_lines`](data-dictionary.md#budget_lines) | The budget: one amount per line per year, and any one-month amounts. |
+| [`budget_changes`](data-dictionary.md#budget_changes) | Dated changes to a budget line ("from this month on, 450 a month") and goal costs that started. |
+| [`budget_big_months`](data-dictionary.md#budget_big_months) | A one-off extra amount on a spending line in one month, such as a trip, without raising the line's usual amount. |
+| [`budget_month_notes`](data-dictionary.md#budget_month_notes) | A note on one budget line for one month, shown in the line's panel. |
+| [`budget_notes`](data-dictionary.md#budget_notes) | Decisions and spending cuts carried over from a budget log kept before the app, shown on **Notes**. |
+| [`category_settings`](data-dictionary.md#category_settings) | Per-line settings: whether a line is a fixed cost. |
+| [`data_quality_flags`](data-dictionary.md#data_quality_flags) | Problems with the data carried over from the budget log kept before the app, and how each was resolved, shown on **Notes**. |
+| [`snapshot_history`](data-dictionary.md#snapshot_history) | Readings of Drawable and average monthly spending at points in time, shown as snapshots on **Notes**. |
+
 ## Yearly bills, raises and holidays
 
-Yearly bills spread a once-a-year cost across the months of each budget year. Raises are one-time increases to a line, which can follow a holiday from an imported calendar.
+A yearly bill plans a once-a-year cost in its due months, and `yearly_bill_shares` takes its monthly part out of the budget line so it is not counted twice. A raise adds money to a line in certain months, which can follow a holiday from an imported calendar.
 
 ```mermaid
 erDiagram
     yearly_bills {
         integer id PK
-        text planning_category
-        text label
-        text payee_key
         text account_id FK
+        text planning_category "budget line"
+        text payee_key
         integer amount_cents
         text months
-        text created_at
-        text archived_at
     }
     yearly_bill_terms {
         integer bill_id PK, FK
         integer from_year PK
-        text planning_category
         integer amount_cents
         text months
-        text created_at
+        text planning_category "budget line"
     }
     yearly_bill_shares {
         integer bill_id PK, FK
         text plan_id PK, FK
-        text planning_category
         integer cents
-        text created_at
-        integer yearly_cents
+        text planning_category "budget line"
     }
     yearly_bill_events {
         integer id PK
         integer bill_id FK
-        integer obligation_year
-        text due_month
-        text kind
         text source_transaction_id FK
-        text created_at
     }
     budget_raises {
         integer id PK
-        text planning_category
-        text label
-        integer amount_cents
-        text when_kind
-        text month
-        text month_of_year
         text calendar_id FK
         text holiday_key FK
-        text count_in
-        text created_at
-        text archived_at
+        text planning_category "budget line"
+        integer amount_cents
     }
     holiday_calendars {
         text id PK
-        text name
-        integer on
-        text imported_at
-        text covers_through
     }
     holidays {
         text calendar_id PK, FK
         text key PK
-        text name
         text start_date PK
-        text end_date
     }
     accounts {
     }
@@ -376,115 +335,57 @@ erDiagram
     holidays ||..o{ budget_raises : "holiday_key"
 ```
 
+| Table | What it holds |
+| --- | --- |
+| [`yearly_bills`](data-dictionary.md#yearly_bills) | Bills due once or a few times a year, such as car insurance. |
+| [`yearly_bill_terms`](data-dictionary.md#yearly_bill_terms) | A yearly bill's line, amount and due months, by the first year they apply, so a change can start next year without rewriting the past. |
+| [`yearly_bill_shares`](data-dictionary.md#yearly_bill_shares) | The monthly part of a yearly bill taken out of its budget line for one budget year (**Take it out of the line**), so the bill is not counted twice. |
+| [`yearly_bill_events`](data-dictionary.md#yearly_bill_events) | Answers about one due date of a yearly bill: which payment it was, or that it was paid, still due, or gone. |
+| [`budget_raises`](data-dictionary.md#budget_raises) | Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. |
+| [`holiday_calendars`](data-dictionary.md#holiday_calendars) | Holiday calendars imported from `.ics` files. |
+| [`holidays`](data-dictionary.md#holidays) | The holidays from imported calendars, one row per holiday per year. |
+
 ## Goals, wish list and what-ifs
 
-Goals can draw on account balances. Each what-if (a row in `scenarios`) holds its own changes, salary and goal choices, and is deleted with them.
+Goals draw on account balances. A what-if is a row in `scenarios` that has a `what_if_settings` row; its changes and its ordered list of rows are deleted with it. The wish list stands alone.
 
 ```mermaid
 erDiagram
     goals {
         text id PK
         text name
-        text goal_type
         integer target_amount_cents
         text target_date
-        integer priority
-        integer current_amount_cents
-        integer planned_monthly_cents
-        text notes
-        text archived_at
-        integer ongoing_monthly_cents
-        text ongoing_started_period
-        text ongoing_budget_line
-        text completed_at
     }
     goal_account_links {
         text goal_id PK, FK
         text account_id PK, FK
         text mode
         integer amount_cents
-        text updated_at
     }
     wishlist_items {
         text id PK
         text name
         integer cost_cents
-        text kind
-        text target_date
-        integer priority
-        text planning_category
+        text planning_category "budget line"
     }
     scenarios {
         text id PK
         text plan_id FK
-        text name
-        integer is_default
-        text income_kind
-        text income_tier_id
-        text income_mode
-        text income_start_period
-        integer income_custom_cents
-        text created_at
     }
-    scenario_expense_deltas {
-        integer id PK
-        text scenario_id FK
-        text planning_category
-        text period
-        integer delta_cents
-        text from_period
-    }
-    scenario_income_steps {
-        integer id PK
-        text scenario_id FK
-        text from_period
-        integer net_monthly_cents
-    }
-    scenario_line_overrides {
+    what_if_settings {
         text scenario_id PK, FK
-        text planning_category PK
-        integer amount_cents
-        integer cut
-        text note
-        integer base_amount_cents
-        text updated_at
     }
     what_if_changes {
         text scenario_id PK, FK
         text id PK
-        integer position
         text kind
-        text label
-        text planning_category
-        integer amount_cents
-        text from_period
-        text until_period
-        integer loan_price_cents
-        integer loan_down_payment_cents
-        real loan_annual_rate
-        integer loan_years
-        integer loan_property_tax_year_cents
-        integer loan_insurance_year_cents
+        text planning_category "budget line"
     }
     what_if_rows {
         text scenario_id PK, FK
         text kind PK
         text ref_id PK, FK
-        integer position
-        integer is_on
-    }
-    what_if_goal_picks {
-        text scenario_id PK, FK
-        text goal_id PK, FK
-        integer position
-    }
-    what_if_settings {
-        text scenario_id PK, FK
-        integer salary_gross_annual_cents
-        text salary_from_period
-        text additional_kind
-        integer additional_amount_cents
-        text additional_from_period
     }
     accounts {
     }
@@ -496,59 +397,37 @@ erDiagram
     plans ||--o{ scenarios : "plan_id"
     goals ||--o{ goal_account_links : "goal_id"
     goals ||..o{ budget_changes : "goal_id"
-    goals ||..o{ what_if_goal_picks : "goal_id"
     goals ||..o{ what_if_rows : "ref_id"
-    scenarios ||--o{ scenario_expense_deltas : "scenario_id"
-    scenarios ||--o{ scenario_income_steps : "scenario_id"
-    scenarios ||--o{ scenario_line_overrides : "scenario_id"
     scenarios ||--o{ what_if_changes : "scenario_id"
-    scenarios ||--o{ what_if_goal_picks : "scenario_id"
     scenarios ||--o{ what_if_rows : "scenario_id"
     scenarios ||--o| what_if_settings : "scenario_id"
     what_if_changes ||..o{ what_if_rows : "ref_id"
 ```
 
-## Settings and housekeeping
+| Table | What it holds |
+| --- | --- |
+| [`goals`](data-dictionary.md#goals) | Savings goals: a target, a date, the accounts that fund it, and optionally a monthly cost that starts once it is reached (such as a mortgage). |
+| [`goal_account_links`](data-dictionary.md#goal_account_links) | Which accounts fund which goal: an account's entire balance, or a fixed amount of it. |
+| [`wishlist_items`](data-dictionary.md#wishlist_items) | The Wish List: one-time things to buy, in order. |
+| [`scenarios`](data-dictionary.md#scenarios) | Named scenarios on a budget year. |
+| [`what_if_settings`](data-dictionary.md#what_if_settings) | A what-if's own salary and additional salary. |
+| [`what_if_changes`](data-dictionary.md#what_if_changes) | The changes inside one what-if: add a cost, change or cut a line, a car or mortgage loan, or a one-time cost. |
+| [`what_if_rows`](data-dictionary.md#what_if_rows) | A what-if's one ordered list, with a switch on each row: each change, each goal's saving, and each goal's ongoing cost. |
 
-Tables that stand alone: settings, the history of changes, bank-sync runs and state, and the list of applied migrations. The diagram shows `_migrations` as `migrations`, because a diagram name cannot start with an underscore.
+## Settings, housekeeping and retired tables
 
-```mermaid
-erDiagram
-    app_settings {
-        text key PK
-        text value
-    }
-    change_log {
-        integer id PK
-        text entity_type
-        text entity_id
-        text field
-        text old_value
-        text new_value
-        text timestamp
-        text actor
-    }
-    sync_runs {
-        integer id PK
-        text source
-        text started_at
-        text finished_at
-        text status
-        integer inserted
-        integer updated
-        text message
-    }
-    simplefin_state {
-        integer id PK
-        text access_url
-        text last_synced_at
-        text earliest_backfilled
-        text last_errors
-    }
-    migrations {
-        text name PK
-        text applied_at
-    }
-```
+These tables have no diagram: they stand alone, or belong to screens that were retired.
 
-Every table in the data dictionary appears in exactly one area above. When a migration adds or changes a table, update the data dictionary first, then this page.
+| Table | What it holds |
+| --- | --- |
+| [`app_settings`](data-dictionary.md#app_settings) | The app's own settings as key and value pairs. |
+| [`change_log`](data-dictionary.md#change_log) | An audit trail of changes to budget lines, dated changes, big months, month notes, yearly bills, raises and holiday calendars. |
+| [`simplefin_state`](data-dictionary.md#simplefin_state) | The bank connection's state. |
+| [`_migrations`](data-dictionary.md#_migrations) | Which migration files have been applied. |
+| [`sync_runs`](data-dictionary.md#sync_runs) | No longer used. |
+| [`what_if_goal_picks`](data-dictionary.md#what_if_goal_picks) | No longer used. |
+| [`scenario_expense_deltas`](data-dictionary.md#scenario_expense_deltas) | Amounts added to or cut from budget lines in a scenario. From a retired screen. |
+| [`scenario_income_steps`](data-dictionary.md#scenario_income_steps) | Steps of a scenario's scheduled income: net monthly income from a month until the next step. From a retired screen. |
+| [`scenario_line_overrides`](data-dictionary.md#scenario_line_overrides) | A scenario's change to one line: cut to zero or set to an amount, with a note. From a retired screen. |
+
+When a migration adds or changes a table, update the data dictionary first, then this page; `tests/docs/erd.test.ts` fails if a table is missing from the lists here, or a drawn column no longer exists.

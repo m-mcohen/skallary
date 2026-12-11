@@ -1,9 +1,9 @@
 // tests/docs/erd.test.ts
 //
-// docs/erd.md must draw every table the migrations build, with every column, and no table that
-// no longer exists. Each table has exactly one box with its columns (its home area); a box
-// with no columns stands for a table drawn in another area. `_migrations` is drawn as
-// `migrations`, because a Mermaid name cannot start with an underscore.
+// docs/erd.md must list every table the migrations build, in exactly one section's table list
+// (a row starting "| [`table`](data-dictionary.md#table) |"), and list nothing that no longer
+// exists. Each column drawn in a diagram box must exist in its table, and each table is drawn
+// with columns at most once (a box with no columns stands for a table drawn elsewhere).
 import { expect, test } from "vitest";
 import Database from "better-sqlite3";
 import { readFileSync } from "node:fs";
@@ -27,28 +27,27 @@ function schemaFromMigrations(): Map<string, string[]> {
   }
 }
 
-/** drawn name -> columns of its box with columns; a name drawn twice with columns is an error. */
-function boxesFromDoc(markdown: string): { full: Map<string, string[]>; dupes: string[] } {
-  const full = new Map<string, string[]>();
-  const dupes: string[] = [];
-  const re = /^ {4}(\w+) \{\n((?: {8}.*\n)*) {4}\}$/gm;
-  for (const m of markdown.replace(/\r\n/g, "\n").matchAll(re)) {
+const doc = () => readFileSync(DOC, "utf8").replace(/\r\n/g, "\n");
+
+test("every table is listed once, and nothing that no longer exists", () => {
+  const listed = [...doc().matchAll(/^\| \[`([^`]+)`\]\(data-dictionary\.md#([^)]+)\) \|/gm)];
+  for (const m of listed) expect(m[2], `${m[1]} links to its own entry`).toBe(m[1]);
+  const names = listed.map((m) => m[1]);
+  expect(names.filter((n, i) => names.indexOf(n) !== i)).toEqual([]);
+  expect([...names].sort()).toEqual([...schemaFromMigrations().keys()].sort());
+});
+
+test("every drawn column exists in its table, and each table is drawn in full at most once", () => {
+  const schema = schemaFromMigrations();
+  const drawnFull: string[] = [];
+  for (const m of doc().matchAll(/^ {4}(\w+) \{\n((?: {8}.*\n)*) {4}\}$/gm)) {
     const cols = m[2].split("\n").filter(Boolean).map((l) => l.trim().split(/\s+/)[1]);
     if (cols.length === 0) continue;
-    if (full.has(m[1])) dupes.push(m[1]);
-    full.set(m[1], cols);
+    drawnFull.push(m[1]);
+    const table = schema.has(m[1]) ? m[1] : `_${m[1]}`;
+    expect(schema.has(table), `${m[1]} is a table`).toBe(true);
+    for (const c of cols) expect(schema.get(table), `${m[1]}.${c}`).toContain(c);
   }
-  return { full, dupes };
-}
-
-const drawnName = (table: string) => table.replace(/^_/, "");
-
-test("the diagram draws every table and column once, and nothing that no longer exists", () => {
-  const schema = schemaFromMigrations();
-  const { full, dupes } = boxesFromDoc(readFileSync(DOC, "utf8"));
-  expect(dupes).toEqual([]);
-  const expected = new Map([...schema].map(([t, cols]) => [drawnName(t), [...cols].sort()]));
-  const drawn = new Map([...full].map(([t, cols]) => [t, [...cols].sort()]));
-  expect([...drawn.keys()].sort()).toEqual([...expected.keys()].sort());
-  for (const [t, cols] of expected) expect(drawn.get(t), t).toEqual(cols);
+  expect(drawnFull.filter((n, i) => drawnFull.indexOf(n) !== i)).toEqual([]);
+  expect(drawnFull.length).toBeGreaterThan(30);
 });
