@@ -5,6 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes } from "./api/routes.js";
 import { householdChoiceRoutes } from "./api/householdChoiceRoutes.js";
+import { potRoutes } from "./api/potRoutes.js";
 import { originGuard } from "./security.js";
 import { readFile } from "node:fs/promises";
 import { getTheme } from "./services/settingsService.js";
@@ -18,6 +19,7 @@ export function buildApp(distDir: string = DIST): express.Express {
   const app = express();
   app.use(originGuard);
   app.use(express.json());
+  app.use("/api", potRoutes());
   app.use("/api", routes());
   app.use("/api", householdChoiceRoutes());
 

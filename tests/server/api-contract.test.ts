@@ -11,6 +11,7 @@ import { API_VERSION, STABLE_ROUTES, INTERNAL_READ_ROUTES, registeredRoutes, rou
 import ts from "typescript";
 import { declaredShape, nullableExamples } from "./api-contract.examples.js";
 import type { BankFeed } from "../../server/feeds/bankFeed.js";
+import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 import { STANDARD_PACK_ID } from "../../src/domain/starter-pack.js";
 
 const shapesFile = new URL("./api-contract.shapes.json", import.meta.url);
@@ -171,7 +172,29 @@ const WRITE_REQUESTS: Record<string, () => Promise<WriteRequest>> = {
   "POST /packs/:id/apply": async () => ({ path: `/packs/${encodeURIComponent(STANDARD_PACK_ID)}/apply`, body: { choice: "checklist", ruleIds: ["uber"] } }),
   // The amount and token the Charity line was offered to stop at, as the read answers it.
   "POST /charity-line/stop": async () => { const { stop } = await get("/charity-line"); return { path: "/charity-line/stop", body: { cents: stop.cents, token: stop.token } }; },
+  // The HSA: on with one account, then moved to a second, so the first is an earlier account.
+  "PUT /pots/hsa": async () => ({ path: "/pots/hsa", body: { on: true, name: "HSA", startMonth: "2026-01", categories: ["Medical", "Dental"], accountId: (await hsaAccounts())[0] } }),
+  "PUT /pots/hsa/account": async () => ({ path: "/pots/hsa/account", body: { accountId: (await hsaAccounts())[1] } }),
+  "PUT /pots/hsa/limits/:year": async () => ({ path: "/pots/hsa/limits/2026", body: { limitCents: 400000 } }),
+  "PUT /pots/hsa/marks/:id": async () => ({ path: `/pots/hsa/marks/${encodeURIComponent(await medicalRow())}`, body: { kind: "not_hsa" } }),
+  "DELETE /pots/hsa/marks/:id": async () => ({ path: `/pots/hsa/marks/${encodeURIComponent(await medicalRow())}` }),
+  "DELETE /pots/hsa/accounts/:id": async () => ({ path: `/pots/hsa/accounts/${encodeURIComponent((await hsaAccounts())[0])}` }),
 };
+/** Two accounts that can be the HSA's: live accounts, not cards, that are neither the charity pot's nor a savings destination. */
+async function hsaAccounts(): Promise<string[]> {
+  const stored: Account[] = await get("/accounts/manage");
+  const ids = stored.filter(a => a.type !== "credit" && !a.maaserPot && !a.savingsDestination && !a.archived).map(a => a.id).slice(0, 2);
+  expect(ids, "two accounts that can be the HSA's").toHaveLength(2);
+  return ids;
+}
+/** A medical payment the HSA counts: a row the ledger can leave out. */
+async function medicalRow(): Promise<string> {
+  const mapping: Record<string, string> = await get("/category-mappings");
+  const rows: NormalizedTxn[] = await get("/transactions");
+  const row = rows.find(t => t.amountCents < 0 && t.sourceCategory && (mapping[t.sourceCategory] ?? t.sourceCategory) === "Medical");
+  expect(row, "an invented Medical row").toBeDefined();
+  return row!.sourceTransactionId;
+}
 
 test("the app says which API version it speaks", async () => {
   const body = await get("/instance");
