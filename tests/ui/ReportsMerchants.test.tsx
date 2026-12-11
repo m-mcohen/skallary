@@ -213,7 +213,7 @@ describe("a line's merchants", () => {
     t("r1", "2026-07-15", -120000, "Rent", "Invented Landlord"),
   ];
   const lineLayer = () => ({ ...layer([]), getTransactions: async () => lineTxns });
-  const lineRows = toRows(prepareTransactions(lineTxns, { rules: [], adjustments: [] }), accounts, {}, renameMap([]));
+  const lineRows = toRows(prepareTransactions(lineTxns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {}, renameMap([]));
   const landedHere = (href: string) => {
     const parsed = parseLedgerQuery(new URLSearchParams(href.slice(href.indexOf("?") + 1)));
     return ledgerTotal(filterRows(lineRows, { ...EMPTY_FILTER, ...parsed.initialFilter }));

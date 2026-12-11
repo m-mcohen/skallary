@@ -194,6 +194,8 @@ test("no new flag reader", () => {
     "src/domain/rules.ts": "learns rules from stored history before rows are prepared",
     "src/domain/savings.ts": "the saving rule, which runs before the HSA pass and produces the bucket",
     "src/domain/pots/set-aside.ts": "reads the partner on the charity pot's own account, where the HSA gives no role",
+    "src/domain/review.ts": "suggests a category to file under from what earlier rows were filed as, like rules.ts",
+    "server/services/reviewService.ts": "checks where a filing landed, on rows the review queue already sent through rowCountsNowhere",
     // Hold a decision every reader goes through:
     "src/domain/dedup.ts": "classify itself",
     "src/domain/pots/health-pot.ts": "decides each row's role, and builds the facts the pass reads",
@@ -215,11 +217,17 @@ test("no new raw category reader", () => {
     "src/domain/adjustments.ts", // matches and writes corrections, before the pass
     "src/domain/dedup.ts", // classify and lineNameOf
     "src/domain/pots/health-pot.ts", // owns the HSA decision: reads the category as filed and as mapped
+    "src/domain/review.ts", // suggests a category to file under from what earlier rows were filed as
+    "server/services/reviewService.ts", // checks which category a filing landed in
     "src/domain/rules.ts", // files rows by rule, before the pass
     "src/domain/savings.ts", // the wash rule's "is this a return" test, before the pass
     "src/domain/transactions-view.ts", // the needs-a-category test on the row's own cell
     "src/ui/CategoryMappingDialog.tsx", // lists the distinct raw categories to map
   ];
   expect(matching(/\.sourceCategory\b/)).toEqual([...allowed].sort());
-  expect(matching(/mapping\[/, true)).toEqual(["scripts/starter-coverage.ts", "src/domain/dedup.ts", "src/domain/pots/health-pot.ts", "src/domain/savings.ts"]);
+  // figures-compare.ts and starter-rename-pairs.ts compare mapping entries with each other, not a row's line.
+  expect(matching(/mapping\[/, true)).toEqual([
+    "scripts/figures-compare.ts", "scripts/starter-coverage.ts", "server/services/reviewService.ts", "src/domain/dedup.ts",
+    "src/domain/pots/health-pot.ts", "src/domain/review.ts", "src/domain/savings.ts", "src/domain/starter-rename-pairs.ts",
+  ]);
 });

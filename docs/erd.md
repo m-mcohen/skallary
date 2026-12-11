@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Skallary keeps everything in one SQLite file. This page shows how its 46 tables link to each other. For what every column means, and which figures are easy to get wrong, see the [data dictionary](data-dictionary.md); each table name below links to its entry there.
+Skallary keeps everything in one SQLite file. This page shows how its 50 tables link to each other. For what every column means, and which figures are easy to get wrong, see the [data dictionary](data-dictionary.md); each table name below links to its entry there.
 
 ## Contents
 
@@ -11,7 +11,8 @@ Skallary keeps everything in one SQLite file. This page shows how its 46 tables 
 5. [The budget](#the-budget)
 6. [Yearly bills, raises and holidays](#yearly-bills-raises-and-holidays)
 7. [Goals, wish list and what-ifs](#goals-wish-list-and-what-ifs)
-8. [Settings, housekeeping and retired tables](#settings-housekeeping-and-retired-tables)
+8. [Set-aside pots](#set-aside-pots)
+9. [Settings, housekeeping and retired tables](#settings-housekeeping-and-retired-tables)
 
 ## How to read the diagrams
 
@@ -413,6 +414,52 @@ erDiagram
 | [`what_if_settings`](data-dictionary.md#what_if_settings) | A what-if's own salary and additional salary. |
 | [`what_if_changes`](data-dictionary.md#what_if_changes) | The changes inside one what-if: add a cost, change or cut a line, a car or mortgage loan, or a one-time cost. |
 | [`what_if_rows`](data-dictionary.md#what_if_rows) | A what-if's one ordered list, with a switch on each row: each change, each goal's saving, and each goal's ongoing cost. |
+
+## Set-aside pots
+
+The HSA is stored in `pots` and the three tables that hang off it. The charity pot keeps its own stored form (the `charity_pot` setting, `accounts.maaser_pot` and `maaser_marks`, drawn under bank data) and is not stored here.
+
+```mermaid
+erDiagram
+    pots {
+        text id PK
+        text kind
+        text name
+        integer on
+        text start_month
+    }
+    pot_accounts {
+        text pot_id PK,FK
+        text account_id PK
+        integer current
+    }
+    pot_year_limits {
+        text pot_id PK,FK
+        integer year PK
+        integer limit_cents
+    }
+    pot_marks {
+        text pot_id PK,FK
+        text source_transaction_id PK
+        text kind
+    }
+    accounts {
+    }
+    transactions {
+    }
+    pots ||--o{ pot_accounts : "pot_id"
+    pots ||--o{ pot_year_limits : "pot_id"
+    pots ||--o{ pot_marks : "pot_id"
+    accounts ||..o{ pot_accounts : "account_id"
+    transactions ||..o| pot_marks : "source_transaction_id"
+```
+
+| Table | What it holds |
+| --- | --- |
+| [`pots`](data-dictionary.md#pots) | The HSA's settings: its name, whether it is on, and the month its running totals start. |
+| [`pot_accounts`](data-dictionary.md#pot_accounts) | Every account that is or was the HSA's; the one in use now is marked current. |
+| [`pot_year_limits`](data-dictionary.md#pot_year_limits) | The HSA's yearly limit, typed for each year. |
+| [`pot_marks`](data-dictionary.md#pot_marks) | Marks on single transactions that leave them out of the HSA's ledger. |
 
 ## Settings, housekeeping and retired tables
 

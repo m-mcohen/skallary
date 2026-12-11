@@ -16,6 +16,7 @@ import { randomBytes } from "node:crypto";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { getUncategorized } from "./connectorService.js";
 import { fileCategorization } from "./categorizationService.js";
+import { healthInputOnRead } from "./healthAccounts.js";
 import { prepareTransactions } from "../../src/domain/pipeline.js";
 import { buildFiling, type FilingInput } from "../../src/domain/categorizations.js";
 import {
@@ -54,7 +55,7 @@ export function listReview(now: () => number = Date.now): ReviewList {
   const mapping = repo.getCategoryMappings();
   const accounts = repo.getAccounts();
   const uncategorized = getUncategorized();
-  const history = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping });
+  const history = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping, health: healthInputOnRead() });
   const rows = reviewRows(uncategorized, history, mapping, accounts);
   const byId = new Map(uncategorized.map((t) => [t.sourceTransactionId, t]));
   let batch: string;
@@ -123,7 +124,7 @@ export function fileReview(input: unknown, deps: ReviewFileDeps = {}): ReviewFil
 
       // Every chosen row must land where it was asked to, or nothing is kept.
       const mapping = repo.getCategoryMappings();
-      const after = new Map(prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping })
+      const after = new Map(prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping, health: healthInputOnRead() })
         .map((t) => [t.sourceTransactionId, t]));
       const shown = (c: string) => mapping[c] ?? c;
       for (const { row, txn } of chosen) {

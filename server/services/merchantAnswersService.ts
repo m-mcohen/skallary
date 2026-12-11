@@ -5,6 +5,7 @@
 // so the commands and the screen agree. Nothing here writes.
 import * as readService from "./readService.js";
 import * as connectorService from "./connectorService.js";
+import { healthInputOnRead } from "./healthAccounts.js";
 import { prepareTransactions } from "../../src/domain/pipeline.js";
 import { localDateIso } from "../../src/domain/period.js";
 import { merchantOf, renameMap } from "../../src/domain/merchants.js";
@@ -36,6 +37,7 @@ function reportInputs() {
     adjustments: readService.getTransactionAdjustments(),
     accounts,
     mapping,
+    health: healthInputOnRead(),
   });
   const renames = renameMap(readService.listMerchantRenames(), { zelleByMemo: readService.getZelleMemoNames() });
   const nameOf = (t: NormalizedTxn) => merchantOf(t, renames);
