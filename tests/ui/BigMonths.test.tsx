@@ -93,7 +93,7 @@ test("a projected bill or raise row is named, says where it was carried over fro
   const billRow = await screen.findByRole("row", { name: "Car insurance, yearly bill" });
   expect(within(billRow).getByText("Yearly bill")).toBeTruthy();
   expect(within(billRow).getByText("carried over from 2025")).toBeTruthy();
-  expect(within(screen.getByRole("row", { name: "Holiday gifts raise, raise" })).getByText("Raise")).toBeTruthy();
+  expect(within(screen.getByRole("row", { name: "Holiday gifts raise, occasional extra" })).getByText("Occasional extra")).toBeTruthy();
   expect(screen.getAllByRole("button", { name: /^Change /i })).toHaveLength(1);
   expect(screen.queryByRole("button", { name: "Change Car insurance" })).toBeNull();
 });

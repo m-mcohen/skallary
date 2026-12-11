@@ -6,8 +6,8 @@ export const YEARLY_HELP: HelpScreen[] = [
     key: "recurring.yearly",
     title: "Recurring: Yearly",
     depth: "short",
-    purpose: "The bills that come once or a few times a year, and the raises you plan for a month or a holiday, so the budget sets money aside before they arrive. Quarterly and yearly recurring charges the app found are listed here too, under Recurring charges.",
-    answers: "Which yearly bills and raises is the budget planning for, and does any need an answer from you?",
+    purpose: "The bills that come once or a few times a year, and the occasional extras you plan for a month or a holiday, so the budget sets money aside before they arrive. Quarterly and yearly recurring charges the app found are listed here too, under Recurring charges.",
+    answers: "Which yearly bills and occasional extras is the budget planning for, and does any need an answer from you?",
     termIds: ["yearly-bill", "raise", "holiday-calendar", "big-month"],
     howTo: [
       {
@@ -21,17 +21,17 @@ export const YEARLY_HELP: HelpScreen[] = [
         ],
       },
       {
-        title: "Raises and holidays",
+        title: "Occasional extras and holidays",
         steps: [
-          "A raise adds money to a line in one month, in the same month every year, or in the month of a holiday.",
+          "An occasional extra adds money to a line in one month, in the same month every year, or in the month of a holiday.",
           "Holidays come from the calendars switched on under Holiday calendars: the built-in US national holidays, or a calendar file (.ics) you import. A holiday that runs into a second month asks which month to count it in.",
-          "When a calendar's dates run out, a raise tied to it keeps the last month it knew until you import a newer file.",
+          "When a calendar's dates run out, an occasional extra tied to it keeps the last month it knew until you import a newer file.",
         ],
       },
     ],
     limits: [
       "The Hebrew calendar is not built in. To follow Jewish holidays, export them from a calendar app as an .ics file and import it.",
-      "Yearly bills and raises show on the Month and Year tabs as their own rows. They can only be changed here.",
+      "Yearly bills and occasional extras show on the Month and Year tabs as their own rows. They can only be changed here.",
     ],
   },
 ];

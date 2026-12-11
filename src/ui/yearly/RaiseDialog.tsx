@@ -26,7 +26,7 @@ type RaiseDialogProps = {
 };
 export default function RaiseDialog(props: RaiseDialogProps) {
   const features = useHouseholdFeatures();
-  if (!features.holidays && props.initial?.when.kind === "holiday") return <Dialog open onOpenChange={(open) => { if (!open) props.onClose(); }}><DialogContent><DialogHeader><DialogTitle>Saved holiday raise</DialogTitle><DialogDescription>The saved amount and holiday rule still count. Turn Holidays on in Settings, Pages and layout before editing this raise.</DialogDescription></DialogHeader><a href="#/settings/layout" className="underline">Restore Holidays</a><DialogFooter><Button onClick={props.onClose}>Close</Button></DialogFooter></DialogContent></Dialog>;
+  if (!features.holidays && props.initial?.when.kind === "holiday") return <Dialog open onOpenChange={(open) => { if (!open) props.onClose(); }}><DialogContent><DialogHeader><DialogTitle>Saved holiday extra</DialogTitle><DialogDescription>The saved amount and holiday rule still count. Turn Holidays on in Settings, Pages and layout before editing this occasional extra.</DialogDescription></DialogHeader><a href="#/settings/layout" className="underline">Restore Holidays</a><DialogFooter><Button onClick={props.onClose}>Close</Button></DialogFooter></DialogContent></Dialog>;
   return <RaiseEditor {...props} />;
 }
 function RaiseEditor({ initial, lines, onClose, onSaved }: {
@@ -62,7 +62,7 @@ function RaiseEditor({ initial, lines, onClose, onSaved }: {
 
   const save = async () => {
     if (savingRef.current) return;
-    if (!label.trim()) return setError("Name the raise.");
+    if (!label.trim()) return setError("Name this extra.");
     if (!line) return setError("Pick a budget line.");
     let cents: number;
     try {
@@ -100,7 +100,7 @@ function RaiseEditor({ initial, lines, onClose, onSaved }: {
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent className="max-h-[90svh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{initial ? "Change this raise" : "Add a raise"}</DialogTitle>
+          <DialogTitle>{initial ? "Change this occasional extra" : "Add an occasional extra"}</DialogTitle>
           <DialogDescription>Extra money a budget line needs in a month, on top of its usual amount.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">

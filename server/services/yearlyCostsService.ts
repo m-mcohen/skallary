@@ -101,8 +101,8 @@ export function yearlyCostsService(now = () => new Date()) {
   function checkedRaise(input: unknown) {
     const clean = validateRaise(input);
     if (typeof clean === "string") throw new Error(clean);
-    if (sideOf(clean.planningCategory) !== "spending" || clean.planningCategory === MAASER_CATEGORY) throw new Error("A raise goes on a spending line other than Charity.");
-    if (clean.when.kind === "once" && clean.when.month < month()) throw new Error("That month has already passed, so a raise there would never show. Choose this month or a later one.");
+    if (sideOf(clean.planningCategory) !== "spending" || clean.planningCategory === MAASER_CATEGORY) throw new Error("An occasional extra goes on a spending line other than Charity.");
+    if (clean.when.kind === "once" && clean.when.month < month()) throw new Error("That month has already passed, so an occasional extra there would never show. Choose this month or a later one.");
     if (clean.when.kind === "holiday") {
       const { calendarId } = clean.when;
       if (!holidayService().calendars().some(c => c.id === calendarId)) throw new Error("That holiday calendar could not be found.");
@@ -112,7 +112,7 @@ export function yearlyCostsService(now = () => new Date()) {
 
   function activeRaise(id: number) {
     const raise = store.listRaises().find(r => r.id === id);
-    if (!raise) throw new Error("That raise no longer exists.");
+    if (!raise) throw new Error("That occasional extra no longer exists.");
     return raise;
   }
 
@@ -222,7 +222,7 @@ export function yearlyCostsService(now = () => new Date()) {
       const clean = checkedRaise(input);
       return store.transaction(() => {
         const old = activeRaise(id);
-        if (old.when.kind === "once" && old.when.month < month()) throw new Error("That raise's month has passed, so it stays as it was.");
+        if (old.when.kind === "once" && old.when.month < month()) throw new Error("That occasional extra's month has passed, so it stays as it was.");
         store.archiveRaise(id);
         return store.addRaise(clean);
       });

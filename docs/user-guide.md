@@ -95,7 +95,7 @@ Months before this month are locked: their budget changes only through **Every m
 ### Recurring
 
 - **Monthly** (Recurring: Monthly) lists the weekly, every-two-weeks and monthly charges that repeat, how often, what this month or next still has to come (**Remaining due**), and what was already paid. **Not recurring** hides a charge; **Show again** brings it back. Two cards at the bottom flag recurring charges the budget does not plan for, and fixed costs that no recurring charge matches (that second check looks at monthly and yearly charges together).
-- **Yearly** (Recurring: Yearly) holds the quarterly and yearly recurring charges under **Recurring charges**, and the bills that come once or a few times a year, the raises you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**. With Yearly bills switched off, the page keeps the recurring charges and hides the yearly bill cards. Each charge is on one page only, so splitting them changes no total.
+- **Yearly** (Recurring: Yearly) holds the quarterly and yearly recurring charges under **Recurring charges**, and the bills that come once or a few times a year, the occasional extras you plan for a month or a holiday, **Suggestions from your history**, and **Holiday calendars**. With Yearly bills switched off, the page keeps the recurring charges and hides the yearly bill cards. Each charge is on one page only, so splitting them changes no total.
 
 Only money going out counts as a recurring charge. A charge the app found by itself drops off once it has gone a whole extra cycle past its next date, so a canceled subscription leaves by itself. A charge you marked as recurring stays until you change the mark.
 
@@ -252,7 +252,7 @@ To see how the budget is doing, use `skl spending`. It lists each spending line'
 
 What will happen: the budget plans for the bill in its months, and the app marks it paid when it matches a payment by the payee's name. **Tick as paid** and **Pick the payment** fix a match by hand. When a bill cost a different amount, **Accept the new amount** plans next year with it.
 
-For a month that costs more, such as gifts around a holiday, press **Add a raise**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or a calendar file (.ics) saved from Google Calendar, Outlook or Apple Calendar and imported under **Import a calendar file**.
+For a month that costs more, such as gifts around a holiday, press **Add an occasional extra**: pick the line and amount, then once, every year in a month, or around a holiday. Holidays come from the calendars switched on under **Holiday calendars**: the built-in US national holidays, or a calendar file (.ics) saved from Google Calendar, Outlook or Apple Calendar and imported under **Import a calendar file**.
 
 For charges that repeat monthly, weekly and so on, use **Recurring, Charges** instead. Commands: `skl recurring list` lists your marks; `skl recurring mark "<merchant>" <dollars|all> <cadence>` marks a charge recurring (cadence: monthly, weekly, biweekly, quarterly or annual); `skl recurring unmark "<merchant>"` removes a mark; `skl recurring hide "<merchant>"` marks it not recurring. Add `--account "<name part>"` when the merchant charges more than one account.
 
