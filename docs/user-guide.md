@@ -170,7 +170,7 @@ The sample is a made-up household that never connects to a bank. It keeps its ow
 - **Start-Sample.cmd** starts the walk-through: a blank sample on the first-run interview, with the answers filled in. On **Link your banks**, press **Use the sample bank** to load a year of made-up accounts and purchases. Each run builds a fresh one.
 - **Start-Sample.cmd --filled** opens a sample that already has a year of data. It is built once and reopened as it is.
 
-Either way, a minimized window keeps the sample running (close it to stop the sample), and a PowerShell window titled **Skallary Sample commands** opens. `skl` commands typed there reach only the sample.
+Either way, a minimized window keeps the sample running (close it to stop the sample). To run `skl` commands on the sample, double-click **Sample-Commands.cmd** in the **skallary** folder: it opens a PowerShell window titled **Skallary Sample commands**, and commands typed there reach only the sample.
 
 ## Common tasks
 

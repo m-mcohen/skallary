@@ -119,10 +119,10 @@ goto :fail
 
 :open
 rem The sample in an app window of its own (Edge or Chrome, never a tab beside another copy of
-rem the app), then the "Skallary Sample commands" window, where skl reaches only the sample,
-rem brought to the front so it does not land behind the browser. When no browser opens, the
-rem helper says how to open the sample, and this window stays open so it can be read.
-powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%open-sample-windows.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%" -Url "%SAMPLE_URL%" || goto :fail
+rem the app). The "Skallary Sample commands" window does not open with it: Sample-Commands.cmd
+rem opens it when it is wanted. When no browser opens, the helper says how to open the sample,
+rem and this window stays open so it can be read.
+powershell -NoProfile -ExecutionPolicy Bypass -File "%HERE%open-sample-windows.ps1" -Url "%SAMPLE_URL%" || goto :fail
 popd
 exit /b 0
 
