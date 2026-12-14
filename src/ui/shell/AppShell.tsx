@@ -384,14 +384,12 @@ function MainShell() {
               {section === "reports" && (subPage?.page === "merchant" ? <MerchantPage /> : <ReportsSection />)}
               {section === "recurring" && tabId === "monthly" && (
                 <div className="flex flex-col gap-section">
-                  <h2 className="text-lg font-semibold">Recurring: Monthly</h2>
                   <BillsSection tab="monthly" />
                 </div>
               )}
               {/* Yearly stays reachable with Yearly bills switched off: only the bill cards go. */}
               {section === "recurring" && tabId === "yearly" && (
                 <div className="flex flex-col gap-section">
-                  <h2 className="text-lg font-semibold">Recurring: Yearly</h2>
                   {features.yearlyBills && <YearlyCostsTab planId={plan.planId} onChanged={plan.refresh} />}
                   <h3 className="text-base font-semibold">Recurring charges</h3>
                   <BillsSection tab="yearly" />

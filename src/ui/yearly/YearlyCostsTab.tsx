@@ -158,7 +158,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
     <div className="flex flex-col gap-section">
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setBillEdit({})}>Add a yearly bill</Button>
-        <Button variant="outline" onClick={() => setRaiseEdit({})}>Add a raise</Button>
+        <Button variant="outline" onClick={() => setRaiseEdit({})}>Add an occasional extra</Button>
         <Button variant="outline" onClick={() => setReviewing(true)}>Suggestions from your history</Button>
       </div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
@@ -255,10 +255,10 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
 
       <Card>
         <CardHeader>
-          <CardTitle>Raises</CardTitle>
+          <CardTitle>Occasional extras</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {raises.length === 0 && <p className="text-sm text-muted-foreground">No raises yet.</p>}
+          {raises.length === 0 && <p className="text-sm text-muted-foreground">No occasional extras yet.</p>}
           {raises.map((r) => {
             return (
               <div key={r.id} id={`yearly-raise-${r.id}`} className={cn("flex flex-col gap-1 rounded-lg border p-3", focused("raise", r.id) && "ring-2 ring-ring")}>
@@ -278,7 +278,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
                     onClick={() => confirm.ask({
                       title: `Remove ${r.label}?`,
                       description: "It stops adding money to the budget from now on. Months already past stay as they were.",
-                      confirmLabel: "Remove raise",
+                      confirmLabel: "Remove this extra",
                       onConfirm: () => void act(`r${r.id}`, () => removeRaiseUI(r.id)),
                     })}
                   >
@@ -304,7 +304,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       {features.holidays && notices.some((n) => n.kind === "calendar-runs-out") && (
         <Alert>
           <AlertTitle>A holiday calendar is running out</AlertTitle>
-          <AlertDescription>A raise tied to a holiday keeps its last known month after the calendar's last date. Import a newer file under Holiday calendars to place it exactly.</AlertDescription>
+          <AlertDescription>An occasional extra tied to a holiday keeps its last known month after the calendar's last date. Import a newer file under Holiday calendars to place it exactly.</AlertDescription>
         </Alert>
       )}
 

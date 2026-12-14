@@ -33,11 +33,11 @@ describe("copy rows 64-67: Yearly bills", () => {
   test("the three cards keep their titles and carry no description line; the import line is one short sentence", async () => {
     render(<YearlyCostsTab planId={null} />);
     await screen.findByText("Yearly bills");
-    expect(screen.getByText("Raises")).toBeTruthy();
+    expect(screen.getByText("Occasional extras")).toBeTruthy();
     expect(screen.getByText("Holiday calendars")).toBeTruthy();
     expect(document.querySelectorAll('[data-slot="card-description"]').length).toBe(0);
     expect(document.body.textContent).not.toMatch(/planned for in the month they are due/);
-    expect(document.body.textContent).not.toMatch(/Which holidays a raise can follow/);
+    expect(document.body.textContent).not.toMatch(/Which holidays an occasional extra can follow/);
     expect(document.body.textContent).not.toMatch(/Extra money a line needs/);
     expect(screen.getByText("Import a holiday calendar as an .ics file. Only all-day events are read.")).toBeTruthy();
   });

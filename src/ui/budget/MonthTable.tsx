@@ -25,7 +25,7 @@ const signed = (c: number | null) => (c === null ? "" : c > 0 ? `+${formatCents(
 const WIDE = "hidden md:table-cell";
 
 /** A row made from a yearly bill or a raise is projected, never stored: it is named and cannot be edited or deleted here. */
-export const projectedKind = (b: BigMonth): "Yearly bill" | "Raise" | null => (b.origin === "yearly-bill" ? "Yearly bill" : b.origin === "raise" ? "Raise" : null);
+export const projectedKind = (b: BigMonth): "Yearly bill" | "Occasional extra" | null => (b.origin === "yearly-bill" ? "Yearly bill" : b.origin === "raise" ? "Occasional extra" : null);
 
 function RowExtras({ row, view }: { row: MonthRow; view: MonthView }) {
   return (

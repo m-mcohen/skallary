@@ -206,7 +206,7 @@ describe("SampleDataStrip", () => {
   test("says the data is made up and where to type claude", () => {
     render(<SampleDataStrip />);
     expect(screen.getByTestId("sample-data-strip").textContent).toBe(
-      "Sample data Every name and figure here is made up. In the \u201cSkallary Sample commands\u201d window, type claude to begin.",
+      "Sample data Every name and figure here is made up. To use Claude, open Sample-Commands.cmd in the skallary folder and type claude.",
     );
   });
 });

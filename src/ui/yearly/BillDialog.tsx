@@ -3,14 +3,14 @@
 // share out of its line, so the budget does not count it twice; nothing is saved until Save is pressed.
 import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { formatCents, formatCentsPlain, parseDollarsToCents } from "../../domain/money";
+import { formatCentsPlain, parseDollarsToCents } from "../../domain/money";
 import { monthlyShareCents, type YearlyBill } from "../../domain/yearly-costs";
 import { addBillUI, updateBillUI, type BillInput } from "../lib/db-yearly";
+import TakeOutChoice from "./TakeOutChoice";
 import { MONTH_NAMES } from "./words";
 
 export default function BillDialog({ initial, lines, lineMonthly, onClose, onSaved }: {
@@ -107,18 +107,8 @@ export default function BillDialog({ initial, lines, lineMonthly, onClose, onSav
             <span>Amount each time</span>
             <Input aria-label="Amount each time" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Leave blank if not known yet" />
           </label>
-          {!initial && share > 0 && (
-            <label className="flex items-start gap-2 text-sm">
-              <Checkbox checked={takeOutNow} disabled={tooBig} onCheckedChange={(c) => setTakeOut(c === true)} aria-label="Take it out of the line" />
-              <span>
-                Take it out of the line
-                <span className="block text-xs text-muted-foreground">
-                  {tooBig
-                    ? `Its share is ${formatCents(share)} a month, and the line budgets ${formatCents(room)} a month, so it cannot come out of the line.`
-                    : `Lowers the line by ${formatCents(share)} a month, so the bill is not counted twice.`}
-                </span>
-              </span>
-            </label>
+          {!initial && share > 0 && line && (
+            <TakeOutChoice line={line} shareCents={share} roomCents={room} checked={takeOut} onChange={setTakeOut} />
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>

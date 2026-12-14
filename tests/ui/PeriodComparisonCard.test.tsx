@@ -53,22 +53,38 @@ test("each picker offers the seven ranges", async () => {
   }
 });
 
-test("at first, Last 3 months against Last 12 months as monthly averages, lines by the size of the difference", () => {
+test("at first, Last 3 months against Last 12 months as monthly averages, lines by the size of the difference", async () => {
   render(<PeriodComparisonCard source={source()} />);
+  const user = userEvent.setup();
   expect(screen.getByRole("combobox", { name: "First period" }).textContent).toContain("Last 3 months");
   expect(screen.getByRole("combobox", { name: "Second period" }).textContent).toContain("Last 12 months");
   // The same dates Reports shows for Last 3 and Last 12 months; December so far is in the dates, not the average.
   expect(screen.getByTestId("compare-dates-first").textContent).toBe("Oct 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
   expect(screen.getByTestId("compare-dates-second").textContent).toBe("Jan 1 to Dec 9, 2026, so far. Dec 2026 is not over, so it is not in the average.");
-  expect(cells(screen.getByRole("table", { name: "Spending, income and left over" }))).toEqual([
+  const table = screen.getByRole("table", { name: "Spending, income and left over" });
+  // One table; the first column has no visible name, and the spending lines start folded away.
+  expect(within(table).getAllByRole("columnheader")[0].textContent).toBe("A month, on average");
+  expect(within(table).getAllByRole("columnheader")[0].querySelector(".sr-only")).not.toBeNull();
+  expect(cells(table)).toEqual([
     ["Spending", "$160.00", "$116.36", "-$43.64"],
     ["Income", "$3,000.00", "$3,000.00", "$0.00"],
     ["Left over", "$2,840.00", "$2,883.64", "+$43.64"],
   ]);
-  expect(cells(screen.getByRole("table", { name: "Spending by line" }))).toEqual([
+  const arrow = screen.getByRole("button", { name: "Spending, show the spending lines" });
+  expect(arrow.getAttribute("aria-expanded")).toBe("false");
+  // The arrow opens every spending line under Spending, above Income; again folds them away.
+  await user.click(arrow);
+  expect(arrow.getAttribute("aria-expanded")).toBe("true");
+  expect(cells(table)).toEqual([
+    ["Spending", "$160.00", "$116.36", "-$43.64"],
     ["Dining", "$60.00", "$16.36", "-$43.64"],
     ["Groceries", "$100.00", "$100.00", "$0.00"],
+    ["Income", "$3,000.00", "$3,000.00", "$0.00"],
+    ["Left over", "$2,840.00", "$2,883.64", "+$43.64"],
   ]);
+  expect(screen.queryByRole("table", { name: "Spending by line" })).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Spending, hide the spending lines" }));
+  expect(screen.queryAllByTestId("compare-line")).toHaveLength(0);
   expect(screen.getByText(/a what-if never changes it/)).toBeTruthy();
 });
 
@@ -82,8 +98,11 @@ test("this month so far against last month: the dates say so far, and last month
   expect(screen.getByTestId("compare-dates-first").textContent).toBe("Dec 1 to Dec 9, 2026, so far.");
   expect(screen.getByTestId("compare-dates-second").textContent).toBe("Nov 1 to Nov 9, 2026: the same days as this month so far.");
   // Dec 1 to 9: Groceries $20.00. Nov 1 to 9: Groceries $100.00; Dining on the 20th is outside.
-  expect(cells(screen.getByRole("table", { name: "Spending, income and left over" }))[0]).toEqual(["Spending", "$20.00", "$100.00", "+$80.00"]);
-  expect(cells(screen.getByRole("table", { name: "Spending by line" }))).toEqual([["Groceries", "$20.00", "$100.00", "+$80.00"]]);
+  await user.click(screen.getByRole("button", { name: "Spending, show the spending lines" }));
+  expect(cells(screen.getByRole("table", { name: "Spending, income and left over" })).slice(0, 2)).toEqual([
+    ["Spending", "$20.00", "$100.00", "+$80.00"],
+    ["Groceries", "$20.00", "$100.00", "+$80.00"],
+  ]);
 });
 
 test("with no history before this month there is nothing to compare", () => {

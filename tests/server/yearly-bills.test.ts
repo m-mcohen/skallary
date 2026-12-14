@@ -286,7 +286,7 @@ test("a raise lands in the one plan that owns its month; a once-raise whose mont
   expect(raisedIn(first, clock())).toEqual([]);
   expect(raisedIn(next, clock())).toEqual([["2028-09", 25_000]]);
   const later = new Date(2028, 9, 5, 12);
-  expect(() => bills(() => later).updateRaise(once.id, { ...SPRING, when: { kind: "once", month: "2028-12" } })).toThrow("That raise's month has passed, so it stays as it was.");
+  expect(() => bills(() => later).updateRaise(once.id, { ...SPRING, when: { kind: "once", month: "2028-12" } })).toThrow("That occasional extra's month has passed, so it stays as it was.");
   expect(store.listRaises().map(x => x.id)).toEqual([once.id]);
   bills(() => later).removeRaise(once.id);
   expect(store.listRaises()).toEqual([]);

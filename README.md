@@ -100,10 +100,10 @@ To skip the interview and open a sample that already has a year of data, run `.\
 
 On a Mac or Linux, run `./start-sample.sh` for the walk-through or `./start-sample.sh --filled` for the filled sample, from the **skallary** folder. No extra windows open there. Instead, the terminal prints the line to type to run `skl` commands on the sample; it takes the place of the **Skallary Sample commands** window described below. The sample stops on its own about 10 minutes after you close its last browser tab.
 
-Either way, two more windows open:
+Either way, a minimized window opens, and you can open one more when you want it:
 
 - A minimized Command Prompt window keeps the sample running. To stop the sample, open it from the taskbar and close it. The sample also stops on its own about 10 minutes after you close its last browser tab.
-- A PowerShell window titled **Skallary Sample commands**. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with AI tools** below.
+- A PowerShell window titled **Skallary Sample commands**, opened by double-clicking **Sample-Commands.cmd** in the **skallary** folder while the sample is running. The `skl` commands you type there reach only the sample, never your own data. It lists the commands once when it opens. See **Using Skallary with AI tools** below.
 
 The sample keeps its own data in separate folders under your Windows account's AppData, Local folder, so it never mixes with your own. Paste either path into the File Explorer address bar: `%LOCALAPPDATA%\skallary-walkthrough` for the walk-through and `%LOCALAPPDATA%\skallary-sample` for the filled sample. Starting either one stops a walk-through that is running. A walk-through does not start while the filled sample is running; close the filled sample's window first.
 

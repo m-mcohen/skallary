@@ -16,7 +16,7 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { formatCents } from "../domain/money";
-import { localDateIso } from "../domain/period";
+import { lastMonthsRange, localDateIso } from "../domain/period";
 import type { RecurringSeries } from "../domain/recurring";
 import { CADENCE_LABELS } from "../domain/recurring-choices";
 import { seriesForTab, type RecurringTab } from "../domain/recurring-tabs";
@@ -24,6 +24,7 @@ import { missedDate, recurringMonth, shortDate } from "../domain/recurring-month
 import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
 import RecurringMonthList, { SeriesLink } from "./recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "./recurring/useRecurring";
+import { ledgerHref } from "./lib/ledger-link";
 
 const MONEY = "font-mono tabular-nums";
 const BACKS = { monthly: "#/recurring", yearly: "#/recurring/yearly" } as const;
@@ -252,17 +253,24 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: B
           </CardHeader>
           <CardContent>
             <p className="mb-2 text-xs text-muted-foreground">
-              Fixed cost lines with no matching charge. Rent paid to different names, or groceries, can show here.
+              Fixed cost lines with no matching charge. Rent paid to different names, or groceries, can show here. Click a
+              line to see its spending over the last 12 months.
             </p>
             {missingActuals.length === 0 ? (
               <p className="text-sm text-muted-foreground">Every fixed-cost line has a recurring charge behind it.</p>
             ) : (
               <ul className="divide-y">
-                {missingActuals.map((c) => (
-                  <li key={c} className="py-1.5 text-sm">
-                    {c}
-                  </li>
-                ))}
+                {missingActuals.map((c) => {
+                  const { from, to } = lastMonthsRange(12, asOf);
+                  const href = ledgerHref({ label: `${c}, last 12 months`, back: "#/recurring", categories: [c], kind: "expense", from, to });
+                  return (
+                    <li key={c} className="py-1.5 text-sm">
+                      <a href={href} className="underline-offset-4 hover:underline">
+                        {c}
+                      </a>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </CardContent>

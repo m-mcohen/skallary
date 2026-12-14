@@ -92,7 +92,7 @@ export function HolidayCalendars({ onChanged }: { onChanged?: () => void }): JSX
                     disabled={busy}
                     onClick={() => confirm.ask({
                       title: `Remove ${c.name}?`,
-                      description: "Its holiday dates are deleted. A raise that uses it must be removed first. You can import the file again later.",
+                      description: "Its holiday dates are deleted. An occasional extra that uses it must be removed first. You can import the file again later.",
                       confirmLabel: "Remove calendar",
                       onConfirm: () => void run(() => removeCalendarUI(c.id)),
                     })}

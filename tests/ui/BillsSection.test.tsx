@@ -292,3 +292,25 @@ describe("the Monthly and Yearly split", () => {
     expect(monthly.due + yearly.due).toBe(36000 - 4500);
   });
 });
+
+describe("a fixed cost with no recurring charge opens its spending", () => {
+  test("each line in the card links to Transactions for that line's spending over the last 12 months", async () => {
+    render(
+      <BillsSection
+        dataLayer={layer({
+          getCategorySettings: async () => [{ planningCategory: "Gym Membership", recurring: true, recurringSource: "user", pinned: false }],
+        })}
+        asOfDate="2026-09-10"
+      />,
+    );
+    const missing = await screen.findByTestId("audit-missing");
+    const link = within(missing).getByRole("link", { name: "Gym Membership" });
+    const q = new URLSearchParams(link.getAttribute("href")!.split("?")[1]);
+    expect(link.getAttribute("href")!.startsWith("#/transactions?")).toBe(true);
+    expect(q.getAll("cat")).toEqual(["Gym Membership"]);
+    expect(q.get("kind")).toBe("expense");
+    expect([q.get("from"), q.get("to")]).toEqual(["2025-10-01", "2026-09-10"]);
+    expect(q.get("label")).toBe("Gym Membership, last 12 months");
+    expect(q.get("back")).toBe("#/recurring");
+  });
+});

@@ -130,7 +130,7 @@ export function yearlyCostsStore(db: Database.Database, now: () => Date = () => 
   }
   function getRaise(id: number): Raise {
     const row = db.prepare<[number], RaiseRow>(raises + " WHERE id=?").get(id);
-    if (!row) throw new Error("That raise does not exist.");
+    if (!row) throw new Error("That occasional extra does not exist.");
     return raiseFrom(row);
   }
   function updateRaise(id: number, patch: Partial<NewRaise & { archivedAt: string | null }>) {

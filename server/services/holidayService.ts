@@ -63,7 +63,7 @@ export function holidayService() {
       repo.transaction(() => {
         imported(calendarId);
         if (repo.listRaises().some(r => r.when.kind === "holiday" && r.when.calendarId === calendarId)) {
-          throw new Error("A raise uses this calendar. Remove the raise first.");
+          throw new Error("An occasional extra uses this calendar. Remove the extra first.");
         }
         repo.deleteCalendar(calendarId);
       });

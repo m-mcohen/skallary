@@ -51,8 +51,9 @@ test("walk-through start rebuilds with --walkthrough", () => {
   expect(launcher).toMatch(/set "MODE=walkthrough"/);
   // The walk-through is the default; only --filled changes it.
   expect(launcher).toMatch(/if \/i "%~1"=="--filled"[\s\S]{0,40}set "MODE=filled"/);
-  // After the walk-through build the helper opens the browser window and the commands window.
-  expect(launcher).toMatch(/powershell [^\r\n]*open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%" -Url "%SAMPLE_URL%" \|\| goto :fail/);
+  // After the walk-through build the helper opens the browser window only; Sample-Commands.cmd opens
+  // the commands window when it is wanted.
+  expect(launcher).toMatch(/powershell [^\r\n]*open-sample-windows\.ps1" -Url "%SAMPLE_URL%" \|\| goto :fail/);
   // It waits for the server to say it is a walk-through before opening anything.
   expect(launcher).toMatch(/if "%MODE%"=="walkthrough" if "%INSTANCE%"=="walkthrough" goto :open/);
   expect(outer).toMatch(/start-sample\.cmd" %\*/);
@@ -73,13 +74,13 @@ test("--filled keeps build-once", () => {
 test("the walk-through and the filled sample live in separate folders", () => {
   expect(launcher).toContain('set "FILLED_BASE=%LOCALAPPDATA%\\skallary-sample"');
   expect(launcher).toContain('set "WALK_BASE=%LOCALAPPDATA%\\skallary-walkthrough"');
-  // The commands window is told which folder the running sample uses.
-  expect(launcher).toMatch(/open-sample-windows\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
+  // The commands window is told which folder the running sample uses (by Sample-Commands.cmd).
+  expect(readFileSync(resolve("scripts/sample-commands.cmd"), "utf8")).toMatch(/open-sample-commands\.ps1" -Repo "%CD%" -Base "%SAMPLE_BASE%"/);
   const text = readFileSync(commandsScript, "utf8");
   expect(text).toMatch(/\$env:SKALLARY_SAMPLE_BASE = \$Base/);
 });
 
-test("the sample opens on its fixed port, never as a plain tab, with the commands window started by the helper", () => {
+test("the sample opens on its fixed port, never as a plain tab, and the commands window does not open with it", () => {
   expect(launcher).toContain('set "SAMPLE_PORT=4330"');
   expect(launcher).toContain('set "SAMPLE_URL=http://127.0.0.1:%SAMPLE_PORT%"');
   const open = launcher.slice(launcher.indexOf("\n:open"), launcher.indexOf("\n:not_sample"));
