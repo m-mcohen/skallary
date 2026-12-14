@@ -21,6 +21,7 @@ import type { Household, OwnerSlot } from "../domain/household";
 import { getMaaserFloorUI, loadDb, setMaaserFloorUI, type Db } from "./lib/db";
 import { getCharityPotUI, getHouseholdUI, setCharityPotUI } from "./lib/db-setup";
 import { useHouseholdFeatures } from "./lib/household-features-store";
+import HealthPotSettings, { type HealthPotDataLayer } from "./HealthPotSettings";
 
 export interface CharityPotDataLayer {
   loadDb: () => Promise<Db>;
@@ -50,7 +51,9 @@ const KINDS: { value: PotKind; label: string }[] = [
 const thisMonth = () => localDateIso().slice(0, 7);
 const centsText = (c: number | null) => (c === null ? "" : formatCentsNoSymbol(c));
 
-export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer?: Partial<CharityPotDataLayer>; onChanged?: () => void }) {
+export default function CharityPotSettings({
+  dataLayer, onChanged, health,
+}: { dataLayer?: Partial<CharityPotDataLayer>; onChanged?: () => void; health?: Partial<HealthPotDataLayer> | false }) {
   const deps = { ...defaults, ...dataLayer };
   const [stored, setStored] = useState<CharityPotSetting | null>(null);
   const [household, setHousehold] = useState<Household | null>(null);
@@ -149,7 +152,11 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
     }
   }
 
+  // The HSA's confirmation names this pot when it owes a share of pay.
+  const shareOfPayPotName = stored?.on && stored.kind === "percent" ? stored.name : null;
+
   return (
+    <>
     <Card>
       <CardHeader>
         <CardTitle>Charity</CardTitle>
@@ -257,5 +264,7 @@ export default function CharityPotSettings({ dataLayer, onChanged }: { dataLayer
         </div>
       </CardContent>
     </Card>
+    {health !== false && <HealthPotSettings dataLayer={health} onChanged={onChanged} shareOfPayPotName={shareOfPayPotName} />}
+    </>
   );
 }

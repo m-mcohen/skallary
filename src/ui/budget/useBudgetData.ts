@@ -2,6 +2,7 @@
 // injectable data layer (tests pass stubs, as BudgetGrid's do). Transactions are read
 // once; a save re-reads only the budget, its extras and the settings.
 import { useCallback, useEffect, useState } from "react";
+import type { getHealthLedgerUI, getHealthPotUI } from "../lib/db-pots";
 import {
   addBigMonthUI, changeBudgetLineUI, deleteBigMonthUI, getAccountsUI, getBudgetLinesUI, getCategoryMappingsUI,
   getCategorySettingsUI, getLineSuggestionUI, getMaaserFloorUI, getMaaserMarksUI, getSalarySettingsUI, getTransactionAdjustmentsUI, getTransactionsUI, listGoalsUI,
@@ -44,6 +45,9 @@ export interface BudgetDataLayer {
   getSetup: typeof getSetupUI;
   applySetup: typeof applySetupUI;
   startNextYear: typeof startNextYearUI;
+  /** The HSA's settings and ledger, for a medical line's panel. Left out, the panel reads them from the server. */
+  getHealthPot?: typeof getHealthPotUI;
+  getHealthLedger?: typeof getHealthLedgerUI;
 }
 
 export const defaultBudgetDataLayer: BudgetDataLayer = {

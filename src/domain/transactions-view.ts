@@ -13,6 +13,7 @@ import type { MaaserMark } from "./maaser-marks";
 import type { PotCounts } from "./maaser-pot";
 import { classify } from "./dedup";
 import { rowCountsNowhere } from "./pots/health-role";
+import { healthLedgerRoleOf, type HealthFigure, type HealthMark, type HealthPot } from "./pots/health-pot";
 import { countedByAccount, isCountedAccount, type TxnKind } from "./scope";
 import { ruleKeyFor } from "./rules";
 import type { Account, NormalizedTxn } from "./types";
@@ -97,6 +98,13 @@ export interface TxnRow {
   maaserMark: MaaserMark | null;
   /** The maaser ledger figures this row is one of the rows behind. */
   maaserFigures: MaaserFigure[];
+  /**
+   * What the row is in the HSA's ledger, read from the role the prepare functions wrote, whatever its
+   * mark; null with the HSA off. The row builder never decides it.
+   */
+  healthLedgerRole: HealthFigure | null;
+  /** The "not for the HSA" mark on it, when the user set one. */
+  healthMark: HealthMark | null;
 }
 
 export const EMPTY_FILTER: TxnFilter = {
@@ -138,8 +146,12 @@ export function toRows(
   /** The pot marks, by transaction id. */
   marks: Map<string, MaaserMark> = new Map(),
   /** The charity pot's switch and whose accounts count; absent: the user's own accounts. */
-  pot?: PotCounts | null
+  pot?: PotCounts | null,
+  /** The HSA and its marks; absent or off, every row's HSA fields are null. */
+  health?: { pot: HealthPot; marks: HealthMark[] } | null,
 ): TxnRow[] {
+  const healthOn = !!health && health.pot.on;
+  const healthMarks = new Map((healthOn ? health!.marks : []).map((m) => [m.sourceTransactionId, m]));
   const names = new Map(accounts.map((a) => [a.id, displayAccountName(a.name)]));
   const counted = countedByAccount(accounts);
   const potIds = potAccountIds(accounts);
@@ -162,6 +174,8 @@ export function toRows(
       maaserRole: maaserRole(txn, accounts, mapping, pot),
       maaserMark: marks.get(txn.sourceTransactionId) ?? null,
       maaserFigures: maaserFiguresOf(txn, accounts, mapping, marks.get(txn.sourceTransactionId), pot),
+      healthLedgerRole: healthOn ? healthLedgerRoleOf(txn) : null,
+      healthMark: healthOn ? healthMarks.get(txn.sourceTransactionId) ?? null : null,
     };
   });
 }

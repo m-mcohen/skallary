@@ -23,6 +23,9 @@ import LineNote from "./LineNote";
 import ChangeBudget from "./ChangeBudget";
 import GoBackDialog from "./GoBackDialog";
 import PanelBudgetBox from "./PanelBudgetBox";
+import HealthLedgerGroup from "./HealthLedgerGroup";
+import { getHealthLedgerUI, getHealthPotUI } from "../lib/db-pots";
+import type { HealthLedger, HealthPot } from "../../domain/pots/health-pot";
 
 const CADENCE_WORDS = { weekly: "every week", biweekly: "every 2 weeks", monthly: "every month", quarterly: "every 3 months", annual: "every year" } as const;
 
@@ -83,6 +86,26 @@ export default function LinePanel({ row, month, today, data, db, deps, onChanged
   const [suggestion, setSuggestion] = useState<LineSuggestion | null>(null);
   const [fixed, setFixed] = useState(row.fixed);
   const [error, setError] = useState<string | null>(null);
+  // The HSA: its ledger shows on a line ticked as medical spending, while the HSA is on.
+  const [health, setHealth] = useState<{ pot: HealthPot; ledger: HealthLedger } | null>(null);
+
+  useEffect(() => {
+    if (row.side !== "spending") return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const state = await (deps.getHealthPot ?? getHealthPotUI)();
+        if (!state.pot?.on || !state.pot.categories.includes(row.line)) return;
+        const ledger = await (deps.getHealthLedger ?? getHealthLedgerUI)(today);
+        if (!cancelled && ledger) setHealth({ pot: state.pot, ledger });
+      } catch {
+        // The HSA's ledger is extra; the panel works without it.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [deps, row.line, row.side, today]);
 
   useEffect(() => {
     if (row.side !== "spending") return;
@@ -167,6 +190,8 @@ export default function LinePanel({ row, month, today, data, db, deps, onChanged
       </div>
 
       {features.charityPot && isCharity && pot && <MaaserLedgerGroup pot={pot} name={potName} fixed={!!data.salary.pot && data.salary.pot.kind !== "percent"} today={today} since={ledgerSpan.from} drill={drill} accountHref={pot.account ? ledgerHref({ label: `The ${potName} account: ${displayAccountName(pot.account.name)}`, back: "#/budget/month", accountIds: [...potAccountIds(data.accounts)], transfers: "include", countedAccountsOnly: false, view: "account" }) : null} />}
+
+      {health && <HealthLedgerGroup ledger={health.ledger} name={health.pot.name} today={today} />}
 
       <div className="flex flex-wrap gap-2">
         {!locked && !isPaychecks && !editing && (

@@ -5,6 +5,22 @@
 import type { HelpScreen } from "../types";
 import { partners } from "../household-words";
 
+// The HSA's words on Settings, Salary. Its card sits inside the charity pot's, so with the Charity pot
+// extra off these are left out too (src/help/switched-off.ts).
+export const HSA_SALARY_STEPS = [
+  "Under Health savings account (HSA), switch on I have an HSA, choose the HSA's account, type your limit for this year, pick the month medical spending counts from, and tick what counts as medical spending. Press Save. The app asks first, and names every figure that can move.",
+  "On the Budget screen, open a line you ticked as medical spending. Its panel shows the HSA's ledger: what is in the HSA, what went in this year against your limit, and medical spending against what the HSA paid back to you.",
+  "On Transactions, a deposit into the HSA or a medical payment carries the switch Counts toward HSA. Switch it off to leave that row out of the HSA's ledger; it still counts everywhere else.",
+  "If your HSA moves to another account, choose the new one. The earlier account keeps counting; press Forget beside it only if it was picked by mistake.",
+];
+export const HSA_SALARY_LIMITS = [
+  "Your paycheck benefit and the deposits into your HSA are the same money seen twice: once leaving your pay, and once arriving in the account. Skallary counts it once, as money set aside.",
+  "Money moved between two HSA accounts, and interest earned inside the HSA, do not use up the limit.",
+  "Payments from your giving account are never counted for the HSA, even while the charity pot is switched off.",
+  "Medical spending counts only on accounts that count toward your spending.",
+  "A payment made straight from the HSA that is filed under Investing, Retirement or an income category shows as Uncategorized spending until you file it under a spending category.",
+];
+
 export const SHORT_HELP: HelpScreen[] = [
   {
     key: "getting-started",
@@ -105,7 +121,7 @@ export const SHORT_HELP: HelpScreen[] = [
     depth: "short",
     purpose: "The transactions that still have no category after every rule and correction has run. It is the same list as All with one filter switched on.",
     answers: "Which transactions still need a category?",
-    termIds: ["needs-a-category", "rule", "transfer"],
+    termIds: ["needs-a-category", "rule", "transfer", "hsa"],
     howTo: [
       {
         title: "How to use this page",
@@ -118,6 +134,7 @@ export const SHORT_HELP: HelpScreen[] = [
     limits: [
       "A row with no category that was matched as a transfer stays hidden here unless you choose Show transfers.",
       "Uncategorized transactions still count as spending everywhere until you file them.",
+      "While an HSA is on, deposits into it and money it pays back to you never ask for a category here: the app already knows what they are.",
     ],
   },
   {
@@ -468,6 +485,12 @@ export const SHORT_HELP: HelpScreen[] = [
           "Under Tax, choose your filing status (single, married filing jointly, or head of household) and type the number of children, and press Save; the charity pot is set on the Charity card below it, and an account for the pot is optional. Salary needed and Take-home needed, on every screen, use them right away. Until both are set, every estimated tax figure shows a Set this up card instead.",
         ],
       },
+      {
+        title: "Your HSA",
+        steps: [
+          ...HSA_SALARY_STEPS,
+        ],
+      },
     ],
     limits: [
       "Firm tax figures are for your current salary only: the Forecast, the bank line here, and the verdict and Check a salary on that same salary use them. Salary needed, a what-if's own salary and any other salary the app tries keep estimated taxes, because a firm figure belongs to one salary. Every tax line says estimated or from Settings.",
@@ -481,6 +504,7 @@ export const SHORT_HELP: HelpScreen[] = [
       "Typed figures replace the estimate for those lines, and anything still estimated is labelled as an estimate. Leave a box blank to keep a figure typed earlier, or to estimate when there is none.",
       "Monthly pay into the bank and a monthly additional amount have no tax and no charity share worked on them.",
       "When your salary is monthly pay into the bank, a W-2 additional salary is taxed as if it were the only wages, because your own wages are not known.",
+      ...HSA_SALARY_LIMITS,
     ],
   },
   // The household's names and the first-run interview's steps still to do.

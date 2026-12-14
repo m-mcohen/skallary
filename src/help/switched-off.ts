@@ -6,6 +6,7 @@ import { EXTRA_LABELS, type HouseholdFeatures } from "../domain/household-featur
 import { findTerm, termShown } from "./glossary";
 import { partners } from "./household-words";
 import type { HelpScreen, HelpTerm } from "./types";
+import { HSA_SALARY_LIMITS, HSA_SALARY_STEPS } from "./screens/short";
 
 /** The extras whose controls each article's steps name. */
 const ARTICLE_EXTRAS: Record<string, readonly (keyof HouseholdFeatures)[]> = {
@@ -78,6 +79,8 @@ const OFF_WORDS: Record<string, Partial<Record<keyof HouseholdFeatures, [string,
       ["have no tax and no charity share worked on them.", "have no tax worked on them."],
       [", any charity pot share on the combined pay into the bank", ""],
       [", your benefits once, and any charity share of pay on the combined pay into the bank. A monthly amount is counted as it is, with no tax worked on it and no charity share.", " and your benefits once. A monthly amount is counted as it is, with no tax worked on it."],
+      // The HSA's card is inside the charity pot's, so it is hidden with it.
+      ...[...HSA_SALARY_STEPS, ...HSA_SALARY_LIMITS].map((s): [string, string] => [s, ""]),
     ],
   },
 };
@@ -99,9 +102,10 @@ export function articleForFeatures(screen: HelpScreen, features: HouseholdFeatur
     purpose: r(screen.purpose),
     ...(screen.answers !== undefined ? { answers: r(screen.answers) } : {}),
     ...(screen.numbers ? { numbers: screen.numbers.map((n) => ({ ...n, meaning: r(n.meaning), how: r(n.how) })) } : {}),
-    ...(screen.howTo ? { howTo: screen.howTo.map((h) => ({ ...h, steps: h.steps.map(r) })) } : {}),
+    // A step or limit rewritten to nothing is left out, and so is a how-to left with no steps.
+    ...(screen.howTo ? { howTo: screen.howTo.map((h) => ({ ...h, steps: h.steps.map(r).filter((s) => s !== "") })).filter((h) => h.steps.length > 0) } : {}),
     ...(screen.dataFrom !== undefined ? { dataFrom: r(screen.dataFrom) } : {}),
-    ...(screen.limits ? { limits: screen.limits.map(r) } : {}),
+    ...(screen.limits ? { limits: screen.limits.map(r).filter((l) => l !== "") } : {}),
   };
 }
 
