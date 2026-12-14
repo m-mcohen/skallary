@@ -34,7 +34,8 @@ async function openLine(on: boolean, line: string) {
     ],
   });
   made.layer.getHealthPot = async () => state(on);
-  made.layer.getHealthLedger = async () => (on ? LEDGER : null);
+  // A ledger is offered even when off, so the panel must read the switch itself.
+  made.layer.getHealthLedger = async () => LEDGER;
   render(<BudgetMonth planId={PLAN.id} dataLayer={made.layer} today={TODAY} />);
   const row = await screen.findByRole("row", { name: new RegExp(`^${line}\\b`) });
   await user.click(within(row).getByRole("button", { name: line }));
