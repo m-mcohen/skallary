@@ -27,6 +27,7 @@ import {
   forgetHealthAccountUI, getHealthPotUI, saveHealthPotUI, setHealthAccountUI, setHealthLimitUI, type HealthPotState,
 } from "./lib/db-pots";
 import { useConfirm } from "./ConfirmDialog";
+import { switchOnSentences } from "../domain/pots/health-words";
 
 export interface HealthPotDataLayer {
   getState: () => Promise<HealthPotState>;
@@ -55,15 +56,7 @@ const defaults: HealthPotDataLayer = {
 const thisMonth = () => localDateIso().slice(0, 7);
 const thisYear = () => Number(localDateIso().slice(0, 4));
 
-/** The confirmation's sentences, in order. Shared with `skl hsa on`. */
-export function switchOnSentences(accountName: string, shareOfPayPotName: string | null | undefined): string[] {
-  return [
-    `Deposits into ${accountName} will be read as money set aside in your HSA, not as income, saving or spending.`,
-    "If any of them were counted as income or as saving until now, your income totals and your saving totals will go down by those amounts.",
-    ...(shareOfPayPotName ? [`What ${shareOfPayPotName} owes is a share of your income, so it will go down with it.`] : []),
-    "Your paycheck benefit and your salary figures do not change.",
-  ];
-}
+export { switchOnSentences };
 
 export default function HealthPotSettings({
   dataLayer, onChanged, shareOfPayPotName,

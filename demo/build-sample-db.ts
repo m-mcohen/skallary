@@ -209,6 +209,14 @@ async function main(): Promise<void> {
   for (const step of SETUP_STEPS) setSetupStep(step, "done");
   markSetupFinished("2026-01-01T00:00:00.000Z");
 
+  // The HSA, when the build has one: its settings and its account in one save, then the year's limit.
+  if (DEMO.hsa) {
+    const { saveHealthPot, setHealthLimit } = await import("../server/services/potService.js");
+    const { on, name, startMonth, categories, accountId, limitCents } = DEMO.hsa;
+    saveHealthPot({ on, name, startMonth, categories, accountId });
+    setHealthLimit(Number(DEMO.plan.startDate.slice(0, 4)), limitCents);
+  }
+
   // The budget year and its every-month lines.
   repo.startPlanWithLines(
     DEMO.plan,

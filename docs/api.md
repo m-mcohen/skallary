@@ -149,6 +149,13 @@ Run skl help for the same command spellings. Running-app writes accept --dry-run
 | `skl plan list (file)` | Lists budget years and dates. | File |
 | `skl pot floor <dollars>` | Sets the giving pot floor and prints the new floor. | Open app |
 | `skl pot account "<account name part>"` | Chooses the giving pot account by a unique part of its name and prints the chosen account. | Open app |
+| `skl hsa show` | Prints the HSA's settings, any earlier accounts still counted, and its ledger lines in the screen's words, the balance line included. Changes nothing. | Open app |
+| `skl hsa on --account "<account name part>" [--start YYYY-MM]` | Switches the HSA on with that account in one save; the start month defaults to this month. Prints which figures move, and names an earlier account that still counts. | Open app |
+| `skl hsa off` | Switches the HSA off. Its limits and marks are kept. | Open app |
+| `skl hsa forget --account "<account name part>"` | Removes one earlier HSA account; its deposits and paybacks stop counting. Refused for the account in use now. | Open app |
+| `skl hsa limit <dollars> [--year YYYY]` | Saves the HSA's limit for this year, or --year, as confirmed. | Open app |
+| `skl hsa categories "<line>" ["<line>" ...]` | Replaces the budget lines that count as medical spending. | Open app |
+| `skl hsa mark <transaction id> --not\|--clear` | Leaves one deposit or medical payment out of the HSA's ledger with --not, or counts it again with --clear. | Open app |
 | `skl recurring list` | Lists the charges you marked recurring or not recurring yourself. The Recurring screen also lists the ones the app finds on its own. | Open app |
 | `skl recurring mark "<merchant>" <dollars\|all> <cadence> [--account "<name part>"]` | Marks a merchant and optional amount/account as recurring. Optional --label names it; prints the saved choice. | Open app |
 | `skl recurring unmark\|hide "<merchant>" [<dollars>] [--account "<name part>"]` | Removes a recurring choice with unmark, or hides it as not recurring with hide. Prints the change. | Open app |

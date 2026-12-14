@@ -98,6 +98,18 @@ export interface DemoRaise {
   newGrossAnnualCents: number;
 }
 
+/** The HSA, in the shape the sample loader saves (demo/build-sample-db.ts). Only with buildDemo({ hsa: true }). */
+export interface DemoHsa {
+  on: boolean;
+  name: string;
+  /** The month medical spending counts from, YYYY-MM. */
+  startMonth: string;
+  categories: string[];
+  /** The limit for the budget year, cents. */
+  limitCents: number;
+  accountId: string;
+}
+
 export interface DemoWhatIf {
   name: string;
   whatIf: WhatIf;
@@ -123,6 +135,8 @@ export interface DemoHousehold {
   transactions: NormalizedTxn[];
   /** The last day the sample runs through (today, when built), YYYY-MM-DD; absent for a pinned history. */
   through?: string;
+  /** The HSA; absent unless buildDemo was asked for it. */
+  hsa?: DemoHsa;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -138,7 +152,7 @@ export const DEMO_MONTHS = 24;
 /** The first month of the pinned history: DEMO_MONTHS months ending at DEMO_END_MONTH. */
 export const DEMO_FIRST_MONTH = "2024-11";
 
-/** The invented tails, one per account (0505 once belonged to a charity account the sample no longer has). Obviously made up: 0101 to 0707. */
+/** The invented tails, one per account (0505 once belonged to a charity account; buildDemo({ hsa: true }) gives it to the HSA). Obviously made up: 0101 to 0707. */
 export const DEMO_TAILS = ["0101", "0202", "0303", "0404", "0505", "0606", "0707"] as const;
 
 const EMPLOYER = "Bramblewood Robotics";
@@ -395,6 +409,38 @@ export interface BuildDemoOptions {
   endMonth?: string;
   /** Leave out transactions dated after this day, YYYY-MM-DD (a sample built mid-month). */
   through?: string;
+  /** Add an HSA: its account, a deposit each payday, one payback, and its settings. Default false. */
+  hsa?: boolean;
+}
+
+/** The HSA's account in the sample, when there is one. */
+export const DEMO_HSA_ACCOUNT_ID = "demo-hsa";
+/** What goes into the HSA from each paycheck, cents. */
+export const DEMO_HSA_DEPOSIT_CENTS = 7_500;
+/** The one payback from the HSA to checking, in the sixth month, cents. */
+export const DEMO_HSA_PAYBACK_CENTS = 3_000;
+
+function hsaAccount(): DemoAccount {
+  return account(DEMO_HSA_ACCOUNT_ID, "Lakeshore Health Savings", DEMO_TAILS[4], "depository", "Lakeshore Example Credit Union", "me", 250_000);
+}
+
+/** The HSA's rows: a deposit on each payday with no other leg, and one payback to checking in the sixth month. */
+function hsaTransactions(firstMonth: string, months: number): NormalizedTxn[] {
+  const row = (id: string, accountId: string, date: string, amountCents: number, label: string, category: string, isTransfer: boolean): NormalizedTxn => ({
+    sourceTransactionId: id, accountId, date, amountCents, sourceCategory: category, merchant: label, isTransfer,
+    sourceUpdatedAt: null, description: label, memo: label.toUpperCase(), payee: label, mcc: null, pending: false,
+  });
+  const out: NormalizedTxn[] = [];
+  for (let i = 0; i < months; i++) {
+    const ym = monthAt(firstMonth, i);
+    for (const d of [15, lastDay(ym)]) {
+      out.push(row(`demo-hsa-${ym}-${d}`, DEMO_HSA_ACCOUNT_ID, day(ym, d), DEMO_HSA_DEPOSIT_CENTS, "Payroll HSA contribution", "Paychecks", false));
+    }
+  }
+  const paybackDay = day(monthAt(firstMonth, 5), 20);
+  out.push(row("demo-hsa-payback-out", DEMO_HSA_ACCOUNT_ID, paybackDay, -DEMO_HSA_PAYBACK_CENTS, "Lakeshore HSA payback", "Transfer", true));
+  out.push(row("demo-hsa-payback-in", ACCOUNT_IDS.checking, paybackDay, DEMO_HSA_PAYBACK_CENTS, "Lakeshore HSA payback", "Transfer", true));
+  return out;
 }
 
 /**
@@ -402,12 +448,12 @@ export interface BuildDemoOptions {
  * that month falls in, and the what-ifs and raises in the year after. Pure: the same options
  * give deep-equal data.
  */
-export function buildDemo({ endMonth = DEMO_END_MONTH, through }: BuildDemoOptions = {}): DemoHousehold {
+export function buildDemo({ endMonth = DEMO_END_MONTH, through, hsa = false }: BuildDemoOptions = {}): DemoHousehold {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(endMonth)) throw new Error("The end month must be written YYYY-MM.");
   const firstMonth = monthAt(endMonth, 1 - DEMO_MONTHS);
   const year = Number(endMonth.slice(0, 4));
   const planId = `demo-${year}`;
-  const transactions = generateTransactions(DEMO_MONTHS, firstMonth)
+  const transactions = [...generateTransactions(DEMO_MONTHS, firstMonth), ...(hsa ? hsaTransactions(firstMonth, DEMO_MONTHS) : [])]
     // A sample built early in a month still shows the review rows: a row dated after `through` moves back to it.
     .map((t) => (through !== undefined && t.date > through && t.date.slice(0, 7) === through.slice(0, 7) && isReviewRow(t.sourceTransactionId) ? { ...t, date: through } : t))
     .filter((t) => through === undefined || t.date <= through)
@@ -421,7 +467,7 @@ export function buildDemo({ endMonth = DEMO_END_MONTH, through }: BuildDemoOptio
       { id: "riley", firstName: "Riley", lastName: "Rivera", role: "child", ownerTag: null },
     ],
     institutions: ["Pinecrest Example Bank", "Lakeshore Example Credit Union", "Ridgeline Example Investments"],
-    accounts: demoAccountList(),
+    accounts: hsa ? [...demoAccountList(), hsaAccount()] : demoAccountList(),
     salary: {
       employer: EMPLOYER,
       current: { kind: "gross", grossAnnualCents: 9_600_000, fromPeriod: firstMonth },
@@ -447,6 +493,7 @@ export function buildDemo({ endMonth = DEMO_END_MONTH, through }: BuildDemoOptio
     firstMonth,
     months: DEMO_MONTHS,
     transactions,
+    ...(hsa ? { hsa: { on: true, name: "HSA", startMonth: firstMonth, categories: ["Medical", "Dental"], limitCents: 400_000, accountId: DEMO_HSA_ACCOUNT_ID } } : {}),
   };
 }
 
