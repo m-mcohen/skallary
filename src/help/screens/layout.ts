@@ -16,7 +16,7 @@ export const LAYOUT_HELP: HelpScreen[] = [
       {
         title: "How to use this page",
         steps: [
-          "Switch a page off to hide it. The change saves at once and the sidebar follows. Under Features, the seven extras (Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, and Tax estimate) stay listed even when off, and their saved data and figures are kept.",
+          "Switch a page off to hide it. The change saves at once and the sidebar follows. Under Features, the seven extras (Partner, Set-aside pot, Holidays, Yearly bills, Goals and wish list, What-ifs, and Tax estimate) stay listed even when off, and their saved data and figures are kept.",
           "Press Move up or Move down beside a page, or drag its handle, to change its place. A page moves only inside its own group.",
           "Press Put everything back to show every page in the standard order. The app asks first. Your feature choices stay as they are.",
           "To choose which cards show on the Dashboard, press Customize on the Dashboard.",
@@ -55,7 +55,7 @@ export const LAYOUT_HELP: HelpScreen[] = [
       PACK_WHERE_TO_FIND,
       "A pack only adds. A category you already have, in any spelling of upper and lower case, is kept as it is, and a store that already has a rule is not given a second one.",
       "If the pack has its own lifestyle groups (the headings What if gathers spending lines under) and you have not saved your own, its groups become yours. No amounts change.",
-      "With the Charity pot switched off, no pack adds the Charity category or a rule that files under it.",
+      "With the Set-aside pot switched off, no pack adds the Charity category or a rule that files under it.",
     ],
   },
 ];

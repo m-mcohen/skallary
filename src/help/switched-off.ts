@@ -21,7 +21,7 @@ const ARTICLE_EXTRAS: Record<string, readonly (keyof HouseholdFeatures)[]> = {
 const INSTEAD: Record<string, Partial<Record<keyof HouseholdFeatures, string>>> = {
   "settings.salary": {
     taxEstimate: "Settings, Salary shows one box, Monthly take-home pay, instead of the yearly salary, paycheck, benefit and tax controls.",
-    charityPot: "The Charity card, where the pot is set, is not shown in Settings, Salary.",
+    charityPot: "The Charity and HSA cards, where the pots are set, are not shown in Settings, Salary.",
   },
   "settings.household": { partner: "Settings, Household shows only your name; the box for a partner's name is not shown." },
   forecast: { taxEstimate: "Settings, Salary shows one box, Monthly take-home pay, instead of a yearly salary." },

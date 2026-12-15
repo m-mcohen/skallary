@@ -30,7 +30,7 @@ export const SETUP_REGISTRY: SetupStep[] = [
   { id: "household", title: "Who is in your household", required: true, Component: HouseholdStep },
   { id: "pay", title: "How you are paid", required: false, Component: PayStep },
   { id: "tax", title: "Your tax estimate", required: false, Component: TaxStep },
-  { id: "charity", title: "Charity", required: false, Component: CharityStep },
+  { id: "charity", title: "Set-aside pot", required: false, Component: CharityStep },
   { id: "holidays", title: "Holidays", required: false, Component: HolidaysStep },
   { id: "banks", title: "Link your banks", required: false, Component: BanksStep },
   { id: "accounts", title: "Your accounts", required: false, Component: AccountsStep },

@@ -106,12 +106,12 @@ test("with no household the interview is all there is; after the last step the a
   const INTRO: Record<string, string> = {
     "How you are paid": "Type the salary you are paid now and how often you are paid, then save. Pay stub figures make take-home pay exact.",
     "Your tax estimate": "The app estimates federal income tax, Social Security and Medicare from these. State tax is not estimated.",
-    Charity: "Do you set money aside for charity? If so, switch it on and fill it in. If not, press Next.",
+    "Set-aside pot": "Set aside money for one purpose, such as charity or a health savings account (HSA). If you do, switch on the kind you have and fill it in. If not, press Next.",
     Holidays: "Some yearly costs follow a holiday. To plan for those, switch on a holiday calendar. If not, press Next.",
     "Your accounts": "Say whose each account is and what kind it is.",
     "How to start filing": "How should the app start sorting your spending? Pick a starting set, then how much of it to use. You can change this later in Settings, Mappings.",
   };
-  for (const title of ["How you are paid", "Your tax estimate", "Charity", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
+  for (const title of ["How you are paid", "Your tax estimate", "Set-aside pot", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
     await screen.findByRole("heading", { name: title });
     expect(screen.queryByRole("link", { name: "Dashboard" })).toBeNull();
     if (INTRO[title]) expect(screen.getByText((_, el) => el?.tagName === "P" && (el.textContent ?? "").replace(/\s+/g, " ").trim().startsWith(INTRO[title]))).toBeTruthy();
@@ -270,7 +270,7 @@ test("optional first steps failure announces recovery and never blocks Next Skip
   await user.click(screen.getByRole("button", { name: "Next" }));
   await waitFor(() => expect(progress.household).toBe("done"));
   expect((await screen.findByRole("status")).textContent).toContain("Settings");
-  for (const title of ["How you are paid", "Your tax estimate", "Charity", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
+  for (const title of ["How you are paid", "Your tax estimate", "Set-aside pot", "Holidays", "Link your banks", "Your accounts", "How to start filing"]) {
     await screen.findByRole("heading", { name: title });
     await user.click(screen.getByRole("button", { name: "Skip for now" }));
   }
@@ -323,7 +323,7 @@ test("disabled steps are absent from resume and the interview step list", async 
   await screen.findByRole("heading", { name: "Link your banks" });
   const list = screen.getByRole("list", { name: "Set-up steps" });
   expect(list.textContent).not.toContain("Your tax estimate");
-  expect(list.textContent).not.toContain("Charity");
+  expect(list.textContent).not.toContain("Set-aside pot");
   expect(list.textContent).not.toContain("Holidays");
   expect(progress.charity).toBe("skipped");
 });

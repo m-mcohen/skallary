@@ -64,8 +64,8 @@ test("hiding the pot says what it still puts aside, and only the button stops it
   expect(month).toBeGreaterThan(0);
   const onChanged = vi.fn();
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings onChanged={onChanged} />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
-  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
+  expect(await screen.findByText(`The Set-aside pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
   expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features"]);
   expect(pot.on).toBe(true);
   await user.click(screen.getByRole("button", { name: "Also stop putting money aside" }));
@@ -78,7 +78,7 @@ test("hiding the pot says what it still puts aside, and only the button stops it
 test("no message when the pot is already off", async () => {
   pot.on = false;
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   await waitFor(() => expect(features.charityPot).toBe(false));
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByRole("button", { name: "Also stop putting money aside" })).toBeNull();
@@ -88,8 +88,8 @@ test("a set amount with no salary saved still gets the message and the button", 
   noSalary = true;
   pot = { ...pot, kind: "monthly", fixedCents: 9_100, rateBps: null } as typeof stored;
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
-  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(9_100)} a month aside, and your figures still count it.`)).toBeVisible();
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
+  expect(await screen.findByText(`The Set-aside pot is hidden, but Giving still puts ${formatCents(9_100)} a month aside, and your figures still count it.`)).toBeVisible();
   await user.click(screen.getByRole("button", { name: "Also stop putting money aside" }));
   expect(await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.")).toBeVisible();
   expect(puts.at(-1)!.body).toMatchObject({ on: false, kind: "monthly", fixedCents: 9_100 });
@@ -99,7 +99,7 @@ test("turning the Charity pot back on while the pot is stopped says so, links to
   features = { ...ON, charityPot: false };
   pot.on = false;
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   const note = await screen.findByText(/Giving is stopped, so nothing is put aside\. To start it again, go to/);
   expect(note).toHaveTextContent("Giving is stopped, so nothing is put aside. To start it again, go to Settings, Salary.");
   expect(screen.getByRole("link", { name: "Settings, Salary" })).toHaveAttribute("href", "#/settings/salary");
@@ -111,7 +111,7 @@ test("stopping the pot while the Charity line still plans money offers a second 
   charityLine = 25_000;
   const onChanged = vi.fn();
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings onChanged={onChanged} />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   // Before any press: no offer for the line, and nothing but the switch saved.
   await screen.findByRole("button", { name: "Also stop putting money aside" });
   expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull();
@@ -131,7 +131,7 @@ test("stopping the pot while the Charity line still plans money offers a second 
 test("when a goal still adds to Charity, the button offers only the line's own amount and the result says what the goal still adds", async () => {
   charityLine = 25_000; goalAdds = 4_000;
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
   await user.click(await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
   expect(await screen.findByText(`Your Charity budget line now plans nothing of its own from ${formatPeriodLabel(thisMonth)} on. Goals still add $40.00 a month to Charity, and your figures count that. Earlier months keep their budget.`)).toBeVisible();
@@ -145,7 +145,7 @@ test("a refused stop shows the server's words and changes nothing on screen", as
     ? Response.json({ ok: false, error: "Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more." }, { status: 400 })
     : real(url, init)));
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
   await user.click(await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" }));
   expect(await screen.findByText("Your Charity line changed since this was shown, so nothing was changed. Look at it again, then try once more.")).toBeVisible();
@@ -154,7 +154,7 @@ test("a refused stop shows the server's words and changes nothing on screen", as
 
 test("no second button when the Charity line plans nothing once the pot is stopped", async () => {
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
   await screen.findByText("Giving now puts nothing aside. Its settings are kept for when you turn it back on.");
   await new Promise((r) => setTimeout(r, 50));
@@ -166,7 +166,7 @@ test("with the Charity pot already off, opening the screen says what the pot sti
   features = { ...ON, charityPot: false };
   const month = settingsMoneyIn(salary(), thisMonth).maaserCents;
   render(<HouseholdFeaturesSettings />);
-  expect(await screen.findByText(`The Charity pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
+  expect(await screen.findByText(`The Set-aside pot is hidden, but Giving still puts ${formatCents(month)} a month aside from your pay, and your figures still count it.`)).toBeVisible();
   expect(screen.getByRole("button", { name: "Also stop putting money aside" })).toBeVisible();
   expect(puts).toEqual([]);
 });
@@ -182,9 +182,9 @@ test("with the pot stopped and the Charity line still planning money, the line's
   const user = userEvent.setup(); render(<HouseholdFeaturesSettings />);
   await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
   // Switching the extra on hides it; switching it off again shows it again.
-  await user.click(screen.getByRole("switch", { name: "Charity pot" }));
+  await user.click(screen.getByRole("switch", { name: "Set-aside pot" }));
   await waitFor(() => expect(screen.queryByRole("button", { name: /Also stop planning/ })).toBeNull());
-  await user.click(screen.getByRole("switch", { name: "Charity pot" }));
+  await user.click(screen.getByRole("switch", { name: "Set-aside pot" }));
   await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
   expect(puts.map((p) => p.url)).toEqual(["/api/settings/household-features", "/api/settings/household-features"]);
 });
@@ -192,7 +192,7 @@ test("with the pot stopped and the Charity line still planning money, the line's
 test("after the pot is stopped here, coming back shows the line's offer, not the pot's", async () => {
   charityLine = 25_000;
   const user = userEvent.setup(); const first = render(<HouseholdFeaturesSettings />);
-  await user.click(await screen.findByRole("switch", { name: "Charity pot" }));
+  await user.click(await screen.findByRole("switch", { name: "Set-aside pot" }));
   await user.click(await screen.findByRole("button", { name: "Also stop putting money aside" }));
   await screen.findByRole("button", { name: "Also stop planning $250.00 a month for Charity" });
   first.unmount();
@@ -205,7 +205,7 @@ test("with the extra off and nothing still taken or planned, nothing extra is sh
   features = { ...ON, charityPot: false };
   pot.on = false;
   render(<HouseholdFeaturesSettings />);
-  await screen.findByRole("switch", { name: "Charity pot" });
+  await screen.findByRole("switch", { name: "Set-aside pot" });
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByRole("status")).toBeNull();
 });
@@ -240,7 +240,7 @@ test("with no Charity line at all, nothing extra is shown and no read failure is
     ? Response.json({ ok: false, error: "There is no Charity line in this year's budget or a later one, so there is nothing to stop." }, { status: 400 })
     : real(url, init)));
   render(<HouseholdFeaturesSettings />);
-  await screen.findByRole("switch", { name: "Charity pot" });
+  await screen.findByRole("switch", { name: "Set-aside pot" });
   await new Promise((r) => setTimeout(r, 50));
   expect(screen.queryByText(READ_FAILED)).toBeNull();
   expect(screen.queryByRole("status")).toBeNull();

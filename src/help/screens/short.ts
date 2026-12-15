@@ -8,7 +8,7 @@ import { partners } from "../household-words";
 // The HSA's words on Settings, Salary. Its card sits inside the charity pot's, so with the Charity pot
 // extra off these are left out too (src/help/switched-off.ts).
 export const HSA_SALARY_STEPS = [
-  "Under Health savings account (HSA), switch on I have an HSA, choose the HSA's account, type your limit for this year, pick the month medical spending counts from, and tick what counts as medical spending. Press Save. The app asks first, and names every figure that can move.",
+  "Under Set-aside pot, on the Health savings account (HSA) card, switch on I have an HSA, choose the HSA's account, type your limit for this year, pick the month medical spending counts from, and tick what counts as medical spending. Press Save. The app asks first, and names every figure that can move.",
   "On the Budget screen, open a line you ticked as medical spending. Its panel shows the HSA's ledger: what is in the HSA, what went in this year against your limit, and medical spending against what the HSA paid back to you.",
   "On Transactions, a deposit into the HSA or a medical payment carries the switch Counts toward HSA. Switch it off to leave that row out of the HSA's ledger; it still counts everywhere else.",
   "If your HSA moves to another account, choose the new one. The earlier account keeps counting; press Forget beside it only if it was picked by mistake.",
