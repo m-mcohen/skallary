@@ -8,7 +8,8 @@
 // to a landlord has no matching leg in another of the user's own accounts, so it stays
 // spend. Only money that leaves one tracked account and lands in another is a
 // transfer.
-import type { NormalizedTxn } from "./types";
+import { isCardAccount } from "./runway";
+import type { Account, NormalizedTxn } from "./types";
 
 /**
  * How many days apart the two legs of a transfer may post. Internal moves
@@ -29,45 +30,45 @@ function daysApart(a: string, b: string): number {
  * Only ever ADDS flags: a transfer already declared by a user rule or an app
  * adjustment stays declared, even with no visible counterpart. Never mutates
  * the input.
+ *
+ * `accounts` says which accounts are cards. Money out on a card is a purchase, so
+ * it is never the sending leg: without this, a card gift and the equal deposit
+ * that pays the user back for it read as one move, and the gift disappears.
+ * Pass the accounts whenever raw rows are matched.
  */
-export function matchTransfers(transactions: NormalizedTxn[]): NormalizedTxn[] {
-  const outflows = transactions.filter((t) => t.amountCents < 0);
+export function matchTransfers(transactions: NormalizedTxn[], accounts: Account[] = []): NormalizedTxn[] {
+  const cards = new Set(accounts.filter(isCardAccount).map((a) => a.id));
+  const outflows = transactions.filter((t) => t.amountCents < 0 && !cards.has(t.accountId));
   const inflows = transactions.filter((t) => t.amountCents > 0);
 
   const matched = new Set<string>();
   const claimedInflows = new Set<string>();
   const partnerAccount = new Map<string, string>();
 
-  for (const out of outflows) {
-    let best: NormalizedTxn | null = null;
-    let bestDistance = Infinity;
+  // Nearest days first across every row, not row by row: otherwise an earlier payment
+  // could claim a deposit whose real other half posted the same day.
+  for (let days = 0; days <= TRANSFER_WINDOW_DAYS; days++) {
+    for (const out of outflows) {
+      if (matched.has(out.sourceTransactionId)) continue;
+      const inflow = inflows.find(
+        (t) =>
+          t.amountCents === -out.amountCents &&
+          !claimedInflows.has(t.sourceTransactionId) &&
+          // Both legs of a real transfer sit in DIFFERENT accounts; two opposite
+          // rows in one account are a refund or a correction, not a move.
+          t.accountId !== out.accountId &&
+          daysApart(out.date, t.date) === days
+      );
+      if (!inflow) continue;
 
-    for (const inflow of inflows) {
-      if (claimedInflows.has(inflow.sourceTransactionId)) continue;
-      // Both legs of a real transfer sit in DIFFERENT accounts; two opposite
-      // rows in one account are a refund or a correction, not a move.
-      if (inflow.accountId === out.accountId) continue;
-      if (inflow.amountCents !== -out.amountCents) continue;
-
-      const distance = daysApart(out.date, inflow.date);
-      if (distance > TRANSFER_WINDOW_DAYS) continue;
-      // Nearest date wins, so two identical outflows don't both grab the same
-      // inflow and leave the wrong one paired.
-      if (distance < bestDistance) {
-        best = inflow;
-        bestDistance = distance;
-      }
-    }
-
-    if (best) {
       matched.add(out.sourceTransactionId);
-      matched.add(best.sourceTransactionId);
-      claimedInflows.add(best.sourceTransactionId);
+      matched.add(inflow.sourceTransactionId);
+      claimedInflows.add(inflow.sourceTransactionId);
       // Remember WHO each leg was paired with. The saving rule asks whether the
       // money crossed into a savings destination, which is a question about the
       // partner's account, not this row's.
-      partnerAccount.set(out.sourceTransactionId, best.accountId);
-      partnerAccount.set(best.sourceTransactionId, out.accountId);
+      partnerAccount.set(out.sourceTransactionId, inflow.accountId);
+      partnerAccount.set(inflow.sourceTransactionId, out.accountId);
     }
   }
 

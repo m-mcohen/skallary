@@ -121,7 +121,7 @@ export function setSetting(key: string, value: string): void {
 // same categorization without four call sites drifting apart.
 export function getTransactions(): NormalizedTxn[] {
   const repo = sqliteFinanceRepository();
-  return matchTransfers(applyRules(repo.getTransactions(), repo.getCategorizationRules()));
+  return matchTransfers(applyRules(repo.getTransactions(), repo.getCategorizationRules()), repo.getAccounts());
 }
 
 // GET /api/category-mappings

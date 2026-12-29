@@ -22,7 +22,6 @@ import {
   fileCategorizationUI,
   undoCategorizationUI,
   getTransactionsUI,
-  getRulesUI,
   getTransactionAdjustmentsUI,
   getCategoryMappingsUI,
   getRecurringChoicesUI,
@@ -35,11 +34,11 @@ import CategoryPicker, { TRANSFER_CHOICE } from "./CategoryPicker";
 import FilingExtras from "./FilingExtras";
 import { showFiled } from "./lib/filed-toast";
 import type { NormalizedTxn } from "../domain/types";
-import { ruleKeyFor, type CategorizationRule } from "../domain/rules";
+import { ruleKeyFor } from "../domain/rules";
 import type { TransactionAdjustment } from "../domain/adjustments";
 import type { RecurringChoice } from "../domain/recurring-choices";
 import { detectRecurring, type Cadence } from "../domain/recurring";
-import { prepareTransactions } from "../domain/pipeline";
+import { prepareForRollup } from "../domain/pipeline";
 import { localDateIso } from "../domain/period";
 import { buildFiling, type FilingInput, type RecurringChange, type TransactionNote } from "../domain/categorizations";
 import { recurringChange, repeatStateFor, type RepeatState } from "../domain/repeat-state";
@@ -66,7 +65,6 @@ export interface NowDataLayer {
   undoCategorization: (db: Db, id: number) => Promise<{ undone: boolean }>;
   /** For This repeats: what the recurring finder reads. A failed read only hides the box. */
   getTransactions: (db: Db) => Promise<NormalizedTxn[]>;
-  getRules: (db: Db) => Promise<CategorizationRule[]>;
   getAdjustments: (db: Db) => Promise<TransactionAdjustment[]>;
   getCategoryMappings: (db: Db) => Promise<Record<string, string>>;
   getRecurringChoices: (db: Db) => Promise<RecurringChoice[]>;
@@ -83,7 +81,6 @@ const defaultDataLayer: NowDataLayer = {
   fileCategorization: fileCategorizationUI,
   undoCategorization: undoCategorizationUI,
   getTransactions: getTransactionsUI,
-  getRules: getRulesUI,
   getAdjustments: getTransactionAdjustmentsUI,
   getCategoryMappings: getCategoryMappingsUI,
   getRecurringChoices: getRecurringChoicesUI,
@@ -140,14 +137,14 @@ export default function NowSection({ dataLayer, onChanged, asOfToday = false }: 
       setNotes(new Map(read.map((n) => [n.sourceTransactionId, n.note])));
       // An extra: if any of these reads fails, the queue still works without This repeats.
       try {
-        const [txns, rules, adjustments, mapping, choices] = await Promise.all([
+        const [txns, adjustments, mapping, choices] = await Promise.all([
           deps.getTransactions(h),
-          deps.getRules(h),
           deps.getAdjustments(h),
           deps.getCategoryMappings(h),
           deps.getRecurringChoices(h),
         ]);
-        const prepared = prepareTransactions(txns, { rules, adjustments, mapping });
+        // The server already ran the rules and the pair matcher on these rows.
+        const prepared = prepareForRollup(txns, adjustments, [], mapping);
         const series = detectRecurring(prepared, mapping, localDateIso(), choices);
         setRepeatFor(() => (t: NormalizedTxn) => repeatStateFor(t, rowName(t), { prepared, mapping, series, choices }));
       } catch {

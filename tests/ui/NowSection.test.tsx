@@ -68,7 +68,6 @@ function stub(queue: NormalizedTxn[], seed?: SeedStatus) {
     undoCategorization,
     // For This repeats: the rows, rules and choices the recurring finder reads.
     getTransactions: async () => queue,
-    getRules: async () => [],
     getAdjustments: async () => [],
     getCategoryMappings: async () => ({}),
     getRecurringChoices: async () => [],
