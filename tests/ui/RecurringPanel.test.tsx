@@ -34,7 +34,6 @@ const layer = (over: Record<string, unknown> = {}) => ({
   loadDb: async () => ({ base: "" }),
   getAccounts: async () => [{ id: "a1", name: "REWARDS CARD (0303)", type: "credit", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" }],
   getTransactions: async () => txns,
-  getRules: async () => [],
   getAdjustments: async () => [],
   getCategoryMappings: async () => ({}),
   getCategorySettings: async () => [],
@@ -62,6 +61,14 @@ describe("RecurringPanel", () => {
     expect(rows[1].textContent).toContain("Every month");
     expect(rows[1].textContent).toContain("Rewards Card (0303)");
     expect(rows[2].textContent).toContain("Paid Oct 2");
+  });
+
+  test("a card charge stays recurring when an equal deposit lands in checking days later", async () => {
+    const deposits = ["2026-07-17", "2026-08-17", "2026-09-17"].map((date, i) => ({
+      ...monthly("Deposit", [date], 1500)[0], sourceTransactionId: `deposit-${i}`, accountId: "checking", sourceCategory: null,
+    }));
+    render(<RecurringPanel dataLayer={layer({ getTransactions: async () => [...txns, ...deposits] })} asOfDate="2026-10-10" />);
+    expect(await screen.findByTestId("recurring-row-Netflix")).toBeTruthy();
   });
 
   test("names the yearly bills inside the remaining due, since the Recurring Monthly tab leaves them out", async () => {

@@ -17,7 +17,6 @@ import {
   getBudgetLinesUI,
   getCategorySettingsUI,
   getRecurringChoicesUI,
-  getRulesUI,
   getTransactionAdjustmentsUI,
   getTransactionsUI,
   listPlansUI,
@@ -25,7 +24,7 @@ import {
   saveRecurringChoiceUI,
   type Db,
 } from "../lib/db";
-import { prepareTransactions } from "../../domain/pipeline";
+import { prepareForRollup } from "../../domain/pipeline";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
@@ -33,7 +32,6 @@ import { linesPlannedForMonth, yearlyPlannedCategories } from "../../domain/budg
 import { getBudgetExtrasFullUI, listBillsUI } from "../lib/db-yearly";
 import { planForMonth } from "../../domain/plan-choice";
 import type { Account, NormalizedTxn } from "../../domain/types";
-import type { CategorizationRule } from "../../domain/rules";
 import type { TransactionAdjustment } from "../../domain/adjustments";
 import type { CategorySetting } from "../../domain/category-settings";
 
@@ -41,7 +39,6 @@ export interface RecurringDataLayer {
   loadDb: () => Promise<Db>;
   getTransactions: (db: Db) => Promise<NormalizedTxn[]>;
   getAccounts: (db: Db) => Promise<Account[]>;
-  getRules: (db: Db) => Promise<CategorizationRule[]>;
   getAdjustments: (db: Db) => Promise<TransactionAdjustment[]>;
   getCategoryMappings: (db: Db) => Promise<Record<string, string>>;
   getCategorySettings: (db: Db) => Promise<CategorySetting[]>;
@@ -84,7 +81,6 @@ export const defaultRecurringDataLayer: RecurringDataLayer = {
   loadDb,
   getTransactions: getTransactionsUI,
   getAccounts: getAccountsUI,
-  getRules: getRulesUI,
   getAdjustments: getTransactionAdjustmentsUI,
   getCategoryMappings: getCategoryMappingsUI,
   getCategorySettings: getCategorySettingsUI,
@@ -117,10 +113,9 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
   const reload = useCallback(async () => {
     const db = dbRef.current;
     if (!db) return;
-    const [txns, accounts, rules, adjustments, mapping, settings, choices, budgeted, yearPlanned] = await Promise.all([
+    const [txns, accounts, adjustments, mapping, settings, choices, budgeted, yearPlanned] = await Promise.all([
       deps.getTransactions(db),
       deps.getAccounts(db),
-      deps.getRules(db),
       deps.getAdjustments(db),
       deps.getCategoryMappings(db),
       deps.getCategorySettings(db),
@@ -130,7 +125,8 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       // Quarterly and yearly charges are checked against the whole year; unreadable, they fall back to the month check.
       deps.getYearPlannedLines(db, asOf.slice(0, 4)).catch(() => []),
     ]);
-    const prepared = prepareTransactions(txns, { rules, adjustments, mapping });
+    // The server already ran the rules and the pair matcher on these rows.
+    const prepared = prepareForRollup(txns, adjustments, [], mapping);
     const series = detectRecurring(prepared, mapping, asOf, choices ?? []);
     const recurringCategories = settings.filter((s) => s.recurring === true).map((s) => s.planningCategory);
     setData({

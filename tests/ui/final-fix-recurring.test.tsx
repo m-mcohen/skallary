@@ -17,7 +17,7 @@ const water = ["2026-03-12", "2026-06-12", "2026-09-12", "2026-12-12"].map((date
 const accounts = [{ id: "a1", name: "PERSONAL CHECKING (0404)", type: "depository", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" }];
 const layer = (over: Record<string, unknown> = {}) => ({
   loadDb: async () => ({ base: "" }), getAccounts: async () => accounts, getTransactions: async () => water,
-  getRules: async () => [], getAdjustments: async () => [], getCategoryMappings: async () => ({}),
+  getAdjustments: async () => [], getCategoryMappings: async () => ({}),
   getCategorySettings: async () => [], getRecurringChoices: async () => [],
   getBudgetedLines: async () => [], getYearPlannedLines: async () => [],
   saveRecurringChoice: async () => {}, deleteRecurringChoice: async () => {},

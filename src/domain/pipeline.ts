@@ -13,7 +13,8 @@ export interface PreparationInputs {
   rules: CategorizationRule[];
   adjustments: TransactionAdjustment[];
   /**
-   * Needed by the saving rule, which reads each account's savings destination.
+   * Needed by the pair matcher, which must know the cards, and by the saving
+   * rule, which reads each account's savings destination.
    * Optional so older callers keep working: with no accounts nothing is
    * flagged, so nothing classifies as saving and behavior is exactly as before.
    */
@@ -47,7 +48,7 @@ export function prepareTransactions(
   { rules, adjustments, accounts = [], mapping = {} }: PreparationInputs
 ): NormalizedTxn[] {
   return applyAdjustments(
-    classifySavings(matchTransfers(applyRules(transactions, rules)), accounts, mapping),
+    classifySavings(matchTransfers(applyRules(transactions, rules), accounts), accounts, mapping),
     adjustments
   );
 }
