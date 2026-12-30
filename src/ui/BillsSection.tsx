@@ -8,23 +8,29 @@
 // screen: a recurring charge with no budget line is a bill the budget does
 // not plan for, and a fixed cost with no recurring charge is either a dead
 // subscription or a feed that stopped reporting it.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { coveredBySeries, expectedForMonth, ordinalDay, withExpected, type ExpectedCharge } from "../domain/expected-charges";
 import { formatCents } from "../domain/money";
-import { lastMonthsRange, localDateIso } from "../domain/period";
+import { formatPeriodLabel, lastMonthsRange, localDateIso } from "../domain/period";
 import type { RecurringSeries } from "../domain/recurring";
 import { CADENCE_LABELS } from "../domain/recurring-choices";
 import { seriesForTab, type RecurringTab } from "../domain/recurring-tabs";
 import { missedDate, recurringMonth, shortDate } from "../domain/recurring-month";
-import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
+import MonthSelect, { CHOICES_UNAVAILABLE, EXPECTED_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
 import RecurringMonthList, { SeriesLink } from "./recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "./recurring/useRecurring";
+import ExpectedChargeDialog from "./recurring/ExpectedChargeDialog";
+import { useConfirm } from "./ConfirmDialog";
+import { getBudgetLinesUI, loadDb } from "./lib/db";
 import { ledgerHref } from "./lib/ledger-link";
+import { spendingLines } from "./yearly/words";
 
 const MONEY = "font-mono tabular-nums";
 const BACKS = { monthly: "#/recurring", yearly: "#/recurring/yearly" } as const;
@@ -35,6 +41,10 @@ export interface BillsSectionProps {
   dataLayer?: Partial<RecurringDataLayer>;
   /** Defaults to today; a prop lets tests pin it. */
   asOfDate?: string;
+  /** A new value re-reads everything: a charge was added with "Add a recurring charge". */
+  refreshKey?: unknown;
+  /** The budget whose spending lines an expected charge's edit offers. */
+  planId?: string | null;
 }
 
 function Figure({ id, label, cents }: { id: string; label: string; cents: number }) {
@@ -48,12 +58,27 @@ function Figure({ id, label, cents }: { id: string; label: string; cents: number
   );
 }
 
-export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: BillsSectionProps) {
+export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", refreshKey = 0, planId = null }: BillsSectionProps) {
   const asOf = asOfDate ?? localDateIso();
-  const { phase, data, save, remove } = useRecurring(dataLayer, asOf);
+  const { phase, data, save, remove, refresh, deps } = useRecurring(dataLayer, asOf, refreshKey);
   const [which, setWhich] = useState<WhichMonth>("this");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<ExpectedCharge | null>(null);
+  const [lines, setLines] = useState<string[]>([]);
+  const confirm = useConfirm();
+  // The budget's spending lines, for an expected charge's edit.
+  useEffect(() => {
+    if (!editing || !planId) return;
+    let cancelled = false;
+    void loadDb()
+      .then((db) => getBudgetLinesUI(db, planId))
+      .then((rows) => !cancelled && setLines(spendingLines(rows.map((l) => l.planningCategory))))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [editing, planId]);
 
   if (phase === "loading") return <Skeleton className="h-96 w-full" />;
   if (phase === "unavailable") {
@@ -68,6 +93,11 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: B
 
   const yearly = tab === "yearly";
   const month = recurringMonth(seriesForTab(data.series, tab), monthFor(which, asOf), asOf);
+  // Charges the household expects are monthly: they show and count on Monthly only.
+  const expectedItems = yearly
+    ? []
+    : expectedForMonth(data.expected, { month: monthFor(which, asOf), today: asOf, txns: data.prepared, mapping: data.mapping, renames: data.renames, series: data.series });
+  const totals = withExpected(month, expectedItems);
   const accountName = (id: string) => data.accountNames[id] ?? "Unknown account";
   const hidden = data.choices.filter((c) => c.choice === "not_recurring");
   const detectedSeries = seriesForTab(data.audit.detectedSeries, tab);
@@ -108,6 +138,9 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: B
       {data.choicesUnavailable && (
         <p className="text-sm text-muted-foreground">{CHOICES_UNAVAILABLE}</p>
       )}
+      {data.expectedUnavailable && !yearly && (
+        <p className="text-sm text-muted-foreground">{EXPECTED_UNAVAILABLE}</p>
+      )}
 
       <Card data-testid="recurring-month">
         <CardHeader>
@@ -118,17 +151,86 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly" }: B
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <div className="grid grid-cols-3 gap-4">
-            <Figure id="recurring-expected" label="Expected" cents={month.expectedCents} />
-            <Figure id="recurring-paid" label="Paid" cents={month.paidCents} />
-            <Figure id="recurring-due" label="Remaining due" cents={month.remainingCents} />
+            <Figure id="recurring-expected" label="Expected" cents={totals.expectedCents} />
+            <Figure id="recurring-paid" label="Paid" cents={totals.paidCents} />
+            <Figure id="recurring-due" label="Remaining due" cents={totals.remainingCents} />
           </div>
-          {month.items.length === 0 ? (
+          {month.items.length === 0 && expectedItems.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nothing recurring is due {which === "this" ? "this" : "next"} month.</p>
           ) : (
-            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={BACKS[tab]} />
+            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={BACKS[tab]} expected={expectedItems} />
           )}
         </CardContent>
       </Card>
+
+      {!yearly && data.expected.length > 0 && (
+        <Card data-testid="expected-charges">
+          <CardHeader>
+            <CardTitle className="text-base">Charges you expect</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Added under Not in my spending yet. Each counts in what is still due until a charge from it comes in.
+            </p>
+            <ul className="divide-y">
+              {data.expected.map((c) => {
+                const joined = coveredBySeries(c, data.series, data.renames);
+                return (
+                  <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-sm">
+                    <div className="flex min-w-0 flex-1 flex-col">
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium">{c.label}</span>
+                        {joined && <Badge variant="secondary" className="shrink-0">Now a recurring charge</Badge>}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {formatCents(c.amountCents)} due about the {ordinalDay(c.dayOfMonth)}, from {formatPeriodLabel(c.startMonth)} &middot;{" "}
+                        {c.accountId ? accountName(c.accountId) : "Any account"} &middot; {c.planningCategory}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 gap-2">
+                      <Button variant="outline" size="sm" disabled={busy} aria-label={`Edit ${c.label}`} onClick={() => setEditing(c)}>
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busy}
+                        aria-label={`Remove ${c.label}`}
+                        onClick={() =>
+                          confirm.ask({
+                            title: `Remove ${c.label}?`,
+                            description: "It stops showing under Recurring and no longer counts in what is still due. Payments already made are not changed.",
+                            confirmLabel: "Remove charge",
+                            onConfirm: () =>
+                              void act(async () => {
+                                await deps.removeExpectedCharge(c.id);
+                                await refresh();
+                              }),
+                          })
+                        }
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
+      {editing && (
+        <ExpectedChargeDialog
+          charge={editing}
+          lines={lines}
+          accounts={Object.entries(data.accountNames).map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name))}
+          today={asOf}
+          update={deps.updateExpectedCharge}
+          onClose={() => setEditing(null)}
+          onSaved={() => void refresh()}
+        />
+      )}
+      {confirm.dialog}
 
       <Card>
         <CardHeader>

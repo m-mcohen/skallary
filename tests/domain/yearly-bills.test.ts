@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { renameMap } from "../../src/domain/merchants";
-import { annualBillsCents, firstOpenYear, fitShares, monthlyShareCents, projectYearlyCosts, type Projection, type ProjectionInput, type YearlyBill } from "../../src/domain/yearly-costs";
+import { annualBillsCents, firstOpenYear, fitShares, monthlyShareCents, projectYearlyCosts, validateBill, type Projection, type ProjectionInput, type YearlyBill } from "../../src/domain/yearly-costs";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 import type { BillEvent, BillEventKind } from "../../src/data/yearly-costs.store";
 
@@ -145,4 +145,15 @@ test("a row fits when round(yearly total / 12) fits it, and a full row ends at 0
   // room left on the row: the shares still sum to round(120 / 12) = 10, not 9
   expect(fitShares([11], [1, 2, 3].map(billId => ({ billId, yearlyCents: 40 })))).toEqual(new Map([[1, 4], [2, 3], [3, 3]]));
   expect(fitShares([100], [{ billId: 1, yearlyCents: 1_300 }])).toBeNull();   // 108 cents a month on a 100-cent row
+});
+test("a bill given a first payment month is not due before it, and is due every year from it", () => {
+  const dues = (over: Partial<YearlyBill>) => project({ bills: [bill(over)], to: "2029-12" }).occurrences.map(o => o.dueMonth);
+  expect(dues({ firstDue: "2028-03" })).toEqual(["2028-03", "2029-03"]);
+  expect(dues({})).toEqual(["2027-03", "2028-03", "2029-03"]);
+});
+test("a first payment month that is not a month is refused", () => {
+  const input = { planningCategory: "Insurance", label: "Home policy", payeeKey: "acme insurance", accountId: null, amountCents: 60_000, months: ["03"] };
+  expect(validateBill({ ...input, firstDue: "2028-13" })).toBe("Choose the month of the first payment.");
+  expect(validateBill({ ...input, firstDue: "2028-03" })).toMatchObject({ firstDue: "2028-03" });
+  expect(validateBill(input)).not.toHaveProperty("firstDue");
 });

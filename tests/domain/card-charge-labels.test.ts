@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { classify } from "../../src/domain/dedup";
 import { prepareTransactions, sortFeedRows } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import type { CategorizationRule } from "../../src/domain/rules";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 
@@ -16,7 +17,7 @@ const row = (over: Partial<NormalizedTxn>): NormalizedTxn => ({
 const rule = (over: Partial<CategorizationRule>): CategorizationRule =>
   ({ id: 1, priority: 100, payeeContains: "example", action: "categorize", ...over }) as CategorizationRule;
 const prepare = (txn: NormalizedTxn, rules: CategorizationRule[] = [], mapping: Record<string, string> = {}) => {
-  const [t] = prepareTransactions([txn], { rules, adjustments: [], accounts, mapping });
+  const [t] = prepareTransactions([txn], { rules, adjustments: [], accounts, mapping, health: NO_HEALTH_POT });
   return { category: t.sourceCategory, kind: classify(t, mapping).kind };
 };
 
@@ -47,14 +48,14 @@ it("still lets the user call a charge a transfer, by rule or by correction", () 
   // The screens prepare rows the server has already sorted.
   expect(prepare(sortFeedRows([row({})], { rules: byRule, accounts })[0], byRule).kind).toBe("transfer");
   const adjustments = [{ matchKind: "id" as const, sourceTransactionId: "charge", action: "transfer" as const }];
-  const [t] = prepareTransactions([row({ sourceCategory: "Dining" })], { rules: [], adjustments, accounts });
+  const [t] = prepareTransactions([row({ sourceCategory: "Dining" })], { rules: [], adjustments, accounts, health: NO_HEALTH_POT });
   expect(classify(t, {}).kind).toBe("transfer");
 });
 
 it("still applies a correction made for the label the feed sent", () => {
   const adjustments = [{ matchKind: "category_amount" as const, matchCategory: "Transfer", matchAmountCents: -4100, action: "recategorize" as const, toCategory: "Gifts" }];
   const sent = sortFeedRows([row({ sourceCategory: "Transfer", isTransfer: true })], { rules: [], accounts });
-  const [t] = prepareTransactions(sent, { rules: [], adjustments, accounts });
+  const [t] = prepareTransactions(sent, { rules: [], adjustments, accounts, health: NO_HEALTH_POT });
   expect(t.sourceCategory).toBe("Gifts");
 });
 

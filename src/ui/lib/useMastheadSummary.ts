@@ -44,6 +44,7 @@ import type { PaySchedule } from "../../domain/paycheck";
 import { DEFAULT_SALARY_ASSUMPTIONS, type SalaryAssumptions } from "../../domain/salary";
 import type { TransactionAdjustment } from "../../domain/adjustments";
 import { prepareTransactions } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import { spentMonthToDate, type MonthToDate } from "../../domain/compare";
 import { spendingCurves, type SpendingCurves } from "../../domain/spending-curve";
 import { incomeMonthToDate, type IncomeMonthToDate } from "../../domain/income-month";
@@ -177,7 +178,7 @@ export function useMastheadInputs(
           ]);
         if (cancelled) return;
         // One prepared set for both month-to-date cards, so Spent and Income read the same rows.
-        const prepared = forTile ? prepareTransactions(forTile[0], { rules, adjustments: forTile[1], accounts, mapping: forTile[2] }) : null;
+        const prepared = forTile ? prepareTransactions(forTile[0], { rules, adjustments: forTile[1], accounts, mapping: forTile[2], health: healthInputOf(accounts, forTile[2]) }) : null;
         // One local today for the month cards and the month bar, so they agree on which month is this one.
         const today = localDateIso();
         setInputs({

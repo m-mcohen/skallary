@@ -14,6 +14,10 @@ import { accountsNeedingType, guessAccountType } from "../../src/domain/runway.j
 import { SAVING_CATEGORIES } from "../../src/domain/savings.js";
 import { deriveRulesFromHistory, type CategorizationRule } from "../../src/domain/rules.js";
 import { prepareTransactions } from "../../src/domain/pipeline.js";
+import { rowCountsNowhere } from "../../src/domain/pots/health-role.js";
+import { healthInputOnRead } from "./healthAccounts.js";
+import { openRepo } from "../db/openDb.js";
+import { readHealthAccountIds } from "../../src/data/health-input.node.js";
 import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 import { currentPlan } from "../../src/domain/plan-choice.js";
 import { localDateIso } from "../../src/domain/period.js";
@@ -198,8 +202,14 @@ export function setAccountArchived(id: string, archived: boolean): void {
  * and silences the account's own internal rows.
  */
 /** The pot account: the one account the charity pot is set aside in. */
+/** An account is the HSA's (in use now, or an earlier one) or it has another job, never both. */
+function refuseHealthAccount(id: string): void {
+  if (readHealthAccountIds(openRepo()).all.has(id)) throw new Error("This account is the HSA's account. An account can be one or the other.");
+}
+
 export function setAccountMaaserPot(id: string, on: unknown): void {
   if (typeof on !== "boolean") throw new Error("The pot account switch is either on or off.");
+  if (on) refuseHealthAccount(id);
   sqliteFinanceRepository().setAccountMaaserPot(id, on);
 }
 
@@ -208,6 +218,7 @@ export function setAccountSavingsDestination(id: string, destination: string | n
   if (clean !== null && !SAVING_CATEGORIES.includes(clean as (typeof SAVING_CATEGORIES)[number])) {
     throw new Error(`Unknown savings destination: ${clean}`);
   }
+  if (clean !== null) refuseHealthAccount(id);
   sqliteFinanceRepository().setAccountSavingsDestination(id, clean);
 }
 
@@ -287,10 +298,11 @@ export function getUncategorized(): NormalizedTxn[] {
     adjustments: repo.getTransactionAdjustments(),
     accounts: repo.getAccounts(),
     mapping: repo.getCategoryMappings(),
+    health: healthInputOnRead(),
   // A row inside a savings destination, or one side of a wash, is never missing
   // a category -- it counts nowhere by design, so it must not sit in the review
   // queue asking the user to file brokerage sweep noise.
-  }).filter((t) => !t.sourceCategory && !t.isTransfer && !t.isWash && !t.savingBucket);
+  }).filter((t) => !t.sourceCategory && !rowCountsNowhere(t));
 }
 
 // --- History seam ------------------------------------------------------------

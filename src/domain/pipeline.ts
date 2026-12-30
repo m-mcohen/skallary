@@ -10,6 +10,7 @@ import { isCardAccount } from "./runway";
 import { classifySavings } from "./savings";
 import { applyAdjustments, type TransactionAdjustment } from "./adjustments";
 import type { Account, NormalizedTxn } from "./types";
+import { applyHealthPot, healthFactsFor, type HealthInput } from "./pots/health-pot";
 
 export interface PreparationInputs {
   rules: CategorizationRule[];
@@ -23,6 +24,24 @@ export interface PreparationInputs {
   accounts?: Account[];
   /** The category mapping, so the wash rule knows a mapped return is a return. */
   mapping?: Record<string, string>;
+  /** What the HSA pass needs. Required: a caller that cannot say what the HSA is cannot prepare rows. Tests pass NO_HEALTH_POT. */
+  health: HealthInput;
+}
+
+/** For the callers the typecheck does not reach (scripts, tests): stop one that leaves the HSA out. */
+function requireHealth(health: HealthInput | undefined, name: string): void {
+  if (!health || !health.accountIds) throw new Error(`${name} needs the HSA input: pass what healthInput gives, or NO_HEALTH_POT in a test.`);
+}
+
+/**
+ * The HSA pass, last: a correction rewrites the flags and the category, and the pass must read the
+ * row as corrected. With no HSA account nothing is built and the corrected rows come back as they are.
+ * The facts carry what a corrected row cannot show: each HSA row's category before the corrections,
+ * and which HSA rows are a wash read with the real mapping (the caller may have passed none).
+ */
+function withHealth(beforeCorrections: NormalizedTxn[], corrected: NormalizedTxn[], health: HealthInput): NormalizedTxn[] {
+  if (health.accountIds.size === 0) return corrected;
+  return applyHealthPot(corrected, health, healthFactsFor(beforeCorrections, corrected, health));
 }
 
 /**
@@ -38,7 +57,7 @@ export interface PreparationInputs {
  */
 export function sortFeedRows(
   transactions: NormalizedTxn[],
-  { rules, accounts = [], mapping = {} }: Omit<PreparationInputs, "adjustments">
+  { rules, accounts = [], mapping = {} }: Omit<PreparationInputs, "adjustments" | "health">
 ): NormalizedTxn[] {
   const cards = new Set(accounts.filter(isCardAccount).map((a) => a.id));
   const isCharge = (t: NormalizedTxn) => t.amountCents < 0 && cards.has(t.accountId);
@@ -67,21 +86,23 @@ export function sortFeedRows(
  *  3. SAVING next. It needs the matcher's pairings in hand to ask whether the
  *     money crossed into a savings destination, and it must run before
  *     adjustments so an explicit correction can still override it.
- *  4. ADJUSTMENTS last. These are the user's explicit corrections, so they beat
+ *  4. ADJUSTMENTS next. These are the user's explicit corrections, so they beat
  *     the rules, the matcher and the saving rule -- which is what makes an
  *     adjustment a reliable escape hatch rather than one more voice in the
  *     argument.
+ *  5. The HSA pass last (src/domain/pots/health-pot.ts). It only writes each
+ *     row's role, and only when an account reads as the HSA's.
  *
  * Every layer is pure and non-mutating, so this is safe to run on each read.
  */
 export function prepareTransactions(
   transactions: NormalizedTxn[],
-  { rules, adjustments, accounts = [], mapping = {} }: PreparationInputs
+  { rules, adjustments, accounts = [], mapping = {}, health }: PreparationInputs
 ): NormalizedTxn[] {
-  return applyAdjustments(
-    classifySavings(sortFeedRows(transactions, { rules, accounts, mapping }), accounts, mapping),
-    adjustments
-  );
+  requireHealth(health, "prepareTransactions");
+  const beforeCorrections = classifySavings(sortFeedRows(transactions, { rules, accounts, mapping }), accounts, mapping);
+  const corrected = applyAdjustments(beforeCorrections, adjustments);
+  return withHealth(beforeCorrections, corrected, health);
 }
 
 /**
@@ -96,7 +117,11 @@ export function prepareForRollup(
   transactions: NormalizedTxn[],
   adjustments: TransactionAdjustment[],
   accounts: Account[],
-  mapping: Record<string, string>
+  mapping: Record<string, string>,
+  health: HealthInput
 ): NormalizedTxn[] {
-  return applyAdjustments(classifySavings(transactions, accounts, mapping), adjustments);
+  requireHealth(health, "prepareForRollup");
+  const beforeCorrections = classifySavings(transactions, accounts, mapping);
+  const corrected = applyAdjustments(beforeCorrections, adjustments);
+  return withHealth(beforeCorrections, corrected, health);
 }

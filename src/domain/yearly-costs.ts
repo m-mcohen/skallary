@@ -7,6 +7,7 @@ import type { BigMonth, Plan } from "./plan-types.js";
 import { daysBetween, nearAmount, nextDate } from "./recurring.js";
 import { addMonths } from "./scenario.js";
 import { countedByAccount, isCountedAccount } from "./scope.js";
+import { rowCountsNowhere } from "./pots/health-role.js";
 import type { Account, NormalizedTxn } from "./types.js";
 
 export interface YearlyBill {
@@ -15,6 +16,7 @@ export interface YearlyBill {
   accountId: string | null;
   amountCents: number | null;       // null = unknown amount: a reminder at zero
   months: string[];                 // "MM" months it lands each year
+  firstDue?: string;                // "YYYY-MM" nothing is due before it; absent = from the year it was added
   createdAt: string; archivedAt: string | null;
 }
 export type BillStatus = "upcoming" | "landed" | "part-paid" | "late" | "ask";
@@ -113,7 +115,7 @@ export function validateBill(input: unknown): Omit<YearlyBill, "id" | "createdAt
   const label = trim(data.label);
   const payeeKey = trim(data.payeeKey).toLowerCase();
   if (!planningCategory || !label || !payeeKey) return "Choose a budget line, a name and a payee for this bill.";
-  const { amountCents, months, accountId } = data;
+  const { amountCents, months, accountId, firstDue } = data;
   if (amountCents !== null && (typeof amountCents !== "number" || !Number.isSafeInteger(amountCents) || amountCents <= 0)) {
     return "Enter a positive amount in whole cents or leave the amount unknown.";
   }
@@ -121,7 +123,10 @@ export function validateBill(input: unknown): Omit<YearlyBill, "id" | "createdAt
     return "Choose the months when the bill is due.";
   }
   if (accountId != null && !trim(accountId)) return "Choose an account or leave it open to any account.";
-  return { planningCategory, label, payeeKey, amountCents, months: [...new Set<string>(months)].sort(), accountId: trim(accountId) || null };
+  if (firstDue != null && (typeof firstDue !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(firstDue))) {
+    return "Choose the month of the first payment.";
+  }
+  return { ...(firstDue ? { firstDue } : {}), planningCategory, label, payeeKey, amountCents, months: [...new Set<string>(months)].sort(), accountId: trim(accountId) || null };
 }
 
 export function validateRaise(input: unknown): Omit<Raise, "id" | "createdAt" | "archivedAt"> | string {
@@ -205,6 +210,9 @@ interface Slot {
   paid: number; landed: boolean; expected?: number; candidates: string[];
 }
 
+/** The first month a bill counts from: the one given for a charge not paid yet, else the start of the year it was added in. */
+const startOf = (bill: YearlyBill) => bill.firstDue ?? bill.createdAt.slice(0, 4) + "-01";
+
 function buildSlots(input: ProjectionInput, firstTxnYear: number) {
   const slots: Slot[] = [];
   const byPayee = new Map<string, Slot[]>();
@@ -239,7 +247,7 @@ function settled(slot: Slot, asOf: string): boolean {
 
 function matchPayments(input: ProjectionInput) {
   const counted = countedByAccount(input.accounts);
-  const charges = input.txns.filter(t => t.amountCents < 0 && t.date <= input.today && !t.isTransfer && !t.isWash && !t.savingBucket &&
+  const charges = input.txns.filter(t => t.amountCents < 0 && t.date <= input.today && !rowCountsNowhere(t) &&
     isCountedAccount(t.accountId, counted)).sort((a, b) => a.date.localeCompare(b.date) || a.sourceTransactionId.localeCompare(b.sourceTransactionId));
   const { slots, byPayee } = buildSlots(input, Number((charges[0]?.date ?? input.today).slice(0, 4)));
   const picks = new Map<string, Slot>();
@@ -292,7 +300,7 @@ function matchPayments(input: ProjectionInput) {
     selected.paid -= charge.amountCents;
     if (!selected.landed && (picked || selected.terms.amountCents === null || selected.paid >= selected.expected * LANDED_SHARE)) {
       selected.landed = true;
-      if (selected.year >= Number(selected.bill.createdAt.slice(0, 4)) && selected.terms.amountCents !== null) {
+      if (selected.due >= startOf(selected.bill) && selected.terms.amountCents !== null) {
         const history = learned.get(selected.bill.id) ?? [];
         history.push(selected);
         learned.set(selected.bill.id, history);
@@ -349,7 +357,7 @@ export function projectYearlyCosts(input: ProjectionInput): Projection {
   const result: Projection = { bigMonths: [], yearlyTxnIds: [], occurrences: [], notices: [] };
   for (const slot of matchPayments(input)) {
     for (const t of slot.payments) result.yearlyTxnIds.push(t.sourceTransactionId);
-    if (slot.year < Number(slot.bill.createdAt.slice(0, 4))) continue;
+    if (slot.due < startOf(slot.bill)) continue;
     const { amounts, occurrence, notices } = place(slot, input.today);
     result.occurrences.push(occurrence);
     result.notices.push(...notices);

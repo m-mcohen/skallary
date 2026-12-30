@@ -7,6 +7,7 @@ import type { RecurringChoice } from "./recurring-choices.js";
 import type { MonthlyRollup } from "./rollups.js";
 import { ruleKeyFor } from "./rules.js";
 import { addMonths } from "./scenario.js";
+import { lineNameOf } from "./dedup.js";
 import type { NormalizedTxn } from "./types.js";
 import { monthlyShareCents, raiseHistoryMonths, type Raise, type RaiseWhen, type YearlyBill } from "./yearly-costs.js";
 
@@ -59,7 +60,7 @@ export function proposeBills(input: {
     const ruleKey = ruleKeyFor(later);
     if (choices.some(c => c.choice === "not_recurring" && c.payeeKey === ruleKey && c.accountId === later.accountId
       && (c.amountCents == null || nearAmount(cents, c.amountCents)))) continue;
-    const line = later.sourceCategory ? (mapping[later.sourceCategory] ?? later.sourceCategory) : null;
+    const line = lineNameOf(later, mapping);
     if (line) make(merchantOf(later, renames), later.accountId, line, cents, later.date, [nextDate(later.date, "annual").slice(5, 7)]);
   }
 

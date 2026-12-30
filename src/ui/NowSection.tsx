@@ -25,6 +25,7 @@ import {
   getTransactionAdjustmentsUI,
   getCategoryMappingsUI,
   getRecurringChoicesUI,
+  getAccountsUI,
   getTransactionNotesUI,
   getSeedStatusUI,
   type Db,
@@ -33,12 +34,13 @@ import {
 import CategoryPicker, { TRANSFER_CHOICE } from "./CategoryPicker";
 import FilingExtras from "./FilingExtras";
 import { showFiled } from "./lib/filed-toast";
-import type { NormalizedTxn } from "../domain/types";
+import type { Account, NormalizedTxn } from "../domain/types";
 import { ruleKeyFor } from "../domain/rules";
 import type { TransactionAdjustment } from "../domain/adjustments";
 import type { RecurringChoice } from "../domain/recurring-choices";
 import { detectRecurring, type Cadence } from "../domain/recurring";
 import { prepareForRollup } from "../domain/pipeline";
+import { healthInputOf } from "../domain/pots/health-pot";
 import { localDateIso } from "../domain/period";
 import { buildFiling, type FilingInput, type RecurringChange, type TransactionNote } from "../domain/categorizations";
 import { recurringChange, repeatStateFor, type RepeatState } from "../domain/repeat-state";
@@ -68,6 +70,8 @@ export interface NowDataLayer {
   getAdjustments: (db: Db) => Promise<TransactionAdjustment[]>;
   getCategoryMappings: (db: Db) => Promise<Record<string, string>>;
   getRecurringChoices: (db: Db) => Promise<RecurringChoice[]>;
+  /** The accounts, so the recurring finder reads the HSA as every other screen does. */
+  getAccounts: (db: Db) => Promise<Account[]>;
   /** The user's notes, so a waiting row shows the note it already has. */
   getNotes: (db: Db) => Promise<TransactionNote[]>;
   getSeedStatus: (db: Db) => Promise<SeedStatus>;
@@ -84,6 +88,7 @@ const defaultDataLayer: NowDataLayer = {
   getAdjustments: getTransactionAdjustmentsUI,
   getCategoryMappings: getCategoryMappingsUI,
   getRecurringChoices: getRecurringChoicesUI,
+  getAccounts: getAccountsUI,
   getNotes: getTransactionNotesUI,
   getSeedStatus: getSeedStatusUI,
 };
@@ -137,14 +142,15 @@ export default function NowSection({ dataLayer, onChanged, asOfToday = false }: 
       setNotes(new Map(read.map((n) => [n.sourceTransactionId, n.note])));
       // An extra: if any of these reads fails, the queue still works without This repeats.
       try {
-        const [txns, adjustments, mapping, choices] = await Promise.all([
+        const [txns, adjustments, mapping, choices, accounts] = await Promise.all([
           deps.getTransactions(h),
           deps.getAdjustments(h),
           deps.getCategoryMappings(h),
           deps.getRecurringChoices(h),
+          deps.getAccounts(h),
         ]);
-        // The server already ran the rules and the pair matcher on these rows.
-        const prepared = prepareForRollup(txns, adjustments, [], mapping);
+        // The server already ran the rules and the pair matcher on these rows. The HSA reads the stamps on the accounts.
+        const prepared = prepareForRollup(txns, adjustments, [], mapping, healthInputOf(accounts, mapping));
         const series = detectRecurring(prepared, mapping, localDateIso(), choices);
         setRepeatFor(() => (t: NormalizedTxn) => repeatStateFor(t, rowName(t), { prepared, mapping, series, choices }));
       } catch {

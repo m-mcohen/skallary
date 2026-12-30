@@ -55,3 +55,12 @@ test("features list --json prints each extra and whether it is on", async () => 
   expect(extras).toContainEqual({ id: "partner", name: "Partner", on: true });
   expect(extras).toHaveLength(7);
 });
+test("the screens call it Set-aside pot; skl keeps the name Charity pot and accepts either", async () => {
+  await runAppVerb(["features", "list"], ctx());
+  expect(out).toContain("Charity pot: on");
+  expect(out.join("\n")).not.toContain("Set-aside pot");
+  await runAppVerb(["features", "off", "Set-aside pot"], ctx());
+  await runAppVerb(["features", "off", "Charity pot"], ctx());
+  expect(writes.map((w) => (w.body as { charityPot: boolean }).charityPot)).toEqual([false, false]);
+  expect(out.at(-1)).toBe("Charity pot is off. Saved data and figures are kept.");
+});

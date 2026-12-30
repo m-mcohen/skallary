@@ -11,6 +11,7 @@ import { join } from "node:path";
 import type { NodeRepository } from "../../src/data/repo.node.js";
 import type { NormalizedTxn } from "../../src/domain/types.js";
 import { prepareTransactions } from "../../src/domain/pipeline.js";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot.js";
 import { withEffectiveInclude } from "../../src/domain/account-filter.js";
 import { buildYearView } from "../../src/domain/budget-year.js";
 import { DEFAULT_SALARY_ASSUMPTIONS } from "../../src/domain/salary.js";
@@ -88,7 +89,7 @@ describe("the year so far", () => {
     const r = svc.spendingReport({}, NOW);
     const accounts = withEffectiveInclude(repo.getAccounts(), false);
     const mapping = repo.getCategoryMappings();
-    const prepared = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping });
+    const prepared = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping, health: NO_HEALTH_POT });
     const view = buildYearView({
       prepared, accounts, mapping, lines: repo.getBudgetLines(P), changes: [], bigMonths: [], notes: [], settings: [],
       salary: DEFAULT_SALARY_ASSUMPTIONS, plan: repo.getPlan(P)!, today: "2026-12-02",

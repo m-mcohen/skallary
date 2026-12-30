@@ -34,6 +34,7 @@ import { formatRoute, navigate, useRoute } from "./router";
 import DashboardSection from "../DashboardSection";
 import { getHouseholdUI, getSetupProgressUI } from "../lib/db-setup";
 import { isSetupStepId } from "../../domain/setup-progress";
+import SetAsidePotHeading from "../SetAsidePotHeading";
 
 const SetupInterview = lazy(() => import("../setup/SetupInterview"));
 const HouseholdSettings = lazy(() => import("../HouseholdSettings"));
@@ -53,6 +54,7 @@ const AccountsSection = lazy(() => import("../AccountsSection"));
 const TransactionsSection = lazy(() => import("../TransactionsSection"));
 const ReportsSection = lazy(() => import("../ReportsSection"));
 const BillsSection = lazy(() => import("../BillsSection"));
+const AddRecurringCharge = lazy(() => import("../recurring/AddRecurringCharge"));
 const NetWorthSection = lazy(() => import("../NetWorthSection"));
 const ConnectorSection = lazy(() => import("../ConnectorSection"));
 const SalaryAssumptionsCard = lazy(() => import("../SalaryAssumptionsCard"));
@@ -212,6 +214,8 @@ function MainShell() {
   const plan = usePlanState();
   const pageLayout = usePageLayout();
   const features = useHouseholdFeatures();
+  // Goes up when "Add a recurring charge" saves, so both Recurring tabs read again.
+  const [recurringRev, setRecurringRev] = useState(0);
   const sync = useSyncStatus();
   const banks = useBankProblems();
   const sample = useSampleInstance();
@@ -382,19 +386,40 @@ function MainShell() {
                 </div>
               )}
               {section === "reports" && (subPage?.page === "merchant" ? <MerchantPage /> : <ReportsSection />)}
-              {section === "recurring" && tabId === "monthly" && (
-                <div className="flex flex-col gap-section">
-                  <BillsSection tab="monthly" />
-                </div>
-              )}
-              {/* Yearly stays reachable with Yearly bills switched off: only the bill cards go. */}
-              {section === "recurring" && tabId === "yearly" && (
-                <div className="flex flex-col gap-section">
-                  {features.yearlyBills && <YearlyCostsTab planId={plan.planId} onChanged={plan.refresh} />}
-                  <h3 className="text-base font-semibold">Recurring charges</h3>
-                  <BillsSection tab="yearly" />
-                </div>
-              )}
+              {section === "recurring" && (tabId === "monthly" || tabId === "yearly") && (() => {
+                // "Add a recurring charge" opens the same dialog on both tabs. After a save both tabs read again,
+                // and a charge that belongs on the other tab opens that tab, so it is seen where it went.
+                const tab = tabId;
+                const add = (
+                  <AddRecurringCharge
+                    from={tab}
+                    planId={plan.planId}
+                    yearlyBillsOn={features.yearlyBills}
+                    onAdded={(shownOn) => {
+                      setRecurringRev((n) => n + 1);
+                      plan.refresh();
+                      if (shownOn !== tab) navigate({ section: "recurring", tab: shownOn });
+                    }}
+                  />
+                );
+                return tab === "monthly" ? (
+                  <div className="flex flex-col gap-section">
+                    <div className="flex flex-wrap items-center gap-2">{add}</div>
+                    <BillsSection tab="monthly" refreshKey={recurringRev} planId={plan.planId} />
+                  </div>
+                ) : (
+                  // Yearly stays reachable with Yearly bills switched off: only the bill cards go.
+                  <div className="flex flex-col gap-section">
+                    {features.yearlyBills ? (
+                      <YearlyCostsTab planId={plan.planId} onChanged={plan.refresh} refreshKey={recurringRev} actions={add} />
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-2">{add}</div>
+                    )}
+                    <h3 className="text-base font-semibold">Recurring charges</h3>
+                    <BillsSection tab="yearly" refreshKey={recurringRev} planId={plan.planId} />
+                  </div>
+                );
+              })()}
               {section === "transactions" && (() => {
                 // The router strips the hash query from the tab, so a ledger
                 // link (a summed figure on another screen, clicked through to
@@ -454,7 +479,12 @@ function MainShell() {
                   {/* Real income first: the Forecast runs it; the assumptions below price it. */}
                   <CurrentSalaryCard onChanged={plan.refresh} />
                   {features.taxEstimate && <SalaryAssumptionsCard onChanged={plan.refresh} />}
-                  {features.charityPot && <CharityPotSettings onChanged={plan.refresh} />}
+                  {features.charityPot && (
+                    <section aria-labelledby="set-aside-pot-heading" className="flex flex-col gap-4">
+                      <SetAsidePotHeading />
+                      <CharityPotSettings onChanged={plan.refresh} />
+                    </section>
+                  )}
                 </div>
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}

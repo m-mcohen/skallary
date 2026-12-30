@@ -182,7 +182,7 @@ The current balance of each account. Drawable, net worth, goals and the Forecast
 One row per bank account, card, loan or investment account, with the switches that decide how it counts.
 
 - **Key**: `id`. Bank-feed ids look like `simplefin:<connection>:<account>`; the sample and older imports use other forms.
-- **Links**: `account_balances`, `account_balance_readings` and `goal_account_links` point here with foreign keys. `transactions`, `holdings`, `categorization_rules`, `recurring_choices`, `yearly_bills` and `categorization_log.recurring_account_id` point here softly.
+- **Links**: `account_balances`, `account_balance_readings` and `goal_account_links` point here with foreign keys. `transactions`, `holdings`, `categorization_rules`, `recurring_choices`, `yearly_bills`, `expected_charges` and `categorization_log.recurring_account_id` point here softly.
 - **Written by**: the bank sync (`upsertAccounts` and `setAccountBalance` in `server/services/simplefinService.ts`), which refreshes the name, bank and type but never the user's switches. The sample bank loader. The switches on **Settings, Accounts** (also shown in the interview's Accounts step), the type on **Settings, Bank connection**, `skl account include|exclude <accountId>` (file) and `skl pot account "<name part>"`.
 - **Read by**: almost every screen through `GET /api/accounts` (switches made effective) or `GET /api/accounts/manage` (stored values); `skl accounts`, `skl account list`, `skl goal list` and `skl runway`.
 
@@ -429,9 +429,9 @@ An audit trail of changes to budget lines, dated changes, big months, month note
 | Column | Type | Meaning |
 | --- | --- | --- |
 | `id` | INTEGER, key | Row number. |
-| `entity_type` | TEXT | What changed: `budget_line`, `budget_change`, `big_month`, `month_note`, `yearly_bill`, `raise` or `holiday_calendar`. |
+| `entity_type` | TEXT | What changed: `budget_line`, `budget_change`, `big_month`, `month_note`, `yearly_bill`, `raise`, `holiday_calendar` or `expected_charge`. |
 | `entity_id` | TEXT | Which one. `budget_line`: `<planId>:<line>:<period or empty>`. `budget_change`: `budget_change:<planId>:<line>`. `big_month`: `big_month:<id>`. `month_note`: `month_note:<planId>:<line>:<YYYY-MM>`. The rest: the bill, raise or calendar id. |
-| `field` | TEXT | What part changed. `budget_line`: `amount_cents`. `budget_change`: `cleared`, `from <YYYY-MM>` or `goal <goalId> from <YYYY-MM>`. `big_month`: `added`, `changed` or `deleted`. `month_note`: `note`. `yearly_bill`: `terms`, `bill`, `shares` or `event`. `raise`: `raise`. `holiday_calendar`: `calendar`, `on` or `holidays`. |
+| `field` | TEXT | What part changed. `budget_line`: `amount_cents`. `budget_change`: `cleared`, `from <YYYY-MM>` or `goal <goalId> from <YYYY-MM>`. `big_month`: `added`, `changed` or `deleted`. `month_note`: `note`. `yearly_bill`: `terms`, `bill`, `shares` or `event`. `raise`: `raise`. `holiday_calendar`: `calendar`, `on` or `holidays`. `expected_charge`: `created`, `changed` or `removed`. |
 | `old_value` | TEXT | The value before, as text or JSON. On `budget_line` rows, amounts are cents with yearly bill shares taken out; on `budget_change` rows they are gross, shares included. Empty for something new. |
 | `new_value` | TEXT | The value after. Empty when removed or cleared. |
 | `timestamp` | TEXT | Timestamp of the change. |
@@ -455,6 +455,27 @@ Problems with the data carried over from the budget log kept before the app, and
 | `status` | TEXT | `open` or `resolved`; anything but `open` reads as resolved. |
 | `resolution` | TEXT | How it was resolved, or empty. |
 | `created_at` | TEXT | When it was recorded. |
+
+### `expected_charges`
+
+Monthly charges the household expects but has not paid yet, such as a new gym or a new phone plan. Recurring: Monthly shows each one from its start month on and counts it in the month's remaining due until a payment for it comes in: a spending transaction that month with the same shown merchant name (any capitals), an amount within 10%, and the same account when one is set. Once the recurring finder has a series for the same name (and account, when set), the expected charge is no longer shown, so nothing is counted twice.
+
+- **Key**: `id`.
+- **Links**: `account_id` points softly at `accounts`; `planning_category` names a spending line.
+- **Written by**: **Add a recurring charge**, **Not in my spending yet**, Every month, and **Edit** and **Remove** under **Charges you expect**, on **Recurring: Monthly** (`expectedChargesService`). Each change adds a `change_log` row. No `skl` command.
+- **Read by**: `expectedForMonth` (`src/domain/expected-charges.ts`), on Recurring: Monthly.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | INTEGER, key | Row number. |
+| `label` | TEXT | The name, as the charge is expected to show on a statement, up to 200 characters. |
+| `amount_cents` | INTEGER | Amount expected each month, in positive cents. |
+| `planning_category` | TEXT | The spending line (not Charity). |
+| `account_id` | TEXT | The account it will be paid from, or empty for any account. |
+| `day_of_month` | INTEGER | The day it is due, 1 to 31; a shorter month uses its last day. |
+| `start_month` | TEXT | The first month it is expected, such as `2027-01`. |
+| `created_at` | TEXT | Timestamp it was added. |
+| `archived_at` | TEXT | Timestamp it was removed. Empty while active. |
 
 ### `goal_account_links`
 
@@ -619,6 +640,73 @@ Budget years.
 | `start_date` | TEXT | First day, `YYYY-MM-DD`. |
 | `end_date` | TEXT | Last day, `YYYY-MM-DD`. Once its month has passed, the plan is over and its budget can no longer be changed. |
 | `created_at` | TEXT | Timestamp it was made. |
+
+### `pot_accounts`
+
+Only the HSA uses this table. Every account that is or was the HSA's account. Moving the HSA to another account never removes a row, so the earlier account's history keeps counting. The charity pot is not stored here; its account is `accounts.maaser_pot`.
+
+- **Key**: `pot_id` and `account_id`.
+- **Links**: `pot_id` is a foreign key to `pots`, cascading; `account_id` points softly at `accounts`.
+- **Written by**: choosing the HSA's account adds a row, or makes an earlier one the current one again; forgetting an earlier account deletes its row. The current account cannot be forgotten.
+- **Read by**: the HSA's rules, which decide which accounts read as the HSA's.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `pot_id` | TEXT | The pot, `hsa`. |
+| `account_id` | TEXT | The account. |
+| `current` | INTEGER 0/1 | 1 for the account in use now; at most one per pot. Earlier accounts are 0 and still count. |
+| `added_at` | TEXT | Timestamp the account was first chosen. Choosing it again keeps this value. |
+
+### `pot_marks`
+
+Only the HSA uses this table. Marks on single transactions for the HSA's ledger, the way `maaser_marks` works for the charity pot. A mark never changes the transaction itself.
+
+- **Key**: `pot_id` and `source_transaction_id`.
+- **Links**: `pot_id` is a foreign key to `pots`, cascading; `source_transaction_id` points softly at `transactions`.
+- **Written by**: marking a row "not for the HSA".
+- **Read by**: the HSA's ledger.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `pot_id` | TEXT | The pot, `hsa`. |
+| `source_transaction_id` | TEXT | The transaction. |
+| `kind` | TEXT | `not_hsa`: a deposit or a medical payment left out of the HSA's ledger. It still counts wherever else it counted. |
+| `updated_at` | TEXT | Timestamp of the last save. |
+
+### `pot_year_limits`
+
+Only the HSA uses this table. The HSA's yearly limit, typed by the person for each year. The app ships no limits of its own.
+
+- **Key**: `pot_id` and `year`.
+- **Links**: `pot_id` is a foreign key to `pots`, cascading.
+- **Written by**: typing or confirming the year's limit.
+- **Read by**: the HSA's ledger. A year with no limit typed uses the latest earlier year's limit, shown as not yet confirmed.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `pot_id` | TEXT | The pot, `hsa`. |
+| `year` | INTEGER | The calendar year, such as `2026`. |
+| `limit_cents` | INTEGER | The limit in cents, zero or more. |
+| `confirmed` | INTEGER 0/1 | 1 once the person has typed or confirmed this year's limit. |
+
+### `pots`
+
+Only the HSA uses this table and its settings. It is built so a later kind of pot can be stored here too. The charity pot keeps its own stored form (the `charity_pot` setting, `accounts.maaser_pot` and `maaser_marks`) and is not stored here. Nothing is stored until the HSA is first saved, and it is off by default.
+
+- **Key**: `id`, `hsa` for the HSA.
+- **Links**: `pot_accounts`, `pot_year_limits` and `pot_marks` point here with cascading foreign keys.
+- **Written by**: saving the HSA's settings. Saving again updates the row in place, so its accounts, limits and marks are kept.
+- **Read by**: the HSA's rules and ledger.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | TEXT, key | The pot's id. |
+| `kind` | TEXT | What kind of pot it is: `health` for the HSA. The database has no fixed list; the app checks it. |
+| `name` | TEXT | The name shown, such as `HSA`. |
+| `on` | INTEGER 0/1 | Whether the HSA is switched on. Off changes no figure. |
+| `start_month` | TEXT | `YYYY-MM`. The ledger's running totals count from the first day of this month. |
+| `settings` | TEXT | The HSA's own settings as JSON: the categories that count as medical spending. A value that does not parse reads as `{}`. |
+| `updated_at` | TEXT | Timestamp of the last save. |
 
 ### `recurring_choices`
 
@@ -1003,7 +1091,8 @@ Bills due once or a few times a year, such as car insurance. The app plans for t
 | `account_id` | TEXT | The account it is paid from, or empty for any counted account. |
 | `amount_cents` | INTEGER | Amount each time it is due, in cents. Empty means not known yet. The yearly amount is this times the number of due months. A copy of the latest terms. |
 | `months` | TEXT | JSON list of due months, such as `["04","10"]`. A copy of the latest terms. |
-| `created_at` | TEXT | Timestamp it was added; its year is the first year it is due. |
+| `first_due` | TEXT | The first month it is due, as `YYYY-MM`, when it was added before its first payment with **Add a recurring charge**. Empty means every year from the one it was added in. |
+| `created_at` | TEXT | Timestamp it was added; its year is the first year it is due, unless `first_due` names a month. |
 | `archived_at` | TEXT | Timestamp it was removed or marked gone. Empty while active. |
 
 ## Settings keys
@@ -1017,7 +1106,7 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `setup_progress` | JSON: each step (`features`, `household`, `pay`, `tax`, `charity`, `holidays`, `banks`, `accounts`, `filing`) set to `done` or `skipped`, plus `finishedAt` (timestamp) | How far the interview has got. | The interview | The interview; Settings, Household (Still to set up); `skl` refusals |
 | `starter_filing` | `standard-rules`, `categories-only` or `checklist` | The interview's How to start filing choice. Empty: not asked yet; finishing the interview sets `categories-only`. | Interview Filing step | The interview |
 | `starter_pack` | A starter pack id, such as `standard-us-household` | The starter pack applied last, at setup or with `skl pack apply`. Empty: none applied since this version. | Interview Filing step (Starting set); `skl pack apply` | Nothing yet |
-| `household_features` | JSON `{"partner", "charityPot", "holidays", "yearlyBills", "taxEstimate"}`, each `true` or `false` | Which in-screen extras are on. Off hides that part of the screens, the interview and `skl help`; its data is kept and no figure changes. Empty, or a missing field: on. Goals and wish list, and What-ifs, are switched by hiding their pages in `page_layout`. | Interview What do you want to use? step; Settings, Pages and layout (Features); `skl features on\|off` | The sidebar, Dashboard, the interview, Help, `skl help` |
+| `household_features` | JSON `{"partner", "charityPot", "holidays", "yearlyBills", "taxEstimate"}`, each `true` or `false` | Which in-screen extras are on. Off hides that part of the screens, the interview and `skl help`; its data is kept and no figure changes. Empty, or a missing field: on. Goals and wish list, and What-ifs, are switched by hiding their pages in `page_layout`. `charityPot` is the extra the screens call Set-aside pot (charity and the HSA); `skl features` still names it Charity pot. | Interview What do you want to use? step; Settings, Pages and layout (Features); `skl features on\|off` | The sidebar, Dashboard, the interview, Help, `skl help` |
 | `page_layout` | JSON `{"hidden": [page ids], "order": {"record", "plan" or "model": [page ids]}}` | Pages hidden from the sidebar and Help, and the page order inside each sidebar group. Dashboard, Settings and Help cannot be hidden; a page never moves to another group. A page not named keeps its usual place at the end of its group. Hiding keeps the page's data, and a direct link still opens it. Empty: every page shown, in the standard order. | Settings, Pages and layout; the What do you want to use? step; `skl pages` and `skl features` | The sidebar, Help, the Dashboard, first steps |
 | `dashboard_layout` | JSON `{"hidden": [card ids], "shownAnyway": [card ids], "sections": [section ids], "cards": {section id: [card ids]}}` | Dashboard cards hidden, cards shown although their page is hidden, the order of the sections, and the order of cards inside a section. The month bar cannot be hidden and a card never moves to another section. Empty: every card, in the standard order. | The Dashboard's Customize; `skl dashboard` | The Dashboard |
 | `first_steps` | JSON `{"enabled", "dismissed", "layoutOpened", "accountsStep"}`: the first three `true` or `false`; `accountsStep` `true`, `false` or null | The first steps card: whether it is switched on, dismissed, whether Settings, Pages and layout has been opened (step 5), and whether the bank-or-account step is on the list (null: not decided yet). Each step's tick is worked out from the data, not stored. Empty: off, so a household that finished setup before this version never sees it unless it is switched on. | The setup interview (switches it on for a new household); the card's dismiss; Settings, Guide; `skl first-steps show\|hide` | The Dashboard; `skl first-steps` |
@@ -1025,8 +1114,8 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `tax_filing_status` | `single`, `mfj` (married filing jointly) or `hoh` (head of household) | Filing status for the tax estimate. Empty: not set up. | Interview Tax step; Settings, Salary | Tax estimate |
 | `salary_child_count` | Whole number 0 to 10 | Children claimed for the tax estimate. Empty: not set up. | Interview Tax step; Settings, Salary | Tax estimate |
 | `salary_premium_monthly_cents` | Cents, or empty | An older monthly health premium figure, still used when no benefits list or paycheck premium is typed. Cleared when a paycheck premium is typed. | Only a route no screen calls; older data | Salary figures |
-| `salary_maaser_rate_bps` | Basis points 0 to 10000 (`500` is 5%), or empty | A percent charity pot's rate. | Interview Charity step; Settings, Salary, Charity | Charity pot, salary figures |
-| `charity_pot` | JSON `{"on", "name" (up to 40), "kind": "percent", "monthly" or "yearly", "fixedCents" (null for percent), "fixedFrom" (YYYY-MM or null), "counts": {"me", "partner", "joint"}}` | The charity pot. Empty: off. | Interview Charity step; Settings, Salary, Charity | Charity pot, Budget, the top bar; whether the pot account mark counts |
+| `salary_maaser_rate_bps` | Basis points 0 to 10000 (`500` is 5%), or empty | A percent charity pot's rate. | Interview Set-aside pot step; Settings, Salary, Charity | Charity pot, salary figures |
+| `charity_pot` | JSON `{"on", "name" (up to 40), "kind": "percent", "monthly" or "yearly", "fixedCents" (null for percent), "fixedFrom" (YYYY-MM or null), "counts": {"me", "partner", "joint"}}` | The charity pot. Empty: off. | Interview Set-aside pot step; Settings, Salary, Charity | Charity pot, Budget, the top bar; whether the pot account mark counts |
 | `maaser_floor_cents` | Cents, 0 or more | The least the pot's account keeps; what can be given is the balance less this. Empty: 0. | Settings, Accounts and Charity; `skl pot floor <dollars>` | Charity pot |
 | `salary_current` | JSON `{"kind": "gross", "grossAnnualCents", "fromPeriod"}` or `{"kind": "take-home", "monthlyCents", "fromPeriod"}` | Current salary: yearly base salary, or monthly pay into the bank, from a month. Empty: none. | Interview Pay step; Settings, Salary | Forecast, What if, Budget (Paychecks) |
 | `salary_additional` | JSON `{"kind": "w2", "grossAnnualCents", "fromPeriod"}` or `{"kind": "monthly", "monthlyCents", "fromPeriod"}` | Additional salary. Empty: none. A what-if can override it. | Settings, Salary | Forecast, What if |

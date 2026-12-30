@@ -83,7 +83,7 @@ function CharityStillOn({ cents, name, fromPay, startsLater, onStopped }: PotSti
     onStopped();
   };
   return <div role="status" className="flex flex-col gap-2 rounded-md border p-3 text-sm">
-    <p>The Charity pot is hidden, but {name} still puts {formatCents(cents)} a month aside{fromPay ? " from your pay" : ""}{startsLater ? ` starting ${formatPeriodLabel(startsLater)}` : ""}, and your figures still count it.</p>
+    <p>The Set-aside pot is hidden, but {name} still puts {formatCents(cents)} a month aside{fromPay ? " from your pay" : ""}{startsLater ? ` starting ${formatPeriodLabel(startsLater)}` : ""}, and your figures still count it.</p>
     <div><Button type="button" variant="outline" size="sm" disabled={state === "busy"} onClick={() => void stop()}>Also stop putting money aside</Button></div>
     {state === "failed" && <p className="text-destructive">Could not save. Try again.</p>}
   </div>;

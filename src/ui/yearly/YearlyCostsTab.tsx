@@ -4,7 +4,7 @@ import { useHouseholdFeatures } from "../lib/household-features-store";
 // stands in words, and the things you can do about it. Nothing here changes your budget until you press a button.
 // Registry search (2026-11-22, shadcnblocks, shadcn-studio, react-bits: "list", "dialog", "alert"): nothing fits a
 // money list with row actions, so the app's own Card, Button, Badge and Dialog are used.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,14 @@ function PickPayment({ bill, occurrence, taken, onClose, onPicked }: { bill: Yea
   );
 }
 
-export default function YearlyCostsTab({ planId, onChanged }: { planId: string | null; onChanged?: () => void }) {
+export default function YearlyCostsTab({ planId, onChanged, refreshKey = 0, actions }: {
+  planId: string | null;
+  onChanged?: () => void;
+  /** A new value reads the bills again: one was added with "Add a recurring charge". */
+  refreshKey?: unknown;
+  /** Shown first in the row of buttons: "Add a recurring charge", which then is the one primary button. */
+  actions?: ReactNode;
+}) {
   const features = useHouseholdFeatures();
   const year = Number(localDateIso().slice(0, 4));
   const [bills, setBills] = useState<YearlyBill[] | null>(null);
@@ -119,7 +126,7 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
       setBills((b) => b ?? []);
     }
   }, [planId, year]);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => { void load(); }, [load, refreshKey]);
   const changed = useCallback(() => { void load(); onChanged?.(); }, [load, onChanged]);
 
   // A link from the Dashboard opens this tab at one bill, raise or calendar.
@@ -157,7 +164,8 @@ export default function YearlyCostsTab({ planId, onChanged }: { planId: string |
   return (
     <div className="flex flex-col gap-section">
       <div className="flex flex-wrap items-center gap-2">
-        <Button onClick={() => setBillEdit({})}>Add a yearly bill</Button>
+        {actions}
+        <Button variant={actions ? "outline" : "default"} onClick={() => setBillEdit({})}>Add a yearly bill</Button>
         <Button variant="outline" onClick={() => setRaiseEdit({})}>Add an occasional extra</Button>
         <Button variant="outline" onClick={() => setReviewing(true)}>Suggestions from your history</Button>
       </div>

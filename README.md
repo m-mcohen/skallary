@@ -113,7 +113,7 @@ The first time you start the app, it asks a short set of questions. Only the fir
 
 ![The first step of the interview](docs/images/interview-first-step.png)
 
-1. **What do you want to use?** Switch off any extra you do not need: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs, and Tax estimate. An extra you switch off disappears from the menu, the Dashboard, the interview and `skl help`, and the steps below that belong to it are skipped. Nothing is lost: switch it back on in **Settings, Pages and layout**. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on.
+1. **What do you want to use?** Switch off any extra you do not need: Partner, Set-aside pot, Holidays, Yearly bills, Goals and wish list, What-ifs, and Tax estimate. An extra you switch off disappears from the menu, the Dashboard, the interview and `skl help`, and the steps below that belong to it are skipped. Nothing is lost: switch it back on in **Settings, Pages and layout**. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on.
 2. **Who is in your household.** Type your name. Add a partner's name, or leave it blank if it is just you. With no partner, the partner is hidden everywhere.
 3. **How you are paid.** Choose your yearly base salary or the amount that lands in your bank each month. Then say how often you are paid: weekly, every two weeks, twice a month, or monthly. If you have a pay stub, you can enter its figures to replace the estimates for those items.
 4. **Your tax estimate.** Covered in its own section below.
@@ -150,15 +150,23 @@ Some costs come once or a few times a year: car insurance, a water bill every th
 - **Add a raise.** A raise is extra money a budget line needs. Pick the line and the amount, then choose when: once in a month, every year in a month, or around a holiday. A raise tied to a holiday repeats every year and moves with the holiday's month by itself. A holiday that spans two months counts in the month it starts, unless you change that.
 - **Suggestions from your history.** The app looks at your past spending and proposes bills and raises. You accept or ignore each one.
 
-## Charity
+## Set-aside pot
 
-If you set money aside for charity, the app can plan for it. It is off until you switch it on, and you name it yourself.
+A set-aside pot is money you set aside for one purpose. There are two kinds, charity and a health savings account (HSA), each on its own card in **Settings, Salary** and in the interview's Set-aside pot step. Each is off until you switch it on.
+
+### Charity
+
+If you set money aside for charity, the app can plan for it. You name it yourself.
 
 1. Switch it on and type the name you want to see, for example "Charity", or pick one of the suggested names.
 2. Choose how much: a share of the pay that lands in your bank (a percent), a set amount each month, or a set amount each year. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month, or a set amount a year) that fill in these choices for you; nothing is saved until you press Save.
 3. Press Save.
 
 It then appears as its own line in the budget and in the top bar. You can change it later in Settings, then Salary.
+
+### Health savings account (HSA)
+
+Switch on **I have an HSA**, choose the HSA's account, type your yearly limit, and tick what counts as medical spending. Deposits into the account then count as money set aside, not as income, saving or spending. A medical line's panel on the Budget screen shows what went in this year against your limit, and the medical spending the HSA has not yet paid back to you. See the [user guide](docs/user-guide.md#track-a-health-savings-account-hsa).
 
 ## The tax estimate
 

@@ -20,7 +20,7 @@ export function getBudgetExtrasFullUI(_db: Db, planId: string): Promise<BudgetEx
   return api(`/plans/${encodeURIComponent(planId)}/budget-extras`);
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, { credentials: "same-origin", headers: { "Content-Type": "application/json" }, ...init });
   if (!res.ok) {
     let message = "That could not be done. Nothing was changed.";
@@ -34,11 +34,13 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
-const send = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+export const send = (method: string, body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 export interface BillInput {
   planningCategory: string; label: string; payeeKey: string; accountId: string | null;
   amountCents: number | null; months: string[]; takeOutOfLine?: boolean;
+  /** YYYY-MM: the first month it is due, for a charge not paid yet. */
+  firstDue?: string;
 }
 export interface RaiseInput { planningCategory: string; label: string; amountCents: number; when: RaiseWhen }
 export interface BillCharge { id: string; date: string; amountCents: number; label: string }

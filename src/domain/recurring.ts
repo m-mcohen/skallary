@@ -10,7 +10,7 @@
 // A merchant is identified by normalized payee, using the same lowercased key
 // ruleKeyFor produces so this file agrees with what the review queue matches
 // on -- "AMZN Mktp US" and "Amazon" would otherwise look like two series.
-import { classify } from "./dedup";
+import { classify, lineNameOf } from "./dedup";
 import { ruleKeyFor } from "./rules";
 import type { NormalizedTxn } from "./types";
 import type { RecurringChoice } from "./recurring-choices";
@@ -239,7 +239,6 @@ function seriesFrom(
   if (asOf && source === "found" && daysBetween(nextExpected, asOf) > CADENCE_DAYS[cadence]) return null;
   const amounts = rows.map((r) => r.amountCents);
   const middleOfAll = median(amounts);
-  const sourceCat = last.sourceCategory;
   return {
     key,
     label: (last.payee ?? last.merchant ?? key) as string,
@@ -255,7 +254,7 @@ function seriesFrom(
       .slice(-3)
       .reverse()
       .map((r) => r.amountCents),
-    planningCategory: sourceCat ? (mapping[sourceCat] ?? sourceCat) : null,
+    planningCategory: lineNameOf(last, mapping),
     charges: rows.map((r) => ({ id: r.sourceTransactionId, date: r.date, amountCents: r.amountCents })),
     source,
     markAmountCents,

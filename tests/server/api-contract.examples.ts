@@ -23,6 +23,8 @@ import type { ReviewFiled, ReviewRow } from "../../src/domain/review.js";
 import type { BackupStatus } from "../../server/services/backupService.js";
 import type { PackSummary } from "../../server/services/packService.js";
 import type { CharityLineStop, CharityStillPlanned } from "../../src/domain/charity-line.js";
+import type { HealthLedger } from "../../src/domain/pots/health-pot.js";
+import type { HealthPotState } from "../../server/services/potService.js";
 import { shapeOf, type Shape } from "../../server/api/contract.js";
 
 const example = <T>(value: NonNullable<T>): NonNullable<T> => value;
@@ -92,6 +94,13 @@ export const nullableExamples: Record<string, unknown> = {
   firmTaxes: example<SalaryAssumptions["firmTaxes"]>({ federalAnnualCents: 100, payrollAnnualCents: 100, otherAnnualCents: 100 }),
   paycheck: example<SalaryAssumptions["paycheck"]>({ federalCents: 100, payrollCents: 100, premiumCents: 100, otherTaxesCents: 100 }),
   additionalSalary: example<SalaryAssumptions["additionalSalary"]>({ kind: "w2", grossAnnualCents: 10000, fromPeriod: "2026-12" }),
+  accountProblem: example<HealthPotState["accountProblem"]>("Invented reason the account cannot be the HSA's"),
+  limitCarriedFrom: example<HealthLedger["limitCarriedFrom"]>(2025),
+  pot: example<HealthPotState["pot"]>({ on: true, name: "HSA", startMonth: "2026-01", categories: ["Medical"] }),
+  "GET /pots/hsa/ledger limitCents": example<HealthLedger["limitCents"]>(400000),
+  "GET /pots/hsa/ledger roomCents": example<HealthLedger["roomCents"]>(100),
+  "GET /pots/hsa/ledger overCents": example<HealthLedger["overCents"]>(0),
+  "GET /pots/hsa/ledger account": example<HealthLedger["account"]>({ id: "invented", name: "Invented" }),
   copyStatus: { day: "2026-12-01" } satisfies Omit<NonNullable<BackupStatus["copyStatus"]>, "folder" | "error">,
 };
 
@@ -110,7 +119,7 @@ export function nullableExampleShape(field: string): Shape {
 }
 
 // These lists may legitimately have no entries even in a populated response.
-const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds", "clearMonths"]);
+const emptyStringLists = new Set(["notCovered", "matchedTxnIds", "candidateTxnIds", "clearMonths", "earlierAccountIds"]);
 // Fields the populated household answers with a value that may also be null (GET /charity-line's stop, null once there is nothing to stop).
 const nullableWhenPopulated = new Set(["stop"]);
 // POST /review/file in a dry run: no filing id yet, and no rules without makeRule.

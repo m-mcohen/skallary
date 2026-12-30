@@ -2,6 +2,7 @@
 // injectable data layer (tests pass stubs, as BudgetGrid's do). Transactions are read
 // once; a save re-reads only the budget, its extras and the settings.
 import { useCallback, useEffect, useState } from "react";
+import type { getHealthLedgerUI, getHealthPotUI } from "../lib/db-pots";
 import {
   addBigMonthUI, changeBudgetLineUI, deleteBigMonthUI, getAccountsUI, getBudgetLinesUI, getCategoryMappingsUI,
   getCategorySettingsUI, getLineSuggestionUI, getMaaserFloorUI, getMaaserMarksUI, getSalarySettingsUI, getTransactionAdjustmentsUI, getTransactionsUI, listGoalsUI,
@@ -9,6 +10,7 @@ import {
 } from "../lib/db";
 import { getBudgetExtrasFullUI } from "../lib/db-yearly";
 import { prepareForRollup } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import type { MaaserMark } from "../../domain/maaser-marks";
 import { planForMonth } from "../../domain/plan-choice";
 import { DEFAULT_SALARY_ASSUMPTIONS } from "../../domain/salary";
@@ -43,6 +45,9 @@ export interface BudgetDataLayer {
   getSetup: typeof getSetupUI;
   applySetup: typeof applySetupUI;
   startNextYear: typeof startNextYearUI;
+  /** The HSA's settings and ledger, for a medical line's panel. Left out, the panel reads them from the server. */
+  getHealthPot?: typeof getHealthPotUI;
+  getHealthLedger?: typeof getHealthLedgerUI;
 }
 
 export const defaultBudgetDataLayer: BudgetDataLayer = {
@@ -112,7 +117,7 @@ export function useBudgetData(planId: string | null, deps: BudgetDataLayer, mont
           deps.getTransactionAdjustments(db),
         ]);
         if (cancelled) return;
-        setBase({ db, plans, prepared: prepareForRollup(txns, adjustments, accounts, mapping), accounts, mapping });
+        setBase({ db, plans, prepared: prepareForRollup(txns, adjustments, accounts, mapping, healthInputOf(accounts, mapping)), accounts, mapping });
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : String(e));

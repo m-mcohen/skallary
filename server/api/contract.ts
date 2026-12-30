@@ -70,6 +70,7 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/yearly/occurrences" },
   { method: "GET", path: "/yearly/proposals" },
   { method: "GET", path: "/yearly/raises" },
+  { method: "GET", path: "/expected-charges" },
   { method: "GET", path: "/bank/status" },
   { method: "GET", path: "/settings/page-layout" },
   { method: "GET", path: "/settings/household-features" },
@@ -97,6 +98,16 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "PUT", path: "/settings/first-steps" },
   { method: "POST", path: "/packs/:id/apply" },
   { method: "POST", path: "/charity-line/stop" },
+  // The HSA. The contract test runs these in this order, so the reads see an HSA that is on.
+  { method: "PUT", path: "/pots/hsa" },
+  { method: "PUT", path: "/pots/hsa/account" },
+  { method: "PUT", path: "/pots/hsa/limits/:year" },
+  { method: "PUT", path: "/pots/hsa/marks/:id" },
+  { method: "GET", path: "/pots/hsa" },
+  { method: "GET", path: "/pots/hsa/ledger" },
+  { method: "GET", path: "/pots/hsa/marks" },
+  { method: "DELETE", path: "/pots/hsa/marks/:id" },
+  { method: "DELETE", path: "/pots/hsa/accounts/:id" },
 ];
 export const INTERNAL_READ_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/health" }, // The page's heartbeat.
