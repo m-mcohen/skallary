@@ -1091,7 +1091,8 @@ Bills due once or a few times a year, such as car insurance. The app plans for t
 | `account_id` | TEXT | The account it is paid from, or empty for any counted account. |
 | `amount_cents` | INTEGER | Amount each time it is due, in cents. Empty means not known yet. The yearly amount is this times the number of due months. A copy of the latest terms. |
 | `months` | TEXT | JSON list of due months, such as `["04","10"]`. A copy of the latest terms. |
-| `created_at` | TEXT | Timestamp it was added; its year is the first year it is due. |
+| `first_due` | TEXT | The first month it is due, as `YYYY-MM`, when it was added before its first payment with **Add a recurring charge**. Empty means every year from the one it was added in. |
+| `created_at` | TEXT | Timestamp it was added; its year is the first year it is due, unless `first_due` names a month. |
 | `archived_at` | TEXT | Timestamp it was removed or marked gone. Empty while active. |
 
 ## Settings keys

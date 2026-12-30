@@ -267,6 +267,7 @@ export function AddRecurringDialog({ open, from, planId, yearlyBillsOn = true, o
           accountId: checked.accountId,
           amountCents: checked.amountCents,
           months: [checked.firstPayment.slice(5, 7)],
+          firstDue: checked.firstPayment.slice(0, 7),
           takeOutOfLine: takeOutNow,
         }),
       "yearly"

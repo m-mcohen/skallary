@@ -191,7 +191,7 @@ describe("Not in my spending yet", () => {
     );
     await user.click(within(dialog).getByRole("button", { name: "Add expected charge" }));
     expect(l.addYearlyBill).toHaveBeenCalledWith({
-      label: "Northgate Fitness", planningCategory: "Memberships", payeeKey: "Northgate Fitness", accountId: null, amountCents: 4500, months: ["03"], takeOutOfLine: false,
+      label: "Northgate Fitness", planningCategory: "Memberships", payeeKey: "Northgate Fitness", accountId: null, amountCents: 4500, months: ["03"], firstDue: "2027-03", takeOutOfLine: false,
     });
     expect(l.addExpectedCharge).not.toHaveBeenCalled();
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith("yearly"));

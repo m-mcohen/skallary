@@ -10,6 +10,7 @@ test("yearly costs and holiday migrations create their tables only once", () => 
     const tables = db.prepare("SELECT name FROM sqlite_schema WHERE type='table'").pluck().all();
     expect(tables).toEqual(expect.arrayContaining(["yearly_bills", "yearly_bill_events", "yearly_bill_terms", "budget_raises", "yearly_bill_shares", "holiday_calendars", "holidays"]));
     expect(db.prepare("SELECT name FROM pragma_table_info('yearly_bill_shares')").pluck().all()).toContain("yearly_cents");
+    expect(db.prepare("SELECT name FROM pragma_table_info('yearly_bills')").pluck().all()).toContain("first_due");
     const before = dumpSchema(db);
     applyMigrations(db);
     expect(dumpSchema(db)).toBe(before);
@@ -48,5 +49,15 @@ test("yearly records read back with their terms and change history", () => {
     expect(s.listRaises()[0].when).toEqual(when);
     expect(s.listCalendars()).toEqual([calendar]);
     expect(db.prepare("SELECT DISTINCT entity_type FROM change_log").pluck().all()).toEqual(expect.arrayContaining(["yearly_bill", "raise", "holiday_calendar"]));
+  } finally { db.close(); }
+});
+
+test("a yearly bill's first payment month reads back, and is absent when none was given", () => {
+  const db = new NodeRepository(":memory:").connection();
+  try {
+    const s = yearlyCostsStore(db, () => new Date("2026-12-10T12:00:00Z"));
+    const input = { planningCategory: "Insurance", label: "Toy policy", payeeKey: "storybook cover", accountId: null, amountCents: 5000, months: ["01"] };
+    expect(s.addBill({ ...input, firstDue: "2028-01" }).firstDue).toBe("2028-01");
+    expect(s.addBill(input)).not.toHaveProperty("firstDue");
   } finally { db.close(); }
 });

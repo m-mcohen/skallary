@@ -96,6 +96,22 @@ describe("once the recurring finder has a series for it", () => {
     expect(expectedForMonth([gym()], inputs("2027-03", "2027-03-10", monthly, series))).toEqual([]);
   });
 
+  test("another charge from the same store does not hide it: a yearly one, or a monthly one already paid at another price", () => {
+    const store = (dates: string[], cents: number) => dates.map((d, i) => txn(`o${i}`, d, cents));
+    const later = gym({ createdAt: "2027-03-05T12:00:00.000Z", startMonth: "2027-03", dayOfMonth: 20 });
+    const yearly = detectRecurring(store(["2025-02-10", "2026-02-10", "2027-02-10"], 12000), {}, "2027-03-10");
+    expect(yearly.map((s) => s.cadence)).toEqual(["annual"]);
+    expect(coveredBySeries(later, yearly, NO_RENAMES)).toBe(false);
+    const otherPlan = detectRecurring(store(["2027-01-04", "2027-02-04", "2027-03-04"], 12000), {}, "2027-03-10");
+    expect(otherPlan.map((s) => s.cadence)).toEqual(["monthly"]);
+    expect(coveredBySeries(later, otherPlan, NO_RENAMES)).toBe(false);
+  });
+
+  test("a monthly series begun after it was added hides it even when the amount entered was off", () => {
+    const series = detectRecurring(["2027-01-04", "2027-02-04", "2027-03-04"].map((d, i) => txn(`g${i}`, d, 6000)), {}, "2027-03-10");
+    expect(coveredBySeries(gym(), series, NO_RENAMES)).toBe(true);
+  });
+
   test("a series on another account does not hide one set to its own account", () => {
     const series = detectRecurring(monthly, {}, "2027-03-10");
     expect(coveredBySeries(gym({ accountId: "rewards-card" }), series, NO_RENAMES)).toBe(false);

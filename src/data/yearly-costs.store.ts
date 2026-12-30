@@ -10,14 +10,15 @@ export interface BillEvent {
 
 type NewBill = Omit<YearlyBill, "id" | "createdAt" | "archivedAt">;
 type NewRaise = Omit<Raise, "id" | "createdAt" | "archivedAt">;
-type BillRow = Omit<YearlyBill, "months"> & { months: string };
+type BillRow = Omit<YearlyBill, "months" | "firstDue"> & { months: string; firstDue: string | null };
 type RaiseRow = Omit<Raise, "when"> & {
   whenKind: RaiseWhen["kind"]; month: string; monthOfYear: string;
   calendarId: string; holidayKey: string; countIn: "start" | "end";
 };
 
 function billFrom(row: BillRow): YearlyBill {
-  return { ...row, months: JSON.parse(row.months) };
+  const { firstDue, ...rest } = row;
+  return { ...rest, ...(firstDue ? { firstDue } : {}), months: JSON.parse(row.months) };
 }
 
 function raiseFrom(row: RaiseRow): Raise {
@@ -52,7 +53,7 @@ export function yearlyShareFor(db: Database.Database, planId: string, line: stri
 
 export function yearlyCostsStore(db: Database.Database, now: () => Date = () => new Date()) {
   const bills = `SELECT id, planning_category AS planningCategory, label, payee_key AS payeeKey,
-    account_id AS accountId, amount_cents AS amountCents, months, created_at AS createdAt, archived_at AS archivedAt FROM yearly_bills`;
+    account_id AS accountId, amount_cents AS amountCents, months, first_due AS firstDue, created_at AS createdAt, archived_at AS archivedAt FROM yearly_bills`;
   const raises = `SELECT id, planning_category AS planningCategory, label, amount_cents AS amountCents, when_kind AS whenKind,
     month, month_of_year AS monthOfYear, calendar_id AS calendarId, holiday_key AS holidayKey, count_in AS countIn,
     created_at AS createdAt, archived_at AS archivedAt FROM budget_raises`;
@@ -170,9 +171,9 @@ export function yearlyCostsStore(db: Database.Database, now: () => Date = () => 
     addBill(b: NewBill): YearlyBill {
       return transaction(() => {
         const date = now();
-        const inserted = db.prepare(`INSERT INTO yearly_bills (planning_category, label, payee_key, account_id, amount_cents, months, created_at)
-          VALUES (@planningCategory, @label, @payeeKey, @accountId, @amountCents, @months, @createdAt)`)
-          .run({ ...b, months: JSON.stringify(b.months), createdAt: date.toISOString() });
+        const inserted = db.prepare(`INSERT INTO yearly_bills (planning_category, label, payee_key, account_id, amount_cents, months, first_due, created_at)
+          VALUES (@planningCategory, @label, @payeeKey, @accountId, @amountCents, @months, @firstDue, @createdAt)`)
+          .run({ ...b, months: JSON.stringify(b.months), firstDue: b.firstDue ?? null, createdAt: date.toISOString() });
         const id = Number(inserted.lastInsertRowid);
         setTerms({ billId: id, fromYear: date.getFullYear(), planningCategory: b.planningCategory, amountCents: b.amountCents, months: b.months });
         const saved = getBill(id)!;

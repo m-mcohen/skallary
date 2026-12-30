@@ -961,7 +961,7 @@ function MaaserMarkCellFor({ row }: { row: TxnRow }) {
   // A row with a charity role keeps its charity cell; the HSA gives no role on the giving account.
   if (row.maaserRole === null || !ctx.potOn) {
     if (ctx.hsaName !== null && healthRoleTakesMark(row.healthLedgerRole)) {
-      return <HealthMarkCell counted={row.healthMark === null} potName={ctx.hsaName} onSave={(counted) => void ctx.saveHealth(row, counted)} />;
+      return <HealthMarkCell counted={row.healthMark === null} potName={ctx.hsaName} onSave={(counted) => ctx.saveHealth(row, counted)} />;
     }
     return null;
   }

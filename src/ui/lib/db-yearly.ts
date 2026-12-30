@@ -39,6 +39,8 @@ export const send = (method: string, body?: unknown): RequestInit => ({ method, 
 export interface BillInput {
   planningCategory: string; label: string; payeeKey: string; accountId: string | null;
   amountCents: number | null; months: string[]; takeOutOfLine?: boolean;
+  /** YYYY-MM: the first month it is due, for a charge not paid yet. */
+  firstDue?: string;
 }
 export interface RaiseInput { planningCategory: string; label: string; amountCents: number; when: RaiseWhen }
 export interface BillCharge { id: string; date: string; amountCents: number; label: string }

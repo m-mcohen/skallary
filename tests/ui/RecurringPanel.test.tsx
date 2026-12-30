@@ -42,6 +42,18 @@ const layer = (over: Record<string, unknown> = {}) => ({
 });
 
 describe("RecurringPanel", () => {
+  test("an expected charge counts in the remaining due and is listed, but not in a month that is over", async () => {
+    const gym = { id: 7, label: "Northgate Fitness", amountCents: 4500, planningCategory: "Memberships", accountId: null, dayOfMonth: 20, startMonth: "2026-10", createdAt: "2026-10-01T00:00:00.000Z", archivedAt: null };
+    const only = layer({ getTransactions: async () => [], getExpectedCharges: async () => [gym] });
+    render(<RecurringPanel dataLayer={only} asOfDate="2026-10-10" />);
+    expect((await screen.findByTestId("recurring-remaining")).textContent).toBe("$45.00 remaining due");
+    expect(screen.getByTestId("expected-row-Northgate Fitness").textContent).toContain("Expected");
+    cleanup();
+    render(<RecurringPanel dataLayer={only} asOfDate="2026-10-10" pastMonth="2026-09" />);
+    expect((await screen.findByTestId("recurring-paid")).textContent).toContain("$0.00");
+    expect(screen.queryByTestId("expected-row-Northgate Fitness")).toBeNull();
+  });
+
   test("says what is still due this month, still-to-come rows first, then what was paid", async () => {
     render(<RecurringPanel dataLayer={layer()} asOfDate="2026-10-10" />);
     expect((await screen.findByTestId("recurring-remaining")).textContent).toBe("$215.00 remaining due");

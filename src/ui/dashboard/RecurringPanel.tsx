@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { expectedForMonth, withExpected } from "../../domain/expected-charges";
 import { formatCents } from "../../domain/money";
 import { formatPeriodLabel, localDateIso } from "../../domain/period";
 import { endedRecurringMonth, recurringMonth } from "../../domain/recurring-month";
@@ -37,6 +38,10 @@ export default function RecurringPanel({
   const { phase, data } = useRecurring(dataLayer, asOf);
   const [which, setWhich] = useState<WhichMonth>("this");
   const month = data ? (pastMonth ? endedRecurringMonth(data.series, pastMonth) : recurringMonth(data.series, monthFor(which, asOf), asOf)) : null;
+  // The charges the household expects count here as they do on the Recurring screen. A month that is over has only what was paid.
+  const expected = data && !pastMonth
+    ? expectedForMonth(data.expected, { month: monthFor(which, asOf), today: asOf, txns: data.prepared, mapping: data.mapping, renames: data.renames, series: data.series })
+    : [];
 
   // The card counts every recurring charge. The Recurring screen's Monthly tab leaves out quarterly and yearly ones, so
   // the card says how much of its figure they are.
@@ -54,7 +59,7 @@ export default function RecurringPanel({
           )}
           {month && !pastMonth && (
             <span data-testid="recurring-remaining" className="text-sm font-normal text-muted-foreground">
-              <span className="font-mono tabular-nums">{formatCents(month.remainingCents)}</span> remaining due
+              <span className="font-mono tabular-nums">{formatCents(withExpected(month, expected).remainingCents)}</span> remaining due
               {yearlyDueCents > 0 && (
                 <span data-testid="recurring-yearly-part">
                   {" "}
@@ -75,12 +80,12 @@ export default function RecurringPanel({
         {phase === "unavailable" && <p className="text-sm text-muted-foreground">Recurring charges could not be loaded.</p>}
         {data?.choicesUnavailable && <p className="text-xs text-muted-foreground">{CHOICES_UNAVAILABLE}</p>}
         {data && month && (
-          month.items.length === 0 ? (
+          month.items.length === 0 && expected.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {pastMonth ? `Nothing recurring was charged in ${formatPeriodLabel(pastMonth)}.` : `Nothing recurring is due ${which === "this" ? "this" : "next"} month.`}
             </p>
           ) : (
-            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={back} limit={PANEL_ROWS} />
+            <RecurringMonthList month={month} accountNames={data.accountNames} asOf={asOf} back={back} limit={PANEL_ROWS} expected={expected} />
           )
         )}
         {phase === "ready" && (

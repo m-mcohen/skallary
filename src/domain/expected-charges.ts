@@ -130,11 +130,18 @@ export function paymentIn(
   return found[0] ?? null;
 }
 
-/** Whether the recurring finder already has a series for this charge: the same name, on its account when one was given. */
+/**
+ * Whether the recurring finder already has a series for this charge: monthly, the same name, on its account when one
+ * was given, and either near the expected amount or begun after the charge was added (the amount entered was a guess).
+ * A store can have more than one: a yearly membership, or a monthly plan already being paid at another price, does
+ * not stand in for the new charge.
+ */
 export function coveredBySeries(c: ExpectedCharge, series: RecurringSeries[], renames: RenameMap): boolean {
   const name = nameKey(c.label);
   return series.some(
     (s) =>
+      s.cadence === "monthly" &&
+      (s.charges.some((p) => nearExpected(p.amountCents, c.amountCents)) || s.charges[0]?.date >= c.createdAt.slice(0, 10)) &&
       (c.accountId == null || s.accountIds.includes(c.accountId)) &&
       (s.key === name || nameKey(s.label) === name || nameKey(shownName(s.label, renames)) === name)
   );
