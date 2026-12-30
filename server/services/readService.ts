@@ -15,8 +15,7 @@ import * as seedBudgetService from "./seedBudgetService.js";
 import { expandedBudgetLines } from "./budgetChangeService.js";
 import { withEffectiveInclude } from "../../src/domain/account-filter.js";
 import { isOwnerSlot } from "../../src/domain/household.js";
-import { applyRules } from "../../src/domain/rules.js";
-import { matchTransfers } from "../../src/domain/transfers.js";
+import { sortFeedRows } from "../../src/domain/pipeline.js";
 import { getHousehold, setHousehold, getIncludePartnerAccounts, setIncludePartnerAccounts, getSeedStatus, setLastSeedAt, getShowGuideLines, setShowGuideLines, getZelleMemoNames, setZelleMemoNames, getMaaserFloorCents, setMaaserFloorCents, withPotAccount } from "./settingsService.js";
 import * as trailingService from "./trailingService.js";
 import type { NormalizedTxn, Account } from "../../src/domain/types.js";
@@ -121,7 +120,11 @@ export function setSetting(key: string, value: string): void {
 // same categorization without four call sites drifting apart.
 export function getTransactions(): NormalizedTxn[] {
   const repo = sqliteFinanceRepository();
-  return matchTransfers(applyRules(repo.getTransactions(), repo.getCategorizationRules()), repo.getAccounts());
+  return sortFeedRows(repo.getTransactions(), {
+    rules: repo.getCategorizationRules(),
+    accounts: repo.getAccounts(),
+    mapping: repo.getCategoryMappings(),
+  });
 }
 
 // GET /api/category-mappings

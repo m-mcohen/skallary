@@ -109,13 +109,19 @@ function matches(txn: NormalizedTxn, rule: CategorizationRule): boolean {
  * A transaction that already has a category keeps it -- rules exist to
  * categorize the blank SimpleFIN rows, not to relabel Monarch history. Anything
  * left uncategorized is what the review queue shows.
+ *
+ * `skip` leaves a rule out for one transaction, so the next matching rule decides.
  */
-export function applyRules(transactions: NormalizedTxn[], rules: CategorizationRule[]): NormalizedTxn[] {
+export function applyRules(
+  transactions: NormalizedTxn[],
+  rules: CategorizationRule[],
+  skip: (txn: NormalizedTxn, rule: CategorizationRule) => boolean = () => false
+): NormalizedTxn[] {
   const ordered = [...rules].sort((a, b) => a.priority - b.priority || a.id - b.id);
   const out: NormalizedTxn[] = [];
 
   for (const txn of transactions) {
-    const rule = ordered.find((r) => matches(txn, r));
+    const rule = ordered.find((r) => matches(txn, r) && !skip(txn, r));
     if (!rule) {
       out.push({ ...txn });
       continue;

@@ -27,6 +27,7 @@ afterEach(cleanup);
 
 const accounts = [
   { id: "a1", name: "REWARDS CARD (0303)", type: "credit", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" },
+  { id: "a2", name: "Everyday Checking (0404)", type: "depository", institution: null, currency: "USD", isOwned: true, includeInSpend: true, owner: "me" },
 ] as Account[];
 
 const t = (id: string, date: string, amountCents: number, payee: string | null, over: Partial<NormalizedTxn> = {}) =>
@@ -36,7 +37,7 @@ const txns = [
   t("l1", "2026-08-02", -3000, "Example Insurance"),
   t("l2", "2026-08-21", 500, "Example Insurance"),
   t("l3", "2026-09-02", -1800, "Example Insurance"),
-  t("x1", "2026-09-03", -50000, "Pinecrest Autopay", { isTransfer: true }),
+  t("x1", "2026-09-03", -50000, "Pinecrest Autopay", { accountId: "a2", isTransfer: true }),
   t("p1", "2026-09-04", -500, null, { description: "POS 1234" }),
   t("i1", "2026-09-05", 500000, "Employer", { sourceCategory: "Paychecks" }),
   t("n1", "2026-06-15", -1500, "Netflix", { sourceCategory: "Streaming" }),
