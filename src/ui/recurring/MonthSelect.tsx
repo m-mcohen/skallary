@@ -26,3 +26,5 @@ export default function MonthSelect({ value, onChange }: { value: WhichMonth; on
 
 export const CHOICES_UNAVAILABLE =
   "Your Not recurring and Mark as recurring choices could not be read, so this is the app's own list.";
+
+export const EXPECTED_UNAVAILABLE = "The charges you expect could not be read, so they are not counted here.";

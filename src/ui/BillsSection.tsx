@@ -23,7 +23,7 @@ import type { RecurringSeries } from "../domain/recurring";
 import { CADENCE_LABELS } from "../domain/recurring-choices";
 import { seriesForTab, type RecurringTab } from "../domain/recurring-tabs";
 import { missedDate, recurringMonth, shortDate } from "../domain/recurring-month";
-import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
+import MonthSelect, { CHOICES_UNAVAILABLE, EXPECTED_UNAVAILABLE, monthFor, type WhichMonth } from "./recurring/MonthSelect";
 import RecurringMonthList, { SeriesLink } from "./recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "./recurring/useRecurring";
 import ExpectedChargeDialog from "./recurring/ExpectedChargeDialog";
@@ -137,6 +137,9 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", ref
       )}
       {data.choicesUnavailable && (
         <p className="text-sm text-muted-foreground">{CHOICES_UNAVAILABLE}</p>
+      )}
+      {data.expectedUnavailable && !yearly && (
+        <p className="text-sm text-muted-foreground">{EXPECTED_UNAVAILABLE}</p>
       )}
 
       <Card data-testid="recurring-month">

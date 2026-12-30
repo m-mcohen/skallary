@@ -15,7 +15,7 @@ import { formatCents } from "../../domain/money";
 import { formatPeriodLabel, localDateIso } from "../../domain/period";
 import { endedRecurringMonth, recurringMonth } from "../../domain/recurring-month";
 import { seriesForTab } from "../../domain/recurring-tabs";
-import MonthSelect, { CHOICES_UNAVAILABLE, monthFor, type WhichMonth } from "../recurring/MonthSelect";
+import MonthSelect, { CHOICES_UNAVAILABLE, EXPECTED_UNAVAILABLE, monthFor, type WhichMonth } from "../recurring/MonthSelect";
 import RecurringMonthList from "../recurring/RecurringMonthList";
 import { useRecurring, type RecurringDataLayer } from "../recurring/useRecurring";
 
@@ -79,6 +79,7 @@ export default function RecurringPanel({
         {phase === "loading" && <Skeleton className="h-32 w-full" />}
         {phase === "unavailable" && <p className="text-sm text-muted-foreground">Recurring charges could not be loaded.</p>}
         {data?.choicesUnavailable && <p className="text-xs text-muted-foreground">{CHOICES_UNAVAILABLE}</p>}
+        {data?.expectedUnavailable && !pastMonth && <p className="text-xs text-muted-foreground">{EXPECTED_UNAVAILABLE}</p>}
         {data && month && (
           month.items.length === 0 && expected.length === 0 ? (
             <p className="text-sm text-muted-foreground">
