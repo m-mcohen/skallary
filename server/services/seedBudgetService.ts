@@ -16,6 +16,7 @@ import { prepareTransactions } from "../../src/domain/pipeline.js";
 import { withEffectiveInclude } from "../../src/domain/account-filter.js";
 import type { NormalizedTxn } from "../../src/domain/types.js";
 import { getIncludePartnerAccounts, LAST_SEED_AT_KEY, LAST_SEED_WINDOW_KEY } from "./settingsService.js";
+import { healthInputOnRead } from "./healthAccounts.js";
 
 /**
  * Monthly actuals prepared the way every calc-facing reader must see them:
@@ -36,6 +37,7 @@ export function preparedInputs(): { prepared: NormalizedTxn[]; rollups: MonthlyR
     adjustments: repo.getTransactionAdjustments(),
     accounts: effectiveAccounts,
     mapping,
+    health: healthInputOnRead(),
   });
   return { prepared, rollups: rollupMonthly(prepared, effectiveAccounts, mapping), mapping, marks: repo.listMaaserMarks() };
 }

@@ -9,6 +9,7 @@ import { prepareTransactions } from "../src/domain/pipeline.js";
 import { parseDollarsToCents, formatCents } from "../src/domain/money.js";
 import { goalStatus, goalFunding, goalThisMonthCents, goalLinkConflict, formatProgressPct, isGoalType, GOAL_TEMPLATES } from "../src/domain/goals.js";
 import { withEffectiveInclude } from "../src/domain/account-filter.js";
+import { readHealthInput } from "../src/data/health-input.node.js";
 import { householdFromSetting, includePartnerFromSetting, HOUSEHOLD_KEY, INCLUDE_PARTNER_KEY } from "../src/domain/household.js";
 import { rememberHouseholdPeople } from "../src/domain/account-display.js";
 import type { Goal, GoalAccountLink, WishlistItem } from "../src/domain/plan-types.js";
@@ -54,7 +55,7 @@ function openRepo(): NodeRepository {
 function preparedActuals(repo: NodeRepository) {
   const accounts = effectiveAccounts(repo);
   const mapping = repo.getCategoryMappings();
-  const prepared = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping });
+  const prepared = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping, health: readHealthInput(repo) });
   return rollupMonthly(prepared, accounts, mapping);
 }
 

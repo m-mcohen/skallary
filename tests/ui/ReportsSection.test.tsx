@@ -12,6 +12,7 @@ import ReportsSection from "../../src/ui/ReportsSection";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 import { formatCents } from "../../src/domain/money";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { EMPTY_FILTER, filterRows, ledgerTotal, toRows } from "../../src/domain/transactions-view";
 import { parseLedgerQuery } from "../../src/ui/lib/ledger-link";
 import { customPeriod, type Period } from "../../src/domain/period";
@@ -190,7 +191,7 @@ describe("ReportsSection click-through ties out", () => {
     t("only-july", "2026-07-20", -3300, "Hobbies"),
   ];
   const tieLayer = () => ({ ...layer(), getTransactions: async () => tieTxns, getAccounts: async () => tieAccounts });
-  const allRows = toRows(prepareTransactions(tieTxns, { rules: [], adjustments: [] }), tieAccounts, {});
+  const allRows = toRows(prepareTransactions(tieTxns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), tieAccounts, {});
 
   /** Follow one link the way Transactions would, and say what it should read. */
   function landedTotal(link: Element): string {
@@ -311,7 +312,7 @@ describe("ReportsSection under a period", () => {
     t("pay-aug", "2026-08-15", 800000, "Paychecks"),
   ];
   const periodLayer = () => ({ ...layer(), getTransactions: async () => periodTxns });
-  const allRows = toRows(prepareTransactions(periodTxns, { rules: [], adjustments: [] }), accounts, {});
+  const allRows = toRows(prepareTransactions(periodTxns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {});
   // Starts after June, and ends in the MIDDLE of August.
   const cut = customPeriod("2026-07-01", "2026-08-15");
 
@@ -403,7 +404,7 @@ describe("ReportsSection comparisons", () => {
     t("p-sep", "2026-09-15", 700000, "Paychecks"),
   ];
   const cmpLayer = () => ({ ...layer(), getTransactions: async () => cmpTxns });
-  const allRows = toRows(prepareTransactions(cmpTxns, { rules: [], adjustments: [] }), accounts, {});
+  const allRows = toRows(prepareTransactions(cmpTxns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {});
   const thisMonth: Period = { preset: "this-month", from: "2026-09-01", to: "2026-09-20" };
   const text = (id: string) => screen.getByTestId(id).textContent;
 
@@ -539,7 +540,7 @@ describe("ReportsSection Left over tab", () => {
     t("moved", "2026-08-10", -100000, "Savings", { isTransfer: true }), // moving money is not a loss
   ];
   const netLayer = () => ({ ...layer(), getTransactions: async () => netTxns });
-  const allRows = toRows(prepareTransactions(netTxns, { rules: [], adjustments: [] }), accounts, {});
+  const allRows = toRows(prepareTransactions(netTxns, { rules: [], adjustments: [], health: NO_HEALTH_POT }), accounts, {});
   const summer: Period = { preset: "custom", from: "2026-06-01", to: "2026-08-31" };
   const openNet = async (monthInView = "2026-07") => {
     const user = userEvent.setup();
@@ -694,7 +695,7 @@ describe("Cash flow shows what was put away", () => {
     expect(parsed.initialFilter.kind).toBe("saving");
 
     const rows = toRows(
-      prepareTransactions(savingTxns, { rules: [], adjustments: [], accounts: savingAccounts }),
+      prepareTransactions(savingTxns, { rules: [], adjustments: [], accounts: savingAccounts, health: NO_HEALTH_POT }),
       savingAccounts,
       {}
     );

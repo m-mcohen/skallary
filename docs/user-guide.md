@@ -140,7 +140,7 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Mappings**: which budget line each incoming bank category rolls up into. A mapping cannot be deleted; map the category back to its own name to undo it.
 - **Starter packs**: add a starter pack's categories and store rules after setup. It names what it would add before anything changes, and asks before adding. See [Use a starter pack](#use-a-starter-pack).
 - **Merchants**: renames, **Suggested merges**, and names on Zelle payments.
-- **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and the **Charity** card.
+- **Salary**: current salary, additional salary, pay stub figures, benefits, tax (filing status and children), and, under **Set-aside pot**, the **Charity** and **Health savings account (HSA)** cards.
 - **Guide**: the switch for the "This page answers" line, and **Show the first steps card**.
 - **Pages and layout**: **Features**, a switch for each extra (see [Turn extras on or off](#turn-extras-on-or-off)), then every page with a switch to show it and a handle or up and down buttons to move it inside its group. **Put everything back** shows every page in the standard order and leaves the feature switches as they are.
 - **Appearance**: Light, Dark or Match my computer.
@@ -152,11 +152,11 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 
 The first time you start the app, it asks a short set of questions. Only the first step (what you want to use) and your name are required. A skipped step never fills in a guess: each screen that needs it shows a **Set this up** card. You can come back to any step under **Settings, Household**, **Still to set up**.
 
-1. **What do you want to use?** A switch for each extra: Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
+1. **What do you want to use?** A switch for each extra: Partner, Set-aside pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate. Accounts, Transactions, Budget, Dashboard, Forecast and Settings are always on. An extra you switch off leaves the menu, the Dashboard, the interview and `skl help`, and its steps below are skipped. You can change these later under **Settings, Pages and layout**.
 2. **Who is in your household.** Your name, and a partner's if there is one (with Partner off, just yours).
 3. **How you are paid.** Yearly base salary or monthly pay into the bank, and how often you are paid. With Tax estimate off, only monthly pay into the bank. Enter the pay you get now: it starts as **Already being paid**. A later start month is allowed, but the Forecast counts no pay before it; starting a new job, keep your current pay here and add the new job as a what-if.
 4. **Your tax estimate.** Filing status and number of children.
-5. **Charity.** Off until you switch it on. **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**.
+5. **Set-aside pot.** Set aside money for one purpose, such as charity or a health savings account (HSA). Each kind is off until you switch it on. For charity, **Start from** offers starting points (a tenth of pay, your own percent, a set amount a month or a year) and names to pick from; they only fill in the boxes, and nothing is saved until you choose **Save**. For an HSA, see [Track a health savings account (HSA)](#track-a-health-savings-account-hsa).
 6. **Holidays.** Switch on US national holidays, or import a calendar file.
 7. **Link your banks.** Connect SimpleFIN Bridge (see the README), or skip to start by hand.
 8. **Your accounts.** Whose each account is and what type it is.
@@ -256,6 +256,17 @@ For a month that costs more, such as gifts around a holiday, press **Add an occa
 
 For charges that repeat monthly, weekly and so on, use **Recurring, Charges** instead. Commands: `skl recurring list` lists your marks; `skl recurring mark "<merchant>" <dollars|all> <cadence>` marks a charge recurring (cadence: monthly, weekly, biweekly, quarterly or annual); `skl recurring unmark "<merchant>"` removes a mark; `skl recurring hide "<merchant>"` marks it not recurring. Add `--account "<name part>"` when the merchant charges more than one account.
 
+### Track a health savings account (HSA)
+
+The HSA is one kind of set-aside pot, beside charity. It needs the Set-aside pot extra on.
+
+1. Open **Settings, Salary**. Under **Set-aside pot**, on the **Health savings account (HSA)** card, switch on **I have an HSA**.
+2. Choose **The HSA's account**, type your limit for this year, pick the month medical spending counts from, and tick what counts as medical spending (Medical and Dental to start). Press **Save HSA**. The app asks first and names every figure that can move: deposits into the account are read as money set aside, not as income, saving or spending.
+3. On **Budget**, open a line you ticked. Its panel shows the HSA's ledger: what is in the HSA, what went in this year against your limit, and medical spending against what the HSA paid back to you.
+4. On **Transactions**, a deposit or a medical payment carries the switch **Counts toward HSA**. Switch it off to leave that row out of the HSA's ledger; it still counts everywhere else.
+
+Command: `skl hsa show` prints the same ledger; `skl hsa on --account "<name>"` switches it on. See [The `skl` command](#the-skl-command).
+
 ### Plan a what-if
 
 1. Open **What if**. Pick a what-if, or press **New what-if** and name it.
@@ -315,11 +326,11 @@ The same layout is used for this month and for earlier months. From a terminal: 
 
 ### Turn extras on or off
 
-The extras are Partner, Charity pot, Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
+The extras are Partner, Set-aside pot (charity and an HSA), Holidays, Yearly bills, Goals and wish list, What-ifs and Tax estimate.
 
 1. Open **Settings, Pages and layout**, **Features**.
 2. Switch an extra off to hide its screens, Dashboard cards and interview steps, and to leave its commands out of `skl help`. Switching an extra off hides it; it does not block it. Its commands still work if you type them, its saved data is kept and no figure changes. Switching it back on restores everything. Each switch has one line under it saying what the extra does.
-3. While the Charity pot is switched off and it still sets money aside (a share of your pay or a set amount), this screen says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it. The screen says this each time you open it, not only when you switch. Once the pot puts nothing aside, if your Charity budget line still plans money of its own from this month on, the screen says how much a month and offers a second button, **Also stop planning $X a month for Charity**, each time you open the screen. That button sets that line to $0 from this month on in this year's budget and every later one, one-month amounts included; earlier months and finished years keep their budget. If a goal adds to Charity or you planned a big month on it, those are kept, and the app says what they still add. Each button changes only its own part. If you later switch the Charity pot back on, the pot stays stopped until you start it again in Settings, Salary, and the app says so.
+3. While the Set-aside pot is switched off and the charity pot still sets money aside (a share of your pay or a set amount), this screen says how much a month, since your figures still count it, and offers **Also stop putting money aside**. That turns the pot itself off, keeping its settings for when you turn it back on. Your figures change only if you press it. The screen says this each time you open it, not only when you switch. Once the pot puts nothing aside, if your Charity budget line still plans money of its own from this month on, the screen says how much a month and offers a second button, **Also stop planning $X a month for Charity**, each time you open the screen. That button sets that line to $0 from this month on in this year's budget and every later one, one-month amounts included; earlier months and finished years keep their budget. If a goal adds to Charity or you planned a big month on it, those are kept, and the app says what they still add. Each button changes only its own part. If you later switch the Set-aside pot back on, the charity pot stays stopped until you start it again in Settings, Salary, and the app says so.
 4. With Partner off, the partner's choices are hidden but what you saved still counts. If that leaves a partner's own accounts out, Settings, Accounts says so; if the charity pot counts other accounts than your own and shared ones (and a partner's, when you have one), Settings, Salary names the ones it counts. Turn Partner on to change either.
 
 From a terminal: `skl features list`, then `skl features off "Holidays"` or `skl features on "Holidays"`.
@@ -365,6 +376,13 @@ The commands, as `skl help` lists them:
 | Budget | `skl plan list` (file) | Lists budget years. |
 | Budget | `skl pot floor <dollars>` | Sets the least the charity pot's account keeps. |
 | Budget | `skl pot account "<account name part>"` | Makes an account the charity pot's account. |
+| HSA | `skl hsa show` | The HSA's settings and its ledger, in the screen's words. Changes nothing. |
+| HSA | `skl hsa on --account "<account name part>" [--start YYYY-MM]` | Switches the HSA on with that account, and says which figures move. |
+| HSA | `skl hsa off` | Switches the HSA off; its limits and marks are kept. |
+| HSA | `skl hsa forget --account "<account name part>"` | Removes an earlier HSA account picked by mistake. |
+| HSA | `skl hsa limit <dollars> [--year YYYY]` | Saves this year's limit, or another year's. |
+| HSA | `skl hsa categories "<line>" ["<line>" ...]` | Sets the budget lines that count as medical spending. |
+| HSA | `skl hsa mark <transaction id> --not\|--clear` | Leaves one row out of the HSA's ledger, or counts it again. |
 | Budget | `skl spending ["<line>"] [--year YYYY] [--plan "<name>"]` | Spent, budget, difference and last year for the year so far: every line, or one line by month. |
 | Reports | `skl merchants ["<merchant>"] [<period>] [--line "<line>"]` | Spending by merchant, as Reports shows it grouped by Merchant; one merchant shows each month. |
 | Transactions | `skl transactions [--merchant "<merchant>"] [<period>] [--line "<line>"] [--limit N]` | The transactions that count as spending, newest first, with the count and total of every match. |

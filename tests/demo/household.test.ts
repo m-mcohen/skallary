@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { ACCOUNT_IDS, DEMO, DEMO_END_MONTH, buildDemo } from "../../demo/household.js";
+import { ACCOUNT_IDS, DEMO, DEMO_END_MONTH, DEMO_HSA_ACCOUNT_ID, DEMO_HSA_PAYBACK_CENTS, buildDemo } from "../../demo/household.js";
+import { healthInputFrom, healthLedger } from "../../src/domain/pots/health-pot.js";
+import { prepareTransactions } from "../../src/domain/pipeline.js";
 import { demoReviewRowIds } from "../demo.js";
 
 /** The invented account tails. Written out here, not imported, so a changed tail fails. */
@@ -137,5 +139,50 @@ describe("the rows with no category", () => {
     expect(blank.filter((t) => t.date.startsWith("2026-12"))).toHaveLength(8);
     expect(blank.every((t) => t.date <= "2026-12-02")).toBe(true);
     expect(early.transactions.every((t) => t.date <= "2026-12-02")).toBe(true);
+  });
+});
+
+describe("the HSA, only when asked for", () => {
+  const base = { endMonth: "2026-10", through: "2026-10-20" };
+
+  it("changes nothing by default", () => {
+    expect(buildDemo(base)).toEqual(buildDemo({ ...base, hsa: false }));
+    const plain = buildDemo(base);
+    expect(plain.hsa).toBeUndefined();
+    expect(plain.accounts.map((a) => a.account.id)).not.toContain(DEMO_HSA_ACCOUNT_ID);
+    expect(plain.transactions.some((t) => t.accountId === DEMO_HSA_ACCOUNT_ID || t.sourceTransactionId.startsWith("demo-hsa"))).toBe(false);
+  });
+
+  it("adds one account, its own rows and the payback's checking leg, and a ledger that reads them", () => {
+    const off = buildDemo(base);
+    const on = buildDemo({ ...base, hsa: true });
+    expect(on.accounts.length).toBe(off.accounts.length + 1);
+    expect(on.accounts.map((a) => a.account.id)).toContain(DEMO_HSA_ACCOUNT_ID);
+    const before = new Set(off.transactions.map((t) => t.sourceTransactionId));
+    const added = on.transactions.filter((t) => !before.has(t.sourceTransactionId));
+    expect(added.length).toBeGreaterThan(0);
+    const checkingLegs = added.filter((t) => t.accountId !== DEMO_HSA_ACCOUNT_ID);
+    expect(checkingLegs).toHaveLength(1);
+    expect(checkingLegs[0]).toMatchObject({ accountId: ACCOUNT_IDS.checking, amountCents: DEMO_HSA_PAYBACK_CENTS });
+    // Every row the plain build has is still there, unchanged.
+    expect(on.transactions.filter((t) => before.has(t.sourceTransactionId))).toEqual(off.transactions);
+
+    const hsa = on.hsa!;
+    expect(hsa).toMatchObject({ on: true, name: "HSA", startMonth: on.firstMonth, categories: ["Medical", "Dental"], limitCents: 400_000, accountId: DEMO_HSA_ACCOUNT_ID });
+    const accounts = on.accounts.map((a) => a.account);
+    const mapping = Object.fromEntries([...new Set(on.transactions.map((t) => t.sourceCategory ?? "Uncategorized"))].map((c) => [c, c]));
+    const health = healthInputFrom(accounts, hsa, [{ accountId: hsa.accountId, current: true }], mapping);
+    const prepared = prepareTransactions(on.transactions, { rules: [], adjustments: [], accounts, mapping, health });
+    const shown = accounts.map((a) => (a.id === hsa.accountId ? { ...a, healthPot: true, healthPotCurrent: true } : a));
+    const ledger = healthLedger({ prepared, accounts: shown, pot: hsa, limits: [{ year: 2026, limitCents: hsa.limitCents, confirmed: true }], marks: [], today: base.through })!;
+    expect(ledger.depositsCents).toBeGreaterThan(0);
+    // Medical spending since the start: every row filed under a ticked line on a counted account.
+    const medical = on.transactions
+      .filter((t) => t.date >= `${hsa.startMonth}-01` && t.amountCents < 0 && hsa.categories.includes(t.sourceCategory ?? ""))
+      .reduce((sum, t) => sum - t.amountCents, 0);
+    expect(medical).toBeGreaterThan(0);
+    expect(ledger.medicalCents).toBe(medical);
+    expect(ledger.paidBackCents).toBe(DEMO_HSA_PAYBACK_CENTS);
+    expect(ledger.notYetPaidBackCents).toBe(medical - DEMO_HSA_PAYBACK_CENTS);
   });
 });

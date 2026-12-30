@@ -27,6 +27,7 @@ import {
   validateRename,
 } from "../../src/domain/merchants";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { detectRecurring } from "../../src/domain/recurring";
 import { completeMonths, reportEntries } from "../../src/domain/report-view";
 import type { CategorizationRule } from "../../src/domain/rules";
@@ -253,7 +254,7 @@ describe("rules and recurring keep the bank's name", () => {
 
   test("a rename changes no category and no recurring result, only the name shown", () => {
     const renames = renameMap([{ sourceName: "Netflix.com", displayName: "Netflix" }]);
-    const prepared = prepareTransactions(rows, { rules: [rule], adjustments: [], accounts, mapping: {} });
+    const prepared = prepareTransactions(rows, { rules: [rule], adjustments: [], accounts, mapping: {}, health: NO_HEALTH_POT });
     expect(prepared.map((r) => r.sourceCategory)).toEqual(["Streaming", "Streaming", "Streaming"]);
     const series = detectRecurring(prepared, {}, "2026-09-01");
     expect(series.map((s) => [s.key, s.cadence])).toEqual([["netflix.com", "monthly"]]);

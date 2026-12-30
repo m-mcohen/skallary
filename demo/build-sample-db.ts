@@ -143,7 +143,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const base = destination(args.testDir, sampleBuildBase(), !!args.walkthrough);
   const today = localDateIso();
-  const DEMO = buildDemo({ endMonth: args.endMonth ?? today.slice(0, 7), through: today });
+  const DEMO = buildDemo({ endMonth: args.endMonth ?? today.slice(0, 7), through: today, hsa: true });
   const file = dbFile(base);
   assertStampedOrAbsent(file);
   if (args.ifNeeded && isFilledSample(file)) {
@@ -208,6 +208,14 @@ async function main(): Promise<void> {
   // Every interview step done, so the sample opens on its figures, never on the first-run interview.
   for (const step of SETUP_STEPS) setSetupStep(step, "done");
   markSetupFinished("2026-01-01T00:00:00.000Z");
+
+  // The HSA, when the build has one: its settings and its account in one save, then the year's limit.
+  if (DEMO.hsa) {
+    const { saveHealthPot, setHealthLimit } = await import("../server/services/potService.js");
+    const { on, name, startMonth, categories, accountId, limitCents } = DEMO.hsa;
+    saveHealthPot({ on, name, startMonth, categories, accountId });
+    setHealthLimit(Number(DEMO.plan.startDate.slice(0, 4)), limitCents);
+  }
 
   // The budget year and its every-month lines.
   repo.startPlanWithLines(

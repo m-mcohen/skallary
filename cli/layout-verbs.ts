@@ -4,7 +4,7 @@
 import { readFileSync, statSync } from "node:fs";
 import type { AppContext } from "./app-verbs.js";
 import { Refused } from "./sample-mode.js";
-import { EXTRA_LABELS, householdExtras, type ExtraId, type HouseholdFeatures } from "../src/domain/household-features.js";
+import { EXTRA_COMMAND_NAMES, EXTRA_LABELS, householdExtras, type ExtraId, type HouseholdFeatures } from "../src/domain/household-features.js";
 import {
   resetPageLayout, pageResetWords, applyPageLayout, findPage, FIXED_PLACE, hidePage, showPage, type PageLayout,
 } from "../src/domain/page-layout.js";
@@ -339,14 +339,14 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
     if (action === "list" && word === undefined) {
       const extras = householdExtras(features, pages);
       if (argv.includes("--json")) {
-        tools.json(ctx, (Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => ({ id, name: EXTRA_LABELS[id], on: extras[id] })));
+        tools.json(ctx, (Object.keys(EXTRA_LABELS) as ExtraId[]).map((id) => ({ id, name: EXTRA_COMMAND_NAMES[id], on: extras[id] })));
         return true;
       }
-      for (const id of Object.keys(EXTRA_LABELS) as ExtraId[]) ctx.out(`${EXTRA_LABELS[id]}: ${extras[id] ? "on" : "off"}`);
+      for (const id of Object.keys(EXTRA_LABELS) as ExtraId[]) ctx.out(`${EXTRA_COMMAND_NAMES[id]}: ${extras[id] ? "on" : "off"}`);
       return true;
     }
     const normalize = (s: string) => s.trim().toLowerCase().replace(/[- ]/g, "");
-    const id = (Object.keys(EXTRA_LABELS) as ExtraId[]).find((id) => word && (normalize(id) === normalize(word) || normalize(EXTRA_LABELS[id]) === normalize(word) || id === "goals" && normalize(word) === "goals"));
+    const id = (Object.keys(EXTRA_LABELS) as ExtraId[]).find((id) => word && (normalize(id) === normalize(word) || normalize(EXTRA_LABELS[id]) === normalize(word) || normalize(EXTRA_COMMAND_NAMES[id]) === normalize(word) || id === "goals" && normalize(word) === "goals"));
     const hint = 'Run skl features list, or skl features on|off "<extra>".';
     if ((action === "on" || action === "off") && word !== undefined && !id && rest.length === 0) throw new Refused(`There is no extra called "${word}". ${hint}`);
     if (!id || (action !== "on" && action !== "off") || rest.length) throw new Refused(hint);
@@ -356,7 +356,7 @@ export async function runLayoutVerb(argv: string[], ctx: AppContext, tools: Verb
       if (typeof next === "string") throw new Refused(next);
       await tools.call(ctx, "PUT", PAGE_LAYOUT_PATH, next);
     } else await tools.call(ctx, "PUT", "/settings/household-features", { ...features, [id]: on });
-    tools.done(ctx, `${EXTRA_LABELS[id]} is ${on ? "on" : "off"}. Saved data and figures are kept.`);
+    tools.done(ctx, `${EXTRA_COMMAND_NAMES[id]} is ${on ? "on" : "off"}. Saved data and figures are kept.`);
     return true;
   }
   if (words[0] === "pages") {

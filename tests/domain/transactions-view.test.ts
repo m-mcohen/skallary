@@ -376,3 +376,35 @@ describe("notes on transactions", () => {
     expect(filterRows(rows, { ...EMPTY_FILTER, search: "bowling" })).toHaveLength(0);
   });
 });
+
+// The HSA's fields read the role the prepare functions wrote; the row builder never decides it.
+describe("the HSA's per-row fields", () => {
+  const hsa = { pot: { on: true, name: "HSA", startMonth: "2026-01", categories: ["Medical", "Dental"] }, marks: [] as { sourceTransactionId: string; kind: "not_hsa"; updatedAt: string }[] };
+  const medical = txn({ sourceTransactionId: "m1", amountCents: -6000, sourceCategory: "Medical", healthRole: "medical" });
+  const bare = txn({ sourceTransactionId: "m2", amountCents: -2500, sourceCategory: "Medical" });
+  const groceries = txn({ sourceTransactionId: "g1", amountCents: -4000, sourceCategory: "Groceries" });
+  const build = (h: typeof hsa | null | undefined) =>
+    toRows([medical, bare, groceries], accounts, { Medical: "Medical", Groceries: "Groceries" }, new Map(), new Map(), new Map(), null, h);
+
+  test("a medical row with no mark", () => {
+    const [m] = build(hsa);
+    expect(m.healthLedgerRole).toBe("medical");
+    expect(m.healthMark).toBeNull();
+  });
+  test("a mark is carried and leaves the role as it was", () => {
+    const mark = { sourceTransactionId: "m1", kind: "not_hsa" as const, updatedAt: "2026-02-01T00:00:00Z" };
+    const [m] = build({ ...hsa, marks: [mark] });
+    expect(m.healthLedgerRole).toBe("medical");
+    expect(m.healthMark).toEqual(mark);
+  });
+  test("a Groceries row, and a Medical row the pass gave no role, have none", () => {
+    const [, b, g] = build(hsa);
+    expect(g.healthLedgerRole).toBeNull();
+    expect(b.healthLedgerRole).toBeNull();
+  });
+  test("with no HSA, or the HSA off, every row has both null", () => {
+    for (const h of [undefined, null, { ...hsa, pot: { ...hsa.pot, on: false } }]) {
+      for (const r of build(h)) expect([r.healthLedgerRole, r.healthMark]).toEqual([null, null]);
+    }
+  });
+});

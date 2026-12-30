@@ -7,6 +7,7 @@ import type { BigMonth, Plan } from "./plan-types.js";
 import { daysBetween, nearAmount, nextDate } from "./recurring.js";
 import { addMonths } from "./scenario.js";
 import { countedByAccount, isCountedAccount } from "./scope.js";
+import { rowCountsNowhere } from "./pots/health-role.js";
 import type { Account, NormalizedTxn } from "./types.js";
 
 export interface YearlyBill {
@@ -239,7 +240,7 @@ function settled(slot: Slot, asOf: string): boolean {
 
 function matchPayments(input: ProjectionInput) {
   const counted = countedByAccount(input.accounts);
-  const charges = input.txns.filter(t => t.amountCents < 0 && t.date <= input.today && !t.isTransfer && !t.isWash && !t.savingBucket &&
+  const charges = input.txns.filter(t => t.amountCents < 0 && t.date <= input.today && !rowCountsNowhere(t) &&
     isCountedAccount(t.accountId, counted)).sort((a, b) => a.date.localeCompare(b.date) || a.sourceTransactionId.localeCompare(b.sourceTransactionId));
   const { slots, byPayee } = buildSlots(input, Number((charges[0]?.date ?? input.today).slice(0, 4)));
   const picks = new Map<string, Slot>();

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import type { NormalizedTxn } from "../../src/domain/types";
 
 const txn = (over: Partial<NormalizedTxn> & { sourceTransactionId: string }): NormalizedTxn => ({
@@ -13,6 +14,7 @@ describe("prepareTransactions", () => {
     const out = prepareTransactions([txn({ sourceTransactionId: "a", memo: "ZELLE PAT QUINCE", amountCents: -50000 })], {
       rules: [{ id: 1, priority: 100, memoContains: "quince", amountCents: -50000, action: "categorize", toCategory: "Memberships" }],
       adjustments: [],
+      health: NO_HEALTH_POT,
     });
     expect(out[0].sourceCategory).toBe("Memberships");
   });
@@ -23,7 +25,7 @@ describe("prepareTransactions", () => {
         txn({ sourceTransactionId: "out", accountId: "demo-checking", amountCents: -100000 }),
         txn({ sourceTransactionId: "in", accountId: "demo-brokerage", amountCents: 100000 }),
       ],
-      { rules: [], adjustments: [] }
+      { rules: [], adjustments: [], health: NO_HEALTH_POT }
     );
     expect(out.every((t) => t.isTransfer)).toBe(true);
   });
@@ -34,6 +36,7 @@ describe("prepareTransactions", () => {
     const out = prepareTransactions([txn({ sourceTransactionId: "a", memo: "AMAZON", sourceCategory: null })], {
       rules: [{ id: 1, priority: 100, memoContains: "amazon", action: "categorize", toCategory: "Shopping" }],
       adjustments: [{ matchKind: "category_amount", matchCategory: "Shopping", action: "recategorize", toCategory: "Household" }],
+      health: NO_HEALTH_POT,
     });
     expect(out[0].sourceCategory).toBe("Household");
   });
@@ -46,7 +49,7 @@ describe("prepareTransactions", () => {
         txn({ sourceTransactionId: "rent", accountId: "demo-checking", amountCents: -210000, memo: "ZELLE TO LANDLORD" }),
         txn({ sourceTransactionId: "other", accountId: "demo-card-alex", amountCents: -210000, memo: "UNRELATED" , date: "2026-09-25" }),
       ],
-      { rules: [{ id: 1, priority: 100, memoContains: "landlord", action: "categorize", toCategory: "Rent" }], adjustments: [] }
+      { rules: [{ id: 1, priority: 100, memoContains: "landlord", action: "categorize", toCategory: "Rent" }], adjustments: [], health: NO_HEALTH_POT }
     );
     const rent = out.find((t) => t.sourceTransactionId === "rent")!;
     expect(rent.sourceCategory).toBe("Rent");

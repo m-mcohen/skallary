@@ -14,13 +14,19 @@ export const STANDARD_HOUSEHOLD_FEATURES: HouseholdFeatures = {
   partner: true, charityPot: true, holidays: true, yearlyBills: true, taxEstimate: true,
 };
 export const EXTRA_LABELS: Record<ExtraId, string> = {
-  partner: "Partner", charityPot: "Charity pot", holidays: "Holidays", yearlyBills: "Yearly bills",
+  partner: "Partner", charityPot: "Set-aside pot", holidays: "Holidays", yearlyBills: "Yearly bills",
   goals: "Goals and wish list", whatif: "What-ifs", taxEstimate: "Tax estimate",
 };
+/**
+ * The extras' names as skl prints and matches them. The screens call the charityPot extra
+ * "Set-aside pot"; skl keeps its earlier name, "Charity pot", because scripts may read skl's output,
+ * and skl features on|off accepts either name.
+ */
+export const EXTRA_COMMAND_NAMES: Record<ExtraId, string> = { ...EXTRA_LABELS, charityPot: "Charity pot" };
 // One line under each switch, in the setup step and in Settings, Pages and layout.
 export const EXTRA_DESCRIPTIONS: Record<ExtraId, string> = {
   partner: "Track a partner's accounts and pay alongside yours.",
-  charityPot: "Set aside a share of your pay for giving, and see what you owe against what you have given.",
+  charityPot: "Set aside money for one purpose, such as charity or a health savings account (HSA), and see what is owed against what was paid.",
   holidays: "Add an occasional extra to a budget line in a holiday's month, using US holidays or your own calendar.",
   yearlyBills: "Plan bills that come once a year, like insurance or property tax.",
   goals: "Save toward goals and keep a list of things you want.",

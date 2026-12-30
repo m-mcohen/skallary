@@ -169,3 +169,16 @@ test("with no account set aside for the pot, the card says an account is optiona
   fireEvent.click(r.getByText("Save"));
   await waitFor(() => expect(l.setPot).toHaveBeenCalledWith(stored), { timeout: 5000 });
 });
+
+test("the HSA card shows beside the charity card, and not with health={false}", async () => {
+  const health = {
+    getState: async () => ({ pot: null, accountId: null, accountProblem: null, earlierAccountIds: [], limits: [] }),
+    getAccounts: async () => [], getCategories: async () => ["Medical", "Dental"],
+  };
+  const r = render(<CharityPotSettings dataLayer={layer()} health={health} />);
+  expect(await r.findByText("Health savings account (HSA)")).toBeTruthy();
+  cleanup();
+  const r2 = render(<CharityPotSettings dataLayer={layer()} health={false} />);
+  await r2.findByText("Keep a charity pot");
+  expect(r2.queryByText("Health savings account (HSA)")).toBeNull();
+});

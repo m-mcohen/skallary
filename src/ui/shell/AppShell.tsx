@@ -34,6 +34,7 @@ import { formatRoute, navigate, useRoute } from "./router";
 import DashboardSection from "../DashboardSection";
 import { getHouseholdUI, getSetupProgressUI } from "../lib/db-setup";
 import { isSetupStepId } from "../../domain/setup-progress";
+import SetAsidePotHeading from "../SetAsidePotHeading";
 
 const SetupInterview = lazy(() => import("../setup/SetupInterview"));
 const HouseholdSettings = lazy(() => import("../HouseholdSettings"));
@@ -478,7 +479,12 @@ function MainShell() {
                   {/* Real income first: the Forecast runs it; the assumptions below price it. */}
                   <CurrentSalaryCard onChanged={plan.refresh} />
                   {features.taxEstimate && <SalaryAssumptionsCard onChanged={plan.refresh} />}
-                  {features.charityPot && <CharityPotSettings onChanged={plan.refresh} />}
+                  {features.charityPot && (
+                    <section aria-labelledby="set-aside-pot-heading" className="flex flex-col gap-4">
+                      <SetAsidePotHeading />
+                      <CharityPotSettings onChanged={plan.refresh} />
+                    </section>
+                  )}
                 </div>
               )}
               {section === "settings" && tabId === "guide" && <GuideSettings />}

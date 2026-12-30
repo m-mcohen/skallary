@@ -1,4 +1,40 @@
 {
+  "DELETE /pots/hsa/accounts/:id": {
+    "object": {
+      "pot": {
+        "nullable": {
+          "object": {
+            "on": "boolean",
+            "name": "string",
+            "startMonth": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "accountId": {
+        "nullable": "string"
+      },
+      "accountProblem": {
+        "nullable": "string"
+      },
+      "earlierAccountIds": {
+        "array": "string",
+        "allowEmpty": true
+      },
+      "limits": {
+        "array": {
+          "object": {
+            "year": "number",
+            "limitCents": "number",
+            "confirmed": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "DELETE /pots/hsa/marks/:id": "null",
   "DELETE /recurring-choices": "null",
   "GET /account-balance-readings": {
     "array": {
@@ -1114,6 +1150,88 @@
           }
         }
       ]
+    }
+  },
+  "GET /pots/hsa": {
+    "object": {
+      "pot": {
+        "nullable": {
+          "object": {
+            "on": "boolean",
+            "name": "string",
+            "startMonth": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "accountId": {
+        "nullable": "string"
+      },
+      "accountProblem": {
+        "nullable": "string"
+      },
+      "earlierAccountIds": {
+        "array": "string",
+        "allowEmpty": true
+      },
+      "limits": {
+        "array": {
+          "object": {
+            "year": "number",
+            "limitCents": "number",
+            "confirmed": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "GET /pots/hsa/ledger": {
+    "object": {
+      "year": "number",
+      "depositsCents": "number",
+      "limitCents": {
+        "nullable": "number"
+      },
+      "limitConfirmed": "boolean",
+      "limitCarriedFrom": {
+        "nullable": "number"
+      },
+      "roomCents": {
+        "nullable": "number"
+      },
+      "overCents": {
+        "nullable": "number"
+      },
+      "since": "string",
+      "medicalCents": "number",
+      "paidBackCents": "number",
+      "paidStraightCents": "number",
+      "notYetPaidBackCents": "number",
+      "account": {
+        "nullable": {
+          "object": {
+            "id": "string",
+            "name": "string"
+          }
+        }
+      },
+      "balanceCents": {
+        "nullable": "number"
+      },
+      "balanceDate": {
+        "nullable": "string"
+      }
+    }
+  },
+  "GET /pots/hsa/marks": {
+    "array": {
+      "object": {
+        "sourceTransactionId": "string",
+        "kind": "string",
+        "updatedAt": "string"
+      }
     }
   },
   "GET /recurring-choices": {
@@ -2318,6 +2436,100 @@
   },
   "POST /settings/maaser-floor": "null",
   "POST /wishlist": "null",
+  "PUT /pots/hsa": {
+    "object": {
+      "pot": {
+        "nullable": {
+          "object": {
+            "on": "boolean",
+            "name": "string",
+            "startMonth": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "accountId": {
+        "nullable": "string"
+      },
+      "accountProblem": {
+        "nullable": "string"
+      },
+      "earlierAccountIds": {
+        "array": "string",
+        "allowEmpty": true
+      },
+      "limits": {
+        "array": "empty"
+      }
+    }
+  },
+  "PUT /pots/hsa/account": {
+    "object": {
+      "pot": {
+        "nullable": {
+          "object": {
+            "on": "boolean",
+            "name": "string",
+            "startMonth": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "accountId": {
+        "nullable": "string"
+      },
+      "accountProblem": {
+        "nullable": "string"
+      },
+      "earlierAccountIds": {
+        "array": "string",
+        "allowEmpty": true
+      },
+      "limits": {
+        "array": "empty"
+      }
+    }
+  },
+  "PUT /pots/hsa/limits/:year": {
+    "object": {
+      "pot": {
+        "nullable": {
+          "object": {
+            "on": "boolean",
+            "name": "string",
+            "startMonth": "string",
+            "categories": {
+              "array": "string"
+            }
+          }
+        }
+      },
+      "accountId": {
+        "nullable": "string"
+      },
+      "accountProblem": {
+        "nullable": "string"
+      },
+      "earlierAccountIds": {
+        "array": "string",
+        "allowEmpty": true
+      },
+      "limits": {
+        "array": {
+          "object": {
+            "year": "number",
+            "limitCents": "number",
+            "confirmed": "boolean"
+          }
+        }
+      }
+    }
+  },
+  "PUT /pots/hsa/marks/:id": "null",
   "PUT /recurring-choices": "null",
   "PUT /scenarios/:id/what-if": "null",
   "PUT /settings/dashboard-layout": {

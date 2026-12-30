@@ -132,11 +132,12 @@ describe("the review queue the app builds from the sample", () => {
     const { queue, repo } = await queueOf(demo, { learn: true });
     const { prepareTransactions } = await import("../../src/domain/pipeline.js");
     const { ruleKeyFor } = await import("../../src/domain/rules.js");
+    const { readHealthInput } = await import("../../src/data/health-input.node.js");
     const mapping = repo.getCategoryMappings();
     // The rule `skl review` uses (lane 4, src/domain/review.ts likelyCategory), written out the same way: the
     // history is the prepared rows (rules and corrections applied); a row's key is the one `skl file --all`
     // uses (ruleKeyFor); every earlier filed, non-transfer row with that key must sit in one category.
-    const history = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts: repo.getAccounts(), mapping });
+    const history = prepareTransactions(repo.getTransactions(), { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts: repo.getAccounts(), mapping, health: readHealthInput(repo) });
     const likely = (t: (typeof queue)[number]): string | null => {
       const key = ruleKeyFor(t);
       if (!key) return null;

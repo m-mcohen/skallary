@@ -19,6 +19,7 @@ import { assertSampleServer, Refused } from "./sample-mode.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { REVIEW_USAGE, reviewArgsOrRefuse, runReviewVerb } from "./review-verbs.js";
+import { POT_USAGE, runPotVerb } from "./pot-verbs.js";
 import { formatMonthShort, formatPeriodLabel } from "../src/domain/period.js";
 import { emptyBudgetWords, type EmptyBudgetPot, type EmptyBudgetWhatIf } from "../src/domain/forecast-view.js";
 import type { SpendingReport } from "../src/domain/spending-report.js";
@@ -45,6 +46,8 @@ skl plan create <id> <name> <start YYYY-MM-DD> <end YYYY-MM-DD>  (file)
 skl plan list                                               (file)
 skl pot floor <dollars>
 skl pot account "<account name part>"
+
+${POT_USAGE}
 
 Reports
 skl merchants ["<merchant>"] [<period>] [--line "<line>"]
@@ -105,7 +108,7 @@ export function commandUsage(cmd: string | undefined): string | null {
 }
 
 export function renderHouseholdUsage(extras: HouseholdExtras): string {
-  return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")))
+  return APP_USAGE.split("\n\n").filter((block) => !(!extras.goals && (block.startsWith("Goals\n") || block.startsWith("Wish list\n"))) && !(!extras.whatif && block.startsWith("What-ifs\n")) && !(!extras.charityPot && block.startsWith("HSA\n")))
     .map((block) => block.split("\n").filter((line) => extras.charityPot || !line.startsWith("skl pot "))
       .map((line) => !extras.whatif && /^skl (forecast|runway) /.test(line) ? line.split(" [")[0] : !extras.whatif && line.startsWith("The Forecast screen's 24 months.") ? "The Forecast screen's 24 months." : line).join("\n"))
     .join("\n\n");
@@ -698,7 +701,7 @@ async function runVerb(argv: string[], ctx: AppContext, today: string, sampleLin
   const words = positional(argv);
   const [cmd, sub, ...rest] = words;
   const friendlyWish = cmd === "wishlist" && sub === "add" && rest.length === 2;
-  const appVerb = cmd === "review" || cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
+  const appVerb = cmd === "review" || cmd === "spending" || cmd === "merchants" || cmd === "transactions" || cmd === "forecast" || cmd === "runway" || cmd === "accounts" || cmd === "recurring" || cmd === "pot" || cmd === "file" || cmd === "sync" || cmd === "what-if" || cmd === "hsa" || friendlyWish || (cmd === "budget" && sub === "change") || (LAYOUT_COMMANDS.includes(cmd) && !(cmd === "pack" && sub === "check"));
   // The sample commands window reaches only the sample, so its refusals of the words start with the sample line.
   sampleLine.sample = appVerb && ctx.sample === true;
   if (cmd === "forecast" || cmd === "runway") forecastArgsOrRefuse(cmd, argv);
@@ -713,6 +716,7 @@ async function runVerb(argv: string[], ctx: AppContext, today: string, sampleLin
   }
   if (await runLayoutVerb(argv, ctx, { call, done, flag, positional, json })) return true;
 
+  if (await runPotVerb(argv, ctx, today, { call, done, flag, positional, json, accountsByName })) return true;
   if (cmd === "review") {
     await runReviewVerb(argv, ctx, { call, done, flag, positional, json });
     return true;

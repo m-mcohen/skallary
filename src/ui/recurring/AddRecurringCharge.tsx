@@ -23,6 +23,7 @@ import { displayAccountName } from "../../domain/account-display";
 import { formatCents } from "../../domain/money";
 import { formatShortDate, localDateIso } from "../../domain/period";
 import { prepareForRollup } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import type { BudgetLine } from "../../domain/plan-types";
 import { detectRecurring, type Cadence } from "../../domain/recurring";
 import { CADENCE_LABELS } from "../../domain/recurring-choices";
@@ -178,7 +179,7 @@ export function AddRecurringDialog({ open, from, planId, yearlyBillsOn = true, o
         ]);
         if (cancelled) return;
         // The server already ran the rules and the pair matcher on these rows.
-        const prepared = prepareForRollup(txns, adjustments, accounts, mapping);
+        const prepared = prepareForRollup(txns, adjustments, accounts, mapping, healthInputOf(accounts, mapping));
         const series = detectRecurring(prepared, mapping, today, choices);
         const names = Object.fromEntries(accounts.map((a) => [a.id, displayAccountName(a.name)]));
         const spendable = accounts.filter((a) => a.includeInSpend !== false);

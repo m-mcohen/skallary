@@ -32,6 +32,7 @@ import {
   type Db,
 } from "./lib/db";
 import { prepareTransactions } from "../domain/pipeline";
+import { healthInputOf } from "../domain/pots/health-pot";
 import { rollupMonthly, type MonthlyRollup } from "../domain/rollups";
 import { cashFlowByMonth, savingsRate, type MonthTotals } from "../domain/reports";
 import { bucketsFor, reportEntries, reportRange, type DateRange, type ReportEntry } from "../domain/report-view";
@@ -353,7 +354,7 @@ export default function ReportsSection({
     // Prepared HERE, once. rollupMonthly runs classify() upstream, so a
     // category in this rollup is the same category the Budget counts under.
     // Rules read the bank's name; the rename list only names the merchants below.
-    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
+    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping, health: healthInputOf(accounts, mapping) });
     setLoaded({ prepared, accounts, mapping, renames: renameMap(renames, { zelleByMemo }) });
   }, [deps]);
 

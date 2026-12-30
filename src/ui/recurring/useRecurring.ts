@@ -27,6 +27,7 @@ import {
   type Db,
 } from "../lib/db";
 import { prepareForRollup } from "../../domain/pipeline";
+import { healthInputOf } from "../../domain/pots/health-pot";
 import { auditAgainstBudget, detectRecurring, type BillsAudit, type RecurringSeries } from "../../domain/recurring";
 import type { RecurringChoice, RecurringChoiceInput } from "../../domain/recurring-choices";
 import { displayAccountName } from "../../domain/account-display";
@@ -155,8 +156,8 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       deps.getZelleMemoNames(db).catch(() => false),
       deps.getExpectedCharges(db).catch(() => null),
     ]);
-    // The server already ran the rules and the pair matcher on these rows.
-    const prepared = prepareForRollup(txns, adjustments, [], mapping);
+    // The server already ran the rules and the pair matcher on these rows. The HSA reads the stamps on the accounts.
+    const prepared = prepareForRollup(txns, adjustments, [], mapping, healthInputOf(accounts, mapping));
     const series = detectRecurring(prepared, mapping, asOf, choices ?? []);
     const recurringCategories = settings.filter((s) => s.recurring === true).map((s) => s.planningCategory);
     setData({

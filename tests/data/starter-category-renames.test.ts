@@ -4,6 +4,7 @@ import { NodeRepository } from "../../src/data/repo.node";
 import { applyStarterCategoryRenames, STARTER_RENAMES_KEY } from "../../src/data/starter-category-renames.node";
 import { classify } from "../../src/domain/dedup";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { readHealthInput } from "../../src/data/health-input.node";
 import { rollupMonthly } from "../../src/domain/rollups";
 import type { Account, NormalizedTxn } from "../../src/domain/types";
 
@@ -194,7 +195,7 @@ test("opening a repository never runs the rename (file commands and fixtures sta
 function totals(repo: NodeRepository): Record<string, number> {
   const accounts = repo.getAccounts() as Account[];
   const mapping = repo.getCategoryMappings();
-  const prepared = prepareTransactions(repo.getTransactions() as NormalizedTxn[], { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping });
+  const prepared = prepareTransactions(repo.getTransactions() as NormalizedTxn[], { rules: repo.getCategorizationRules(), adjustments: repo.getTransactionAdjustments(), accounts, mapping, health: readHealthInput(repo) });
   const out: Record<string, number> = {};
   for (const r of rollupMonthly(prepared, accounts, mapping)) out[r.planningCategory + "/" + r.kind] = (out[r.planningCategory + "/" + r.kind] ?? 0) + r.amountCents;
   return out;

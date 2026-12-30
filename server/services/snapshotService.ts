@@ -16,24 +16,39 @@ import type { SnapshotHistoryEntry } from "../../src/domain/notes-types.js";
 import { trailingMonthlyBurnCents } from "../../src/domain/burn.js";
 import { withEffectiveInclude } from "../../src/domain/account-filter.js";
 import { getIncludePartnerAccounts } from "./settingsService.js";
+import { healthInputOnRead } from "./healthAccounts.js";
+import type { Account, NormalizedTxn } from "../../src/domain/types.js";
 
-export function writeSnapshot(planId: string, note: string | null = null): SnapshotHistoryEntry {
+/**
+ * The accounts and prepared rows a snapshot works from, as stored (never through withPotAccount),
+ * exported so a test can read them. The HSA reads its own input from the stored rows.
+ */
+export function snapshotPrepared(): { accounts: Account[]; prepared: NormalizedTxn[] } {
   const repo = sqliteFinanceRepository();
   // The EFFECTIVE account list, as every screen reads it: the partner's own
   // accounts drop out unless the include setting is on, so a snapshot's
   // Drawable always agrees with the top bar's.
   const accounts = withEffectiveInclude(repo.getAccounts(), getIncludePartnerAccounts());
+  const prepared = prepareTransactions(repo.getTransactions(), {
+    rules: repo.getCategorizationRules(),
+    adjustments: repo.getTransactionAdjustments(),
+    accounts,
+    mapping: repo.getCategoryMappings(),
+    health: healthInputOnRead(),
+  });
+  return { accounts, prepared };
+}
+
+export function writeSnapshot(planId: string, note: string | null = null): SnapshotHistoryEntry {
+  const repo = sqliteFinanceRepository();
+  const { accounts, prepared } = snapshotPrepared();
   const balances = repo.getAccountBalances();
   const drawableCents = drawableLiquidCents(accounts, balances);
 
   // Server-side reprise of what useMastheadSummary computes on the client.
   // Same pipeline, same rollup, so the snapshot reads what the Forecast screen
   // would have said at this moment.
-  const txns = repo.getTransactions();
-  const rules = repo.getCategorizationRules();
-  const adjustments = repo.getTransactionAdjustments();
   const mapping = repo.getCategoryMappings();
-  const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
   const rollups = rollupMonthly(prepared, accounts, mapping);
   const now = new Date().toISOString();
   // MONTHLY averages over complete months (src/domain/burn.ts). These columns

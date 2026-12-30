@@ -6,6 +6,7 @@
 // same Recurring list, on a fixture with an older rule for the same merchant.
 import { expect, test } from "vitest";
 import { prepareTransactions } from "../../src/domain/pipeline";
+import { NO_HEALTH_POT } from "../../src/domain/pots/health-pot";
 import { rollupMonthly } from "../../src/domain/rollups";
 import { detectRecurring } from "../../src/domain/recurring";
 import type { CategorizationRule } from "../../src/domain/rules";
@@ -28,7 +29,7 @@ const older: CategorizationRule = { id: 1, priority: 100, payeeContains: "shell"
 
 /** What you read: monthly totals by category and kind, and the Recurring list. */
 function figures(rules: CategorizationRule[], adjustments: TransactionAdjustment[], choices: RecurringChoice[]) {
-  const prepared = prepareTransactions(txns, { rules, adjustments, accounts });
+  const prepared = prepareTransactions(txns, { rules, adjustments, accounts, health: NO_HEALTH_POT });
   return {
     rollups: rollupMonthly(prepared, accounts, {}),
     recurring: detectRecurring(prepared, {}, "2026-10-05", choices).map((s) => [s.key, s.cadence]),

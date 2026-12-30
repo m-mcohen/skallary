@@ -61,6 +61,9 @@ import { buildFiling, type CategorizationLogEntry, type FilingInput, type Recurr
 import { recurringChange, repeatStateFor, type RepeatState } from "../domain/repeat-state";
 import { financeGridTheme } from "./lib/grid-theme";
 import { prepareTransactions } from "../domain/pipeline";
+import { healthInputOf, healthRoleTakesMark, type HealthMark, type HealthPot } from "../domain/pots/health-pot";
+import { deleteHealthMarkUI, getHealthMarksUI, getHealthPotUI, saveHealthMarkUI, type HealthPotState } from "./lib/db-pots";
+import HealthMarkCell from "./transactions/HealthMarkCell";
 import {
   EMPTY_FILTER,
   filterRows,
@@ -117,6 +120,11 @@ export interface TransactionsDataLayer {
   getCharityPot: () => Promise<Pick<CharityPot, "on" | "name" | "kind" | "counts"> | null>;
   saveMaaserMark: typeof saveMaaserMarkUI;
   deleteMaaserMark: typeof deleteMaaserMarkUI;
+  /** The HSA and its marks. Left out, they are read from the server; a failed read shows no HSA switch. */
+  getHealthPot?: () => Promise<HealthPotState>;
+  getHealthMarks?: () => Promise<HealthMark[]>;
+  saveHealthMark?: (id: string) => Promise<void>;
+  deleteHealthMark?: (id: string) => Promise<void>;
   /** The user's recurring choices, for Mark as recurring. */
   getRecurringChoices: (db: Db) => Promise<RecurringChoice[]>;
   saveRecurringChoice: (db: Db, choice: RecurringChoiceInput) => Promise<void>;
@@ -171,6 +179,8 @@ interface Loaded {
   marks: Map<string, MaaserMark>;
   /** The charity pot; null: off; undefined: not read (the marks follow the user's own accounts). */
   pot: Pick<CharityPot, "on" | "name" | "kind" | "counts"> | null | undefined;
+  /** The HSA and its marks; null when it is off or could not be read. */
+  health: { pot: HealthPot; marks: HealthMark[] } | null;
 }
 
 export interface TransactionsSectionProps {
@@ -288,10 +298,20 @@ export default function TransactionsSection({
       deps.getMaaserMarks(db),
       deps.getCharityPot().catch(() => undefined),
     ]);
+    // An extra: with the HSA unread, no row shows its switch and no figure changes.
+    const health = await (async () => {
+      try {
+        const state = await (deps.getHealthPot ?? getHealthPotUI)();
+        if (!state.pot?.on) return null;
+        return { pot: state.pot, marks: await (deps.getHealthMarks ?? getHealthMarksUI)() };
+      } catch {
+        return null;
+      }
+    })();
     // Prepared HERE, once: rules, the transfer matcher, and every manual
     // correction resolve in this one pass. Rules and the recurring finder read the
     // bank's name; the rename list only names the Merchant column.
-    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
+    const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping, health: healthInputOf(accounts, mapping) });
     setLoaded({
       txns: prepared,
       accounts,
@@ -303,6 +323,7 @@ export default function TransactionsSection({
       notes: new Map(notes.map((n) => [n.sourceTransactionId, n.note])),
       marks: new Map(marks.map((m) => [m.sourceTransactionId, m])),
       pot,
+      health,
     });
   }, [deps, asOfDate]);
 
@@ -361,7 +382,7 @@ export default function TransactionsSection({
   }, [wantedCategoriesKey]);
 
   const rows = useMemo(
-    () => (loaded ? toRows(loaded.txns, loaded.accounts, loaded.mapping, loaded.renames, loaded.notes, loaded.marks, loaded.pot) : []),
+    () => (loaded ? toRows(loaded.txns, loaded.accounts, loaded.mapping, loaded.renames, loaded.notes, loaded.marks, loaded.pot, loaded.health) : []),
     [loaded]
   );
   // A restored or linked filter on "Gas" follows the starter rename to "Gasoline" when the rename ran
@@ -403,6 +424,10 @@ export default function TransactionsSection({
   // The pot column shows while the pot is on (or, when it could not be read, as it always has).
   const pot = loaded?.pot;
   const potOn = features.charityPot && (pot === undefined || (pot !== null && pot.on));
+  // The HSA's switch shares the column; it shows with the charity pot off too.
+  const hsa = loaded?.health ?? null;
+  const hsaOn = hsa !== null;
+  const potHeading = potOn && hsaOn ? `${potLabel(pot)} and ${hsa.pot.name}` : hsaOn ? hsa.pot.name : potLabel(potOn ? pot : null);
   const columns = useMemo<ColDef<TxnRow>[]>(
     () => [
       // "Sep 30", the year only outside this year; the ISO value still sorts.
@@ -428,8 +453,8 @@ export default function TransactionsSection({
       {
         // The two per-row pot marks: only on rows where one applies, and only while the pot is on.
         colId: "maaser",
-        headerName: potLabel(potOn ? pot : null),
-        hide: !potOn,
+        headerName: potHeading,
+        hide: !potOn && !hsaOn,
         width: 200,
         sortable: false,
         cellRenderer: (p: ICellRendererParams<TxnRow>) => (p.data ? <MaaserMarkCellFor row={p.data} /> : null),
@@ -469,7 +494,7 @@ export default function TransactionsSection({
           ]
         : []),
     ],
-    [runs, potOn, pot]
+    [runs, potOn, pot, hsaOn, potHeading]
   );
 
   /**
@@ -535,6 +560,16 @@ export default function TransactionsSection({
       const id = row.txn.sourceTransactionId;
       if (choice === null) await deps.deleteMaaserMark(db, id);
       else await deps.saveMaaserMark(db, { sourceTransactionId: id, kind: choice.kind, countedCents: choice.countedCents });
+      await reload();
+    },
+    [deps, reload]
+  );
+
+  const saveHealth = useCallback(
+    async (row: TxnRow, counted: boolean) => {
+      const id = row.txn.sourceTransactionId;
+      if (counted) await (deps.deleteHealthMark ?? deleteHealthMarkUI)(id);
+      else await (deps.saveHealthMark ?? saveHealthMarkUI)(id);
       await reload();
     },
     [deps, reload]
@@ -617,7 +652,7 @@ export default function TransactionsSection({
 
   return (
     <RecurringContext.Provider value={recurringContext}>
-    <PickerContext.Provider value={{ categories: loaded?.categories ?? [], apply, saveNote, saveMaaser, busy, pot }}>
+    <PickerContext.Provider value={{ categories: loaded?.categories ?? [], apply, saveNote, saveMaaser, saveHealth, busy, pot, potOn, hsaName: hsa?.pot.name ?? null }}>
     <div className="flex min-w-0 flex-col gap-3">
       {error && <p className="text-sm text-destructive">{error}</p>}
 
@@ -891,9 +926,14 @@ const PickerContext = createContext<{
   apply: (row: TxnRow, choice: string, alsoRule: boolean, created: boolean, extras: FilingExtrasChoice) => void;
   saveNote: (row: TxnRow, note: string) => Promise<void>;
   saveMaaser: (row: TxnRow, choice: MaaserMarkChoice) => Promise<void>;
+  saveHealth: (row: TxnRow, counted: boolean) => Promise<void>;
   busy: boolean;
   /** The charity pot, for its name and kind on the mark cells. */
   pot?: Pick<CharityPot, "on" | "name" | "kind" | "counts"> | null;
+  /** Whether the charity pot's marks show. */
+  potOn: boolean;
+  /** The HSA's name while it is on; null otherwise. */
+  hsaName: string | null;
 } | null>(null);
 
 /** What the picker's Note box and This repeats say at the moment of the pick. */
@@ -917,7 +957,14 @@ function NoteCellFor({ row }: { row: TxnRow }) {
  */
 function MaaserMarkCellFor({ row }: { row: TxnRow }) {
   const ctx = useContext(PickerContext);
-  if (!ctx || row.maaserRole === null) return null;
+  if (!ctx) return null;
+  // A row with a charity role keeps its charity cell; the HSA gives no role on the giving account.
+  if (row.maaserRole === null || !ctx.potOn) {
+    if (ctx.hsaName !== null && healthRoleTakesMark(row.healthLedgerRole)) {
+      return <HealthMarkCell counted={row.healthMark === null} potName={ctx.hsaName} onSave={(counted) => void ctx.saveHealth(row, counted)} />;
+    }
+    return null;
+  }
   if (row.maaserRole === "income" && ctx.pot && ctx.pot.kind !== "percent") return null;
   return <MaaserMarkCell role={row.maaserRole} mark={row.maaserMark} amountCents={row.txn.amountCents} potName={potLabel(ctx.pot)} onSave={(choice) => ctx.saveMaaser(row, choice)} />;
 }
