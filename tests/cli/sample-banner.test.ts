@@ -3,6 +3,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
+import { createServer, type AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runAppVerb, SAMPLE_BANNER } from "../../cli/app-verbs.js";
@@ -67,6 +68,22 @@ test("when the app does not say whether it is the sample, the command is refused
     expect(asked, label).toEqual(["/api/instance"]);
     expect(lines, label).toEqual([]);
   }
+});
+
+test("when nothing is listening, the refusal says the app is not open and how to open it", async () => {
+  const opening = process.platform === "win32" ? "Open it again from the Start menu." : "Open it again with start.sh.";
+  // A stand-in for the error fetch gives when the connection is refused.
+  vi.stubGlobal("fetch", vi.fn(async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }); }));
+  await expect(app("spending")).rejects.toThrow(`Skallary is not open at http://127.0.0.1:4357, so nothing was read or changed. ${opening} Then try again.`);
+  vi.unstubAllGlobals();
+  // The real thing: a port that was just freed, so nothing answers there.
+  const server = createServer();
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const port = (server.address() as AddressInfo).port;
+  await new Promise<void>((done) => server.close(() => done()));
+  const lines: string[] = [];
+  await expect(runAppVerb(["spending"], { base: `http://127.0.0.1:${port}`, dryRun: false, out: (l) => lines.push(l) })).rejects.toThrow(`Skallary is not open at http://127.0.0.1:${port}, so nothing was read or changed.`);
+  expect(lines).toEqual([]);
 });
 
 test("--json from the sample stays valid JSON, with the answer under result", async () => {
