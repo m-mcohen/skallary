@@ -3,8 +3,10 @@
 // The one place the transaction-preparation order is defined, so the server
 // (seedBudgetService) and the UI can't drift into applying these layers
 // differently and producing two different budgets from the same rows.
+import { isTransferCategory } from "./dedup";
 import { applyRules, type CategorizationRule } from "./rules";
 import { matchTransfers } from "./transfers";
+import { isCardAccount } from "./runway";
 import { classifySavings } from "./savings";
 import { applyAdjustments, type TransactionAdjustment } from "./adjustments";
 import type { Account, NormalizedTxn } from "./types";
@@ -21,6 +23,35 @@ export interface PreparationInputs {
   accounts?: Account[];
   /** The category mapping, so the wash rule knows a mapped return is a return. */
   mapping?: Record<string, string>;
+}
+
+/**
+ * Rules, then transfer matching: the half of the preparation the server does before
+ * it sends rows. Safe to run again on rows that have been through it.
+ *
+ * Money out on a card is a purchase, so a feed that labels one a transfer or a card
+ * payment is wrong, and believing it hides the purchase from spending. The label is
+ * set aside, and a rule that files into the card payment line is passed over (a rule on
+ * a bank's name also matches a trip booked through that bank). The purchase then takes its next matching
+ * rule, or waits in the review list. The user can still say a charge is a transfer,
+ * such as a cash advance: a rule with the transfer action and a correction both stand.
+ */
+export function sortFeedRows(
+  transactions: NormalizedTxn[],
+  { rules, accounts = [], mapping = {} }: Omit<PreparationInputs, "adjustments">
+): NormalizedTxn[] {
+  const cards = new Set(accounts.filter(isCardAccount).map((a) => a.id));
+  const isCharge = (t: NormalizedTxn) => t.amountCents < 0 && cards.has(t.accountId);
+  const saysTransfer = (category: string | null | undefined) =>
+    !!category && (category.trim().toLowerCase() === "transfer" || isTransferCategory(mapping[category] ?? category));
+
+  const unlabeled = transactions.map((t) =>
+    isCharge(t) && (t.isTransfer || saysTransfer(t.sourceCategory))
+      ? { ...t, isTransfer: false, ...(saysTransfer(t.sourceCategory) ? { sourceCategory: null, droppedCategory: t.sourceCategory } : {}) }
+      : t
+  );
+  const ruled = applyRules(unlabeled, rules, (t, rule) => rule.action === "categorize" && isCharge(t) && saysTransfer(rule.toCategory));
+  return matchTransfers(ruled, accounts);
 }
 
 /**
@@ -48,7 +79,7 @@ export function prepareTransactions(
   { rules, adjustments, accounts = [], mapping = {} }: PreparationInputs
 ): NormalizedTxn[] {
   return applyAdjustments(
-    classifySavings(matchTransfers(applyRules(transactions, rules), accounts), accounts, mapping),
+    classifySavings(sortFeedRows(transactions, { rules, accounts, mapping }), accounts, mapping),
     adjustments
   );
 }

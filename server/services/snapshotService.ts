@@ -33,7 +33,7 @@ export function writeSnapshot(planId: string, note: string | null = null): Snaps
   const rules = repo.getCategorizationRules();
   const adjustments = repo.getTransactionAdjustments();
   const mapping = repo.getCategoryMappings();
-  const prepared = prepareTransactions(txns, { rules, adjustments, accounts });
+  const prepared = prepareTransactions(txns, { rules, adjustments, accounts, mapping });
   const rollups = rollupMonthly(prepared, accounts, mapping);
   const now = new Date().toISOString();
   // MONTHLY averages over complete months (src/domain/burn.ts). These columns

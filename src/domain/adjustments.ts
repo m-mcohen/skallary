@@ -25,7 +25,7 @@ function matches(txn: NormalizedTxn, adj: TransactionAdjustment): boolean {
   // A null/undefined matchAmountCents means "any amount in this category" (a
   // category-only rule, e.g. treat every set-aside inflow as a transfer).
   return (
-    txn.sourceCategory === adj.matchCategory &&
+    (txn.sourceCategory === adj.matchCategory || (!!txn.droppedCategory && txn.droppedCategory === adj.matchCategory)) &&
     (adj.matchAmountCents == null || txn.amountCents === adj.matchAmountCents)
   );
 }

@@ -75,6 +75,8 @@ export interface NormalizedTxn {
   /** True while the transaction is authorized but not yet settled. */
   pending?: boolean;
   // Fields set by the pipeline, not by any feed.
+  /** The transfer label sortFeedRows took off a card charge. Corrections by category still match on it. */
+  droppedCategory?: string | null;
   /**
    * The account the pair matcher paired this leg with. The saving rule needs it
    * to ask whether the money crossed into a savings destination; the matcher
