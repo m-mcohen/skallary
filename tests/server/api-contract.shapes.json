@@ -376,6 +376,25 @@
       }
     }
   },
+  "GET /expected-charges": {
+    "array": {
+      "object": {
+        "id": "number",
+        "label": "string",
+        "amountCents": "number",
+        "planningCategory": "string",
+        "accountId": {
+          "nullable": "string"
+        },
+        "dayOfMonth": "number",
+        "startMonth": "string",
+        "createdAt": "string",
+        "archivedAt": {
+          "nullable": "string"
+        }
+      }
+    }
+  },
   "GET /first-steps": {
     "object": {
       "show": "boolean",

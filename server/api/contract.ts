@@ -70,6 +70,7 @@ export const STABLE_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/yearly/occurrences" },
   { method: "GET", path: "/yearly/proposals" },
   { method: "GET", path: "/yearly/raises" },
+  { method: "GET", path: "/expected-charges" },
   { method: "GET", path: "/bank/status" },
   { method: "GET", path: "/settings/page-layout" },
   { method: "GET", path: "/settings/household-features" },

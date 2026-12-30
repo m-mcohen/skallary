@@ -9,6 +9,7 @@ import { Router } from "express";
 import { API_VERSION } from "./contract.js";
 import { bankRoutes } from "./bankRoutes.js";
 import { yearlyCostsRoutes } from "./yearlyCostsRoutes.js";
+import { expectedChargesRoutes } from "./expectedChargesRoutes.js";
 import * as readService from "../services/readService.js";
 import * as connectorService from "../services/connectorService.js";
 import * as categorizationService from "../services/categorizationService.js";
@@ -30,6 +31,7 @@ import { reopenInstruction } from "../idleStop.js";
 export function routes(): Router {
   const r = Router();
   r.use(yearlyCostsRoutes());
+  r.use(expectedChargesRoutes());
   // The household settings: the names, and whether the partner's own accounts count.
   r.use(settingsRoutes());
   // Settings, Backups, and the daily backup when it is due.

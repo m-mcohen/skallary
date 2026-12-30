@@ -101,6 +101,8 @@ beforeAll(async () => {
   await writeYearly(repo, account, "2026-12-01");
   const { yearlyCostsService } = await import("../../server/services/yearlyCostsService.js");
   yearlyCostsService().addBill({ planningCategory: "Groceries", label: "Invented missed annual bill", payeeKey: "invented missed bill", accountId: account, amountCents: 5000, months: ["03"] });
+  const { expectedChargesService } = await import("../../server/services/expectedChargesService.js");
+  expectedChargesService().add({ label: "Invented expected gym", amountCents: 4500, planningCategory: "Groceries", accountId: null, firstPayment: "2026-12-05" });
   repo.setCategoryMapping("Invented garden", "Groceries");
   repo.upsertTransactions(["2025", "2026"].map(year => ({ ...demo.transactions[0], sourceTransactionId: `contract-garden-${year}`, accountId: account,
     date: `${year}-03-05`, amountCents: -900000, sourceCategory: "Invented garden", merchant: `Invented garden ${year}`, payee: `Invented garden ${year}`, isTransfer: false })), "csv");

@@ -182,7 +182,7 @@ The current balance of each account. Drawable, net worth, goals and the Forecast
 One row per bank account, card, loan or investment account, with the switches that decide how it counts.
 
 - **Key**: `id`. Bank-feed ids look like `simplefin:<connection>:<account>`; the sample and older imports use other forms.
-- **Links**: `account_balances`, `account_balance_readings` and `goal_account_links` point here with foreign keys. `transactions`, `holdings`, `categorization_rules`, `recurring_choices`, `yearly_bills` and `categorization_log.recurring_account_id` point here softly.
+- **Links**: `account_balances`, `account_balance_readings` and `goal_account_links` point here with foreign keys. `transactions`, `holdings`, `categorization_rules`, `recurring_choices`, `yearly_bills`, `expected_charges` and `categorization_log.recurring_account_id` point here softly.
 - **Written by**: the bank sync (`upsertAccounts` and `setAccountBalance` in `server/services/simplefinService.ts`), which refreshes the name, bank and type but never the user's switches. The sample bank loader. The switches on **Settings, Accounts** (also shown in the interview's Accounts step), the type on **Settings, Bank connection**, `skl account include|exclude <accountId>` (file) and `skl pot account "<name part>"`.
 - **Read by**: almost every screen through `GET /api/accounts` (switches made effective) or `GET /api/accounts/manage` (stored values); `skl accounts`, `skl account list`, `skl goal list` and `skl runway`.
 
@@ -429,9 +429,9 @@ An audit trail of changes to budget lines, dated changes, big months, month note
 | Column | Type | Meaning |
 | --- | --- | --- |
 | `id` | INTEGER, key | Row number. |
-| `entity_type` | TEXT | What changed: `budget_line`, `budget_change`, `big_month`, `month_note`, `yearly_bill`, `raise` or `holiday_calendar`. |
+| `entity_type` | TEXT | What changed: `budget_line`, `budget_change`, `big_month`, `month_note`, `yearly_bill`, `raise`, `holiday_calendar` or `expected_charge`. |
 | `entity_id` | TEXT | Which one. `budget_line`: `<planId>:<line>:<period or empty>`. `budget_change`: `budget_change:<planId>:<line>`. `big_month`: `big_month:<id>`. `month_note`: `month_note:<planId>:<line>:<YYYY-MM>`. The rest: the bill, raise or calendar id. |
-| `field` | TEXT | What part changed. `budget_line`: `amount_cents`. `budget_change`: `cleared`, `from <YYYY-MM>` or `goal <goalId> from <YYYY-MM>`. `big_month`: `added`, `changed` or `deleted`. `month_note`: `note`. `yearly_bill`: `terms`, `bill`, `shares` or `event`. `raise`: `raise`. `holiday_calendar`: `calendar`, `on` or `holidays`. |
+| `field` | TEXT | What part changed. `budget_line`: `amount_cents`. `budget_change`: `cleared`, `from <YYYY-MM>` or `goal <goalId> from <YYYY-MM>`. `big_month`: `added`, `changed` or `deleted`. `month_note`: `note`. `yearly_bill`: `terms`, `bill`, `shares` or `event`. `raise`: `raise`. `holiday_calendar`: `calendar`, `on` or `holidays`. `expected_charge`: `created`, `changed` or `removed`. |
 | `old_value` | TEXT | The value before, as text or JSON. On `budget_line` rows, amounts are cents with yearly bill shares taken out; on `budget_change` rows they are gross, shares included. Empty for something new. |
 | `new_value` | TEXT | The value after. Empty when removed or cleared. |
 | `timestamp` | TEXT | Timestamp of the change. |
@@ -455,6 +455,27 @@ Problems with the data carried over from the budget log kept before the app, and
 | `status` | TEXT | `open` or `resolved`; anything but `open` reads as resolved. |
 | `resolution` | TEXT | How it was resolved, or empty. |
 | `created_at` | TEXT | When it was recorded. |
+
+### `expected_charges`
+
+Monthly charges the household expects but has not paid yet, such as a new gym or a new phone plan. Recurring: Monthly shows each one from its start month on and counts it in the month's remaining due until a payment for it comes in: a spending transaction that month with the same shown merchant name (any capitals), an amount within 10%, and the same account when one is set. Once the recurring finder has a series for the same name (and account, when set), the expected charge is no longer shown, so nothing is counted twice.
+
+- **Key**: `id`.
+- **Links**: `account_id` points softly at `accounts`; `planning_category` names a spending line.
+- **Written by**: **Add a recurring charge**, **Not in my spending yet**, Every month, and **Edit** and **Remove** under **Charges you expect**, on **Recurring: Monthly** (`expectedChargesService`). Each change adds a `change_log` row. No `skl` command.
+- **Read by**: `expectedForMonth` (`src/domain/expected-charges.ts`), on Recurring: Monthly.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | INTEGER, key | Row number. |
+| `label` | TEXT | The name, as the charge is expected to show on a statement, up to 200 characters. |
+| `amount_cents` | INTEGER | Amount expected each month, in positive cents. |
+| `planning_category` | TEXT | The spending line (not Charity). |
+| `account_id` | TEXT | The account it will be paid from, or empty for any account. |
+| `day_of_month` | INTEGER | The day it is due, 1 to 31; a shorter month uses its last day. |
+| `start_month` | TEXT | The first month it is expected, such as `2027-01`. |
+| `created_at` | TEXT | Timestamp it was added. |
+| `archived_at` | TEXT | Timestamp it was removed. Empty while active. |
 
 ### `goal_account_links`
 

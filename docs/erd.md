@@ -273,7 +273,7 @@ erDiagram
 
 ## Yearly bills, raises and holidays
 
-A yearly bill plans a once-a-year cost in its due months, and `yearly_bill_shares` takes its monthly part out of the budget line so it is not counted twice. A raise adds money to a line in certain months, which can follow a holiday from an imported calendar.
+A yearly bill plans a once-a-year cost in its due months, and `yearly_bill_shares` takes its monthly part out of the budget line so it is not counted twice. A raise adds money to a line in certain months, which can follow a holiday from an imported calendar. An expected charge is the monthly counterpart for a charge not paid yet: Recurring: Monthly counts it as due until a payment for it comes in.
 
 ```mermaid
 erDiagram
@@ -313,6 +313,14 @@ erDiagram
     holiday_calendars {
         text id PK
     }
+    expected_charges {
+        integer id PK
+        text account_id FK
+        text planning_category "budget line"
+        integer amount_cents
+        integer day_of_month
+        text start_month
+    }
     holidays {
         text calendar_id PK, FK
         text key PK
@@ -325,6 +333,7 @@ erDiagram
     transactions {
     }
     accounts ||..o{ yearly_bills : "account_id"
+    accounts ||..o{ expected_charges : "account_id"
     transactions ||..o{ yearly_bill_events : "source_transaction_id"
     plans ||--o{ yearly_bill_shares : "plan_id"
     yearly_bills ||--o{ yearly_bill_events : "bill_id"
@@ -344,6 +353,7 @@ erDiagram
 | [`budget_raises`](data-dictionary.md#budget_raises) | Extra money a spending line needs in certain months: once, every year in a month, or in a holiday's month. |
 | [`holiday_calendars`](data-dictionary.md#holiday_calendars) | Holiday calendars imported from `.ics` files. |
 | [`holidays`](data-dictionary.md#holidays) | The holidays from imported calendars, one row per holiday per year. |
+| [`expected_charges`](data-dictionary.md#expected_charges) | Monthly charges the household expects but has not paid yet, added under **Add a recurring charge**. |
 
 ## Goals, wish list and what-ifs
 

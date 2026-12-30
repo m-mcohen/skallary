@@ -16,9 +16,11 @@ import {
   getCategoryMappingsUI,
   getBudgetLinesUI,
   getCategorySettingsUI,
+  getMerchantRenamesUI,
   getRecurringChoicesUI,
   getTransactionAdjustmentsUI,
   getTransactionsUI,
+  getZelleMemoNamesUI,
   listPlansUI,
   loadDb,
   saveRecurringChoiceUI,
@@ -34,6 +36,9 @@ import { planForMonth } from "../../domain/plan-choice";
 import type { Account, NormalizedTxn } from "../../domain/types";
 import type { TransactionAdjustment } from "../../domain/adjustments";
 import type { CategorySetting } from "../../domain/category-settings";
+import type { ExpectedCharge } from "../../domain/expected-charges";
+import { renameMap, type MerchantRename, type RenameMap } from "../../domain/merchants";
+import { listExpectedChargesUI, removeExpectedChargeUI, updateExpectedChargeUI, type ExpectedChargeInput } from "../lib/db-expected";
 
 export interface RecurringDataLayer {
   loadDb: () => Promise<Db>;
@@ -49,6 +54,13 @@ export interface RecurringDataLayer {
   getYearPlannedLines: (db: Db, year: string) => Promise<string[]>;
   saveRecurringChoice: (db: Db, choice: RecurringChoiceInput) => Promise<void>;
   deleteRecurringChoice: (db: Db, payeeKey: string, accountId: string, amountCents?: number | null) => Promise<void>;
+  /** The rename list, so a charge is matched by the name the Merchant column shows. */
+  getMerchantRenames: (db: Db) => Promise<MerchantRename[]>;
+  getZelleMemoNames: (db: Db) => Promise<boolean>;
+  /** Monthly charges the household expects but has not paid yet. */
+  getExpectedCharges: (db: Db) => Promise<ExpectedCharge[]>;
+  updateExpectedCharge: (id: number, input: ExpectedChargeInput) => Promise<unknown>;
+  removeExpectedCharge: (id: number) => Promise<void>;
 }
 
 /** The lines the budget that holds `month` has an amount for in it. A recurring charge on any of them is planned for. */
@@ -89,6 +101,11 @@ export const defaultRecurringDataLayer: RecurringDataLayer = {
   getYearPlannedLines: getYearPlannedLinesUI,
   saveRecurringChoice: saveRecurringChoiceUI,
   deleteRecurringChoice: deleteRecurringChoiceUI,
+  getMerchantRenames: getMerchantRenamesUI,
+  getZelleMemoNames: getZelleMemoNamesUI,
+  getExpectedCharges: () => listExpectedChargesUI(),
+  updateExpectedCharge: updateExpectedChargeUI,
+  removeExpectedCharge: removeExpectedChargeUI,
 };
 
 export interface RecurringData {
@@ -100,11 +117,20 @@ export interface RecurringData {
   choicesUnavailable: boolean;
   audit: BillsAudit;
   asOf: string;
+  /** The prepared transactions and mapping the series came from, for matching expected charges to payments. */
+  prepared: NormalizedTxn[];
+  mapping: Record<string, string>;
+  renames: RenameMap;
+  /** Expected charges, active ones only. */
+  expected: ExpectedCharge[];
+  /** True when the expected charges could not be read. */
+  expectedUnavailable: boolean;
 }
 
 export type RecurringPhase = "loading" | "unavailable" | "ready";
 
-export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined, asOf: string) {
+/** `refreshKey`: a new value re-reads everything, as after a charge is added elsewhere on the screen. */
+export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined, asOf: string, refreshKey: unknown = 0) {
   const deps = useMemo<RecurringDataLayer>(() => ({ ...defaultRecurringDataLayer, ...dataLayer }), [dataLayer]);
   const dbRef = useRef<Db | null>(null);
   const [phase, setPhase] = useState<RecurringPhase>("loading");
@@ -113,7 +139,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
   const reload = useCallback(async () => {
     const db = dbRef.current;
     if (!db) return;
-    const [txns, accounts, adjustments, mapping, settings, choices, budgeted, yearPlanned] = await Promise.all([
+    const [txns, accounts, adjustments, mapping, settings, choices, budgeted, yearPlanned, renames, zelle, expected] = await Promise.all([
       deps.getTransactions(db),
       deps.getAccounts(db),
       deps.getAdjustments(db),
@@ -124,6 +150,10 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       deps.getBudgetedLines(db, asOf.slice(0, 7)).catch(() => null),
       // Quarterly and yearly charges are checked against the whole year; unreadable, they fall back to the month check.
       deps.getYearPlannedLines(db, asOf.slice(0, 4)).catch(() => []),
+      // Extras: with no renames a charge is matched by the bank's name; with no expected charges the list is as before.
+      deps.getMerchantRenames(db).catch(() => [] as MerchantRename[]),
+      deps.getZelleMemoNames(db).catch(() => false),
+      deps.getExpectedCharges(db).catch(() => null),
     ]);
     // The server already ran the rules and the pair matcher on these rows.
     const prepared = prepareForRollup(txns, adjustments, [], mapping);
@@ -136,6 +166,11 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
       choicesUnavailable: choices == null,
       audit: auditAgainstBudget(series, recurringCategories, budgeted, yearPlanned),
       asOf,
+      prepared,
+      mapping,
+      renames: renameMap(renames, { zelleByMemo: zelle }),
+      expected: expected ?? [],
+      expectedUnavailable: expected == null,
     });
   }, [deps, asOf]);
 
@@ -155,7 +190,7 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
     return () => {
       cancelled = true;
     };
-  }, [deps, reload]);
+  }, [deps, reload, refreshKey]);
 
   /** Save a choice, then re-read so every list agrees with it. Throws the server's words. */
   const save = useCallback(
@@ -177,5 +212,10 @@ export function useRecurring(dataLayer: Partial<RecurringDataLayer> | undefined,
     [deps, reload]
   );
 
-  return { phase, data, save, remove };
+  /** Re-read everything, as after an expected charge is changed or removed. */
+  const refresh = useCallback(async () => {
+    await reload();
+  }, [reload]);
+
+  return { phase, data, save, remove, refresh, deps };
 }
