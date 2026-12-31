@@ -306,6 +306,8 @@ Set these before starting the server there:
 |---|---|
 | `SKALLARY_ALLOWED_HOSTS` | The exact name you open it under, such as `money.example.net`. Every other name is refused. |
 | `SKALLARY_ALLOWED_DEVICES` | The addresses of the only devices that may use it, such as `100.64.0.7`, separated by commas. Set this when other devices share your private network. The proxy must report the device's real address in `X-Forwarded-For`, as Tailscale Serve does. With Tailscale Serve, use its HTTPS mode: its TCP mode reports no address. A firewall on the server does not see connections that Tailscale Serve answers. |
+| `SKALLARY_SIGN_IN_ME` | The address you sign in to the proxy with, such as `alex@example.net`. It names who made each change in History. It needs `SKALLARY_ALLOWED_DEVICES`. With neither sign-in setting, changes made through the proxy show as "Not recognized". The proxy must write `Tailscale-User-Login` itself and drop any copy a visitor sends, as Tailscale Serve does. |
+| `SKALLARY_SIGN_IN_PARTNER` | The same for your partner: the address your partner signs in with, different from yours. It needs `SKALLARY_ALLOWED_DEVICES` too. |
 | `FINANCE_NO_OPEN=1` | Does not open a browser window on the server. |
 | `FINANCE_NO_IDLE_STOP=1` | Keeps running when no window is open. |
 | `FINANCE_NO_AUTOSYNC=1` | Does not ask your banks each time it starts. Use Sync in the app, or a timer. |

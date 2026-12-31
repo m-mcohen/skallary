@@ -50,6 +50,18 @@ export function allowedDevices(env: Record<string, string | undefined>): string[
   return addresses;
 }
 
+/** Whether the request names this computer itself: 127.0.0.1 or localhost, on the port it came in on. */
+function namesThisComputer(req: Request): boolean {
+  const port = req.socket.localPort;
+  const host = req.headers.host?.toLowerCase();
+  return host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+}
+
+/** Whether a proxy passed the request on: it asks for another name, or carries what a proxy adds. */
+export function cameThroughProxy(req: Request): boolean {
+  return !namesThisComputer(req) || req.headers["x-forwarded-for"] !== undefined || req.headers["x-forwarded-host"] !== undefined;
+}
+
 /**
  * Require the local address, or exactly one of the allowed names, even on reads and requests without an
  * Origin. With a list of devices, everything that came through the proxy must also come from one of them,
@@ -57,19 +69,17 @@ export function allowedDevices(env: Record<string, string | undefined>): string[
  */
 export function makeOriginGuard(allowed: readonly string[], devices: readonly string[] | null = null) {
   return function originGuard(req: Request, res: Response, next: NextFunction): void {
-    const port = req.socket.localPort;
     const host = req.headers.host?.toLowerCase();
 
     // Validate Host on every method to protect against DNS rebinding.
-    const local = host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+    const local = namesThisComputer(req);
     if (!local && (host === undefined || !allowed.includes(host))) {
       res.status(403).json({ ok: false, error: "forbidden origin" });
       return;
     }
 
     const from = req.headers["x-forwarded-for"];
-    const proxied = !local || from !== undefined || req.headers["x-forwarded-host"] !== undefined;
-    if (devices && proxied && (typeof from !== "string" || !devices.includes(from.toLowerCase()))) {
+    if (devices && cameThroughProxy(req) && (typeof from !== "string" || !devices.includes(from.toLowerCase()))) {
       res.status(403).json({ ok: false, error: "this device is not on the list" });
       return;
     }
