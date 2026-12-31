@@ -4,7 +4,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { movedTo } from "../../src/data/moved.node.js";
+import { dbFileHere, movedTo } from "../../src/data/moved.node.js";
 
 const URL = "https://money.example.net";
 let base: string;
@@ -38,6 +38,17 @@ describe("movedTo", () => {
     rmSync(join(base, "finance"), { recursive: true });
     put("skallary", "moved-to.txt", URL);
     expect(movedTo(base)).toBe(URL);
+  });
+
+  it.each(["darwin", "linux"] as const)("is found in the older place under the home folder on %s too", (platform) => {
+    const env = { HOME: base };
+    expect(movedTo(undefined, env, platform)).toBeNull();
+    put("finance", "moved-to.txt", URL);
+    expect(movedTo(undefined, env, platform)).toBe(URL);
+    expect(() => dbFileHere(undefined, env, platform)).toThrow(URL);
+    put("finance", "finance.db", "");
+    expect(movedTo(undefined, env, platform)).toBeNull();
+    expect(dbFileHere(undefined, env, platform)).toBe(join(base, "finance", "finance.db"));
   });
 
   it("does not count while a database is here, so putting the file back undoes the move", () => {

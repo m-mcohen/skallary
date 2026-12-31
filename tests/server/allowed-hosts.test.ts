@@ -3,15 +3,15 @@ import type { AddressInfo } from "node:net";
 import type { Request, Response } from "express";
 import { request } from "node:http";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { allowedHosts, makeOriginGuard } from "../../server/security.js";
+import { allowedDevices, allowedHosts, makeOriginGuard } from "../../server/security.js";
 
 const NAME = "money.example.net";
 const port = 4321;
 
-function passes(allowed: string[], method: string, headers: Request["headers"]): boolean {
+function passes(allowed: string[], method: string, headers: Request["headers"], devices: string[] | null = null): boolean {
   const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
   const next = vi.fn();
-  makeOriginGuard(allowed)({ method, headers, socket: { localPort: port } } as Request, res as unknown as Response, next);
+  makeOriginGuard(allowed, devices)({ method, headers, socket: { localPort: port } } as Request, res as unknown as Response, next);
   if (next.mock.calls.length === 0) expect(res.status).toHaveBeenCalledWith(403);
   return next.mock.calls.length === 1;
 }
@@ -61,20 +61,54 @@ describe("the guard", () => {
   });
 });
 
+describe("the devices in SKALLARY_ALLOWED_DEVICES", () => {
+  const PHONE = "100.64.0.7";
+  const PHONE6 = "fd00::7";
+  const from = (address: string | undefined, host = NAME) => ({ host, "x-forwarded-host": host, ...(address === undefined ? {} : { "x-forwarded-for": address }) });
+
+  test("no list means the proxy decides, and an address that is not one stops the start", () => {
+    expect(allowedDevices({})).toBeNull();
+    expect(allowedDevices({ SKALLARY_ALLOWED_DEVICES: ` ${PHONE} , FD00::7` })).toEqual([PHONE, PHONE6]);
+    for (const bad of ["", " , ", "phone", "100.64.0.0/10", "100.64.0.7:443", "*", `${PHONE} 100.64.0.8`]) {
+      expect(() => allowedDevices({ SKALLARY_ALLOWED_DEVICES: bad })).toThrow(/SKALLARY_ALLOWED_DEVICES/);
+    }
+  });
+
+  test("only a listed device is served, for reads and changes", () => {
+    for (const method of ["GET", "POST"]) {
+      expect(passes([NAME], method, from(PHONE), [PHONE, PHONE6])).toBe(true);
+      expect(passes([NAME], method, from(PHONE6), [PHONE, PHONE6])).toBe(true);
+      for (const other of ["100.64.0.8", "100.64.0.70", "", `${PHONE}, 100.64.0.8`, `100.64.0.8, ${PHONE}`, undefined]) {
+        expect(passes([NAME], method, from(other), [PHONE, PHONE6])).toBe(false);
+      }
+    }
+  });
+
+  test("another device cannot pass as this computer by sending its name", () => {
+    const local = `127.0.0.1:${port}`;
+    expect(passes([NAME], "GET", from("100.64.0.8", local), [PHONE])).toBe(false);
+    expect(passes([NAME], "GET", from(undefined, local), [PHONE])).toBe(false);
+    expect(passes([NAME], "GET", { host: NAME }, [PHONE])).toBe(false);
+    expect(passes([NAME], "POST", { host: local }, [PHONE])).toBe(true); // a program on this computer, not through the proxy
+  });
+});
+
 describe("the running app", () => {
   afterEach(() => vi.unstubAllEnvs());
 
   test("reads the list when it is built", async () => {
     vi.stubEnv("SKALLARY_ALLOWED_HOSTS", NAME);
+    vi.stubEnv("SKALLARY_ALLOWED_DEVICES", "100.64.0.7");
     const { buildApp } = await import("../../server/app.js");
     const server = buildApp().listen(0, "127.0.0.1");
     await new Promise((ok) => server.once("listening", ok));
-    const status = (host: string) => new Promise<number>((ok, fail) => {
-      request({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/health", headers: { host } }, (r) => { r.resume(); ok(r.statusCode!); }).on("error", fail).end();
+    const status = (host: string, device: string) => new Promise<number>((ok, fail) => {
+      request({ port: (server.address() as AddressInfo).port, host: "127.0.0.1", path: "/api/health", headers: { host, "x-forwarded-for": device } }, (r) => { r.resume(); ok(r.statusCode!); }).on("error", fail).end();
     });
     try {
-      expect(await status(NAME)).toBe(200);
-      expect(await status("evil.example")).toBe(403);
+      expect(await status(NAME, "100.64.0.7")).toBe(200);
+      expect(await status(NAME, "100.64.0.8")).toBe(403);
+      expect(await status("evil.example", "100.64.0.7")).toBe(403);
     } finally {
       server.close();
       server.closeAllConnections();

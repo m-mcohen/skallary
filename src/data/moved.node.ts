@@ -4,11 +4,11 @@
 // old data folder holds a note, moved-to.txt, with the app's new address and nothing else. Then
 // nothing here starts over with an empty database: the launcher (scripts/launch.ps1, which follows
 // the same rule) opens the address, and skl asks the app there.
-// The note counts only while neither data folder holds a database, so putting the database back
+// The note counts only while no data folder holds a database, so putting the database back
 // undoes the move.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { appDataBase, dbFile, possibleDbFiles } from "./data-folder.node.js";
+import { appDataBase, dbFile, possibleBases, possibleDbFiles } from "./data-folder.node.js";
 
 export const MOVED_FILE = "moved-to.txt";
 
@@ -16,8 +16,8 @@ export const MOVED_FILE = "moved-to.txt";
 export class DataMovedError extends Error {}
 
 /** The app's new address (no slash at the end), or null when the data is here or was never set up. */
-export function movedTo(base: string = appDataBase()): string | null {
-  const databases = possibleDbFiles(base);
+export function movedTo(base?: string, env = process.env, platform = process.platform): string | null {
+  const databases = (base === undefined ? possibleBases(env, platform) : [base]).flatMap(possibleDbFiles);
   if (databases.some((file) => existsSync(file))) return null;
   const note = databases.map((file) => join(dirname(file), MOVED_FILE)).find((file) => existsSync(file));
   if (!note) return null;
@@ -29,8 +29,8 @@ export function movedTo(base: string = appDataBase()): string | null {
 }
 
 /** The database file to open, or a DataMovedError when the data is on another computer. */
-export function dbFileHere(base: string = appDataBase()): string {
-  const address = movedTo(base);
+export function dbFileHere(base?: string, env = process.env, platform = process.platform): string {
+  const address = movedTo(base, env, platform);
   if (address) throw new DataMovedError(`Your Skallary data has moved. Open ${address} instead. Nothing was opened or changed here.`);
-  return dbFile(base);
+  return dbFile(base ?? appDataBase(env, platform));
 }

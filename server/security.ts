@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import type { NextFunction, Request, Response } from "express";
 
 
@@ -34,8 +35,27 @@ export function allowedHosts(env: Record<string, string | undefined>): string[] 
   return names;
 }
 
-/** Require the local address, or exactly one of the allowed names, even on reads and requests without an Origin. */
-export function makeOriginGuard(allowed: readonly string[]) {
+/**
+ * SKALLARY_ALLOWED_DEVICES: the addresses, separated by commas, of the only devices the proxy may pass
+ * on (README). Null when it is not set: then everyone the proxy lets in is served. The proxy must write
+ * X-Forwarded-For itself and drop what the device sent, as Tailscale Serve does. A list that is empty
+ * or holds anything but addresses stops the start.
+ */
+export function allowedDevices(env: Record<string, string | undefined>): string[] | null {
+  if (env.SKALLARY_ALLOWED_DEVICES === undefined) return null;
+  const addresses = env.SKALLARY_ALLOWED_DEVICES.split(",").map((address) => address.trim().toLowerCase()).filter(Boolean);
+  if (addresses.length === 0 || addresses.some((address) => isIP(address) === 0)) {
+    throw new Error("SKALLARY_ALLOWED_DEVICES takes the addresses of your own devices, such as 100.64.0.7, separated by commas.");
+  }
+  return addresses;
+}
+
+/**
+ * Require the local address, or exactly one of the allowed names, even on reads and requests without an
+ * Origin. With a list of devices, everything that came through the proxy must also come from one of them,
+ * whichever name it asks for.
+ */
+export function makeOriginGuard(allowed: readonly string[], devices: readonly string[] | null = null) {
   return function originGuard(req: Request, res: Response, next: NextFunction): void {
     const port = req.socket.localPort;
     const host = req.headers.host?.toLowerCase();
@@ -44,6 +64,13 @@ export function makeOriginGuard(allowed: readonly string[]) {
     const local = host === `127.0.0.1:${port}` || host === `localhost:${port}`;
     if (!local && (host === undefined || !allowed.includes(host))) {
       res.status(403).json({ ok: false, error: "forbidden origin" });
+      return;
+    }
+
+    const from = req.headers["x-forwarded-for"];
+    const proxied = !local || from !== undefined || req.headers["x-forwarded-host"] !== undefined;
+    if (devices && proxied && (typeof from !== "string" || !devices.includes(from.toLowerCase()))) {
+      res.status(403).json({ ok: false, error: "this device is not on the list" });
       return;
     }
 
