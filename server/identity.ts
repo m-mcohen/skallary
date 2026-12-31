@@ -10,8 +10,8 @@ type Env = Record<string, string | undefined>;
 function signIn(env: Env, name: string): string | null {
   const address = env[name]?.trim().toLowerCase();
   if (address === undefined) return null;
-  if (!/^[^\s,@]+@[^\s,@]+$/.test(address)) {
-    throw new Error(`${name} takes one sign-in address, such as name@host, with no spaces or commas.`);
+  if (!/^[^\s,@"'<>]+@[^\s,@"'<>]+$/.test(address)) {
+    throw new Error(`${name} takes one sign-in address, such as name@host, with no spaces, commas, quotes or brackets.`);
   }
   return address;
 }

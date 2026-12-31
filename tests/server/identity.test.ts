@@ -67,6 +67,12 @@ describe("the settings", () => {
     expect(signIns({ SKALLARY_ALLOWED_DEVICES: PHONE, SKALLARY_SIGN_IN_PARTNER: SAM })).toEqual({ me: null, partner: SAM });
   });
 
+  test("quotes and angle brackets are not part of an address", () => {
+    for (const bad of [`"${ME}"`, `'${ME}'`, `<${ME}>`, `alex@example.net>`, `al"ex@example.net`]) {
+      expect(() => signIns({ ...env, SKALLARY_SIGN_IN_ME: bad }), bad).toThrow(/SKALLARY_SIGN_IN_ME/);
+    }
+  });
+
   test("bad settings stop the start and the message never holds the address", () => {
     for (const bad of [
       { SKALLARY_SIGN_IN_ME: ME },                                  // no device list
