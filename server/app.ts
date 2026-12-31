@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { routes } from "./api/routes.js";
 import { householdChoiceRoutes } from "./api/householdChoiceRoutes.js";
 import { potRoutes } from "./api/potRoutes.js";
-import { originGuard } from "./security.js";
+import { allowedHosts, makeOriginGuard } from "./security.js";
 import { readFile } from "node:fs/promises";
 import { getTheme } from "./services/settingsService.js";
 import { withTheme } from "./themedHtml.js";
@@ -17,7 +17,7 @@ const DIST = join(__dirname, "..", "dist");
 
 export function buildApp(distDir: string = DIST): express.Express {
   const app = express();
-  app.use(originGuard);
+  app.use(makeOriginGuard(allowedHosts(process.env)));
   app.use(express.json());
   app.use("/api", potRoutes());
   app.use("/api", routes());

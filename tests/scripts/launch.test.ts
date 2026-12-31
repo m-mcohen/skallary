@@ -148,3 +148,24 @@ test.skipIf(!onWindows)("server answers: no message", async () => {
   expect(r.pid).toBeGreaterThan(0);
   expect(alive(r.pid)).toBe(true);
 }, 60_000);
+
+test.skipIf(!onWindows)("data that has moved: opens the new address and starts nothing", async () => {
+  const base = tempBase();
+  mkdirSync(join(base, "finance"), { recursive: true });
+  writeFileSync(join(base, "finance", "moved-to.txt"), "https://money.example.net\n");
+  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["exit /b 9"]), logBase: base, wait: 5 });
+  expect(r.out).toContain("would open https://money.example.net");
+  expect(r.out).not.toContain("started");
+  expect(r.status).toBe(0);
+  expect(existsSync(join(base, "skallary"))).toBe(false);
+});
+
+test.skipIf(!onWindows)("a moved note that is not an address is refused, and starts nothing", async () => {
+  const base = tempBase();
+  mkdirSync(join(base, "finance"), { recursive: true });
+  writeFileSync(join(base, "finance", "moved-to.txt"), 'https://money.example.net" --x');
+  const r = launch({ port: await freePort(), runBat: fakeRunBat(base, ["exit /b 9"]), logBase: base, wait: 5 });
+  expect(r.out).toContain("moved-to.txt");
+  expect(r.out).not.toMatch(/would open|started/);
+  expect(r.status).toBe(1);
+});

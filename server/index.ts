@@ -6,10 +6,11 @@ import { startServer } from "./start.js";
 
 import { openRepoAtStartup } from "./db/openDb.js";
 import { OlderDatabaseError } from "../src/data/migrate.node.js";
+import { DataMovedError } from "../src/data/moved.node.js";
 
 try { openRepoAtStartup(); }
 catch (error) {
-  if (!(error instanceof OlderDatabaseError)) throw error;
+  if (!(error instanceof OlderDatabaseError || error instanceof DataMovedError)) throw error;
   console.error(error.message);
   process.exit(1);
 }

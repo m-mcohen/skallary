@@ -6,10 +6,10 @@ import { dirname } from "node:path";
 import { mkdirSync } from "node:fs";
 import { NodeRepository } from "../../src/data/repo.node.js";
 import { applyStarterCategoryRenames } from "../../src/data/starter-category-renames.node.js";
-import { dbFile } from "../../src/data/data-folder.node.js";
+import { dbFileHere } from "../../src/data/moved.node.js";
 
 export function dbPath(): string {
-  const file = dbFile();
+  const file = dbFileHere();
   mkdirSync(dirname(file), { recursive: true });
   return file;
 }

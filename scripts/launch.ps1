@@ -46,6 +46,22 @@ function Get-LogFile {
     return Join-Path $logs "server.log"
 }
 
+# Data that has moved to another computer leaves a note with the app's new address, by the same rule
+# as src/data/moved.node.ts. It counts only while neither folder holds a database.
+$folders = @((Join-Path $LogBase "skallary"), (Join-Path $LogBase "finance"))
+$held = @($folders | Where-Object { Test-Path -LiteralPath (Join-Path $_ "finance.db") })
+$note = @($folders | ForEach-Object { Join-Path $_ "moved-to.txt" } | Where-Object { Test-Path -LiteralPath $_ })[0]
+if (-not $held.Count -and $note) {
+    $address = ([string](Get-Content -LiteralPath $note -Raw)).Trim()
+    if ($address -notmatch '^https://[A-Za-z0-9.-]+(:[0-9]+)?/?$') {
+        Show-Note "$note should hold only the app's new address, such as https://money.example.net. Nothing was opened." 16
+        exit 1
+    }
+    if ($Quiet) { Write-Output "would open $address" }
+    else { Start-Process msedge -ArgumentList "--profile-directory=Default", "--app=$address" }
+    exit 0
+}
+
 if (Test-Answering) {
     $sample = $false
     try { $sample = (Invoke-RestMethod -Uri "$url/api/instance" -TimeoutSec 3).sample -eq $true } catch {}

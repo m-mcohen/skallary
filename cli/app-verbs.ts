@@ -221,7 +221,9 @@ async function call<T>(ctx: AppContext, method: string, path: string, body?: unk
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Refused(`The app is not running at ${ctx.base}. Start it with run.bat, then try again.`);
+    throw new Refused(ctx.base.startsWith("https:")
+      ? `Skallary did not answer at ${ctx.base}. Check that this computer can reach it, then try again.`
+      : `The app is not running at ${ctx.base}. Start it with run.bat, then try again.`);
   }
   if (!res.ok) {
     let words = `${method} ${path} failed (${res.status}).`;

@@ -19,23 +19,45 @@ export const PORT = resolvePort(process.env);
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
-/** Require the local address even on reads and requests without an Origin. */
-export function originGuard(req: Request, res: Response, next: NextFunction): void {
-  const port = req.socket.localPort;
-  const host = req.headers.host?.toLowerCase();
-
-  // Validate Host on every method to protect against DNS rebinding.
-  if (host !== `127.0.0.1:${port}` && host !== `localhost:${port}`) {
-    res.status(403).json({ ok: false, error: "forbidden origin" });
-    return;
+/**
+ * SKALLARY_ALLOWED_HOSTS: the full names, separated by commas, under which an HTTPS proxy on this
+ * same computer may pass requests on (README, "Running it on a home server"). Empty by default. The
+ * server itself still listens on 127.0.0.1 only. A name that is not plain and complete stops the start.
+ */
+export function allowedHosts(env: Record<string, string | undefined>): string[] {
+  const names = (env.SKALLARY_ALLOWED_HOSTS ?? "").split(",").map((name) => name.trim().toLowerCase()).filter(Boolean);
+  for (const name of names) {
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z][a-z0-9-]*$/.test(name)) {
+      throw new Error("SKALLARY_ALLOWED_HOSTS takes full names such as money.example.net, separated by commas, with no https:// and no port.");
+    }
   }
-
-  const origin = req.headers.origin;
-  const wrongWriteOrigin = !READ_METHODS.has(req.method) && origin !== undefined && origin !== `http://${host}`;
-  if (req.headers["sec-fetch-site"] === "cross-site" || wrongWriteOrigin) {
-    res.status(403).json({ ok: false, error: "forbidden origin" });
-    return;
-  }
-
-  next();
+  return names;
 }
+
+/** Require the local address, or exactly one of the allowed names, even on reads and requests without an Origin. */
+export function makeOriginGuard(allowed: readonly string[]) {
+  return function originGuard(req: Request, res: Response, next: NextFunction): void {
+    const port = req.socket.localPort;
+    const host = req.headers.host?.toLowerCase();
+
+    // Validate Host on every method to protect against DNS rebinding.
+    const local = host === `127.0.0.1:${port}` || host === `localhost:${port}`;
+    if (!local && (host === undefined || !allowed.includes(host))) {
+      res.status(403).json({ ok: false, error: "forbidden origin" });
+      return;
+    }
+
+    const origin = req.headers.origin;
+    const own = `${local ? "http" : "https"}://${host}`;
+    const wrongWriteOrigin = !READ_METHODS.has(req.method) && origin !== undefined && origin !== own;
+    if (req.headers["sec-fetch-site"] === "cross-site" || wrongWriteOrigin) {
+      res.status(403).json({ ok: false, error: "forbidden origin" });
+      return;
+    }
+
+    next();
+  };
+}
+
+/** The guard with no allowed names: this computer only. */
+export const originGuard = makeOriginGuard([]);
