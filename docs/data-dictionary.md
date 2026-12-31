@@ -520,6 +520,29 @@ Savings goals: a target, a date, the accounts that fund it, and optionally a mon
 | `ongoing_budget_line` | TEXT | The line the started cost went into. Used only for wording on the card. |
 | `completed_at` | TEXT | Timestamp of **Mark complete**. Reaching the target does not set it. |
 
+### `history`
+
+The change history: one line per thing someone did, such as changing a budget line or filing a transaction. Rows are only added or joined, never edited by hand. One person's changes to one thing within 10 minutes of the first are joined into one row, which replaces the earlier one with a new `id`. `change_log` and `categorization_log` are kept as they are.
+
+- **Key**: `id`, which gives the order.
+- **Links**: `thing_id` points softly at the changed thing, in a form set by `kind`. It can point at a thing that no longer exists.
+- **Written by**: `historyStore` (`src/data/history.store.ts`).
+- **Read by**: `historyStore`: the lines newest first, who has a line, and who added and last changed each goal and what-if.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | INTEGER, key | Row number, never reused. |
+| `started_at` | TEXT | Timestamp of the first change joined into this row. |
+| `at` | TEXT | Timestamp of the last one. |
+| `who` | TEXT | A code, never a sign-in address: `me`, `partner`, `auto`, `server`, `unknown`, or `app` (this computer, with no sign-in settings). |
+| `verb` | TEXT | `added`, `changed`, `deleted`, `filed` or `did` (anything else, such as archiving or a sync). |
+| `kind` | TEXT | What sort of thing: `budget`, `transaction`, `what-if`, `goal`, `wish`, `recurring`, `account` or `setting`. The database has no fixed list. |
+| `thing_id` | TEXT | Which one. |
+| `said` | TEXT | The line in words, without its values. |
+| `thing_name` | TEXT | The thing's name at the time, or empty. |
+| `old_value` | TEXT | The value before, as shown, or empty. |
+| `new_value` | TEXT | The value after, as shown, or empty. |
+
 ### `holdings`
 
 Investment positions (one row per security) that the bank feed reported for an account. Each sync replaces an account's set.

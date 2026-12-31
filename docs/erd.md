@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Skallary keeps everything in one SQLite file. This page shows how its 50 tables link to each other. For what every column means, and which figures are easy to get wrong, see the [data dictionary](data-dictionary.md); each table name below links to its entry there.
+Skallary keeps everything in one SQLite file. This page shows how its 51 tables link to each other. For what every column means, and which figures are easy to get wrong, see the [data dictionary](data-dictionary.md); each table name below links to its entry there.
 
 ## Contents
 
@@ -479,6 +479,7 @@ These tables have no diagram: they stand alone, or belong to screens that were r
 | --- | --- |
 | [`app_settings`](data-dictionary.md#app_settings) | The app's own settings as key and value pairs. |
 | [`change_log`](data-dictionary.md#change_log) | An audit trail of changes to budget lines, dated changes, big months, month notes, yearly bills, raises and holiday calendars. |
+| [`history`](data-dictionary.md#history) | The change history: who did what, and when. |
 | [`simplefin_state`](data-dictionary.md#simplefin_state) | The bank connection's state. |
 | [`_migrations`](data-dictionary.md#_migrations) | Which migration files have been applied. |
 | [`sync_runs`](data-dictionary.md#sync_runs) | No longer used. |
