@@ -1,7 +1,7 @@
 // The changes the history knows, one row per route, and the sentence each one leaves. A route that is not
 // here counts as a change that was missed (server/history/recorder.ts).
 import { formatCents, formatWholeDollars } from "../../src/domain/money.js";
-import { formatPeriodLabel } from "../../src/domain/period.js";
+import { formatPeriodLabel, localDateIso } from "../../src/domain/period.js";
 import { MAASER_CATEGORY } from "../../src/domain/scenario.js";
 import type { HistoryEntry, HistoryKind, HistoryVerb } from "../../src/domain/history.js";
 import type { BigMonth, Goal } from "../../src/domain/plan-types.js";
@@ -13,6 +13,7 @@ import {
 export interface ActionContext { params: Record<string, string>; query: Record<string, unknown>; body: any; answer: any }
 export interface Action {
   look?: (c: ActionContext) => unknown; // run before and after; equal means nothing changed: no line
+  stays?: boolean; // the record the look reads exists after every success: null then means it was not found
   entries: (c: ActionContext, before: any, after: any) => HistoryEntry[];
 }
 export const NOT_RECORDED = "not recorded";
@@ -20,6 +21,12 @@ export const NOT_RECORDED = "not recorded";
 const money = (cents: number) => (cents % 100 === 0 ? formatWholeDollars(cents) : formatCents(cents));
 const moneyOrNull = (cents: number | null) => (cents === null ? null : money(cents));
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
+
+/** A record that must be there after a success. Throwing gets the change noted as missed, not dropped. */
+function must<T>(record: T | null | undefined): T {
+  if (record === null || record === undefined) throw new Error("A changed record was not found.");
+  return record;
+}
 
 function entry(
   kind: HistoryKind, verb: HistoryVerb, thingId: string, thingName: string | null, said: string,
@@ -33,8 +40,10 @@ function entry(
 interface Move {
   planId: string;
   line: string;
-  /** Blank: the every-month amount moved. Otherwise the first month that differs. */
+  /** Blank: the every-month amount moved. Otherwise the first month that did. */
   month: string;
+  /** " for March 2027" or " from March 2027"; blank with the every-month amount. */
+  when: string;
   /** The budget's name, in brackets, when more than one is saved. */
   which: string;
   oldValue: string | null;
@@ -43,8 +52,10 @@ interface Move {
 
 const amountIn = (line: LineAmounts | undefined, month: string): number | null => (line ? line.months[month] ?? line.every : null);
 
+/** What moved in each budget's own months, as the Budget screen shows them. */
 function moves(before: BudgetLook, after: BudgetLook): Move[] {
   const out: Move[] = [];
+  const thisMonth = localDateIso().slice(0, 7);
   for (const plan of after.plans) {
     const was = before.lines[plan.id] ?? {};
     const is = after.lines[plan.id] ?? {};
@@ -52,21 +63,15 @@ function moves(before: BudgetLook, after: BudgetLook): Move[] {
     for (const line of [...new Set([...Object.keys(was), ...Object.keys(is)])].sort()) {
       const b = was[line];
       const a = is[line];
-      const months = [...new Set([...plan.months, ...Object.keys(b?.months ?? {}), ...Object.keys(a?.months ?? {})])].sort();
-      const first = months.find((m) => amountIn(b, m) !== amountIn(a, m));
-      // A line made with $0 every month and money from a month on (a started goal's cost) is told by that month.
-      const startsLater = !b && a?.every === 0 && first !== undefined && months.some((m) => amountIn(a, m) !== 0);
-      let month = "";
-      let from = b?.every ?? null;
-      let to = a?.every ?? null;
-      if (startsLater || from === to) {
-        const moved = startsLater ? months.find((m) => amountIn(a, m) !== 0) : first;
-        if (moved === undefined) continue;
-        month = moved;
-        from = amountIn(b, moved);
-        to = amountIn(a, moved);
-      }
-      out.push({ planId: plan.id, line, month, which, oldValue: moneyOrNull(from), newValue: moneyOrNull(to) });
+      // A new line with $0 every month and money from a month on (a started goal's cost) is told by those months.
+      const startsLater = !b && a?.every === 0 && plan.months.some((m) => amountIn(a, m) !== 0);
+      const moved = plan.months.filter((m) => (startsLater ? amountIn(a, m) !== 0 : amountIn(b, m) !== amountIn(a, m)));
+      if (moved.length === 0) continue;
+      const every = !startsLater && (b?.every ?? null) !== (a?.every ?? null);
+      const month = every ? "" : moved[0];
+      const shown = every && moved.includes(thisMonth) ? thisMonth : moved[0];
+      const when = every ? "" : ` ${moved.length === 1 ? "for" : "from"} ${formatPeriodLabel(month)}`;
+      out.push({ planId: plan.id, line, month, when, which, oldValue: moneyOrNull(amountIn(b, shown)), newValue: moneyOrNull(amountIn(a, shown)) });
     }
   }
   return out;
@@ -76,7 +81,7 @@ const budgetEntry = (m: Move, verb: HistoryVerb, said: string) =>
   entry("budget", verb, `${m.planId}:${m.line}:${m.month}`, m.line, said, m.oldValue, m.newValue);
 
 const budgetChanges = (before: BudgetLook, after: BudgetLook) => moves(before, after).map((m) =>
-  budgetEntry(m, "changed", `Changed the ${m.line} budget${m.which}${m.month ? ` from ${formatPeriodLabel(m.month)}` : ""}`));
+  budgetEntry(m, "changed", `Changed the ${m.line} budget${m.which}${m.when}`));
 
 const budgetAction: Action = {
   look: () => budgetLook(),
@@ -86,19 +91,19 @@ const budgetAction: Action = {
 const resetAction: Action = {
   look: () => budgetLook(),
   entries: (_c, before, after) => moves(before, after).map((m) =>
-    budgetEntry(m, "did", `Put the ${m.line} budget${m.which} back to the suggested amount`)),
+    budgetEntry(m, "did", `Put the ${m.line} budget${m.which} back to the suggested amount${m.when}`)),
 };
 
 const charityStopAction: Action = {
   look: () => budgetLook(),
   entries: (_c, before, after) => moves(before, after).map((m) =>
-    budgetEntry(m, "did", `Stopped planning a monthly amount for ${MAASER_CATEGORY}${m.which}`)),
+    budgetEntry(m, "did", `Stopped planning a monthly amount for ${MAASER_CATEGORY}${m.which}${m.when}`)),
 };
 
 // --- New budgets, big months, month notes ----------------------------------------------------------
 
 function newBudget(id: string): HistoryEntry {
-  const name = planName(id);
+  const name = must(planName(id));
   return entry("budget", "added", id, name, `Added the budget "${name}"`);
 }
 
@@ -120,16 +125,14 @@ const bigMonthAction: Action = {
 
 /** "Filed <merchant>" from its log row. An unfiled row has no old category to name. */
 function filed(id: number): HistoryEntry[] {
-  const row = filingLook(id);
-  if (!row) return [];
+  const row = must(filingLook(id));
   const none = row.fromCategory === "Uncategorized" || row.fromCategory === row.toCategory;
   return [entry("transaction", "filed", row.sourceTransactionId, row.label, `Filed ${row.label}`,
     none ? null : row.fromCategory, row.toCategory)];
 }
 
 function unfiled(id: number): HistoryEntry[] {
-  const row = filingLook(id);
-  if (!row) return [];
+  const row = must(filingLook(id));
   return [entry("transaction", "filed", row.sourceTransactionId, row.label, `Undid the filing of ${row.label}`,
     row.fromCategory === row.toCategory ? null : row.toCategory, row.fromCategory)];
 }
@@ -182,17 +185,19 @@ export const ACTIONS: Record<string, Action | typeof NOT_RECORDED> = {
   "POST /plans/:planId/what-ifs": {
     entries: (c) => {
       const id: string = c.answer.scenarioId;
-      return [whatIfEntry("added", "Added", id, scenarioLook(id)?.name ?? "")];
+      return [whatIfEntry("added", "Added", id, must(scenarioLook(id)).name)];
     },
   },
   "PUT /scenarios/:id/what-if": {
     look: (c) => whatIfLook(c.params.id),
-    entries: (c, _before, after) => (after ? [whatIfEntry("changed", "Changed", c.params.id, after.name)] : []),
+    stays: true,
+    entries: (c, _before, after) => [whatIfEntry("changed", "Changed", c.params.id, after.name)],
   },
   "POST /scenarios": {
-    look: (c) => scenarioLook(text(c.body?.id)),
+    // The id as the route stores it: untrimmed.
+    look: (c) => scenarioLook(c.body?.id),
+    stays: true,
     entries: (_c, before, after) => {
-      if (!after) return [];
       if (!before) return [whatIfEntry("added", "Added", after.id, after.name)];
       if (before.name !== after.name) {
         return [entry("what-if", "did", after.id, after.name, "Renamed a what-if", before.name, after.name)];
@@ -207,8 +212,8 @@ export const ACTIONS: Record<string, Action | typeof NOT_RECORDED> = {
 
   "POST /goals": {
     look: (c) => goalLook(text(c.body?.id)),
-    entries: (_c, before: Goal | null, after: Goal | null) => {
-      if (!after) return [];
+    stays: true,
+    entries: (_c, before: Goal | null, after: Goal) => {
       if (!before) return [goalEntry("added", after, `Added the goal "${after.name}"`)];
       if (!!before.archivedAt !== !!after.archivedAt) {
         return [goalEntry("did", after, `${after.archivedAt ? "Archived" : "Unarchived"} the goal "${after.name}"`)];
@@ -220,24 +225,23 @@ export const ACTIONS: Record<string, Action | typeof NOT_RECORDED> = {
     look: (c) => ({ goal: goalLook(c.params.id), budget: budgetLook() }),
     entries: (_c, before: { goal: Goal | null; budget: BudgetLook }, after: { goal: Goal | null; budget: BudgetLook }) => {
       const out: HistoryEntry[] = [];
-      const was = before.goal;
-      const is = after.goal;
-      if (was && is) {
-        if (!!was.completedAt !== !!is.completedAt) {
-          out.push(goalEntry("did", is, `Marked the goal "${is.name}" ${is.completedAt ? "complete" : "not complete"}`));
-        }
-        if (!was.ongoingStartedPeriod && is.ongoingStartedPeriod) {
-          out.push(goalEntry("did", is, `Started the cost of the goal "${is.name}"`));
-        }
+      const was = must(before.goal);
+      const is = must(after.goal);
+      if (!!was.completedAt !== !!is.completedAt) {
+        out.push(goalEntry("did", is, `Marked the goal "${is.name}" ${is.completedAt ? "complete" : "not complete"}`));
+      }
+      if (!was.ongoingStartedPeriod && is.ongoingStartedPeriod) {
+        out.push(goalEntry("did", is, `Started the cost of the goal "${is.name}"`));
       }
       return [...out, ...budgetChanges(before.budget, after.budget)];
     },
   },
   "PUT /goals/:id/links": {
-    look: (c) => goalLinksLook(c.params.id),
+    look: (c) => (goalLook(c.params.id) ? goalLinksLook(c.params.id) : null),
+    stays: true,
     entries: (c) => {
-      const goal = goalLook(c.params.id);
-      return goal ? [goalEntry("changed", goal, `Changed the accounts for the goal "${goal.name}"`)] : [];
+      const goal = must(goalLook(c.params.id));
+      return [goalEntry("changed", goal, `Changed the accounts for the goal "${goal.name}"`)];
     },
   },
   "DELETE /goals/:id": {

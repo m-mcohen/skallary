@@ -522,7 +522,7 @@ Savings goals: a target, a date, the accounts that fund it, and optionally a mon
 
 ### `history`
 
-The change history: one line per thing someone did, such as changing a budget line or filing a transaction. Rows are only added or joined, never edited by hand. One person's changes to one thing within 10 minutes of the first are joined into one row, which replaces the earlier one with a new `id`. `change_log` and `categorization_log` are kept as they are.
+The change history: one line per thing someone did, such as changing a budget line or filing a transaction. Rows are only added or joined, never edited by hand. One person's changes to one thing within 10 minutes of the first, told in the same words, are joined into one row, which replaces the earlier one with a new `id`. `change_log` and `categorization_log` are kept as they are.
 
 - **Key**: `id`, which gives the order.
 - **Links**: `thing_id` points softly at the changed thing, in a form set by `kind`. It can point at a thing that no longer exists.

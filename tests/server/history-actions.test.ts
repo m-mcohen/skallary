@@ -128,6 +128,74 @@ describe("budget amounts", () => {
   });
 });
 
+describe("budget amounts with a change from a month in force", () => {
+  const april = () => vi.setSystemTime(new Date("2027-04-15T12:00:00.000Z"));
+
+  test("then every month: the old amount is this month's", async () => {
+    april();
+    expect(await change("Groceries", 65000, "2027-04")).toEqual(["Changed the Groceries budget from April 2027: $600 to $650"]);
+    expect(await change("Groceries", 70000)).toEqual(["Changed the Groceries budget: $650 to $700"]);
+    expect(lines().at(-1)!.thingId).toBe(`${P}:Groceries:`);
+  });
+
+  test("then back to suggested", async () => {
+    april();
+    await change("Gifts", 9000, "2027-04");
+    expect(await send("POST", `/plans/${P}/lines/Gifts/reset`)).toEqual(["Put the Gifts budget back to the suggested amount: $90 to $0"]);
+  });
+
+  test("back to suggested when the every-month amount already was", async () => {
+    april();
+    const months = Array.from({ length: 12 }, (_, i) => new Date(Date.UTC(2026, 3 + i, 10)).toISOString().slice(0, 10));
+    repo.upsertTransactions(months.map((date) => txn(`m${date}`, "Corner Market", "Groceries", date, -60000)), "csv");
+    await change("Groceries", 65000, "2027-04");
+    expect(await send("POST", `/plans/${P}/lines/Groceries/reset`))
+      .toEqual(["Put the Groceries budget back to the suggested amount from April 2027: $650 to $600"]);
+  });
+
+  test("then the same amount every month: nothing moved", async () => {
+    await change("Groceries", 65000, "2027-01");
+    expect(await change("Groceries", 65000)).toEqual([]);
+  });
+
+  test("on a line made from a month", async () => {
+    april();
+    expect(await change("Pets", 4000, "2027-04")).toEqual(["Changed the Pets budget from April 2027: $40"]);
+    expect(await change("Pets", 3000)).toEqual(["Changed the Pets budget: $40 to $30"]);
+  });
+
+  test("one month on its own", async () => {
+    expect(await send("POST", "/budget-lines", { planId: P, planningCategory: "Groceries", period: "2027-03", amountCents: 70000 }))
+      .toEqual(["Changed the Groceries budget for March 2027: $600 to $700"]);
+    expect(lines()[0].thingId).toBe(`${P}:Groceries:2027-03`);
+  });
+
+  test("when this month did not move, the first month that did", async () => {
+    april();
+    await send("POST", "/budget-lines", { planId: P, planningCategory: "Groceries", period: "2027-04", amountCents: 80000 });
+    expect(await change("Groceries", 70000)).toEqual(["Changed the Groceries budget: $600 to $700"]);
+  });
+
+  test("months past the budget's end are not looked at", async () => {
+    expect(await send("POST", "/budget-lines", { planId: P, planningCategory: "Groceries", period: "2028-02", amountCents: 70000 })).toEqual([]);
+  });
+
+  test("then set up budget", async () => {
+    april();
+    await change("Groceries", 65000, "2027-04");
+    expect(await send("POST", `/plans/${P}/apply-setup`, { lines: [{ line: "Groceries", amountCents: 70000 }] }))
+      .toEqual(["Changed the Groceries budget: $650 to $700"]);
+  });
+
+  test("then stopping the Charity line", async () => {
+    april();
+    await change("Charity", 15000, "2027-04");
+    const { stop } = await request("GET", "/charity-line");
+    expect(await send("POST", "/charity-line/stop", { cents: stop.cents, token: stop.token }))
+      .toEqual(["Stopped planning a monthly amount for Charity from April 2027: $150 to $0"]);
+  });
+});
+
 describe("new budgets, big months and notes", () => {
   test("a new budget", async () => {
     repo.connection().prepare("DELETE FROM plans").run();
@@ -209,7 +277,20 @@ describe("what-ifs", () => {
   });
 });
 
+test("a what-if id is used as it is stored, spaces and all", async () => {
+  const boat = { id: "boat ", planId: P, name: "Boat", isDefault: false, income: { kind: "plan" }, expenseDeltas: [], createdAt: "2027-01-15T12:00:00.000Z" };
+  expect(await send("POST", "/scenarios", boat)).toEqual([`Added the what-if "Boat"`]);
+  expect(lines()[0].thingId).toBe("boat ");
+});
+
 describe("goals", () => {
+  test("a change to the goal and then to its accounts stay two lines", async () => {
+    repo.upsertGoal(trip);
+    await send("POST", "/goals", { ...trip, targetAmountCents: 400000 });
+    await send("PUT", "/goals/trip/links", [{ accountId: "checking", mode: "fixed", amountCents: 1000 }]);
+    expect(lines().map(lineText)).toEqual([`Changed the goal "Trip"`, `Changed the accounts for the goal "Trip"`]);
+  });
+
   test("added, changed, archived, unarchived and deleted", async () => {
     expect(await send("POST", "/goals", trip)).toEqual([`Added the goal "Trip"`]);
     expect(await send("POST", "/goals", { ...trip, targetAmountCents: 400000 })).toEqual([`Changed the goal "Trip"`]);

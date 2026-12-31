@@ -87,10 +87,12 @@ describe("what leaves a line", () => {
     actions.ACTIONS["POST /goals"] = actions.NOT_RECORDED;
     expect((await send("POST", "/goals", goal)).status).toBe(204);
     expect(recorder.lastMissedAt()).toBeNull();
+    expect(logged).toEqual([]);
     delete actions.ACTIONS["POST /goals"];
     expect((await send("POST", "/goals", goal)).status).toBe(204);
     expect(recorder.lastMissedAt()).not.toBeNull();
     expect(shown()).toEqual([]);
+    expect(logged).toEqual(["History: a change with no entry in the list was not recorded"]);
   });
 });
 
@@ -146,6 +148,89 @@ describe("when recording fails", () => {
       expect(logged).toEqual([route("POST /wishlist")]);
     });
   }
+});
+
+describe("a record that should be there after a change, and is not", () => {
+  // The route and the first look find it; the look after does not.
+  function goneAfter(method: "getScenario" | "listGoals", calls: number) {
+    const real = (repo[method] as (...a: unknown[]) => unknown).bind(repo);
+    let n = 0;
+    vi.spyOn(repo, method).mockImplementation(((...args: unknown[]) =>
+      (++n > calls ? (method === "listGoals" ? [] : null) : real(...args))) as never);
+  }
+  const whatIf = { scenarioId: "car", salaryGrossAnnualCents: null, salaryFromPeriod: null, changes: [], rows: [] };
+  const boat = { id: "boat", planId: P, name: "Boat", isDefault: false, income: { kind: "plan" }, expenseDeltas: [], createdAt: "2027-01-15T12:00:00.000Z" };
+  const stored = { id: "trip", name: "Invented trip", goalType: "savings", targetAmountCents: 300000, targetDate: null, priority: 1, currentAmountCents: 0, plannedMonthlyCents: 0, notes: "", archivedAt: null } as const;
+
+  for (const [method, path, body, lookup, calls] of [
+    ["POST", "/scenarios", boat, "getScenario", 1],
+    ["PUT", "/scenarios/car/what-if", whatIf, "getScenario", 2],
+    ["POST", "/goals", goal, "listGoals", 2],
+    ["PUT", "/goals/trip/links", [], "listGoals", 2],
+  ] as const) {
+    test(`${method} ${path} counts as missed`, async () => {
+      repo.createPlan({ id: P, name: "2027", startDate: "2027-01-01", endDate: "2027-12-31" });
+      repo.createWhatIf(P, "car", "New car", "2027-01-15T12:00:00.000Z");
+      repo.upsertGoal(stored);
+      await start();
+      goneAfter(lookup, calls);
+      expect((await send(method, path, body)).status).toBe(204);
+      expect(shown()).toEqual([]);
+      expect(logged).toHaveLength(1);
+      expect(logged[0]).toMatch(/^History: a change could not be recorded/);
+    });
+  }
+
+  test("a filing, a budget or a goal that cannot be found is an error, not an empty list", () => {
+    const run = (key: string, answer: unknown, params: Record<string, string> = {}, before: unknown = null) => {
+      const action = actions.ACTIONS[key] as import("../../server/history/actions.js").Action;
+      return () => action.entries({ params, query: {}, body: {}, answer }, before, { goal: null, budget: { plans: [], lines: {} } });
+    };
+    expect(run("POST /categorizations", { id: 999 })).toThrow();
+    expect(run("POST /review/file", { rows: [{ filingId: 999 }] })).toThrow();
+    expect(run("POST /categorizations/:id/undo", { undone: true }, { id: "999" })).toThrow();
+    expect(run("POST /plans", { id: "no-such-plan" })).toThrow();
+    expect(run("POST /plans/:planId/what-ifs", { scenarioId: "no-such-what-if" })).toThrow();
+    expect(run("POST /goals/:id/state", null, { id: "trip" }, { goal: null, budget: { plans: [], lines: {} } })).toThrow();
+    expect(run("POST /categorizations/:id/undo", { undone: false }, { id: "999" })()).toEqual([]);
+    expect(run("POST /setup/finish", { created: false })()).toEqual([]);
+  });
+});
+
+test("an answer is the same with and without the recorder, and is recorded once", async () => {
+  let callbacks = 0;
+  const answers = async (record: boolean) => {
+    const app = express();
+    app.use(express.json());
+    if (record) app.use(recorder.historyRecorder(() => "app"));
+    app.post("/json", (_req, res) => void res.status(201).json({ name: "Invented caf\u00e9" }));
+    app.post("/empty", (_req, res) => void res.status(204).end());
+    app.post("/encoded", (_req, res) => {
+      res.setHeader("Content-Type", "text/plain");
+      res.end("696e76656e746564", "hex", () => void callbacks++);
+    });
+    const listening = await new Promise<Server>((resolve) => { const s: Server = app.listen(0, "127.0.0.1", () => resolve(s)); });
+    const out = [];
+    for (const path of ["/json", "/empty", "/encoded"]) {
+      const res = await fetch(`http://127.0.0.1:${(listening.address() as AddressInfo).port}${path}`, { method: "POST" });
+      const headers = Object.fromEntries([...res.headers].filter(([name]) => name !== "date"));
+      out.push({ status: res.status, headers, body: await res.text() });
+    }
+    listening.closeAllConnections();
+    await new Promise<void>((resolve) => listening.close(() => resolve()));
+    return out;
+  };
+  for (const path of ["/json", "/empty", "/encoded"]) {
+    actions.ACTIONS[`POST ${path}`] = {
+      entries: () => [{ kind: "setting", verb: "did", thingId: path, thingName: null, said: path, oldValue: null, newValue: null }],
+    };
+  }
+  const plain = await answers(false);
+  expect(shown()).toEqual([]);
+  expect(await answers(true)).toEqual(plain);
+  expect(plain.map((a) => [a.status, a.body])).toEqual([[201, '{"name":"Invented caf\u00e9"}'], [204, ""], [200, "invented"]]);
+  expect(shown()).toEqual(["/json", "/empty", "/encoded"]);
+  await vi.waitFor(() => expect(callbacks).toBe(2));
 });
 
 describe("who", () => {

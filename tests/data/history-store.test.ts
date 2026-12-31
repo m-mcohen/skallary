@@ -32,8 +32,20 @@ const all = () => store.list({}).lines;
 
 test("changes by one person to one thing within 10 minutes are one line", () => {
   writeAt(0, "me", { oldValue: "$600", newValue: "$620" });
-  writeAt(9, "me", { oldValue: "$620", newValue: "$650", said: "Changed the Food budget", thingName: "Food" });
-  expect(all()).toEqual([line(2, 9, "me", { oldValue: "$600", newValue: "$650", said: "Changed the Food budget", thingName: "Food" })]);
+  writeAt(9, "me", { oldValue: "$620", newValue: "$650", thingName: "Food" });
+  expect(all()).toEqual([line(2, 9, "me", { oldValue: "$600", newValue: "$650", thingName: "Food" })]);
+});
+
+test("changes told in different words stay two lines, whichever comes first", () => {
+  const goal = { kind: "goal", thingId: "1", said: 'Changed the goal "Trip"' } as const;
+  const accounts = { kind: "goal", thingId: "1", said: 'Changed the accounts for the goal "Trip"' } as const;
+  writeAt(0, "me", goal);
+  writeAt(1, "me", accounts);
+  expect(all()).toEqual([line(2, 1, "me", accounts), line(1, 0, "me", goal)]);
+  db.prepare("DELETE FROM history").run();
+  writeAt(2, "me", accounts);
+  writeAt(3, "me", goal);
+  expect(all()).toEqual([line(4, 3, "me", goal), line(3, 2, "me", accounts)]);
 });
 
 test("a change exactly 10 minutes after the first still joins it", () => {

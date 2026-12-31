@@ -1,5 +1,5 @@
 // src/data/history.store.ts -- the history table (migration 0206). Lines are only added, or joined with the
-// same person's change to the same thing just before; a join replaces the row, so id order stays time order.
+// same person's change to the same thing, in the same words, just before; a join replaces the row, so id order stays time order.
 import type Database from "better-sqlite3";
 import {
   HISTORY_PAGE, MERGE_MINUTES,
@@ -7,7 +7,7 @@ import {
 } from "../domain/history.js";
 
 interface Newest {
-  id: number; startedAt: string; who: Who; verb: string; oldValue: string | null; newValue: string | null;
+  id: number; startedAt: string; who: Who; verb: string; said: string; oldValue: string | null; newValue: string | null;
 }
 
 export function historyStore(db: Database.Database, now: () => Date = () => new Date()) {
@@ -15,11 +15,11 @@ export function historyStore(db: Database.Database, now: () => Date = () => new 
     const at = time.toISOString();
     let startedAt = at;
     let { oldValue, newValue } = entry;
-    const last = db.prepare<[string, string], Newest>(`SELECT id, started_at AS startedAt, who, verb, old_value AS oldValue,
+    const last = db.prepare<[string, string], Newest>(`SELECT id, started_at AS startedAt, who, verb, said, old_value AS oldValue,
       new_value AS newValue FROM history WHERE kind=? AND thing_id=? ORDER BY id DESC LIMIT 1`).get(entry.kind, entry.thingId);
     // A line from later than now means the clock moved back. Two "unknown" lines may be two people.
     const since = last ? time.getTime() - Date.parse(last.startedAt) : NaN;
-    if (entry.verb === "changed" && last?.verb === "changed" && last.who === who && who !== "unknown"
+    if (entry.verb === "changed" && last?.verb === "changed" && last.said === entry.said && last.who === who && who !== "unknown"
       && since >= 0 && since <= MERGE_MINUTES * 60_000) {
       startedAt = last.startedAt;
       // The earlier values stand for where this run of changes began, and for where it is when this one names none.

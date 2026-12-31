@@ -23,7 +23,7 @@ export interface AddedChanged {
   changed: { who: Who; at: string } | null;
 }
 
-/** One person's changes to one thing within this long of the first are one line. */
+/** One person's changes to one thing, told in the same words, within this long of the first are one line. */
 export const MERGE_MINUTES = 10;
 export const HISTORY_PAGE = 100;
 

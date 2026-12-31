@@ -51,7 +51,12 @@ function watch(req: Request, whoAsked: (req: Request) => Who, answer: () => unkn
   let key: string | undefined;
   try {
     const found = findAction(req.method, req.path);
-    if (!found) return () => missed();
+    if (!found) {
+      return () => {
+        console.error("History: a change with no entry in the list was not recorded");
+        missed();
+      };
+    }
     const { action } = found;
     if (action === NOT_RECORDED) return () => {};
     key = found.key;
@@ -69,6 +74,7 @@ function watch(req: Request, whoAsked: (req: Request) => Who, answer: () => unkn
         let after: unknown = null;
         if (action.look) {
           after = action.look(context) ?? null;
+          if (action.stays && after === null) throw new Error("A changed record was not found.");
           if (JSON.stringify(before) === JSON.stringify(after)) return;
         }
         write(who, action.entries(context, before, after));
