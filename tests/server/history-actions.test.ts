@@ -338,3 +338,291 @@ describe("goals", () => {
     expect(await send("PUT", "/goals/trip/links", links)).toEqual([]);
   });
 });
+
+const stored = () => JSON.stringify(repo.connection().prepare("SELECT * FROM history").all());
+const insurer = () => repo.upsertTransactions([txn("premium", "Invented Insurer", "Shopping", "2027-01-10", -95000)], "csv");
+const bill = { planningCategory: "Groceries", label: "Car insurance", payeeKey: "invented insurer", accountId: null, amountCents: 90000, months: ["01"] };
+
+describe("recurring", () => {
+  test("a yearly bill added, changed, left alone and deleted", async () => {
+    expect(await send("POST", "/yearly/bills", bill)).toEqual([`Added the yearly bill "Car insurance": $900`]);
+    expect(lines()[0]).toMatchObject({ kind: "recurring", verb: "added", thingId: "bill:1" });
+    expect(await send("PUT", "/yearly/bills/1", bill)).toEqual([]);
+    expect(await send("PUT", "/yearly/bills/1", { ...bill, amountCents: 95000 })).toEqual([`Changed the yearly bill "Car insurance": $900 to $950`]);
+    vi.setSystemTime(new Date("2027-01-15T13:00:00.000Z"));
+    expect(await send("PUT", "/yearly/bills/1", { ...bill, amountCents: 95000, label: "Auto" })).toEqual([`Changed the yearly bill "Auto"`]);
+    expect(await send("DELETE", "/yearly/bills/1")).toEqual([`Deleted the yearly bill "Auto": was $950`]);
+  });
+
+  test("what was said about a yearly bill's payment", async () => {
+    insurer();
+    await send("POST", "/yearly/bills", bill);
+    const event = (kind: string, extra: object = {}) => send("POST", "/yearly/bills/1/events", { kind, obligationYear: 2027, dueMonth: "2027-01", ...extra });
+    expect(await event("picked", { sourceTransactionId: "premium" })).toEqual(["Picked the payment for Car insurance"]);
+    expect(await event("told-new-amount")).toEqual(["Accepted the new amount of Car insurance"]);
+    expect(await event("ticked")).toEqual(["Marked as paid Car insurance"]);
+    expect(await event("still-exists")).toEqual(["Kept Car insurance"]);
+    expect(await event("gone")).toEqual(["Marked as gone Car insurance"]);
+    expect(lines().slice(1).map((l) => [l.kind, l.verb, l.thingId])).toEqual(Array(5).fill(["recurring", "did", "bill:1"]));
+  });
+
+  test("an occasional extra", async () => {
+    const extra = { planningCategory: "Gifts", label: "Party", amountCents: 20000, when: { kind: "once", month: "2027-06" } };
+    expect(await send("POST", "/yearly/raises", extra)).toEqual([`Added the occasional extra "Party": $200`]);
+    expect(await send("PUT", "/yearly/raises/1", extra)).toEqual([]);
+    expect(await send("PUT", "/yearly/raises/2", { ...extra, amountCents: 25000 })).toEqual([`Changed the occasional extra "Party": $200 to $250`]);
+    expect(lines().at(-1)!.thingId).toBe("raise:3");
+    expect(await send("DELETE", "/yearly/raises/3")).toEqual([`Deleted the occasional extra "Party": was $250`]);
+  });
+
+  test("an expected charge", async () => {
+    const charge = { label: "Gym", amountCents: 4500, planningCategory: "Groceries", accountId: null, firstPayment: "2027-02-01" };
+    expect(await send("POST", "/expected-charges", charge)).toEqual([`Added the expected charge "Gym": $45`]);
+    expect(await send("PUT", "/expected-charges/1", charge)).toEqual([]);
+    expect(await send("PUT", "/expected-charges/1", { ...charge, amountCents: 5000 })).toEqual([`Changed the expected charge "Gym": $45 to $50`]);
+    expect(await send("DELETE", "/expected-charges/1")).toEqual([`Deleted the expected charge "Gym": was $50`]);
+    expect(lines().map((l) => l.thingId)).toEqual(Array(3).fill("charge:1"));
+  });
+
+  test("a holiday calendar", async () => {
+    const file = ["BEGIN:VCALENDAR", "BEGIN:VEVENT", "SUMMARY:Invented break", "DTSTART;VALUE=DATE:20270301", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    const load = async (query: string) => {
+      const last = lines().at(-1)?.id ?? 0;
+      const response = await fetch(`${base}/holiday-calendars/import?${query}`, { method: "POST", headers: { "Content-Type": "text/calendar" }, body: file });
+      expect(response.status, await response.text()).toBe(200);
+      return lines().filter((l) => l.id > last).map(lineText);
+    };
+    expect(await load("name=School")).toEqual([`Added the holiday calendar "School"`]);
+    expect(await load("name=School&calendarId=imported-1")).toEqual([`Replaced the holiday calendar "School"`]);
+    expect(await send("PUT", "/holiday-calendars/imported-1", { on: false })).toEqual([`Turned off the holiday calendar "School"`]);
+    expect(await send("PUT", "/holiday-calendars/imported-1", { on: false })).toEqual([]);
+    expect(await send("PUT", "/holiday-calendars/us-national", { on: true })).toEqual([`Turned on the holiday calendar "US national holidays"`]);
+    expect(await send("DELETE", "/holiday-calendars/imported-1")).toEqual([`Deleted the holiday calendar "School"`]);
+    expect(verbs()).toEqual(["added", "did", "did", "did", "deleted"]);
+  });
+
+  test("recurring marks", async () => {
+    const mark = { payeeKey: "corner gym", accountId: "checking", choice: "recurring", cadence: "monthly", label: "Corner Gym" };
+    expect(await send("PUT", "/recurring-choices", mark)).toEqual(["Marked Corner Gym as recurring"]);
+    vi.setSystemTime(new Date("2027-01-15T12:01:00.000Z"));
+    expect(await send("PUT", "/recurring-choices", mark)).toEqual([]);
+    expect(await send("PUT", "/recurring-choices", { ...mark, choice: "not_recurring" })).toEqual(["Marked Corner Gym as not recurring"]);
+    expect(await send("DELETE", "/recurring-choices?payeeKey=corner%20gym&accountId=checking")).toEqual(["Cleared the recurring mark on Corner Gym"]);
+  });
+
+  test("how a line is planned", async () => {
+    const said = ["Changed how Groceries is planned"];
+    expect(await send("POST", "/category-settings", { planningCategory: "Groceries", recurring: true, recurringSource: "user", pinned: false })).toEqual(said);
+    expect(await send("POST", "/category-settings/Groceries/pinned", { pinned: true })).toEqual(said);
+    expect(await send("POST", "/category-settings/Groceries/pinned", { pinned: true })).toEqual([]);
+    expect(await send("POST", "/category-settings/Groceries/recurring", { recurring: false })).toEqual(said);
+    expect(await send("POST", "/category-settings/Gifts/pinned", { pinned: false })).toEqual([]);
+  });
+});
+
+describe("transactions", () => {
+  test("a note, never its text", async () => {
+    const note = (text: string) => send("PUT", "/transaction-notes/corner", { note: text });
+    expect(await note("Invented private words")).toEqual(["Added the note on Corner Market"]);
+    expect(await note("Invented private words")).toEqual([]);
+    expect(await note("Other private words")).toEqual(["Changed the note on Corner Market"]);
+    expect(await note("")).toEqual(["Deleted the note on Corner Market"]);
+    expect(lines().map((l) => [l.kind, l.verb, l.thingId])).toEqual([["transaction", "added", "note:corner"], ["transaction", "changed", "note:corner"], ["transaction", "deleted", "note:corner"]]);
+    expect(stored()).not.toContain("private words");
+  });
+
+  test("the shown name, and a transaction that is not there", async () => {
+    repo.upsertMerchantRename({ sourceName: "Corner Market", displayName: "The Corner", createdAt: "2027-01-01T00:00:00.000Z" });
+    expect(await send("PUT", "/transaction-notes/corner", { note: "x" })).toEqual(["Added the note on The Corner"]);
+    expect(await send("PUT", "/transaction-notes/nowhere", { note: "x" })).toEqual(["Added the note on a transaction"]);
+    expect(lines().at(-1)!.thingName).toBeNull();
+  });
+
+  test("charity and HSA marks", async () => {
+    expect(await send("PUT", "/maaser-marks/corner", { kind: "not_maaser", countedCents: null })).toEqual(["Changed the charity mark on Corner Market"]);
+    expect(await send("PUT", "/maaser-marks/corner", { kind: "not_maaser", countedCents: null })).toEqual([]);
+    expect(await send("DELETE", "/maaser-marks/corner")).toEqual(["Cleared the charity mark on Corner Market"]);
+    repo.upsertAccounts([{ id: "hsa", name: "Invented HSA", type: "depository", institution: "Invented Bank", currency: "USD", isOwned: true, includeInSpend: true, owner: "me" }]);
+    await send("PUT", "/pots/hsa", { on: true, name: "HSA", startMonth: "2027-01", categories: ["Shopping"], accountId: "hsa" });
+    expect(await send("PUT", "/pots/hsa/marks/corner", { kind: "not_hsa" })).toEqual(["Changed the HSA mark on Corner Market"]);
+    expect(await send("PUT", "/pots/hsa/marks/corner", { kind: "not_hsa" })).toEqual([]);
+    expect(await send("DELETE", "/pots/hsa/marks/corner")).toEqual(["Cleared the HSA mark on Corner Market"]);
+  });
+
+  test("a change to one transaction, and undoing it", async () => {
+    expect(await send("POST", "/transaction-adjustments", { matchKind: "id", sourceTransactionId: "corner", action: "exclude" }))
+      .toEqual(["Changed one transaction from Corner Market"]);
+    const { id } = repo.connection().prepare("SELECT id FROM transaction_adjustments").get() as { id: number };
+    expect(await send("DELETE", `/transaction-adjustments/${id}`)).toEqual(["Undid a change to one transaction from Corner Market"]);
+    expect(await send("DELETE", `/transaction-adjustments/${id}`)).toEqual([]);
+    expect(verbs()).toEqual(["changed", "did"]);
+    expect(await send("POST", "/transaction-adjustments", { matchKind: "category_amount", matchCategory: "Shopping", action: "exclude" }))
+      .toEqual(["Changed how matching transactions count"]);
+  });
+
+  test("bank categories", async () => {
+    expect(await send("POST", "/category-mappings", { source: "Dining: Restaurants", planning: "Eating Out" }))
+      .toEqual(["Mapped the bank category Dining: Restaurants to Eating Out"]);
+    expect(await send("POST", "/category-mappings", { source: "Dining: Restaurants", planning: "Eating Out" })).toEqual([]);
+    repo.upsertTransactions([txn("a", "A", "One"), txn("b", "B", "Two"), txn("c", "C", "Three")], "csv");
+    expect(await send("POST", "/bootstrap-mappings")).toEqual(["Added 3 bank categories"]);
+    expect(await send("POST", "/bootstrap-mappings")).toEqual([]);
+  });
+
+  test("filing rules", async () => {
+    expect(await send("POST", "/rules", { priority: 100, payeeContains: "Corner Market", action: "categorize", toCategory: "Groceries" }))
+      .toEqual(["Added the filing rule for Corner Market"]);
+    const { id } = repo.getCategorizationRules()[0];
+    expect(await send("DELETE", `/rules/${id}`)).toEqual(["Deleted the filing rule for Corner Market"]);
+    expect(await send("DELETE", `/rules/${id}`)).toEqual([]);
+    repo.upsertTransactions([txn("d1", "Invented Deli", "Groceries"), txn("d2", "Invented Deli", "Groceries")], "csv");
+    expect(await send("POST", "/rules/bootstrap")).toEqual(["Added 1 filing rule from history"]);
+    expect(await send("POST", "/rules/bootstrap")).toEqual([]);
+    expect(await send("POST", "/rules/rederive")).toEqual([]);
+    repo.upsertTransactions([txn("b1", "Invented Bakery", "Groceries"), txn("b2", "Invented Bakery", "Groceries")], "csv");
+    expect(await send("POST", "/rules/rederive")).toEqual(["Rebuilt the learned filing rules"]);
+  });
+
+  test("merchant names and suggestions", async () => {
+    const rename = { sourceName: "Crnr Mkt", displayName: "Corner Market" };
+    expect(await send("PUT", "/merchant-renames", rename)).toEqual(["Renamed a merchant: Crnr Mkt to Corner Market"]);
+    vi.setSystemTime(new Date("2027-01-15T12:01:00.000Z"));
+    expect(await send("PUT", "/merchant-renames", rename)).toEqual([]);
+    expect(await send("DELETE", "/merchant-renames?sourceName=crnr%20mkt")).toEqual(["Removed the new name for Crnr Mkt"]);
+    const pair = { kind: "same-letters", fromName: "Crnr Mkt", intoName: "Corner Market" };
+    expect(await send("PUT", "/merchant-suggestion-dismissals", pair)).toEqual(["Dismissed a suggested merchant merge"]);
+    expect(await send("PUT", "/merchant-suggestion-dismissals", pair)).toEqual([]);
+    const { id } = repo.listSuggestionDismissals()[0];
+    expect(await send("DELETE", `/merchant-suggestion-dismissals?id=${encodeURIComponent(id)}`)).toEqual(["Brought back a suggested merchant merge"]);
+  });
+
+  test("a starter pack and the starter choice", async () => {
+    expect(await send("POST", "/packs/standard-us-household/apply", { choice: "standard-rules" }))
+      .toEqual([`Added the starter pack "Standard US household"`]);
+    expect(await send("POST", "/packs/standard-us-household/apply", { choice: "standard-rules" })).toEqual([]);
+    repo.connection().prepare("DELETE FROM categorization_rules").run();
+    expect(await send("POST", "/setup/starter", { choice: "standard-rules" })).toEqual(["Chose the starter categories and rules"]);
+    expect(await send("POST", "/setup/starter", { choice: "standard-rules" })).toEqual([]);
+  });
+});
+
+describe("the wish list", () => {
+  const lamp = { id: "lamp", name: "Lamp", costCents: 5000, kind: "wish", targetDate: null, priority: 1, planningCategory: null };
+  test("added, changed, reordered and deleted", async () => {
+    expect(await send("POST", "/wishlist", lamp)).toEqual([`Added the wish "Lamp"`]);
+    expect(await send("POST", "/wishlist", lamp)).toEqual([]);
+    expect(await send("POST", "/wishlist", { ...lamp, costCents: 6000 })).toEqual([`Changed the wish "Lamp"`]);
+    await send("POST", "/wishlist", { ...lamp, id: "rug", name: "Rug", priority: 2 });
+    expect(await send("PUT", "/wishlist/order", { ids: ["rug", "lamp"] })).toEqual(["Changed the order of the Wish List"]);
+    expect(await send("PUT", "/wishlist/order", { ids: ["rug", "lamp"] })).toEqual([]);
+    expect(await send("DELETE", "/wishlist/lamp")).toEqual([`Deleted the wish "Lamp"`]);
+    expect(await send("DELETE", "/wishlist/lamp")).toEqual([]);
+    expect(lines()[0]).toMatchObject({ kind: "wish", verb: "added", thingId: "wish:lamp" });
+  });
+});
+
+describe("accounts", () => {
+  test("each thing set on an account", async () => {
+    const set = (what: string, body: object) => send("POST", `/accounts/checking/${what}`, body);
+    expect(await set("owner", { owner: "partner" })).toEqual(["Changed whose account Invented checking is"]);
+    expect(await set("owner", { owner: "partner" })).toEqual([]);
+    expect(await set("include", { includeInSpend: false })).toEqual(["Changed whether Invented checking counts toward spending"]);
+    expect(await set("type", { type: "depository" })).toEqual(["Changed the type of Invented checking"]);
+    expect(await set("drawable", { drawable: false })).toEqual(["Changed whether Invented checking counts as cash you can use"]);
+    expect(await set("maaser-pot", { on: true })).toEqual(["Changed whether Invented checking is the charity pot account"]);
+    expect(await set("maaser-pot", { on: false })).toEqual(["Changed whether Invented checking is the charity pot account"]);
+    expect(await set("savings-destination", { savingsDestination: "Investing" })).toEqual(["Changed what money put away in Invented checking is for"]);
+    expect(await set("archived", { archived: true })).toEqual(["Archived the account Invented checking"]);
+    expect(await set("archived", { archived: false })).toEqual(["Unarchived the account Invented checking"]);
+    expect(lines()[0]).toMatchObject({ kind: "account", verb: "changed", thingId: "account:checking" });
+    expect(verbs().slice(-2)).toEqual(["did", "did"]);
+  });
+
+  test("balances, one line per account that moved, no amounts", async () => {
+    repo.upsertAccounts([{ id: "savings", name: "Invented savings", type: "depository", institution: "Invented Bank", currency: "USD", isOwned: true, includeInSpend: true, owner: "me" }]);
+    const rows = (a: number, b: number) => [{ accountId: "checking", balanceCents: a, asOf: "2027-01-15" }, { accountId: "savings", balanceCents: b, asOf: "2027-01-15" }];
+    expect(await send("POST", "/account-balances", rows(100000, 200000))).toEqual(["Changed the balance of Invented checking", "Changed the balance of Invented savings"]);
+    expect(await send("POST", "/account-balances", rows(100000, 250000))).toEqual(["Changed the balance of Invented savings"]);
+    expect(await send("POST", "/account-balances", rows(100000, 250000))).toEqual([]);
+    expect(stored()).not.toContain("2,000");
+  });
+
+  test.each(["/bank", "/simplefin"])("the banks, through %s", async (prefix) => {
+    const feed = (await import("../../server/feeds/registry.js")).activeFeed();
+    const link = vi.spyOn(feed, "link").mockResolvedValue({ alreadyLinked: false });
+    vi.spyOn(feed, "relink").mockResolvedValue(undefined as never);
+    vi.spyOn(feed, "sync").mockResolvedValue({} as never);
+    vi.spyOn(feed, "resetBackfill").mockImplementation(() => {});
+    expect(await send("POST", `${prefix}/connect`)).toEqual(["Linked the banks"]);
+    link.mockResolvedValue({ alreadyLinked: true });
+    expect(await send("POST", `${prefix}/connect`)).toEqual([]);
+    expect(await send("POST", `${prefix}/reconnect`)).toEqual(["Reconnected the banks"]);
+    expect(await send("POST", `${prefix}/sync`)).toEqual(["Bank sync"]);
+    expect(await send("POST", `${prefix}/disconnect`, { confirmed: true })).toEqual(["Disconnected the banks"]);
+    expect(await send("POST", `${prefix}/reset-backfill`, {})).toEqual(["Set the next bank sync to look further back"]);
+    expect(lines().map((l) => l.kind)).toEqual(Array(5).fill("account"));
+    vi.restoreAllMocks();
+  });
+
+  test("the sample bank", async () => {
+    vi.doMock("../../server/services/sampleBankService.js", () => ({ loadWalkthroughBank: () => ({ accounts: 1, transactions: 1 }) }));
+    expect(await send("POST", "/sample/bank")).toEqual(["Loaded the sample bank"]);
+    vi.doUnmock("../../server/services/sampleBankService.js");
+  });
+});
+
+describe("settings", () => {
+  /** One line the first time, none when the same is saved again. */
+  async function once(method: string, path: string, body: unknown, said: string) {
+    expect(await send(method, path, body), path).toEqual([said]);
+    expect(await send(method, path, body), `${path} again`).toEqual([]);
+    expect(lines().at(-1)).toMatchObject({ kind: "setting", oldValue: null, newValue: null });
+  }
+
+  test("the household", async () => {
+    await once("PUT", "/settings/household", { youName: "Sam", partnerName: "Alex" }, "Changed the household names");
+    await once("POST", "/settings/include-partner", { includePartner: false }, "Changed whether your partner's own accounts count");
+  });
+
+  test("salary and tax, no amounts", async () => {
+    await once("POST", "/settings/salary", { premiumMonthlyCents: 12300, children: 2 }, "Changed the salary settings");
+    await once("POST", "/settings/income", { currentSalary: { kind: "gross", grossAnnualCents: 7654300, fromPeriod: "2027-01" }, additionalSalary: null }, "Changed the salary");
+    await once("PUT", "/settings/tax", { filingStatus: "single", children: 1 }, "Changed the tax settings");
+    for (const amount of ["123", "76,543", "7654300"]) expect(stored()).not.toContain(amount);
+  });
+
+  test("the charity pot", async () => {
+    await once("PUT", "/settings/charity-pot", { on: true, name: "Giving", kind: "percent", counts: { me: true, partner: true, joint: true } }, "Changed the Charity settings");
+    await once("POST", "/settings/maaser-floor", { floorCents: 50000 }, "Changed the amount kept in the charity account");
+  });
+
+  test("the HSA", async () => {
+    await once("PUT", "/pots/hsa", { on: true, name: "HSA", startMonth: "2027-01", categories: ["Health"] }, "Changed the HSA settings");
+    await once("PUT", "/pots/hsa/account", { accountId: "checking" }, "Changed the HSA's account");
+    await send("PUT", "/pots/hsa/account", { accountId: null });
+    expect(await send("DELETE", "/pots/hsa/accounts/checking")).toEqual(["Removed an earlier HSA account"]);
+    await once("PUT", "/pots/hsa/limits/2026", { limitCents: 400000 }, "Changed the HSA limit for 2026");
+  });
+
+  test("the other choices", async () => {
+    await once("PUT", "/settings/starter-filing", { filing: "categories-only" }, "Changed the starter filing choice");
+    await once("PUT", "/settings/lifestyle-groups", [{ id: 1, name: "Food", categories: ["Groceries"] }], "Changed the lifestyle groups");
+    await once("PUT", "/settings/bank-grace", { "Invented Bank": 3 }, "Changed how many days to wait before a warning about a bank");
+    await once("PUT", "/settings/launch-browser", { browser: "edge", profile: null }, "Changed which browser opens Skallary");
+    await once("POST", "/settings/zelle-names", { on: true }, "Changed whether Zelle payments show the person's name");
+    await once("POST", "/settings/seed", { lastSeedAt: "2027-01-01T00:00:00.000Z" }, "Changed the budget review date");
+  });
+
+  test("layouts and extras", async () => {
+    await once("PUT", "/settings/page-layout", { hidden: ["goals"], order: {} }, "Changed the pages in the sidebar");
+    const features = await request("GET", "/settings/household-features");
+    await once("PUT", "/settings/household-features", { ...features, holidays: !features.holidays }, "Changed which extras are on");
+    await once("PUT", "/settings/dashboard-layout", { hidden: ["income"] }, "Changed the Dashboard layout");
+  });
+
+  test("where backups are copied, never the folder", async () => {
+    const folder = mkdtempSync(join(tmpdir(), "skl-history-copies-"));
+    await once("PUT", "/settings/backups/copy-folder", { folder }, "Changed where backups are copied");
+    expect(stored()).not.toContain("skl-history-copies-");
+  });
+});

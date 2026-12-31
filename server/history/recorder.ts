@@ -5,7 +5,7 @@ import type { Request, RequestHandler, Response } from "express";
 import { historyStore } from "../../src/data/history.store.js";
 import type { HistoryEntry, Who } from "../../src/domain/history.js";
 import { openRepo } from "../db/openDb.js";
-import { findAction, NOT_RECORDED, type ActionContext } from "./actions.js";
+import { bankSyncLine, findAction, NOT_RECORDED, type ActionContext } from "./actions.js";
 
 const MISSED_AT = "history_missed_at";
 const READS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -40,7 +40,7 @@ const write = (who: Who, entries: HistoryEntry[]) => {
 /** The sync the server runs by itself as it starts, which no request asks for. */
 export function recordAutomaticSync(): void {
   try {
-    write("auto", [{ kind: "account", verb: "did", thingId: "bank-sync", thingName: null, said: "Bank sync", oldValue: null, newValue: null }]);
+    write("auto", [bankSyncLine()]);
   } catch {
     missed("POST /bank/sync");
   }
