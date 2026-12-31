@@ -42,6 +42,8 @@ interface Move {
   line: string;
   /** Blank: the every-month amount moved. Otherwise the first month that did. */
   month: string;
+  /** What tells the lines apart: `month`, or the month an every-month line's values are from when not this one. */
+  joinMonth: string;
   /** " for March 2027" or " from March 2027"; blank with the every-month amount. */
   when: string;
   /** The budget's name, in brackets, when more than one is saved. */
@@ -71,14 +73,15 @@ function moves(before: BudgetLook, after: BudgetLook): Move[] {
       const month = every ? "" : moved[0];
       const shown = every && moved.includes(thisMonth) ? thisMonth : moved[0];
       const when = every ? "" : ` ${moved.length === 1 ? "for" : "from"} ${formatPeriodLabel(month)}`;
-      out.push({ planId: plan.id, line, month, when, which, oldValue: moneyOrNull(amountIn(b, shown)), newValue: moneyOrNull(amountIn(a, shown)) });
+      const joinMonth = every && shown === thisMonth ? "" : shown;
+      out.push({ planId: plan.id, line, month, joinMonth, when, which, oldValue: moneyOrNull(amountIn(b, shown)), newValue: moneyOrNull(amountIn(a, shown)) });
     }
   }
   return out;
 }
 
 const budgetEntry = (m: Move, verb: HistoryVerb, said: string) =>
-  entry("budget", verb, `${m.planId}:${m.line}:${m.month}`, m.line, said, m.oldValue, m.newValue);
+  entry("budget", verb, `${m.planId}:${m.line}:${m.joinMonth}`, m.line, said, m.oldValue, m.newValue);
 
 const budgetChanges = (before: BudgetLook, after: BudgetLook) => moves(before, after).map((m) =>
   budgetEntry(m, "changed", `Changed the ${m.line} budget${m.which}${m.when}`));

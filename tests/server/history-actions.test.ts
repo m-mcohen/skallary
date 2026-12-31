@@ -153,6 +153,16 @@ describe("budget amounts with a change from a month in force", () => {
       .toEqual(["Put the Groceries budget back to the suggested amount from April 2027: $650 to $600"]);
   });
 
+  test("every-month lines valued from different months are never joined", async () => {
+    april();
+    await change("Groceries", 65000, "2027-04");
+    // April already has $650, so January speaks for the first change, and April for the second.
+    expect(await change("Groceries", 65000)).toEqual(["Changed the Groceries budget: $600 to $650"]);
+    expect(await change("Groceries", 60000)).toEqual(["Changed the Groceries budget: $650 to $600"]);
+    expect(lines().map(lineText).slice(1)).toEqual(["Changed the Groceries budget: $600 to $650", "Changed the Groceries budget: $650 to $600"]);
+    expect(lines().slice(1).map((l) => l.thingId)).toEqual([`${P}:Groceries:2027-01`, `${P}:Groceries:`]);
+  });
+
   test("then the same amount every month: nothing moved", async () => {
     await change("Groceries", 65000, "2027-01");
     expect(await change("Groceries", 65000)).toEqual([]);
