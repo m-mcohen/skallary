@@ -17,8 +17,10 @@ export function historyStore(db: Database.Database, now: () => Date = () => new 
     let { oldValue, newValue } = entry;
     const last = db.prepare<[string, string], Newest>(`SELECT id, started_at AS startedAt, who, verb, old_value AS oldValue,
       new_value AS newValue FROM history WHERE kind=? AND thing_id=? ORDER BY id DESC LIMIT 1`).get(entry.kind, entry.thingId);
-    if (entry.verb === "changed" && last?.verb === "changed" && last.who === who
-      && time.getTime() - Date.parse(last.startedAt) <= MERGE_MINUTES * 60_000) {
+    // A line from later than now means the clock moved back. Two "unknown" lines may be two people.
+    const since = last ? time.getTime() - Date.parse(last.startedAt) : NaN;
+    if (entry.verb === "changed" && last?.verb === "changed" && last.who === who && who !== "unknown"
+      && since >= 0 && since <= MERGE_MINUTES * 60_000) {
       startedAt = last.startedAt;
       // The earlier values stand for where this run of changes began, and for where it is when this one names none.
       if (last.oldValue !== null || last.newValue !== null) {

@@ -59,6 +59,21 @@ test("someone else's change in between starts a new line", () => {
   expect(all()).toEqual([line(3, 2, "me"), line(2, 1, "partner"), line(1, 0, "me")]);
 });
 
+test("a line that starts later than now is never joined, since the clock moved back", () => {
+  writeAt(5, "me", { oldValue: "$600", newValue: "$620" });
+  writeAt(3, "me", { oldValue: "$620", newValue: "$650" });
+  expect(all()).toEqual([
+    line(2, 3, "me", { oldValue: "$620", newValue: "$650" }),
+    line(1, 5, "me", { oldValue: "$600", newValue: "$620" }),
+  ]);
+});
+
+test("changes by someone not recognized are never joined, since they may be two people", () => {
+  writeAt(0, "unknown");
+  writeAt(1, "unknown");
+  expect(all()).toEqual([line(2, 1, "unknown"), line(1, 0, "unknown")]);
+});
+
 test("another thing's line in between does not stop the join", () => {
   writeAt(0, "me", { newValue: "$620" });
   writeAt(1, "me", { thingId: "y" });
