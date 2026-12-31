@@ -7,6 +7,8 @@ import { routes } from "./api/routes.js";
 import { householdChoiceRoutes } from "./api/householdChoiceRoutes.js";
 import { potRoutes } from "./api/potRoutes.js";
 import { allowedDevices, allowedHosts, makeOriginGuard } from "./security.js";
+import { makeWhoAsked } from "./identity.js";
+import { historyRecorder } from "./history/recorder.js";
 import { readFile } from "node:fs/promises";
 import { getTheme } from "./services/settingsService.js";
 import { withTheme } from "./themedHtml.js";
@@ -18,7 +20,11 @@ const DIST = join(__dirname, "..", "dist");
 export function buildApp(distDir: string = DIST): express.Express {
   const app = express();
   app.use(makeOriginGuard(allowedHosts(process.env), allowedDevices(process.env)));
+  // Built beside the guard, so a wrong setting stops the start. The sign-in header it reads is believed
+  // only because the guard ran first.
+  const whoAsked = makeWhoAsked(process.env);
   app.use(express.json());
+  app.use("/api", historyRecorder(whoAsked));
   app.use("/api", potRoutes());
   app.use("/api", routes());
   app.use("/api", householdChoiceRoutes());
