@@ -103,8 +103,10 @@ export const transactionRows: ActionTable = {
   "POST /category-mappings": {
     look: (c) => mappingLook(c.body?.source),
     stays: true,
-    entries: (c, _before, after: string) =>
-      [line("transaction", `mapping:${c.body.source}`, c.body.source, `Mapped the bank category ${c.body.source} to ${after}`)],
+    // A blank target is stored as it is: the category's spending then sits on no budget line.
+    entries: (c, _before, after: string) => [line("transaction", `mapping:${c.body.source}`, c.body.source, text(after)
+      ? `Mapped the bank category ${c.body.source} to ${after}`
+      : `Left the bank category ${c.body.source} with no budget line`)],
   },
   "POST /bootstrap-mappings": {
     entries: (c) => (c.answer.added
@@ -133,7 +135,12 @@ export const transactionRows: ActionTable = {
 
   "POST /packs/:id/apply": {
     look: () => starterLook(),
-    entries: (c) => {
+    entries: (c, before: ReturnType<typeof starterLook>, after: ReturnType<typeof starterLook>) => {
+      // The saved pack applied again, adding nothing: only the choice of how to file moved.
+      const added = (s: ReturnType<typeof starterLook>) => JSON.stringify([s.mappings, s.rules, s.groups]);
+      if (before.pack === c.params.id && added(before) === added(after)) {
+        return [line("setting", "starter-filing", null, "Changed the starter filing choice")];
+      }
       const name = packName(text(c.params.id));
       return [line("transaction", `pack:${c.params.id}`, name, `Added the starter pack "${name}"`)];
     },

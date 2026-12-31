@@ -4,11 +4,13 @@ import { expandedBudgetLines } from "../services/budgetChangeService.js";
 import { holidayService } from "../services/holidayService.js";
 import { getPack } from "../services/packService.js";
 import { listHealthMarks } from "../services/potService.js";
-import { getLifestyleGroupsStored, getStarterFiling, getZelleMemoNames } from "../services/settingsService.js";
+import { getHousehold, getLifestyleGroupsStored, getStarterFiling, getZelleMemoNames } from "../services/settingsService.js";
 import { openRepo } from "../db/openDb.js";
 import { expectedChargesStore } from "../../src/data/expected-charges.store.js";
 import { yearlyCostsRepository } from "../repositories/yearlyCostsRepository.js";
 import { merchantOf, renameMap } from "../../src/domain/merchants.js";
+import { displayAccountName, householdPeople } from "../../src/domain/account-display.js";
+import { activeFeed, feedRepository } from "../feeds/registry.js";
 import { sqliteFinanceRepository } from "../repositories/sqliteFinanceRepository.js";
 import { monthsBetween } from "../../src/domain/period.js";
 import type { BigMonth, Goal, GoalAccountLink } from "../../src/domain/plan-types.js";
@@ -142,6 +144,12 @@ export const wishLook = (id: string) => sqliteFinanceRepository().listWishlistIt
 export const wishOrderLook = () => sqliteFinanceRepository().listWishlistItems().map((w) => w.id);
 
 export const accountLook = (id: string) => sqliteFinanceRepository().getAccounts().find((a) => a.id === id) ?? null;
+
+/** An account's name as the lists show it. */
+export const shownAccountName = (name: string): string => displayAccountName(name, householdPeople(getHousehold()));
+
+/** Only whether a bank is linked: read here, without waiting on the bank, and nothing secret is kept. */
+export const banksLinkedLook = (): boolean => activeFeed().state(feedRepository()).linked;
 
 export const balancesLook = (): Record<string, number> =>
   Object.fromEntries(sqliteFinanceRepository().getAccountBalances().map((b) => [b.accountId, b.balanceCents]));

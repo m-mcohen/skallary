@@ -15,8 +15,9 @@ function priced(table: string, noun: string) {
     line("recurring", `${table}:${r.id}`, r.label, `${word} the ${noun} "${r.label}"`, moneyOrNull(oldCents), moneyOrNull(newCents));
   return {
     added: (r: Priced) => make("Added", r, null, r.amountCents),
-    // The same amount twice would read as put back: another kind of change has no values.
-    changed: (before: Priced, after: Priced) => (before.amountCents === after.amountCents
+    // Values only when the amount typed is another one. A save of anything else has none, even when it moves
+    // the saved amount, as a bill's can: it takes up what a payment taught (yearlyCostsService.updateBill).
+    changed: (before: Priced, after: Priced, typedCents: number | null = after.amountCents) => (before.amountCents === typedCents
       ? make("Changed", after, null, null)
       : make("Changed", after, before.amountCents, after.amountCents)),
     deleted: (r: Priced) => make("Deleted", r, r.amountCents, null),
@@ -27,12 +28,12 @@ const bills = priced("bill", "yearly bill");
 const raises = priced("raise", "occasional extra");
 const charges = priced("charge", "expected charge");
 
-const EVENT_SAID: Record<BillEventKind, string> = {
-  picked: "Picked the payment for",
-  ticked: "Marked as paid",
-  "still-exists": "Kept",
-  gone: "Marked as gone",
-  "told-new-amount": "Accepted the new amount of",
+const EVENT_SAID: Record<BillEventKind, (bill: string) => string> = {
+  picked: (bill) => `Picked the payment for ${bill}`,
+  ticked: (bill) => `Marked ${bill} as paid`,
+  "still-exists": (bill) => `Kept ${bill}`,
+  gone: (bill) => `Marked ${bill} as gone`,
+  "told-new-amount": (bill) => `Accepted the new amount of ${bill}`,
 };
 
 // --- Calendars, marks and planning -----------------------------------------------------------------
@@ -59,7 +60,7 @@ export const recurringRows: ActionTable = {
   "PUT /yearly/bills/:id": {
     look: (c) => billLook(c.params.id),
     stays: true,
-    entries: (_c, before, after) => [bills.changed(before, after)],
+    entries: (c, before, after) => [bills.changed(before, after, c.body.amountCents)],
   },
   "DELETE /yearly/bills/:id": {
     look: (c) => billLook(c.params.id),
@@ -68,7 +69,7 @@ export const recurringRows: ActionTable = {
   "POST /yearly/bills/:id/events": {
     entries: (c) => {
       const bill = must(billLook(c.params.id));
-      return [line("recurring", `bill:${bill.id}`, bill.label, `${EVENT_SAID[c.body.kind as BillEventKind]} ${bill.label}`)];
+      return [line("recurring", `bill:${bill.id}`, bill.label, EVENT_SAID[c.body.kind as BillEventKind](bill.label))];
     },
   },
 

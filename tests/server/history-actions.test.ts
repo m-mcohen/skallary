@@ -360,10 +360,33 @@ describe("recurring", () => {
     const event = (kind: string, extra: object = {}) => send("POST", "/yearly/bills/1/events", { kind, obligationYear: 2027, dueMonth: "2027-01", ...extra });
     expect(await event("picked", { sourceTransactionId: "premium" })).toEqual(["Picked the payment for Car insurance"]);
     expect(await event("told-new-amount")).toEqual(["Accepted the new amount of Car insurance"]);
-    expect(await event("ticked")).toEqual(["Marked as paid Car insurance"]);
+    expect(await event("ticked")).toEqual(["Marked Car insurance as paid"]);
     expect(await event("still-exists")).toEqual(["Kept Car insurance"]);
-    expect(await event("gone")).toEqual(["Marked as gone Car insurance"]);
+    expect(await event("gone")).toEqual(["Marked Car insurance as gone"]);
     expect(lines().slice(1).map((l) => [l.kind, l.verb, l.thingId])).toEqual(Array(5).fill(["recurring", "did", "bill:1"]));
+  });
+
+  describe("a yearly bill whose payment taught another amount", () => {
+    const due = { ...bill, months: ["02"] };
+    beforeEach(async () => {
+      await send("POST", "/yearly/bills", due);
+      repo.upsertTransactions([txn("premium", "Invented Insurer", "Shopping", "2027-02-10", -95000)], "csv");
+      vi.setSystemTime(new Date("2027-03-15T12:00:00.000Z"));
+    });
+    const edit = (changes: object) => send("PUT", "/yearly/bills/1", { ...due, ...changes });
+    const rowAmount = () => (repo.connection().prepare("SELECT amount_cents AS cents FROM yearly_bills").get() as { cents: number }).cents;
+
+    test("months only: no amounts", async () => {
+      expect(await edit({ months: ["02", "08"] })).toEqual([`Changed the yearly bill "Car insurance"`]);
+      expect(rowAmount()).toBe(95000);
+    });
+    test("budget line only: no amounts", async () => {
+      expect(await edit({ planningCategory: "Gifts" })).toEqual([`Changed the yearly bill "Car insurance"`]);
+      expect(rowAmount()).toBe(95000);
+    });
+    test("a typed amount: old and new", async () => {
+      expect(await edit({ amountCents: 99000 })).toEqual([`Changed the yearly bill "Car insurance": $900 to $990`]);
+    });
   });
 
   test("an occasional extra", async () => {
@@ -460,6 +483,20 @@ describe("transactions", () => {
       .toEqual(["Changed how matching transactions count"]);
   });
 
+  test("a blank bank category target", async () => {
+    expect(await send("POST", "/category-mappings", { source: "Dining", planning: "  " })).toEqual(["Left the bank category Dining with no budget line"]);
+    expect(lines()[0]).toMatchObject({ kind: "transaction", verb: "did", thingId: "mapping:Dining" });
+  });
+
+  test("a pack applied again with another choice", async () => {
+    const apply = (choice: string) => send("POST", "/packs/standard-us-household/apply", { choice });
+    expect(await apply("standard-rules")).toEqual([`Added the starter pack "Standard US household"`]);
+    expect(await apply("categories-only")).toEqual(["Changed the starter filing choice"]);
+    expect(lines().at(-1)).toMatchObject({ kind: "setting", thingId: "starter-filing" });
+    repo.connection().prepare("DELETE FROM categorization_rules").run();
+    expect(await apply("standard-rules")).toEqual([`Added the starter pack "Standard US household"`]);
+  });
+
   test("bank categories", async () => {
     expect(await send("POST", "/category-mappings", { source: "Dining: Restaurants", planning: "Eating Out" }))
       .toEqual(["Mapped the bank category Dining: Restaurants to Eating Out"]);
@@ -522,20 +559,49 @@ describe("the wish list", () => {
 });
 
 describe("accounts", () => {
+  const set = (what: string, body: object, id = "checking") => send("POST", `/accounts/${id}/${what}`, body);
+  const account = (id: string, name: string) => repo.upsertAccounts([{ id, name, type: "depository", institution: "Invented Bank", currency: "USD", isOwned: true, includeInSpend: true, owner: "me" }]);
+
   test("each thing set on an account", async () => {
-    const set = (what: string, body: object) => send("POST", `/accounts/checking/${what}`, body);
     expect(await set("owner", { owner: "partner" })).toEqual(["Changed whose account Invented checking is"]);
     expect(await set("owner", { owner: "partner" })).toEqual([]);
     expect(await set("include", { includeInSpend: false })).toEqual(["Changed whether Invented checking counts toward spending"]);
     expect(await set("type", { type: "depository" })).toEqual(["Changed the type of Invented checking"]);
     expect(await set("drawable", { drawable: false })).toEqual(["Changed whether Invented checking counts as cash you can use"]);
-    expect(await set("maaser-pot", { on: true })).toEqual(["Changed whether Invented checking is the charity pot account"]);
-    expect(await set("maaser-pot", { on: false })).toEqual(["Changed whether Invented checking is the charity pot account"]);
     expect(await set("savings-destination", { savingsDestination: "Investing" })).toEqual(["Changed what money put away in Invented checking is for"]);
     expect(await set("archived", { archived: true })).toEqual(["Archived the account Invented checking"]);
     expect(await set("archived", { archived: false })).toEqual(["Unarchived the account Invented checking"]);
     expect(lines()[0]).toMatchObject({ kind: "account", verb: "changed", thingId: "account:checking" });
     expect(verbs().slice(-2)).toEqual(["did", "did"]);
+  });
+
+  test("saving what an account already has leaves nothing, even as the bank's guess becomes yours", async () => {
+    repo.connection().prepare("UPDATE accounts SET type='depository', type_source='feed'").run();
+    expect(await set("type", { type: "depository" })).toEqual([]);
+    expect(await set("include", { includeInSpend: true })).toEqual([]);
+    expect(await set("owner", { owner: "me" })).toEqual([]);
+    expect(await set("archived", { archived: false })).toEqual([]);
+    expect(await set("savings-destination", { savingsDestination: null })).toEqual([]);
+    expect(await set("maaser-pot", { on: false })).toEqual([]);
+    expect(await set("type", { type: "credit" }, "nowhere")).toEqual([]);
+  });
+
+  test("the charity pot account: made, moved and stopped", async () => {
+    account("savings", "Invented savings");
+    expect(await set("maaser-pot", { on: true })).toEqual(["Made Invented checking the charity pot account"]);
+    expect(await set("maaser-pot", { on: true }, "savings")).toEqual(["Made Invented savings the charity pot account"]);
+    expect(await set("maaser-pot", { on: false }, "savings")).toEqual(["Stopped using Invented savings as the charity pot account"]);
+    expect(verbs()).toEqual(["did", "did", "did"]);
+  });
+
+  test("an account is named as the lists show it", async () => {
+    await request("PUT", "/settings/household", { youName: "Sam", partnerName: null });
+    account("caps", "SAM EVERYDAY CHECKING");
+    expect(await set("include", { includeInSpend: false }, "caps")).toEqual(["Changed whether Everyday Checking counts toward spending"]);
+    expect(lines().at(-1)!.thingName).toBe("Everyday Checking");
+    expect(await send("POST", "/account-balances", [{ accountId: "caps", balanceCents: 100, asOf: "2027-01-15" }]))
+      .toEqual(["Changed the balance of Everyday Checking"]);
+    expect(lines().at(-1)!.thingName).toBe("Everyday Checking");
   });
 
   test("balances, one line per account that moved, no amounts", async () => {
@@ -553,12 +619,15 @@ describe("accounts", () => {
     vi.spyOn(feed, "relink").mockResolvedValue(undefined as never);
     vi.spyOn(feed, "sync").mockResolvedValue({} as never);
     vi.spyOn(feed, "resetBackfill").mockImplementation(() => {});
+    expect(await send("POST", `${prefix}/disconnect`, { confirmed: true }), "nothing linked").toEqual([]);
     expect(await send("POST", `${prefix}/connect`)).toEqual(["Linked the banks"]);
     link.mockResolvedValue({ alreadyLinked: true });
     expect(await send("POST", `${prefix}/connect`)).toEqual([]);
     expect(await send("POST", `${prefix}/reconnect`)).toEqual(["Reconnected the banks"]);
     expect(await send("POST", `${prefix}/sync`)).toEqual(["Bank sync"]);
+    repo.setSimpleFinState({ accessUrl: "https://example.net/invented-feed", lastSyncedAt: null, earliestBackfilled: null, lastErrors: [] });
     expect(await send("POST", `${prefix}/disconnect`, { confirmed: true })).toEqual(["Disconnected the banks"]);
+    expect(stored()).not.toContain("example.net");
     expect(await send("POST", `${prefix}/reset-backfill`, {})).toEqual(["Set the next bank sync to look further back"]);
     expect(lines().map((l) => l.kind)).toEqual(Array(5).fill("account"));
     vi.restoreAllMocks();
