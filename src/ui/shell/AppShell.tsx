@@ -65,6 +65,7 @@ const AppearanceSettings = lazy(() => import("../AppearanceSettings"));
 const PagesLayoutSettings = lazy(() => import("../PagesLayoutSettings"));
 const StarterPacksSettings = lazy(() => import("../StarterPacksSettings"));
 const BackupSettings = lazy(() => import("../BackupSettings"));
+const HistorySettings = lazy(() => import("../HistorySettings"));
 const AboutSettings = lazy(() => import("../AboutSettings"));
 const LifestyleGroupsCard = lazy(() => import("../LifestyleGroupsCard"));
 const MerchantSettings = lazy(() => import("../MerchantSettings"));
@@ -491,6 +492,7 @@ function MainShell() {
               {section === "settings" && tabId === "appearance" && <AppearanceSettings />}
               {section === "settings" && tabId === "layout" && <PagesLayoutSettings onChanged={plan.refresh} />}
               {section === "settings" && tabId === "backups" && <BackupSettings />}
+              {section === "settings" && tabId === "history" && <HistorySettings />}
               {section === "settings" && tabId === "about" && <AboutSettings />}
               {section === "help" && <HelpSection selectedKey={route.tab} />}
             </Suspense>

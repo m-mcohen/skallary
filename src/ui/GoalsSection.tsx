@@ -56,6 +56,8 @@ import { cardDebtCents, goalStatuses, accountFundingSummaries, goalsOverview } f
 import { wishlistTotal } from "../domain/wishlist";
 import { formatWholeDollars } from "../domain/money";
 
+import { useHistoryNames } from "./AddedBy";
+import { useRefetchOnFocus } from "./lib/useRefetchOnFocus";
 import GoalCard from "./goals/GoalCard";
 import GoalDialog from "./goals/GoalDialog";
 import { everyMonthSpendingBudgetCents } from "../domain/goal-templates";
@@ -148,6 +150,23 @@ type Confirm = { kind: "archive" | "delete" | "unmark"; goal: Goal } | null;
 /** The Start this cost confirmation: which goal, and whether Mark complete opened it. */
 type CostPrompt = { goal: Goal; markingComplete: boolean } | null;
 
+/**
+ * One ticket per read, taken as it starts. The function it returns says, once the answer is in, whether
+ * to show it: not when a read started later has already been shown. A later read that fails hides nothing.
+ */
+function readOrder(): () => () => boolean {
+  let started = 0;
+  let shown = 0;
+  return () => {
+    const mine = ++started;
+    return () => {
+      if (mine < shown) return false;
+      shown = mine;
+      return true;
+    };
+  };
+}
+
 function todayIso(): string {
   return localDateIso();
 }
@@ -176,22 +195,31 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   const [costError, setCostError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const history = useHistoryNames();
+  const reloadNames = history.reload;
+
+  // Goals and links are each read by saves and again on return, and answers can come back in any order.
+  const [goalReads] = useState(readOrder);
+  const [linkReads] = useState(readOrder);
 
   const refreshGoals = useCallback(
     async (handle: Db) => {
+      const mayShow = goalReads();
       const rows = await deps.listGoals(handle);
+      if (!mayShow()) return null;
       setGoals(rows);
       return rows;
     },
-    [deps]
+    [deps, goalReads]
   );
 
   const refreshLinks = useCallback(
     async (handle: Db) => {
+      const mayShow = linkReads();
       const links = await deps.listGoalAccountLinks(handle);
-      setSide((s) => (typeof s === "object" ? { ...s, links } : s));
+      if (mayShow()) setSide((s) => (typeof s === "object" ? { ...s, links } : s));
     },
-    [deps]
+    [deps, linkReads]
   );
 
   useEffect(() => {
@@ -214,19 +242,24 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         () => { if (!cancelled) setWishItems("error"); }
       );
 
+      const mayShowLinks = linkReads();
       Promise.all([
         deps.getAccounts(handle),
         deps.getAccountBalances(handle),
         deps.listGoalAccountLinks(handle),
         deps.getTransactions(handle),
       ]).then(
-        ([accounts, balances, links, txns]) => { if (!cancelled) setSide({ accounts, balances, links, txns }); },
+        ([accounts, balances, links, txns]) => {
+          if (cancelled) return;
+          const newest = mayShowLinks();
+          setSide((s) => ({ accounts, balances, txns, links: !newest && typeof s === "object" ? s.links : links }));
+        },
         () => { if (!cancelled) setSide("error"); }
       );
 
       try {
         const rows = await refreshGoals(handle);
-        if (cancelled) return;
+        if (cancelled || !rows) return;
         setPhase(rows.length === 0 ? "empty" : "ready");
       } catch (e) {
         if (!cancelled) {
@@ -242,6 +275,23 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     // Data layer only meaningfully changes identity across remounts in this app.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Someone else may have saved since: read again on return. Open dialogs keep what is typed.
+  useRefetchOnFocus(async () => {
+    if (!db || (phase !== "ready" && phase !== "empty")) return;
+    const mayShowGoals = goalReads();
+    const mayShowLinks = linkReads();
+    try {
+      const [rows, links] = await Promise.all([deps.listGoals(db), deps.listGoalAccountLinks(db)]);
+      if (mayShowLinks()) setSide((s) => (typeof s === "object" ? { ...s, links } : s));
+      if (!mayShowGoals()) return;
+      setGoals(rows);
+      // A refused action may have put its error up while this was reading.
+      setPhase((p) => (p !== "ready" && p !== "empty" ? p : rows.length === 0 ? "empty" : "ready"));
+    } catch {
+      // What is shown stays.
+    }
+  });
 
   // --- composition (all pure; see src/domain/goals.ts) ----------------------
 
@@ -304,20 +354,22 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     async (goal: Goal) => {
       if (!db) throw new Error("Not connected.");
       await deps.upsertGoal(db, goal);
+      void reloadNames();
       await refreshGoals(db);
       onGoalsChanged?.();
       setPhase("ready");
     },
-    [db, deps, refreshGoals, onGoalsChanged]
+    [db, deps, refreshGoals, onGoalsChanged, reloadNames]
   );
 
   const handleSaveLinks = useCallback(
     async (goalId: string, links: GoalAccountLink[]) => {
       if (!db) throw new Error("Not connected.");
       await deps.replaceGoalAccountLinks(db, goalId, links);
+      void reloadNames();
       await refreshLinks(db);
     },
-    [db, deps, refreshLinks]
+    [db, deps, refreshLinks, reloadNames]
   );
 
   const setArchived = useCallback(
@@ -326,6 +378,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       setBusyId(goal.id);
       try {
         await deps.upsertGoal(db, { ...goal, archivedAt });
+        void reloadNames();
         await refreshGoals(db);
         onGoalsChanged?.();
         // Archiving releases the goal's account links on the server.
@@ -337,7 +390,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         setBusyId(null);
       }
     },
-    [db, deps, refreshGoals, refreshLinks, onGoalsChanged]
+    [db, deps, refreshGoals, refreshLinks, onGoalsChanged, reloadNames]
   );
 
   const handleDelete = useCallback(
@@ -349,7 +402,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         const rows = await refreshGoals(db);
         onGoalsChanged?.();
         await refreshLinks(db);
-        setPhase(rows.length === 0 ? "empty" : "ready");
+        if (rows) setPhase(rows.length === 0 ? "empty" : "ready");
       } catch (e) {
         setErrorMessage(e instanceof Error ? e.message : String(e));
         setPhase("error");
@@ -366,13 +419,14 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     async (goal: Goal, change: GoalStateChange) => {
       if (!db) throw new Error("Not connected.");
       await deps.setGoalState(db, goal.id, change);
+      void reloadNames();
       await refreshGoals(db);
       // A started cost changes the budget too, which re-reads everything;
       // otherwise only the goals changed.
       if (change.startCost) onBudgetChanged?.();
       else onGoalsChanged?.();
     },
-    [db, deps, refreshGoals, onBudgetChanged, onGoalsChanged]
+    [db, deps, refreshGoals, onBudgetChanged, onGoalsChanged, reloadNames]
   );
 
   const openCostPrompt = useCallback(
@@ -532,6 +586,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
           key={status.goal.id}
           status={status}
           funding={funding}
+          addedBy={history.textFor("goal", status.goal.id)}
           accountsAvailable={typeof side === "object"}
           busy={busyId === status.goal.id}
           onEdit={() => openEdit(status.goal)}

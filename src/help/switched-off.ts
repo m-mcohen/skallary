@@ -23,7 +23,7 @@ const INSTEAD: Record<string, Partial<Record<keyof HouseholdFeatures, string>>> 
     taxEstimate: "Settings, Salary shows one box, Monthly take-home pay, instead of the yearly salary, paycheck, benefit and tax controls.",
     charityPot: "The Charity and HSA cards, where the pots are set, are not shown in Settings, Salary.",
   },
-  "settings.household": { partner: "Settings, Household shows only your name; the box for a partner's name is not shown." },
+  "settings.household": { partner: "Settings, Household shows only the account owner's name; the box for a partner's name is not shown." },
   forecast: { taxEstimate: "Settings, Salary shows one box, Monthly take-home pay, instead of a yearly salary." },
 };
 
@@ -64,8 +64,8 @@ const OFF_WORDS: Record<string, Partial<Record<keyof HouseholdFeatures, [string,
   "settings.household": {
     get partner(): [string, string][] {
       return [
-        ["Change your name or your partner's here, and", "Change your name here, and"],
-        ["Change a name and press Save. Leave the partner's name blank if it is just you.", "Change your name and press Save."],
+        ["Change the account owner's name or the partner's here, and", "Change the account owner's name here, and"],
+        ["Change a name and press Save. Leave the partner's name blank if there is no partner.", "Change the name and press Save."],
         ...ownerPartnerWords(),
       ];
     },

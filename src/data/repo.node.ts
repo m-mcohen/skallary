@@ -131,6 +131,11 @@ export class NodeRepository implements Repository {
     };
   }
 
+  getTransaction(sourceTransactionId: string): NormalizedTxn | null {
+    const r = this.db.prepare("SELECT * FROM transactions WHERE source_transaction_id=?").get(sourceTransactionId);
+    return r ? NodeRepository.rowToTxn(r) : null;
+  }
+
   getTransactions(): NormalizedTxn[] {
     return this.db.prepare("SELECT * FROM transactions WHERE is_deleted=0 ORDER BY date").all().map(NodeRepository.rowToTxn);
   }

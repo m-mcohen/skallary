@@ -5,6 +5,7 @@
 // a test can start it with its own environment and a stand-in for the network.
 import type { Server } from "node:http";
 import { buildApp } from "./app.js";
+import { recordAutomaticSync } from "./history/recorder.js";
 import { openAppWindow } from "./launch.js";
 import { autoSyncIfStale, syncInProgress } from "./services/connectorService.js";
 import { openRepo } from "./db/openDb.js";
@@ -105,6 +106,7 @@ async function startupSync(sample: boolean, env: Record<string, string | undefin
       console.log("SimpleFIN auto-sync: not due");
       return;
     }
+    recordAutomaticSync(summary);
     const reconnect = summary.needsReconnect ? " -- needs reconnect" : "";
     console.log(
       `SimpleFIN auto-sync: ${summary.inserted} new, ${summary.updated} updated, ${summary.retiredPending} pending retired, ${summary.errors.length} errors${reconnect}`
