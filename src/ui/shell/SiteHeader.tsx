@@ -110,14 +110,14 @@ export function SyncButton({ reload = () => window.location.reload(), readProble
         {/* Icon-only on a phone, like Help: with the period picker in the bar the
             word would push the screen title into "Repo...". Measured at
             360px. The name stays in the DOM for a screen reader. */}
-        <span className="sr-only sm:not-sr-only">{syncing ? "Syncing…" : "Sync"}</span>
+        <span className="phone:sr-only">{syncing ? "Syncing…" : "Sync"}</span>
       </Button>
       {problems && (
-        <span data-testid="sync-problems" className="hidden text-xs text-destructive sm:inline">
+        <span data-testid="sync-problems" className="text-xs text-destructive phone:hidden">
           Synced, {banksNeedYou(problems.problems.length)}
         </span>
       )}
-      {sample && <span className="hidden text-xs text-muted-foreground sm:inline">Sample data, no bank</span>}
+      {sample && <span className="text-xs text-muted-foreground phone:hidden">Sample data, no bank</span>}
       {state.phase === "error" && (
         <span className="text-xs text-destructive">Sync failed: {state.message}</span>
       )}
@@ -206,9 +206,9 @@ export default function SiteHeader({
             hidden and Help icon-only, it ends at 378 of 390 and 348 of 360, the
             page is exactly as wide as the screen, and the title keeps its room. */}
         {planName === null ? (
-          <Skeleton className="hidden h-5 w-24 sm:block" />
+          <Skeleton className="h-5 w-24 phone:hidden" />
         ) : (
-          <Badge variant="outline" className="hidden sm:inline-flex">{planName}</Badge>
+          <Badge variant="outline" className="phone:hidden">{planName}</Badge>
         )}
 
         {/* Help for the screen you are on. Last, so the three

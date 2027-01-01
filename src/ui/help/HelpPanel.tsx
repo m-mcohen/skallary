@@ -43,7 +43,7 @@ export default function HelpPanel({ sectionId, tabId }: HelpPanelProps) {
         <CircleHelpIcon className="size-3.5" />
         {/* Icon only on a phone, where the header has no room for the word.
             The button keeps its full name for screen readers either way. */}
-        <span className="hidden sm:inline">Help</span>
+        <span className="phone:hidden">Help</span>
       </SheetTrigger>
       {/* No backdrop at all: a full-screen layer, even a clear one, would sit
           over the page and block every click on it. */}

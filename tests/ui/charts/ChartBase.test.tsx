@@ -49,3 +49,22 @@ test("the palette is read again when light and dark switch", async () => {
   await act(async () => { document.documentElement.classList.add("dark"); });
   await waitFor(() => expect(vi.mocked(readPalette).mock.calls.length).toBe(before + 1));
 });
+
+test("turning the phone redraws a chart only when its legend wraps differently, so a zoom survives a small resize", () => {
+  let width = 600;
+  let resized = () => {};
+  vi.stubGlobal("ResizeObserver", class { constructor(cb: () => void) { resized = cb; } observe() {} disconnect() {} });
+  const w = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+  const h = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(240);
+  const setOption = vi.fn();
+  vi.mocked(initChart).mockReturnValue({ setOption, resize() {}, on() {}, dispose() {} } as never);
+  const series = ["Income", "Expense", "Left over"].map((label) => ({ ...props.series[0], id: label, label }));
+  render(<ChartBase {...props} series={series} />);
+  const drawn = setOption.mock.calls.length;
+  width = 560; resized();
+  expect(setOption).toHaveBeenCalledTimes(drawn);
+  width = 120; resized();
+  expect(setOption).toHaveBeenCalledTimes(drawn + 1);
+  cleanup();
+  w.mockRestore(); h.mockRestore(); vi.unstubAllGlobals();
+});

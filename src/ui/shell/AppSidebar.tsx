@@ -19,6 +19,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarSeparator,
+  useSidebar,
 } from "@/components/ui/sidebar";
 
 import { applyPageLayout } from "../../domain/page-layout";
@@ -127,10 +128,12 @@ function groupOrder(items: readonly NavItem[]): NavGroup[] {
 function NavLink({ item, active }: { item: NavItem; active: boolean }) {
   const href = formatRoute({ section: item.id, tab: null });
   const Icon = item.icon;
+  const { setOpenMobile } = useSidebar();
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
         isActive={active}
+        className="in-data-[mobile=true]:h-10"
         render={
           <a
             href={href}
@@ -150,6 +153,8 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
               if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
               e.preventDefault();
               navigate({ section: item.id, tab: null });
+              // On a phone the menu covers the page just chosen. Also when it is the page already open.
+              setOpenMobile(false);
             }}
           />
         }
@@ -165,6 +170,13 @@ export default function AppSidebar({ activeSection }: { activeSection: string })
   // The saved layout hides pages and reorders them inside their group. A hidden page still opens from a link.
   const shown = applyPageLayout(NAV, usePageLayout()).shown;
   const groups = groupOrder(shown);
+  const { setOpenMobile } = useSidebar();
+  // Back and Forward change the page under the phone menu, so they close it too.
+  useEffect(() => {
+    const close = () => setOpenMobile(false);
+    window.addEventListener("hashchange", close);
+    return () => window.removeEventListener("hashchange", close);
+  }, [setOpenMobile]);
 
   return (
     // The shadcn Sidebar is position:fixed from the top of the viewport, so

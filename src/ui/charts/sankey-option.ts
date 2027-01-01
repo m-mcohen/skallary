@@ -22,8 +22,25 @@ function nodeColor(node: FlowNode, pal: Palette): string {
   }
 }
 
+/** The longest name that leaves room for its amount in a narrow box. */
+const SHORT_NAME = 26;
+
+/** A name cut so the amount after it always shows. Tapping the band still gives it in full. */
+function shortName(node: FlowNode | undefined, label: string): string {
+  if (node?.kind === "gap") return "Salary difference";
+  return label.length > SHORT_NAME ? `${label.slice(0, SHORT_NAME - 1)}…` : label;
+}
+
+/** The places money passes through on its way, in drawing order: the ones a narrow chart has no room to name. */
+export function flowSteps(flow: PayFlow): { id: string; label: string; cents: number }[] {
+  const sent = new Map<string, number>();
+  for (const l of flow.links) sent.set(l.from, (sent.get(l.from) ?? 0) + l.cents);
+  const byId = new Map(flow.nodes.map((n) => [n.id, n]));
+  return flowOrder(flow).filter((id) => sent.has(id)).map((id) => ({ id, label: byId.get(id)?.label ?? id, cents: sent.get(id)! }));
+}
+
 export function buildSankeyOption(
-  flow: PayFlow, look: ChartLook, dark: boolean, palette: Palette, view: "bank" | "paycheck", formatValue: (c: number) => string,
+  flow: PayFlow, look: ChartLook, dark: boolean, palette: Palette, view: "bank" | "paycheck", formatValue: (c: number) => string, narrow = false,
 ): unknown {
   void dark; // the palette already carries light or dark
   const L = LOOKS[look];
@@ -37,6 +54,7 @@ export function buildSankeyOption(
     const o = flow.links.filter((l) => l.from === id).reduce((s, l) => s + l.cents, 0);
     return Math.max(i, o);
   };
+  const leadsOn = new Set(flow.links.map((l) => l.from));
   const text = { color: pal.ink2, fontFamily: pal.font, fontSize: L.fontSize };
 
   return {
@@ -67,13 +85,14 @@ export function buildSankeyOption(
       layoutIterations: 0,
       // Not draggable: a move cursor would promise an action no band offers. Only a band that opens rows shows a pointer.
       draggable: false,
-      nodeAlign: view === "paycheck" ? "left" : "justify",
+      // In a narrow box every end sits in the last column: taxes and benefits midway would print over the spending names.
+      nodeAlign: view === "paycheck" && !narrow ? "left" : "justify",
       emphasis: { focus: "adjacency" },
       cursor: "default",
       lineStyle: { color: pal.flow, opacity: L.flowOpacity, curveness: L.curveness },
       label: {
         ...text, position: "right",
-        formatter: (p: { name: string }) => `{n|${labelOf(p.name)}}  {a|${formatValue(size(p.name))}}`,
+        formatter: (p: { name: string }) => `{n|${narrow ? shortName(byId.get(p.name), labelOf(p.name)) : labelOf(p.name)}}  {a|${formatValue(size(p.name))}}`,
         rich: { n: { color: pal.ink, fontFamily: pal.font, fontSize: L.fontSize }, a: text },
       },
       labelLayout: { hideOverlap: true },
@@ -81,6 +100,8 @@ export function buildSankeyOption(
         name: n.id,
         itemStyle: { color: nodeColor(n, pal), borderWidth: 0 },
         ...(isFlowNodeClickable(n) ? { cursor: "pointer" } : {}),
+        // In a narrow box only the ends have room for words beside them; the chart lists the rest above.
+        ...(narrow && leadsOn.has(n.id) ? { label: { show: false } } : {}),
       })),
       links: flow.links.map((l) => ({
         source: l.from, target: l.to, value: l.cents, modelled: l.modelled,

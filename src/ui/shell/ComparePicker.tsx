@@ -40,10 +40,10 @@ export default function ComparePicker() {
       >
         <GitCompareArrowsIcon className="size-3.5" />
         {/* Icon-only on a phone, like the period picker beside it. */}
-        <span className="hidden sm:inline">{label}</span>
-        <ChevronDownIcon className="hidden size-3.5 sm:inline" />
+        <span className="phone:hidden">{label}</span>
+        <ChevronDownIcon className="size-3.5 phone:hidden" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72">
+      <PopoverContent align="end" className="max-h-(--available-height) w-72 overflow-y-auto">
         <div role="group" aria-label="Compare to" className="flex flex-col gap-0.5">
           {COMPARE_OPTIONS.map((option) => {
             const active = compare === option.id;
