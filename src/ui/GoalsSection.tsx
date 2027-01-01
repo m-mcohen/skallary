@@ -56,6 +56,7 @@ import { cardDebtCents, goalStatuses, accountFundingSummaries, goalsOverview } f
 import { wishlistTotal } from "../domain/wishlist";
 import { formatWholeDollars } from "../domain/money";
 
+import { useHistoryNames } from "./AddedBy";
 import GoalCard from "./goals/GoalCard";
 import GoalDialog from "./goals/GoalDialog";
 import { everyMonthSpendingBudgetCents } from "../domain/goal-templates";
@@ -176,6 +177,8 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   const [costError, setCostError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const history = useHistoryNames();
+  const reloadNames = history.reload;
 
   const refreshGoals = useCallback(
     async (handle: Db) => {
@@ -304,20 +307,22 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     async (goal: Goal) => {
       if (!db) throw new Error("Not connected.");
       await deps.upsertGoal(db, goal);
+      void reloadNames();
       await refreshGoals(db);
       onGoalsChanged?.();
       setPhase("ready");
     },
-    [db, deps, refreshGoals, onGoalsChanged]
+    [db, deps, refreshGoals, onGoalsChanged, reloadNames]
   );
 
   const handleSaveLinks = useCallback(
     async (goalId: string, links: GoalAccountLink[]) => {
       if (!db) throw new Error("Not connected.");
       await deps.replaceGoalAccountLinks(db, goalId, links);
+      void reloadNames();
       await refreshLinks(db);
     },
-    [db, deps, refreshLinks]
+    [db, deps, refreshLinks, reloadNames]
   );
 
   const setArchived = useCallback(
@@ -326,6 +331,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
       setBusyId(goal.id);
       try {
         await deps.upsertGoal(db, { ...goal, archivedAt });
+        void reloadNames();
         await refreshGoals(db);
         onGoalsChanged?.();
         // Archiving releases the goal's account links on the server.
@@ -337,7 +343,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         setBusyId(null);
       }
     },
-    [db, deps, refreshGoals, refreshLinks, onGoalsChanged]
+    [db, deps, refreshGoals, refreshLinks, onGoalsChanged, reloadNames]
   );
 
   const handleDelete = useCallback(
@@ -366,13 +372,14 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     async (goal: Goal, change: GoalStateChange) => {
       if (!db) throw new Error("Not connected.");
       await deps.setGoalState(db, goal.id, change);
+      void reloadNames();
       await refreshGoals(db);
       // A started cost changes the budget too, which re-reads everything;
       // otherwise only the goals changed.
       if (change.startCost) onBudgetChanged?.();
       else onGoalsChanged?.();
     },
-    [db, deps, refreshGoals, onBudgetChanged, onGoalsChanged]
+    [db, deps, refreshGoals, onBudgetChanged, onGoalsChanged, reloadNames]
   );
 
   const openCostPrompt = useCallback(
@@ -532,6 +539,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
           key={status.goal.id}
           status={status}
           funding={funding}
+          addedBy={history.textFor("goal", status.goal.id)}
           accountsAvailable={typeof side === "object"}
           busy={busyId === status.goal.id}
           onEdit={() => openEdit(status.goal)}

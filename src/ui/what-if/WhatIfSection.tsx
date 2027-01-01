@@ -44,6 +44,7 @@ import {
   type Db,
 } from "../lib/db";
 import { useConfirm } from "../ConfirmDialog";
+import { AddedByLine, useHistoryNames } from "../AddedBy";
 import { useRefetchOnFocus } from "../lib/useRefetchOnFocus";
 import ChangeForm, { type FormKind } from "./ChangeForm";
 import ListRowItem from "./ChangeRow";
@@ -160,6 +161,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
   const [busy, setBusy] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const { ask, dialog: confirmDialog } = useConfirm();
+  const history = useHistoryNames();
 
   // Naming dialog: a new what-if, or a rename of the selected one.
   const [naming, setNaming] = useState<"new" | "rename" | null>(null);
@@ -268,6 +270,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
       const sorted = [...next.changes].sort((x, y) => (order.get(x.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(y.id) ?? Number.MAX_SAFE_INTEGER));
       const renumbered = { ...next, changes: sorted.map((c, i) => ({ ...c, position: i + 1 })) };
       await deps.saveWhatIf(loaded.db, renumbered);
+      void history.reload();
       setLoaded((l) => (l ? { ...l, whatIfs: l.whatIfs.map((w) => (w.scenarioId === renumbered.scenarioId ? renumbered : w)) } : l));
       // An edit here only ever touches the what_if_*
       // tables, never the scenarios row, so the app needs only the lighter
@@ -301,9 +304,11 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
         // One step: a failure here can never leave an
         // empty scenarios row behind, because there is only one request.
         await deps.createWhatIf(loaded.db, planId, id, name);
+        void history.reload();
         await reload(id);
       } else if (selected) {
         await deps.upsertScenario(loaded.db, { ...selected, name });
+        void history.reload();
         await reload(selected.id);
       }
       setNaming(null);
@@ -426,6 +431,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
           </>
         )}
       </div>
+      {selected && <AddedByLine text={history.textFor("what-if", selected.id)} />}
 
       {saveError && (
         <p role="alert" className="text-sm text-destructive">

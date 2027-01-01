@@ -22,6 +22,7 @@ import { formatProgressPct, goalSavingPlan, goalTargetText, goalTemplateLabel } 
 import { formatWholeDollars } from "../../domain/money";
 import { formatMonthShort, formatPeriodLabel, periodOf } from "../../domain/period";
 
+import { AddedByLine } from "../AddedBy";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -102,6 +103,8 @@ export function finishLine(status: GoalStatus): string {
 export interface GoalCardProps {
   status: GoalStatus;
   funding: GoalFunding;
+  /** Who added and who last changed the goal, as one sentence. */
+  addedBy?: string | null;
   /** Links cannot be edited while the account list is unknown (a failed load). */
   accountsAvailable: boolean;
   busy: boolean;
@@ -117,7 +120,7 @@ export interface GoalCardProps {
   onUnmarkComplete?: () => void;
 }
 
-export default function GoalCard({ status, funding, accountsAvailable, busy, onEdit, onAccounts, onArchive, onUnarchive, onDelete, onStartCost, onMarkComplete, onUnmarkComplete }: GoalCardProps) {
+export default function GoalCard({ status, funding, addedBy, accountsAvailable, busy, onEdit, onAccounts, onArchive, onUnarchive, onDelete, onStartCost, onMarkComplete, onUnmarkComplete }: GoalCardProps) {
   const goal = status.goal;
   const archived = !!goal.archivedAt;
   const nothingLeft = status.status === "completed" || status.status === "fully_saved";
@@ -153,6 +156,7 @@ export default function GoalCard({ status, funding, accountsAvailable, busy, onE
             <CardTitle className="truncate" title={goal.name}>
               {goal.name}
             </CardTitle>
+            <AddedByLine text={addedBy} />
           </div>
           <StatusPill status={status.status} archived={archived} />
         </div>
