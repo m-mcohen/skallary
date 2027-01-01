@@ -594,6 +594,31 @@ export const SHORT_HELP: HelpScreen[] = [
     ],
   },
   {
+    key: "settings.history",
+    title: "Settings: History",
+    depth: "short",
+    purpose: "Who changed what, and when? Each change is one line, with the time and the person, newest first and grouped by day.",
+    answers: "Who changed what, and when?",
+    termIds: ["page-answers", "help-panel", "help-section"],
+    howTo: [
+      {
+        title: "How to use this page",
+        steps: [
+          "Read the newest changes at the top. Press Show older for earlier ones.",
+          "Pick a name under Person to see one person's changes, or a subject under About to see one kind of change.",
+        ],
+      },
+    ],
+    limits: [
+      "It records changes to the budget, transactions, what-ifs, goals, the Wish List, recurring charges, accounts and banks, and settings. Looking at a screen is not recorded.",
+      "History starts when this version is first run. Earlier changes are not listed.",
+      "It shows whose sign-in was used, not who held the phone.",
+      "An AI tool using skl shows as the person whose computer it runs on.",
+      "Commands marked (file) in skl help are not recorded.",
+      "History is kept for good, cannot be edited or cleared here, and is in the backups.",
+    ],
+  },
+  {
     key: "settings.about",
     title: "Settings: About",
     depth: "short",

@@ -143,6 +143,8 @@ export const NAV: NavItem[] = [
       { id: "layout", label: "Pages and layout" },
       // Where the daily backups are kept, and a second folder to copy them to.
       { id: "backups", label: "Backups" },
+      // Who changed what, and when.
+      { id: "history", label: "History" },
       // The household's names and what is still to set up.
       { id: "household", label: "Household" },
       { id: "about", label: "About" },

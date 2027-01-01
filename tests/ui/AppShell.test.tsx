@@ -164,7 +164,7 @@ describe("AppShell", () => {
     window.location.hash = "#/settings/salary";
     render(<AppShell />);
     const strip = await screen.findByRole("tablist");
-    expect(screen.getAllByRole("tab")).toHaveLength(12);
+    expect(screen.getAllByRole("tab")).toHaveLength(13);
     const classes = strip.className.split(/\s+/);
     expect(classes).toContain("flex-wrap");
     expect(classes).toContain("gap-1");

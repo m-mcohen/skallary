@@ -5,6 +5,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { routes } from "./api/routes.js";
 import { householdChoiceRoutes } from "./api/householdChoiceRoutes.js";
+import { historyRoutes } from "./api/historyRoutes.js";
 import { potRoutes } from "./api/potRoutes.js";
 import { allowedDevices, allowedHosts, makeOriginGuard } from "./security.js";
 import { makeWhoAsked } from "./identity.js";
@@ -28,6 +29,7 @@ export function buildApp(distDir: string = DIST): express.Express {
   app.use("/api", potRoutes());
   app.use("/api", routes());
   app.use("/api", householdChoiceRoutes());
+  app.use("/api", historyRoutes());
 
   // Production mode: serve the built frontend from the same Node server, so
   // `node --import tsx server/index.ts` alone serves UI + API on one port
