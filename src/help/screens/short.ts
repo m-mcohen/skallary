@@ -512,14 +512,14 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.household",
     title: "Settings: Household",
     depth: "short",
-    purpose: "Who is in the household, and what is still to set up? Change your name or your partner's here, and pick up any step of the first-run interview you skipped.",
+    purpose: "Who is in the household, and what is still to set up? Change the account owner's name or the partner's here, and pick up any step of the first-run interview you skipped.",
     answers: "Who is in the household, and what is still to set up?",
     termIds: ["owner", "counted", "setup-token"],
     howTo: [
       {
         title: "How to use this page",
         steps: [
-          "Change a name and press Save. Leave the partner's name blank if it is just you.",
+          "Change a name and press Save. Leave the partner's name blank if there is no partner.",
           "Under Still to set up, press Set this up beside a step to open it. When it is done you come back here.",
         ],
       },

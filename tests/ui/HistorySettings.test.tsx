@@ -351,3 +351,16 @@ test("a filter changed while Show older is being read shows the new lines, and S
   await screen.findByText("Older goal");
   expect(items()).toHaveLength(2);
 });
+
+test.each<[Who[], string]>([
+  [["app"], "You"],
+  [["me"], "Account owner"],
+  [["app", "me"], "Account owner"],
+])("with no name saved, the one choice for %s reads %s", async (people, label) => {
+  const user = userEvent.setup();
+  serve = () => answer([line(1, { who: people[0] })], { people, household: null });
+  render(<HistorySettings />);
+  await screen.findByRole("list");
+  await user.click(screen.getByRole("combobox", { name: "Person" }));
+  expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["Everyone", label]);
+});

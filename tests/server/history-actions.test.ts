@@ -633,6 +633,20 @@ describe("accounts", () => {
     vi.restoreAllMocks();
   });
 
+  test.each(["/bank", "/simplefin"])("a sync the bank refused, through %s", async (prefix) => {
+    const feed = (await import("../../server/feeds/registry.js")).activeFeed();
+    const errors = [{ code: "gen.auth", message: "Invented refusal", accountId: null, connectionId: null }];
+    const sync = vi.spyOn(feed, "sync").mockResolvedValue({ accounts: 0, errors, needsReconnect: true } as never);
+    expect(await send("POST", `${prefix}/sync`)).toEqual(["Tried a bank sync, but the bank sent nothing"]);
+    vi.setSystemTime(new Date("2027-01-15T13:00:00.000Z"));
+    sync.mockResolvedValue({ accounts: 2, errors } as never);
+    expect(await send("POST", `${prefix}/sync`)).toEqual(["Bank sync"]);
+    vi.setSystemTime(new Date("2027-01-15T14:00:00.000Z"));
+    sync.mockResolvedValue({ accounts: 0, errors: [] } as never);
+    expect(await send("POST", `${prefix}/sync`)).toEqual(["Bank sync"]);
+    vi.restoreAllMocks();
+  });
+
   test("the sample bank", async () => {
     vi.doMock("../../server/services/sampleBankService.js", () => ({ loadWalkthroughBank: () => ({ accounts: 1, transactions: 1 }) }));
     expect(await send("POST", "/sample/bank")).toEqual(["Loaded the sample bank"]);
@@ -650,7 +664,7 @@ describe("settings", () => {
 
   test("the household", async () => {
     await once("PUT", "/settings/household", { youName: "Sam", partnerName: "Alex" }, "Changed the household names");
-    await once("POST", "/settings/include-partner", { includePartner: false }, "Changed whether your partner's own accounts count");
+    await once("POST", "/settings/include-partner", { includePartner: false }, "Changed whether the partner's own accounts count");
   });
 
   test("salary and tax, no amounts", async () => {

@@ -1,6 +1,7 @@
 // Accounts, balances and the banks.
 import type { Account } from "../../../src/domain/types.js";
 import type { HistoryEntry } from "../../../src/domain/history.js";
+import type { SyncSummary } from "../../feeds/bankFeed.js";
 import { accountLook, balancesLook, banksLinkedLook, shownAccountName } from "../looks.js";
 import { differences, line, must, type Action, type ActionTable } from "./common.js";
 
@@ -24,7 +25,10 @@ const balanceAction: Action = {
     }),
 };
 
-export const bankSyncLine = (): HistoryEntry => line("account", "bank-sync", null, "Bank sync");
+/** A bank that refuses still answers with a summary: no account and an error. */
+export const bankSyncLine = (summary?: Partial<SyncSummary>): HistoryEntry =>
+  line("account", "bank-sync", null,
+    summary?.accounts === 0 && summary.errors?.length ? "Tried a bank sync, but the bank sent nothing" : "Bank sync");
 
 const bankLine = (said: string) => line("account", "banks", null, said);
 
@@ -34,7 +38,7 @@ const banks: Record<string, Action> = {
   connect: { entries: (c) => (c.answer.alreadyConnected ? [] : [bankLine("Linked the banks")]) },
   reconnect: { entries: () => [bankLine("Reconnected the banks")] },
   disconnect: { look: () => banksLinkedLook(), entries: () => [bankLine("Disconnected the banks")] },
-  sync: { entries: () => [bankSyncLine()] },
+  sync: { entries: (c) => [bankSyncLine(c.answer.summary)] },
   "reset-backfill": { entries: () => [bankLine("Set the next bank sync to look further back")] },
 };
 

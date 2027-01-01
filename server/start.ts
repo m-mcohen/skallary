@@ -106,7 +106,7 @@ async function startupSync(sample: boolean, env: Record<string, string | undefin
       console.log("SimpleFIN auto-sync: not due");
       return;
     }
-    recordAutomaticSync();
+    recordAutomaticSync(summary);
     const reconnect = summary.needsReconnect ? " -- needs reconnect" : "";
     console.log(
       `SimpleFIN auto-sync: ${summary.inserted} new, ${summary.updated} updated, ${summary.retiredPending} pending retired, ${summary.errors.length} errors${reconnect}`

@@ -129,6 +129,25 @@ describe("when recording fails", () => {
     expect((await import("../../server/history/recorder.js")).lastMissedAt()).toBe(saved);
   });
 
+  test("a mark that could not be saved is saved after the next line, and never over a newer one", async () => {
+    await start();
+    actions.ACTIONS["POST /wishlist"] = { entries: () => { throw new Error("Invented failure"); } };
+    const locked = vi.spyOn(repo, "setSetting").mockImplementation(() => { throw new Error("database is locked"); });
+    const wish = { id: "lamp", name: "Lamp", costCents: 5000, kind: "wish", priority: 1, targetDate: null, planningCategory: null };
+    expect((await send("POST", "/wishlist", wish)).status).toBe(204);
+    locked.mockRestore();
+    const missedAt = recorder.lastMissedAt();
+    expect(missedAt).not.toBeNull();
+    expect(repo.getSetting("history_missed_at")).toBeNull();
+    repo.setSetting("history_missed_at", "2000-01-01T00:00:00.000Z");
+    expect((await send("POST", "/goals", goal)).status).toBe(204);
+    expect(repo.getSetting("history_missed_at")).toBe(missedAt);
+    repo.setSetting("history_missed_at", "2999-01-01T00:00:00.000Z");
+    expect((await send("POST", "/goals", { ...goal, id: "boat", name: "Invented boat" })).status).toBe(204);
+    expect(shown()).toHaveLength(2);
+    expect(repo.getSetting("history_missed_at")).toBe("2999-01-01T00:00:00.000Z");
+  });
+
   const broken = () => { throw new Error(`Invented failure naming ${ME}`); };
   const wish = { id: "lamp", name: "Lamp", costCents: 5000, kind: "wish", priority: 1, targetDate: null, planningCategory: null };
   let looks = 0;
@@ -281,6 +300,17 @@ describe("the start-up sync", () => {
   test("is Automatic", async () => {
     await startUp(async () => summary);
     expect(store.list({}).lines.map((l) => [l.who, lineText(l)])).toEqual([["auto", "Bank sync"]]);
+  });
+
+  const refused = { code: "gen.auth", message: "Invented refusal", accountId: null, connectionId: null };
+  test("that the bank refused says nothing came", async () => {
+    await startUp(async () => ({ ...summary, needsReconnect: true, errors: [refused] }));
+    expect(shown()).toEqual(["Tried a bank sync, but the bank sent nothing"]);
+  });
+
+  test("that brought some accounts despite an error is a bank sync", async () => {
+    await startUp(async () => ({ ...summary, accounts: 1, errors: [refused] }));
+    expect(shown()).toEqual(["Bank sync"]);
   });
 
   test("that fails leaves no line", async () => {

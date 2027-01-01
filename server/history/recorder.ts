@@ -5,6 +5,7 @@ import type { Request, RequestHandler, Response } from "express";
 import { historyStore } from "../../src/data/history.store.js";
 import type { HistoryEntry, Who } from "../../src/domain/history.js";
 import { openRepo } from "../db/openDb.js";
+import type { SyncSummary } from "../feeds/bankFeed.js";
 import { bankSyncLine, findAction, NOT_RECORDED, type ActionContext } from "./actions.js";
 
 const MISSED_AT = "history_missed_at";
@@ -33,14 +34,27 @@ export function lastMissedAt(): string | null {
   return [missedAt, saved].filter((t): t is string => !!t).sort().pop() ?? null;
 }
 
+/** A miss during a locked database is only in memory; saved once the database takes a line again. */
+function saveMissedAt(): void {
+  if (!missedAt) return;
+  try {
+    const saved = openRepo().getSetting(MISSED_AT);
+    if (!saved || saved < missedAt) openRepo().setSetting(MISSED_AT, missedAt);
+  } catch {
+    // Tried again after the next line.
+  }
+}
+
 const write = (who: Who, entries: HistoryEntry[]) => {
-  if (entries.length) historyStore(openRepo().connection()).write(who, entries);
+  if (!entries.length) return;
+  historyStore(openRepo().connection()).write(who, entries);
+  saveMissedAt();
 };
 
 /** The sync the server runs by itself as it starts, which no request asks for. */
-export function recordAutomaticSync(): void {
+export function recordAutomaticSync(summary: SyncSummary): void {
   try {
-    write("auto", [bankSyncLine()]);
+    write("auto", [bankSyncLine(summary)]);
   } catch {
     missed("POST /bank/sync");
   }

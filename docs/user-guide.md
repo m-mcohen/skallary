@@ -146,7 +146,7 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Appearance**: Light, Dark or Match my computer.
 - **Backups**: when the last backup was made, **Open the folder**, and **Also copy backups to**. See [Back up and restore](#back-up-and-restore).
 - **History**: who changed what, and when, with a filter by person and by subject. It records changes, not looking. It does not record light or dark appearance, the guide switch, first steps and setup progress, or opening folders and windows. When one person repeats a change to the same thing within 10 minutes, the repeats may show as one line. It starts when this version is first run, shows whose sign-in was used (not who held the phone), and shows an AI tool using `skl` as the person whose computer it runs on. On a home server, `skl` run on the server itself shows as On the server, and its bank syncs show as Automatic. Commands marked (file) are not recorded. It is kept for good and is in the backups.
-- **Household**: your name and your partner's, and **Still to set up** for any interview step you skipped.
+- **Household**: the account owner's name and the partner's, and **Still to set up** for any interview step you skipped.
 - **About**: the version, the license and the link to the source code.
 
 ### The setup interview

@@ -21,8 +21,21 @@ test("only a change is worded as put back; anything else shows the value once", 
 test("a corrected household name corrects every label", () => {
   expect(whoLabel("partner", H)).toBe("Sam");
   expect(whoLabel("partner", { ...H, partnerName: "Samantha" })).toBe("Samantha");
-  expect([whoLabel("me", H), whoLabel("app", null), whoLabel("unknown", H)]).toEqual(["Alex", "You", "Not recognized"]);
+  expect([whoLabel("me", H), whoLabel("app", H), whoLabel("unknown", H)]).toEqual(["Alex", "Alex", "Not recognized"]);
   expect([whoLabel("partner", null), whoLabel("auto", H), whoLabel("server", H)]).toEqual(["Partner", "Automatic", "On the server"]);
+});
+
+test("with no name saved, only this computer is You", () => {
+  expect([whoLabel("app", null), whoLabel("me", null)]).toEqual(["You", "Account owner"]);
+});
+
+test("the name line words who is not a person as English", () => {
+  const now = new Date(2027, 0, 5, 12);
+  const words = (who: "server" | "unknown" | "auto") =>
+    addedByText({ added: { who, at: at(2027, 1, 2) }, changed: { who, at: at(2027, 1, 3) } }, H, now);
+  expect(words("server")).toBe("Added on the server, Jan 2. Last changed on the server, Jan 3.");
+  expect(words("unknown")).toBe("Added by someone not recognized, Jan 2. Last changed by someone not recognized, Jan 3.");
+  expect(words("auto")).toBe("Added automatically, Jan 2. Last changed automatically, Jan 3.");
 });
 
 test("each kind has its label", () => {

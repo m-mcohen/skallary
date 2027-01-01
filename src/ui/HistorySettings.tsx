@@ -147,7 +147,8 @@ export default function HistorySettings() {
   const personOptions = [
     { value: "all", label: "Everyone" },
     ...PEOPLE.filter((who) => meta.people.some((p) => p === who || (who === "me" && p === "app")))
-      .map((who) => ({ value: who, label: whoLabel(who, household) })),
+      // "You" only when every line behind the choice was made on this computer.
+      .map((who) => ({ value: who, label: whoLabel(who === "me" && !meta.people.includes("me") ? "app" : who, household) })),
   ];
   const kindOptions = [
     { value: "all", label: "Everything" },

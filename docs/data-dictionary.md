@@ -1156,6 +1156,7 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `bank_grace_days` | JSON object: bank name (lower case) to days 1 to 90 | How long a bank may go without new data before it is flagged. Empty: none set. | Settings, Bank connection | Bank warnings |
 | `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring: Yearly, Holiday calendars | Holiday picker and raise placement |
 | `backup_copy_folder` | A full folder path (drive letter, network share, or starting with `/`), up to 500 characters | **Also copy backups to**. Empty: no second copy. | Settings, Backups | The daily backup; Settings, Backups |
+| `history_missed_at` | Timestamp | When a change last could not be recorded in History; History says so above its lines. Nothing clears it. Empty: every change was recorded. | The history recorder (`server/history/recorder.ts`) | Settings, History |
 | `backup_copy_status` | JSON `{"folder", "day" (YYYY-MM-DD), "error" (text or null)}` | Whether the last second copy worked. | The daily backup | Settings, Backups |
 | `sample_data` | `true` | Marks a sample database; `skl` in the sample window refuses any other. | Sample build | The server; `skl` sample mode |
 | `sample_walkthrough` | `true` | Marks the walk-through sample; only it may load the sample bank. | Sample build | The server (`GET /api/instance`) |

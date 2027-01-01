@@ -24,7 +24,7 @@ const seedDate = () => {
 
 export const settingRows: ActionTable = {
   "PUT /settings/household": setting("household", "Changed the household names", getHousehold),
-  "POST /settings/include-partner": setting("include-partner", "Changed whether your partner's own accounts count", getIncludePartnerAccounts),
+  "POST /settings/include-partner": setting("include-partner", "Changed whether the partner's own accounts count", getIncludePartnerAccounts),
 
   "POST /settings/salary": setting("salary-settings", "Changed the salary settings", getSalarySettings),
   "POST /settings/income": setting("salary", "Changed the salary", getSalarySettings),

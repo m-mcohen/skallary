@@ -88,8 +88,8 @@ test("Partner off: the household, accounts, salary and forecast articles leave o
   const off = { ...ON, partner: false };
   expect(words("settings.household", ON)).toMatch(/partner|Sam/);
   expect(words("settings.household", off)).not.toMatch(/partner|Sam/);
-  expect(words("settings.household", off)).toContain("Change your name here, and pick up any step");
-  expect(words("settings.household", off)).toContain("Change your name and press Save.");
+  expect(words("settings.household", off)).toContain("Change the account owner's name here, and pick up any step");
+  expect(words("settings.household", off)).toContain("Change the name and press Save.");
   expect(words("settings.household", off)).toContain("A tag you set on each account: yours or shared.");
   // The Owner term on Accounts loses its partner words; a limit about partner accounts that are
   // left out stays, since those accounts and that choice are kept and still count.

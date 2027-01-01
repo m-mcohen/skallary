@@ -12,8 +12,12 @@ import { getHouseholdUI, getIncludePartnerUI, getSetupProgressUI, setHouseholdUI
 import { SETUP_REGISTRY, registeredSteps } from "./setup/steps";
 import { useHouseholdFeatures, useHouseholdExtras } from "./lib/household-features-store";
 
-/** Your name and a partner's name (blank for none); with a partner, whether their own accounts count. */
-export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled }: { saveLabel?: string; onSaved?: () => void; partnerEnabled?: boolean }): JSX.Element {
+/**
+ * The two names (the partner's blank for none); with a partner, whether their own accounts count.
+ * `setup`: in the interview, where the person typing is the one being named. In Settings the partner
+ * reads the form too, so the labels there do not say "your".
+ */
+export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled, setup = false }: { saveLabel?: string; onSaved?: () => void; partnerEnabled?: boolean; setup?: boolean }): JSX.Element {
   const features = useHouseholdFeatures();
   const showPartner = partnerEnabled ?? features.partner;
   const [you, setYou] = useState("");
@@ -44,7 +48,7 @@ export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled }: {
 
   const save = async () => {
     if (you.trim() === "") {
-      setError("Type your name.");
+      setError(setup ? "Type your name." : "Type the account owner's name.");
       return;
     }
     setBusy(true);
@@ -69,12 +73,12 @@ export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled }: {
     <Card size="sm">
       <CardContent className="flex flex-col gap-4">
         <label className="flex flex-col gap-1 text-sm font-medium">
-          Your name
-          <Input className="max-w-xs" autoComplete="given-name" value={you} onChange={(e) => setYou(e.target.value)} />
+          {setup ? "Your name" : "Account owner's name"}
+          <Input className="max-w-xs" autoComplete="off" value={you} onChange={(e) => setYou(e.target.value)} />
         </label>
         {showPartner && <label className="flex flex-col gap-1 text-sm font-medium">
-          Your partner's name
-          <Input className="max-w-xs" value={partner} onChange={(e) => setPartner(e.target.value)} />
+          {setup ? "Your partner's name" : "Partner's name"}
+          <Input className="max-w-xs" autoComplete="off" value={partner} onChange={(e) => setPartner(e.target.value)} />
           <span className="text-xs font-normal text-muted-foreground">Leave this blank if it is just you.</span>
         </label>}
         {showPartner && partnerName !== "" && (
@@ -83,6 +87,11 @@ export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled }: {
             Count {partnerName}'s own accounts in the household's money
           </label>
         )}
+        <p className="text-sm text-muted-foreground">
+          {showPartner
+            ? "The first name is the person who set up Skallary, whoever is typing. Both names label the History."
+            : "This name is for the person who set up Skallary, whoever is typing. It labels the History."}
+        </p>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {saved && !onSaved && <p role="status" className="text-sm text-muted-foreground">Saved.</p>}
         <div>

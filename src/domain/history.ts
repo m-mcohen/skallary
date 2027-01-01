@@ -41,9 +41,11 @@ export const KIND_LABELS: Record<HistoryKind, string> = {
 /** Names are read when shown, so correcting one corrects every line. */
 export function whoLabel(who: Who, h: Household | null): string {
   switch (who) {
-    case "me":
     case "app":
       return h?.youName ?? "You";
+    case "me":
+      // Read by two people through the proxy, so never "You".
+      return h?.youName ?? "Account owner";
     case "partner":
       return h?.partnerName ?? "Partner";
     case "auto":
@@ -74,12 +76,20 @@ export function dayHeading(at: string, now: Date): string {
   return formatShortDate(day, today);
 }
 
+/** "by Sam", or how the sentence says it when it was not a person we can name. */
+function byWords(who: Who, h: Household): string {
+  if (who === "auto") return "automatically";
+  if (who === "server") return "on the server";
+  if (who === "unknown") return "by someone not recognized";
+  return `by ${whoLabel(who, h)}`;
+}
+
 /** "Added by Sam, Dec 31, 2026. Last changed by Alex, Jan 2." Null when there is no partner to tell apart, or nothing to say. */
 export function addedByText(n: AddedChanged | undefined, h: Household | null, now: Date): string | null {
   if (!n || !h?.partnerName) return null;
   const today = localDateIso(now);
   const words = (verb: string, by: { who: Who; at: string }) =>
-    `${verb} by ${whoLabel(by.who, h)}, ${formatShortDate(localDay(by.at), today)}.`;
+    `${verb} ${byWords(by.who, h)}, ${formatShortDate(localDay(by.at), today)}.`;
   const { added, changed } = n;
   const person = (who: Who) => (who === "app" ? "me" : who);
   const sameAsAdded = added && changed && person(added.who) === person(changed.who) && localDay(added.at) === localDay(changed.at);
