@@ -273,7 +273,7 @@ Command: `skl hsa show` prints the same ledger; `skl hsa on --account "<name>"` 
 1. Open **What if**. Pick a what-if, or press **New what-if** and name it.
 2. Add rows: **Add a cost** (a new monthly cost), **Change a cost** or **Cut a cost** (an existing line), **Car** or **Mortgage** (price, down payment, rate, years), or **One-time cost** (an amount in one month).
 3. Switch rows on and off and read the verdict and the ladder.
-4. To see the whole app with it, pick it in the **Real numbers** menu in the top bar. Press **Turn off** in the banner to go back.
+4. To see the whole app with it, pick it in the **Real numbers** menu in the top bar (on a phone, the branch icon). Press **Turn off** in the banner to go back.
 
 What will happen: the what-if is saved as you go but never changes the real budget.
 

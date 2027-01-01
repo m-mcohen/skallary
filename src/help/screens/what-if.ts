@@ -155,7 +155,7 @@ export const WHAT_IF_HELP: HelpScreen[] = [
       {
         title: "See the app as it would be with the what-if",
         steps: [
-          "Open the menu in the top bar that reads Real numbers, and pick the what-if.",
+          "Open the menu in the top bar that reads Real numbers (on a phone, the branch icon), and pick the what-if.",
           "A banner says it is on, on every screen. Monthly budget, Salary needed and the Forecast follow what is switched on; Drawable stays today's cash.",
           "Press Turn off in the banner, or pick Real numbers, to go back.",
         ],
