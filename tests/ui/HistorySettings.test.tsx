@@ -227,3 +227,127 @@ test("a read on focus does not cancel a Show older still being read", async () =
   await act(async () => release());
   await waitFor(() => expect(items()).toHaveLength(2));
 });
+
+test("a clock moved back shows a day twice, and every line still once", async () => {
+  const errors = vi.spyOn(console, "error");
+  const first = [line(3, { at: at(30) }), line(2, { at: at(31) }), line(1, { at: at(30) })];
+  serve = () => answer(first);
+  render(<HistorySettings />);
+  await screen.findByRole("heading", { name: "Today" });
+  serve = () => answer([line(4, { at: at(31) }), ...first]);
+  await focusAgain();
+  await waitFor(() => expect(asked).toHaveLength(2));
+  serve = () => answer([line(5, { at: at(30) }), line(4, { at: at(31) }), ...first]);
+  await focusAgain();
+  await waitFor(() => expect(screen.queryByText("Added goal 5")).not.toBeNull());
+  for (const id of [1, 2, 3, 4, 5]) expect(screen.getAllByText(`Added goal ${id}`), `line ${id}`).toHaveLength(1);
+  expect(items()).toHaveLength(5);
+  const ids = screen.getAllByRole("heading", { level: 3 }).map((h) => h.id);
+  expect(new Set(ids).size).toBe(ids.length);
+  expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
+  errors.mockRestore();
+});
+
+test("focus during the first read leaves it to finish", async () => {
+  let release!: () => void;
+  serve = () => new Promise<Answer>((done) => { release = () => done(answer([line(1)])); });
+  render(<HistorySettings />);
+  await waitFor(() => expect(asked).toHaveLength(1));
+  serve = () => "fail";
+  await focusAgain();
+  await act(async () => release());
+  await screen.findByRole("heading", { name: "Today" });
+  expect(items()).toHaveLength(1);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("with no lines of any kind, a chosen filter still says nothing yet", async () => {
+  const user = userEvent.setup();
+  serve = () => answer([], { people: [] });
+  render(<HistorySettings />);
+  await screen.findByText("Nothing yet. Changes show here from now on.");
+  await choose(user, "About", "Budget");
+  await waitFor(() => expect(asked).toHaveLength(2));
+  expect(await screen.findByText("Nothing yet. Changes show here from now on.")).toBeVisible();
+  expect(screen.queryByText("No changes match.")).toBeNull();
+});
+
+test("Show older is disabled while it reads, and keeps the keyboard focus", async () => {
+  const user = userEvent.setup();
+  let release!: () => void;
+  serve = (q) => q.get("before")
+    ? new Promise<Answer>((done) => { release = () => done(answer([line(4)], { more: true })); })
+    : answer([line(5)], { more: true });
+  render(<HistorySettings />);
+  const button = await screen.findByRole("button", { name: "Show older" });
+  await user.click(button);
+  expect(button).toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveFocus();
+  await user.keyboard("{Enter}");
+  expect(asked).toHaveLength(2);
+  await act(async () => release());
+  await waitFor(() => expect(items()).toHaveLength(2));
+  expect(button).not.toHaveAttribute("aria-disabled", "true");
+  expect(button).toHaveFocus();
+});
+
+test("a long name is cut short in the closed filter and wraps in the open list", async () => {
+  // jsdom has no layout, so this pins the classes; whether it fits at 390 pixels needs eyes.
+  const name = "Bartholomew-Maximiliano Featherstonehaugh".slice(0, 40);
+  const user = userEvent.setup();
+  serve = () => answer([line(1)], { household: { youName: name, partnerName: null }, people: ["me"] });
+  render(<HistorySettings />);
+  await screen.findByRole("heading", { name: "Today" });
+  await choose(user, "Person", name);
+  const trigger = screen.getByRole("combobox", { name: "Person" });
+  expect(await within(trigger).findByText(name)).toHaveClass("min-w-0", "truncate");
+  expect(trigger).toHaveClass("w-full", "min-w-0");
+  await user.click(trigger);
+  expect((await screen.findByRole("option", { name })).className).toContain("*:first:whitespace-normal");
+});
+
+test("Try again repeats a failed first read", async () => {
+  const user = userEvent.setup();
+  serve = () => "fail";
+  render(<HistorySettings />);
+  const again = await screen.findByRole("button", { name: "Try again" });
+  expect(screen.getByRole("alert").textContent).toBe("History could not be read. Try again.");
+  serve = () => answer([line(1)]);
+  await user.click(again);
+  await screen.findByRole("heading", { name: "Today" });
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
+test("Try again repeats a failed Show older", async () => {
+  const user = userEvent.setup();
+  serve = (q) => q.get("before") ? "fail" : answer([line(6), line(5)], { more: true });
+  render(<HistorySettings />);
+  await user.click(await screen.findByRole("button", { name: "Show older" }));
+  const again = await screen.findByRole("button", { name: "Try again" });
+  serve = () => answer([line(4)]);
+  await user.click(again);
+  await waitFor(() => expect(items()).toHaveLength(3));
+  expect(asked.at(-1)!.get("before")).toBe("5");
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+test("a filter changed while Show older is being read shows the new lines, and Show older still works", async () => {
+  const user = userEvent.setup();
+  let release!: () => void;
+  serve = (q) => {
+    if (q.get("kind")) return q.get("before") ? answer([line(1, { said: "Older goal" })]) : answer([line(2, { said: "Newer goal" })], { more: true });
+    return q.get("before")
+      ? new Promise<Answer>((done) => { release = () => done(answer([line(4, { said: "Stale older line" })])); })
+      : answer([line(5)], { more: true });
+  };
+  render(<HistorySettings />);
+  await user.click(await screen.findByRole("button", { name: "Show older" }));
+  await choose(user, "About", "Goals");
+  await screen.findByText("Newer goal");
+  await act(async () => release());
+  expect(screen.queryByText("Stale older line")).toBeNull();
+  await user.click(screen.getByRole("button", { name: "Show older" }));
+  await screen.findByText("Older goal");
+  expect(items()).toHaveLength(2);
+});

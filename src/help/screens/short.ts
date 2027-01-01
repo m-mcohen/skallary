@@ -597,7 +597,7 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.history",
     title: "Settings: History",
     depth: "short",
-    purpose: "Who changed what, and when? Each change is one line, with the time and the person, newest first and grouped by day.",
+    purpose: "Who changed what, and when? Each line shows the time, the person and what changed, newest first and grouped by day.",
     answers: "Who changed what, and when?",
     termIds: ["page-answers", "help-panel", "help-section"],
     howTo: [
@@ -610,10 +610,13 @@ export const SHORT_HELP: HelpScreen[] = [
       },
     ],
     limits: [
-      "It records changes to the budget, transactions, what-ifs, goals, the Wish List, recurring charges, accounts and banks, and settings. Looking at a screen is not recorded.",
+      "It records changes to the budget, transactions, what-ifs, goals, the Wish List, recurring charges, accounts and banks, and most settings.",
+      "Not recorded: looking at a screen, light or dark appearance, the guide switch, first steps and setup progress, and opening folders or windows.",
+      "One person's repeated changes to the same thing, in the same words, within 10 minutes of the first show as one line.",
       "History starts when this version is first run. Earlier changes are not listed.",
       "It shows whose sign-in was used, not who held the phone.",
       "An AI tool using skl shows as the person whose computer it runs on.",
+      "On a home server, skl run on the server itself shows as On the server, and its bank syncs show as Automatic.",
       "Commands marked (file) in skl help are not recorded.",
       "History is kept for good, cannot be edited or cleared here, and is in the backups.",
     ],

@@ -32,11 +32,12 @@ function clock(at: string): string {
   return `${((h + 11) % 12) + 1}:${String(d.getMinutes()).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
 }
 
+/** A run of lines from one day. A clock moved back can make a day come twice, so a run is keyed by its first line. */
 function byDay(lines: HistoryLine[], now: Date) {
-  const days: { day: string; heading: string; lines: HistoryLine[] }[] = [];
+  const days: { id: number; day: string; heading: string; lines: HistoryLine[] }[] = [];
   for (const line of lines) {
     const day = localDateIso(new Date(line.at));
-    if (days[days.length - 1]?.day !== day) days.push({ day, heading: dayHeading(line.at, now), lines: [] });
+    if (days[days.length - 1]?.day !== day) days.push({ id: line.id, day, heading: dayHeading(line.at, now), lines: [] });
     days[days.length - 1].lines.push(line);
   }
   return days;
@@ -49,7 +50,11 @@ function Filter({ label, value, options, onChange }: {
     <label className="flex w-full min-w-0 flex-col gap-1.5 text-sm font-medium sm:w-56">
       {label}
       <Select value={value} onValueChange={(v) => onChange(v as string)} items={options}>
-        <SelectTrigger aria-label={label} className="w-full min-w-0"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={label} className="w-full min-w-0">
+          <SelectValue className="min-w-0">
+            <span className="min-w-0 truncate">{options.find((o) => o.value === value)?.label}</span>
+          </SelectValue>
+        </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
             <SelectItem key={o.value} value={o.value} className="*:first:min-w-0 *:first:shrink *:first:break-words *:first:whitespace-normal">
@@ -69,7 +74,7 @@ export default function HistorySettings() {
   const [{ shown, failed }, setList] = useState<{ shown: Shown | null; failed: boolean }>({ shown: null, failed: false });
   // Only the answer to the newest request is used.
   const latest = useRef(0);
-  const olderPending = useRef(false);
+  const [olderBusy, setOlderBusy] = useState(false);
 
   const get = useCallback((before?: number) => getHistoryUI({
     who: person === "all" ? undefined : codesFor(person),
@@ -102,11 +107,13 @@ export default function HistorySettings() {
     void read(1);
   }, [read]);
 
-  useRefetchOnFocus(() => (olderPending.current ? undefined : read(shown?.pages ?? 1)));
+  // A read on focus would take over from the first read or from Show older, so it waits for those.
+  const firstReadPending = !shown && !failed;
+  useRefetchOnFocus(() => (firstReadPending || olderBusy ? undefined : read(shown?.pages ?? 1)));
 
   const showOlder = async () => {
-    if (!shown || olderPending.current) return;
-    olderPending.current = true;
+    if (!shown || olderBusy) return;
+    setOlderBusy(true);
     const ticket = ++latest.current;
     setList({ shown, failed: false });
     try {
@@ -117,13 +124,23 @@ export default function HistorySettings() {
     } catch {
       if (ticket === latest.current) setList({ shown, failed: true });
     }
-    if (ticket === latest.current) olderPending.current = false;
+    if (ticket === latest.current) setOlderBusy(false);
   };
 
   /** A new filter starts over: the lines of the old one are not shown under it. */
   const startOver = () => {
-    olderPending.current = false;
+    setOlderBusy(false);
     setList({ shown: null, failed: false });
+  };
+
+  /** Repeats the read that failed: the first one when nothing is shown, otherwise Show older. */
+  const retry = () => {
+    if (shown) {
+      void showOlder();
+      return;
+    }
+    startOver();
+    void read(1);
   };
 
   const { household } = meta;
@@ -164,15 +181,15 @@ export default function HistorySettings() {
       )}
       {shown && shown.lines.length === 0 && (
         <p className="text-sm text-muted-foreground">
-          {person === "all" && kind === "all" ? "Nothing yet. Changes show here from now on." : "No changes match."}
+          {meta.people.length === 0 ? "Nothing yet. Changes show here from now on." : "No changes match."}
         </p>
       )}
-      {shown && byDay(shown.lines, now).map(({ day, heading, lines }) => (
-        <section key={day} className="flex flex-col gap-2">
-          <h3 id={`history-${day}`} className="text-sm font-medium text-muted-foreground">{heading}</h3>
+      {shown && byDay(shown.lines, now).map(({ id, heading, lines }) => (
+        <section key={id} className="flex flex-col gap-2">
+          <h3 id={`history-${id}`} className="text-sm font-medium text-muted-foreground">{heading}</h3>
           <Card size="sm">
             <CardContent>
-              <ul aria-labelledby={`history-${day}`} className="divide-y">
+              <ul aria-labelledby={`history-${id}`} className="divide-y">
                 {lines.map((line) => (
                   <li key={line.id} className="flex flex-wrap gap-x-3 gap-y-1 py-2 first:pt-0 last:pb-0 sm:flex-nowrap">
                     <span className="w-20 shrink-0 text-muted-foreground tabular-nums">{clock(line.at)}</span>
@@ -185,10 +202,18 @@ export default function HistorySettings() {
           </Card>
         </section>
       ))}
-      {failed && <p role="alert" className="text-sm text-destructive">History could not be read. Try again.</p>}
+      {failed && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p role="alert" className="text-sm text-destructive">History could not be read. Try again.</p>
+          <Button size="sm" variant="outline" onClick={retry}>Try again</Button>
+        </div>
+      )}
       {shown?.more && (
         <div>
-          <Button size="sm" variant="outline" onClick={() => void showOlder()}>Show older</Button>
+          <Button size="sm" variant="outline" className="data-disabled:opacity-50" disabled={olderBusy} focusableWhenDisabled
+            onClick={() => void showOlder()}>
+            Show older
+          </Button>
         </div>
       )}
     </div>
