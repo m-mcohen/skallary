@@ -10,6 +10,15 @@
     @slot;
   }
 }
+/* On a phone, the right edge of a sideways-scrolling box fades while more is hidden there. Only where
+   the browser can tell it has reached the end; elsewhere the fade would sit over the last column. */
+@utility scroll-hint {
+  @variant phone {
+    @supports (animation-timeline: scroll()) {
+      @apply scroll-fade-r;
+    }
+  }
+}
 
 @theme inline {
     /* One clean sans everywhere. Figures keep

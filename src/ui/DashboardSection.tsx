@@ -145,7 +145,7 @@ function Figure({
   return (
     <Card>
       <CardContent className="p-4">
-        <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-center gap-1.5 text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">
           {label}
           {termId && <InfoPoint termId={termId} />}
         </div>

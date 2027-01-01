@@ -321,10 +321,10 @@ function WaitingRow({
   const [typed, setTyped] = useState("");
   const name = t.payee ?? t.merchant ?? "this transaction";
   return (
-    <li className="flex items-center gap-3 py-2">
-      <span className="flex-1 text-sm">
+    <li className="flex items-center gap-3 py-2 phone:flex-wrap phone:gap-y-1.5">
+      <span className="min-w-0 flex-1 text-sm">
         {t.payee ?? t.merchant ?? t.description ?? "Unknown"}
-        <span className="ml-2 font-mono text-xs text-muted-foreground tabular-nums">{formatShortDate(t.date)}</span>
+        <span className="ml-2 font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">{formatShortDate(t.date)}</span>
       </span>
       <span className="w-24 text-right font-mono text-xs tabular-nums">{formatCents(t.amountCents)}</span>
       <CategoryPicker
@@ -334,7 +334,7 @@ function WaitingRow({
         placeholder="File as..."
         allowTransfer
         disabled={busy || !ruleKeyFor(t)}
-        className="w-52"
+        className="w-52 phone:w-full"
         onInputChange={setTyped}
         onPick={(choice, { created }) => onFile(choice, created, { note, recurring: recurringChange(repeat, repeats, cadence, onlyAmount) })}
         footer={

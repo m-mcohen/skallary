@@ -90,7 +90,7 @@ export default function PeriodComparisonCard({ source }: { source: MonthSource }
           <>
             {/* Fixed column widths from the small breakpoint up, so opening Spending never moves the figures
                 sideways; on a phone the columns fit their figures instead. */}
-            <Table aria-label="Spending, income and left over" className="sm:table-fixed">
+            <Table aria-label="Spending, income and left over" className="sm:table-fixed phone:text-xs phone:[&_td]:px-1 phone:[&_th]:px-1">
               <TableHeader>
                 <TableRow>
                   <TableHead className="sm:w-2/5">

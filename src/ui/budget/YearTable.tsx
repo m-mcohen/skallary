@@ -86,8 +86,8 @@ function YearLine({ row, view, split, onCell, onEditBig, onDeleteBig }: { row: Y
   return (
     <>
       <TableRow aria-label={row.line}>
-        <TableHead scope="row" role="rowheader" aria-label={`${row.line}${row.setByYou ? ", set by you" : ""}`} className={cn(STICKY, "font-medium text-foreground")}>
-          <span className="flex items-center gap-1.5">
+        <TableHead scope="row" role="rowheader" aria-label={`${row.line}${row.setByYou ? ", set by you" : ""}`} className={cn(STICKY, "font-medium text-foreground phone:min-w-32 phone:whitespace-normal phone:py-1")}>
+          <span className="flex items-center gap-1.5 phone:flex-col phone:items-start phone:gap-0.5">
             {row.line}
             {row.setByYou && <Badge variant="secondary">Set by you</Badge>}
           </span>
@@ -99,7 +99,7 @@ function YearLine({ row, view, split, onCell, onEditBig, onDeleteBig }: { row: Y
               aria-label={cellName(row, c)}
               title={c.shade ? shadeWords[c.shade] : undefined}
               onClick={() => onCell(row, c.month)}
-              className={cn("flex w-full items-center justify-end gap-1 px-2 py-1.5 hover:underline", c.state === "future" && "text-muted-foreground")}
+              className={cn("flex w-full items-center justify-end gap-1 px-2 py-1.5 hover:underline phone:min-h-9", c.state === "future" && "text-muted-foreground")}
             >
               {c.note && <StickyNoteIcon className="size-3" aria-hidden="true" />}
               {money(c.cents)}
@@ -110,8 +110,8 @@ function YearLine({ row, view, split, onCell, onEditBig, onDeleteBig }: { row: Y
       </TableRow>
       {row.bigMonths.map((b) => (
         <TableRow key={b.id} aria-label={`${b.label}, ${projectedKind(b)?.toLowerCase() ?? "a big month"}`} className="text-muted-foreground">
-          <TableCell className={cn(STICKY, "pl-6")}>
-            <span className="flex items-center gap-1">
+          <TableCell className={cn(STICKY, "pl-6 phone:pl-4 phone:whitespace-normal")}>
+            <span className="flex items-center gap-1 phone:flex-wrap">
               {b.label}
               {projectedKind(b) && <Badge variant="outline">{projectedKind(b)}</Badge>}
               {projectedKind(b) && b.obligationYear !== undefined && b.obligationYear < Number(b.month.slice(0, 4)) && (
@@ -145,7 +145,7 @@ function YearLine({ row, view, split, onCell, onEditBig, onDeleteBig }: { row: Y
 function Totals({ t, view, split, strong }: { t: YearTotals; view: YearView; split: (m: string) => string; strong?: boolean }) {
   return (
     <TableRow className={cn("bg-muted/50", strong && "font-semibold")}>
-      <TableHead scope="row" role="rowheader" className={cn(STICKY, "bg-muted font-semibold text-foreground")}>
+      <TableHead scope="row" role="rowheader" className={cn(STICKY, "bg-muted font-semibold text-foreground phone:whitespace-normal")}>
         {t.label}
       </TableHead>
       {t.cells.map((c, i) => (

@@ -64,7 +64,8 @@ import {
 
 const OTHER_LABEL = "Other";
 // Total stays in view at the right edge while the months scroll under it.
-const TOTAL_PIN = "sticky right-0 z-10 bg-card";
+/** Stays in view at the right; on a phone a line marks where the months slide under it. */
+const TOTAL_PIN = "sticky right-0 z-10 bg-card phone:pl-2 phone:shadow-[inset_1px_0_0_var(--border)]";
 
 export { shareText };
 
@@ -418,7 +419,7 @@ export default function CategoryPanel({
               {caption}
             </p>
           )}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-hint">
             <table data-testid="ranked-list" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">

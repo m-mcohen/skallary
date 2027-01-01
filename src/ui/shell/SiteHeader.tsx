@@ -13,7 +13,7 @@
 // retired.
 import { useState } from "react";
 import { usePageLayout } from "../lib/page-layout-store";
-import { ChevronDownIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
+import { ChevronDownIcon, GitBranchIcon, Loader2Icon, RefreshCwIcon, TriangleAlertIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -183,10 +183,20 @@ export default function SiteHeader({
         {/* Global, not per-mode: an overlay changes every figure everywhere. */}
         {whatifEnabled && <DropdownMenu>
           <DropdownMenuTrigger
-            render={<Button variant="outline" size="sm" data-testid="overlay-trigger" />}
+            render={
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="overlay-trigger"
+                className={active ? "phone:border-primary phone:text-primary" : undefined}
+              />
+            }
           >
-            {active ? active.name : "Real numbers"}
-            <ChevronDownIcon className="size-3.5" />
+            {/* Icon-only on a phone, like the controls beside it, so the page name fits.
+                While a what-if is on, the icon is colored and the banner names it. */}
+            <GitBranchIcon className="hidden size-3.5 phone:block" aria-hidden="true" />
+            <span className="phone:sr-only">{active ? active.name : "Real numbers"}</span>
+            <ChevronDownIcon className="size-3.5 phone:hidden" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onClick={() => onPickScenario(null)}>Real numbers</DropdownMenuItem>

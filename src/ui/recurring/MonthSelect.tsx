@@ -14,7 +14,7 @@ export default function MonthSelect({ value, onChange }: { value: WhichMonth; on
   return (
     <select
       aria-label="Which month"
-      className="h-8 rounded-md border bg-background px-2 text-sm"
+      className="h-8 phone:h-9 rounded-md border bg-background px-2 text-sm"
       value={value}
       onChange={(e) => onChange(e.target.value === "next" ? "next" : "this")}
     >
