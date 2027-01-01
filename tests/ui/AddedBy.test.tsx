@@ -215,6 +215,12 @@ describe("every save on Goals reads the names again", () => {
   });
 });
 
+test("a long what-if name stays inside its row", async () => {
+  render(<WhatIfSection planId="p1" dataLayer={whatIfLayer()} />);
+  const picker = await screen.findByRole("combobox", { name: "What-if" });
+  expect([...picker.classList]).toEqual(expect.arrayContaining(["min-w-0", "max-w-full"]));
+});
+
 describe("every save on What if reads the names again", () => {
   test.each([
     ["a switch", async () => toggle()],

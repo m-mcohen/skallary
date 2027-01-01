@@ -405,7 +405,7 @@ export default function WhatIfSection({ planId, onChanged, onWhatIfSaved, dataLa
             </Label>
             <select
               id="wi-pick"
-              className="h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm"
+              className="h-8 max-w-full min-w-0 rounded-lg border border-input bg-transparent px-2.5 text-sm"
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(e.target.value)}
             >

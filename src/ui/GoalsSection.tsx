@@ -26,7 +26,7 @@
 //
 // Data layer is injected via the `dataLayer` prop (same shape as the other
 // sections) so tests inject stubs and a headless build renders "Not connected".
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PlusIcon } from "lucide-react";
 
 import {
@@ -57,6 +57,7 @@ import { wishlistTotal } from "../domain/wishlist";
 import { formatWholeDollars } from "../domain/money";
 
 import { useHistoryNames } from "./AddedBy";
+import { useRefetchOnFocus } from "./lib/useRefetchOnFocus";
 import GoalCard from "./goals/GoalCard";
 import GoalDialog from "./goals/GoalDialog";
 import { everyMonthSpendingBudgetCents } from "../domain/goal-templates";
@@ -180,8 +181,13 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   const history = useHistoryNames();
   const reloadNames = history.reload;
 
+  // Only the newest read of the goals or their links is shown: a save's own read takes over from any
+  // read already on its way.
+  const newestRead = useRef(0);
+
   const refreshGoals = useCallback(
     async (handle: Db) => {
+      newestRead.current++;
       const rows = await deps.listGoals(handle);
       setGoals(rows);
       return rows;
@@ -191,6 +197,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
 
   const refreshLinks = useCallback(
     async (handle: Db) => {
+      newestRead.current++;
       const links = await deps.listGoalAccountLinks(handle);
       setSide((s) => (typeof s === "object" ? { ...s, links } : s));
     },
@@ -245,6 +252,21 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
     // Data layer only meaningfully changes identity across remounts in this app.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Someone else may have saved since: read again on return. Open dialogs keep what is typed.
+  useRefetchOnFocus(async () => {
+    if (!db || (phase !== "ready" && phase !== "empty")) return;
+    const mine = ++newestRead.current;
+    try {
+      const [rows, links] = await Promise.all([deps.listGoals(db), deps.listGoalAccountLinks(db)]);
+      if (mine !== newestRead.current) return;
+      setGoals(rows);
+      setSide((s) => (typeof s === "object" ? { ...s, links } : s));
+      setPhase(rows.length === 0 ? "empty" : "ready");
+    } catch {
+      // What is shown stays.
+    }
+  });
 
   // --- composition (all pure; see src/domain/goals.ts) ----------------------
 

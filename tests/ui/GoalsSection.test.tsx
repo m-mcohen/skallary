@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { render, waitFor, fireEvent, cleanup, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { act, render, waitFor, fireEvent, cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { formatPeriodLabel, localDateIso } from "../../src/domain/period";
 
@@ -80,7 +80,7 @@ function makeStubDataLayer(opts: {
     listGoalAccountLinks,
     replaceGoalAccountLinks,
   };
-  return { dataLayer, listGoals, upsertGoal, deleteGoal, replaceGoalAccountLinks };
+  return { dataLayer, listGoals, upsertGoal, deleteGoal, listGoalAccountLinks, replaceGoalAccountLinks };
 }
 
 const FUNDED = { goals: [GOAL], accounts: ACCOUNTS, balances: BALANCES, links: LINKS };
@@ -475,5 +475,97 @@ describe("goal changes are reported", () => {
     const { onGoalsChanged, user } = setup([g]);
     await user.click(await screen.findByRole("button", { name: "Mark House complete" }));
     await waitFor(() => expect(onGoalsChanged).toHaveBeenCalled());
+  });
+});
+
+// Two people: what the other saved shows when the window is returned to.
+describe("returning to the window on Goals", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2027-01-05T12:00:00"));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  /** Past the limit paired focus events share. */
+  const focusAgain = async () => {
+    vi.setSystemTime(new Date(Date.now() + 2000));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+  };
+  const named = (name: string): Goal => ({ ...GOAL, name });
+  function held<T>() {
+    let answer!: (value: T) => void;
+    return { promise: new Promise<T>((resolve) => { answer = resolve; }), answer: (value: T) => act(async () => answer(value)) };
+  }
+  async function open() {
+    const stub = makeStubDataLayer(FUNDED);
+    render(<GoalsSection dataLayer={stub.dataLayer} />);
+    await screen.findByText("$4,000 saved, 40% of $10,000");
+    return stub;
+  }
+
+  test("the goals and their links are read again", async () => {
+    const stub = await open();
+    await stub.upsertGoal({} as Db, named("Their new name"));
+    await stub.replaceGoalAccountLinks({} as Db, "g1", []);
+    await focusAgain();
+    expect(screen.getByText("Their new name")).toBeTruthy();
+    expect(screen.getByText("$1,500 saved, 15% of $10,000")).toBeTruthy();
+  });
+
+  test("a failed read keeps what is shown, without an error", async () => {
+    const stub = await open();
+    stub.listGoals.mockRejectedValueOnce(new Error("down"));
+    await focusAgain();
+    expect(stub.listGoals).toHaveBeenCalledTimes(2);
+    expect(screen.getByText("House down payment")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  test("only the newest read counts", async () => {
+    const stub = await open();
+    const first = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(first.promise);
+    await focusAgain();
+    stub.listGoals.mockResolvedValueOnce([named("Newer name")]);
+    await focusAgain();
+    await first.answer([named("Older name")]);
+    expect(screen.getByText("Newer name")).toBeTruthy();
+    expect(screen.queryByText("Older name")).toBeNull();
+  });
+
+  test("a read started before a goal is saved never replaces it", async () => {
+    const stub = await open();
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await focusAgain();
+    fireEvent.click(screen.getByRole("button", { name: "Edit House down payment" }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Saved name" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save goal" })); });
+    await screen.findByText("Saved name");
+    await slow.answer([GOAL]);
+    expect(screen.getByText("Saved name")).toBeTruthy();
+  });
+
+  test("a read started before accounts are saved never replaces them", async () => {
+    const stub = await open();
+    const slow = held<GoalAccountLink[]>();
+    stub.listGoalAccountLinks.mockReturnValueOnce(slow.promise);
+    await focusAgain();
+    fireEvent.click(screen.getByRole("button", { name: "Accounts for House down payment" }));
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Save accounts" })); });
+    await waitFor(() => expect(stub.listGoalAccountLinks).toHaveBeenCalledTimes(3));
+    await slow.answer([]);
+    expect(screen.getByText("$4,000 saved, 40% of $10,000")).toBeTruthy();
+  });
+
+  test("what is being typed in an open dialog stays", async () => {
+    const stub = await open();
+    fireEvent.click(screen.getByRole("button", { name: "Edit House down payment" }));
+    const field = await screen.findByLabelText("Name") as HTMLInputElement;
+    fireEvent.change(field, { target: { value: "Half typed" } });
+    await stub.upsertGoal({} as Db, named("Their new name"));
+    await focusAgain();
+    expect(screen.getByText("Their new name")).toBeTruthy();
+    expect(field.value).toBe("Half typed");
   });
 });
