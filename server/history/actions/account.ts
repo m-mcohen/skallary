@@ -46,7 +46,7 @@ export const accountRows: ActionTable = {
   "POST /accounts/:id/owner": onAccount("owner", (name) => `Changed whose account ${name} is`),
   "POST /accounts/:id/include": onAccount("includeInSpend", (name) => `Changed whether ${name} counts toward spending`),
   "POST /accounts/:id/type": onAccount("type", (name) => `Changed the type of ${name}`),
-  "POST /accounts/:id/drawable": onAccount("drawable", (name) => `Changed whether ${name} counts as cash you can use`),
+  "POST /accounts/:id/drawable": onAccount("drawable", (name) => `Changed whether ${name} is Drawable`),
   "POST /accounts/:id/archived": onAccount("archived", (name, a) => `${a.archived ? "Archived" : "Unarchived"} the account ${name}`),
   // Making one account the pot account takes it from any other, so the one line says which has it now.
   "POST /accounts/:id/maaser-pot": onAccount("maaserPot", (name, a) =>

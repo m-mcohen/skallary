@@ -26,7 +26,7 @@
 //
 // Data layer is injected via the `dataLayer` prop (same shape as the other
 // sections) so tests inject stubs and a headless build renders "Not connected".
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PlusIcon } from "lucide-react";
 
 import {
@@ -150,6 +150,23 @@ type Confirm = { kind: "archive" | "delete" | "unmark"; goal: Goal } | null;
 /** The Start this cost confirmation: which goal, and whether Mark complete opened it. */
 type CostPrompt = { goal: Goal; markingComplete: boolean } | null;
 
+/**
+ * One ticket per read, taken as it starts. The function it returns says, once the answer is in, whether
+ * to show it: not when a read started later has already been shown. A later read that fails hides nothing.
+ */
+function readOrder(): () => () => boolean {
+  let started = 0;
+  let shown = 0;
+  return () => {
+    const mine = ++started;
+    return () => {
+      if (mine < shown) return false;
+      shown = mine;
+      return true;
+    };
+  };
+}
+
 function todayIso(): string {
   return localDateIso();
 }
@@ -181,27 +198,28 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   const history = useHistoryNames();
   const reloadNames = history.reload;
 
-  // Only the newest read of the goals or their links is shown: a save's own read takes over from any
-  // read already on its way.
-  const newestRead = useRef(0);
+  // Goals and links are each read by saves and again on return, and answers can come back in any order.
+  const [goalReads] = useState(readOrder);
+  const [linkReads] = useState(readOrder);
 
   const refreshGoals = useCallback(
     async (handle: Db) => {
-      newestRead.current++;
+      const mayShow = goalReads();
       const rows = await deps.listGoals(handle);
+      if (!mayShow()) return null;
       setGoals(rows);
       return rows;
     },
-    [deps]
+    [deps, goalReads]
   );
 
   const refreshLinks = useCallback(
     async (handle: Db) => {
-      newestRead.current++;
+      const mayShow = linkReads();
       const links = await deps.listGoalAccountLinks(handle);
-      setSide((s) => (typeof s === "object" ? { ...s, links } : s));
+      if (mayShow()) setSide((s) => (typeof s === "object" ? { ...s, links } : s));
     },
-    [deps]
+    [deps, linkReads]
   );
 
   useEffect(() => {
@@ -224,19 +242,24 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         () => { if (!cancelled) setWishItems("error"); }
       );
 
+      const mayShowLinks = linkReads();
       Promise.all([
         deps.getAccounts(handle),
         deps.getAccountBalances(handle),
         deps.listGoalAccountLinks(handle),
         deps.getTransactions(handle),
       ]).then(
-        ([accounts, balances, links, txns]) => { if (!cancelled) setSide({ accounts, balances, links, txns }); },
+        ([accounts, balances, links, txns]) => {
+          if (cancelled) return;
+          const newest = mayShowLinks();
+          setSide((s) => ({ accounts, balances, txns, links: !newest && typeof s === "object" ? s.links : links }));
+        },
         () => { if (!cancelled) setSide("error"); }
       );
 
       try {
         const rows = await refreshGoals(handle);
-        if (cancelled) return;
+        if (cancelled || !rows) return;
         setPhase(rows.length === 0 ? "empty" : "ready");
       } catch (e) {
         if (!cancelled) {
@@ -256,13 +279,15 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
   // Someone else may have saved since: read again on return. Open dialogs keep what is typed.
   useRefetchOnFocus(async () => {
     if (!db || (phase !== "ready" && phase !== "empty")) return;
-    const mine = ++newestRead.current;
+    const mayShowGoals = goalReads();
+    const mayShowLinks = linkReads();
     try {
       const [rows, links] = await Promise.all([deps.listGoals(db), deps.listGoalAccountLinks(db)]);
-      if (mine !== newestRead.current) return;
+      if (mayShowLinks()) setSide((s) => (typeof s === "object" ? { ...s, links } : s));
+      if (!mayShowGoals()) return;
       setGoals(rows);
-      setSide((s) => (typeof s === "object" ? { ...s, links } : s));
-      setPhase(rows.length === 0 ? "empty" : "ready");
+      // A refused action may have put its error up while this was reading.
+      setPhase((p) => (p !== "ready" && p !== "empty" ? p : rows.length === 0 ? "empty" : "ready"));
     } catch {
       // What is shown stays.
     }
@@ -377,7 +402,7 @@ export default function GoalsSection({ dataLayer, defaultDialogOpen, planId = nu
         const rows = await refreshGoals(db);
         onGoalsChanged?.();
         await refreshLinks(db);
-        setPhase(rows.length === 0 ? "empty" : "ready");
+        if (rows) setPhase(rows.length === 0 ? "empty" : "ready");
       } catch (e) {
         setErrorMessage(e instanceof Error ? e.message : String(e));
         setPhase("error");

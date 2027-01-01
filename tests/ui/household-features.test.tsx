@@ -145,4 +145,5 @@ test.each<[boolean, boolean, string[], string]>([
     expect((await screen.findByLabelText(new RegExp(`^${label}`))).getAttribute("autocomplete")).toBe("off");
   }
   expect(screen.getByText(words)).toBeTruthy();
+  if (partnerEnabled) expect(screen.getByText(setup ? "Leave this blank if it is just you." : "Leave this blank if there is no partner.")).toBeTruthy();
 });

@@ -558,6 +558,75 @@ describe("returning to the window on Goals", () => {
     expect(screen.getByText("$4,000 saved, 40% of $10,000")).toBeTruthy();
   });
 
+  const ALPHA: Goal = { ...GOAL, id: "a", name: "Alpha" };
+  const BETA: Goal = { ...GOAL, id: "b", name: "Beta" };
+  /** Opens Edit on a goal, types a new name and saves. */
+  async function rename(from: string, to: string) {
+    fireEvent.click(screen.getByRole("button", { name: `Edit ${from}` }));
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: to } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Save goal" })); });
+  }
+
+  test("a save's slow read never puts back what a later save changed", async () => {
+    const stub = makeStubDataLayer({ goals: [ALPHA, BETA] });
+    render(<GoalsSection dataLayer={{ ...stub.dataLayer, setGoalState: async () => {} }} />);
+    await screen.findByText("Beta");
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark Alpha complete" })); });
+    await rename("Beta", "Beta renamed");
+    await screen.findByText("Beta renamed");
+    await slow.answer([ALPHA, BETA]);
+    expect(screen.getByText("Beta renamed")).toBeTruthy();
+  });
+
+  test("a save's slow read never replaces a newer read on return", async () => {
+    const stub = await open();
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await rename("House down payment", "My name");
+    stub.listGoals.mockResolvedValueOnce([named("Their later name")]);
+    await focusAgain();
+    await slow.answer([named("My name")]);
+    expect(screen.getByText("Their later name")).toBeTruthy();
+  });
+
+  test("a save's read still shows when the newer read on return fails", async () => {
+    const stub = await open();
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await rename("House down payment", "My name");
+    stub.listGoals.mockRejectedValueOnce(new Error("down"));
+    await focusAgain();
+    await slow.answer([named("My name")]);
+    expect(screen.getByText("My name")).toBeTruthy();
+  });
+
+  test("a goal saved while a read is under way keeps that read's links", async () => {
+    const stub = await open();
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    stub.listGoalAccountLinks.mockResolvedValueOnce([]);
+    await focusAgain();
+    await rename("House down payment", "My name");
+    await slow.answer([GOAL]);
+    expect(screen.getByText("My name")).toBeTruthy();
+    expect(screen.getByText("$1,500 saved, 15% of $10,000")).toBeTruthy();
+  });
+
+  test("a refused action during a read keeps its error", async () => {
+    const stub = makeStubDataLayer(FUNDED);
+    render(<GoalsSection dataLayer={{ ...stub.dataLayer, setGoalState: async () => { throw new Error("Invented refusal"); } }} />);
+    await screen.findByText("$4,000 saved, 40% of $10,000");
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await focusAgain();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Mark House down payment complete" })); });
+    await screen.findByText("Invented refusal");
+    await slow.answer([GOAL]);
+    expect(screen.getByText("Invented refusal")).toBeTruthy();
+  });
+
   test("what is being typed in an open dialog stays", async () => {
     const stub = await open();
     fireEvent.click(screen.getByRole("button", { name: "Edit House down payment" }));

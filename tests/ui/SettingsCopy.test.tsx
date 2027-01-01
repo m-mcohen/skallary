@@ -55,7 +55,7 @@ describe("copy rows 125-136", () => {
     serve({});
     render(<HouseholdSettings />);
     await screen.findByText("Still to set up");
-    expect(screen.getByText("Leave this blank if it is just you.")).toBeTruthy();
+    expect(screen.getByText("Leave this blank if there is no partner.")).toBeTruthy();
     expect(screen.getByText("Steps you skipped or have not reached.")).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/Each opens where you left off/);
   });

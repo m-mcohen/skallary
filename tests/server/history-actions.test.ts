@@ -567,7 +567,7 @@ describe("accounts", () => {
     expect(await set("owner", { owner: "partner" })).toEqual([]);
     expect(await set("include", { includeInSpend: false })).toEqual(["Changed whether Invented checking counts toward spending"]);
     expect(await set("type", { type: "depository" })).toEqual(["Changed the type of Invented checking"]);
-    expect(await set("drawable", { drawable: false })).toEqual(["Changed whether Invented checking counts as cash you can use"]);
+    expect(await set("drawable", { drawable: false })).toEqual(["Changed whether Invented checking is Drawable"]);
     expect(await set("savings-destination", { savingsDestination: "Investing" })).toEqual(["Changed what money put away in Invented checking is for"]);
     expect(await set("archived", { archived: true })).toEqual(["Archived the account Invented checking"]);
     expect(await set("archived", { archived: false })).toEqual(["Unarchived the account Invented checking"]);

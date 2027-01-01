@@ -79,7 +79,7 @@ export function HouseholdForm({ saveLabel = "Save", onSaved, partnerEnabled, set
         {showPartner && <label className="flex flex-col gap-1 text-sm font-medium">
           {setup ? "Your partner's name" : "Partner's name"}
           <Input className="max-w-xs" autoComplete="off" value={partner} onChange={(e) => setPartner(e.target.value)} />
-          <span className="text-xs font-normal text-muted-foreground">Leave this blank if it is just you.</span>
+          <span className="text-xs font-normal text-muted-foreground">{setup ? "Leave this blank if it is just you." : "Leave this blank if there is no partner."}</span>
         </label>}
         {showPartner && partnerName !== "" && (
           <label className="flex items-center gap-2 text-sm">
