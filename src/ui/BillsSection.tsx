@@ -49,7 +49,7 @@ export interface BillsSectionProps {
 
 function Figure({ id, label, cents }: { id: string; label: string; cents: number }) {
   return (
-    <div>
+    <div className="flex items-baseline justify-between gap-2 sm:block">
       <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div data-testid={id} className={`text-2xl ${MONEY}`}>
         {formatCents(cents)}
@@ -150,7 +150,8 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", ref
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
+          {/* One under another on a narrow screen: three amounts side by side ran into each other. */}
+          <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
             <Figure id="recurring-expected" label="Expected" cents={totals.expectedCents} />
             <Figure id="recurring-paid" label="Paid" cents={totals.paidCents} />
             <Figure id="recurring-due" label="Remaining due" cents={totals.remainingCents} />

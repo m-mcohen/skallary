@@ -4,21 +4,40 @@
 import { useEffect, useId, useRef, useState } from "react";
 
 import "./looks.css";
-import { buildChartOption, markFromEvent } from "./buildChartOption";
+import { buildChartOption, legendRows, markFromEvent, type ChartBox } from "./buildChartOption";
 import { joinLinkGroup } from "./link";
-import { readPalette, type Palette } from "./looks";
+import { LOOKS, readPalette, type Palette } from "./looks";
 import { prefersReducedMotion, switchMotion } from "./motion";
 import { connectCharts, initChart, type ChartInstance } from "./register";
 import type { ChartBaseProps } from "./types";
 
 const DEFAULT_HEIGHT = 240;
 
+/** Under this width a passed-through option is told it is narrow (32rem, the @lg container size). */
+export const NARROW_PX = 512;
+
+/** How wide a word comes out in a chart's type. Without a canvas (jsdom), an average letter is used. */
+function measurer(font: string, size: number): (text: string) => number {
+  let ctx: CanvasRenderingContext2D | null = null;
+  try { ctx = document.createElement("canvas").getContext("2d"); } catch { /* no canvas here */ }
+  if (!ctx) return (text) => text.length * size * 0.6;
+  ctx.font = `${size}px ${font}`;
+  return (text) => ctx.measureText(text).width;
+}
+
 const isDark = () => typeof document !== "undefined" && document.documentElement.classList.contains("dark");
 
-type Reason = "first" | "theme" | "props";
+type Reason = "first" | "theme" | "width" | "props";
 
-/** A passed-through option is either the option itself or a function of the palette and light/dark (the Sankey's, which must redraw in the other palette when the theme switches). */
-export type PassedOption = unknown | ((palette: Palette, dark: boolean) => unknown);
+const chartBox = (box: HTMLElement, p: ChartBaseProps, palette: Palette): ChartBox =>
+  ({ width: box.clientWidth, measure: measurer(palette.font ?? "sans-serif", LOOKS[p.look ?? "ink-and-signal"].fontSize) });
+
+/** What the box's width changes in the drawing. A resize redraws only when this does, since a redraw ends a zoom. */
+const fitKey = (box: HTMLElement, p: ChartBaseProps & { option?: unknown }, palette: Palette): string =>
+  p.option !== undefined ? String(box.clientWidth < NARROW_PX) : String(legendRows(p, chartBox(box, p, palette)));
+
+/** A passed-through option is either the option itself or a function of the palette, light/dark and whether the box is narrow (the Sankey's, which must redraw when any of them switches). */
+export type PassedOption = unknown | ((palette: Palette, dark: boolean, narrow: boolean) => unknown);
 
 export default function ChartBase(p: ChartBaseProps & { option?: PassedOption; onNodeClick?: (id: string) => void }) {
   const look = p.look ?? "ink-and-signal";
@@ -29,6 +48,7 @@ export default function ChartBase(p: ChartBaseProps & { option?: PassedOption; o
   const propsRef = useRef(p);
   propsRef.current = p;
   const [dark, setDark] = useState(isDark);
+  const fitKeyRef = useRef("");
   const darkRef = useRef(dark);
   darkRef.current = dark;
   const descId = useId();
@@ -45,12 +65,13 @@ export default function ChartBase(p: ChartBaseProps & { option?: PassedOption; o
     if (props.option !== undefined) {
       const isSwitch = reason === "props" && drawnOptionRef.current !== undefined && drawnOptionRef.current !== props.option;
       const motion = isSwitch ? switchMotion(prefersReducedMotion()) : { animation: false };
-      const built = typeof props.option === "function" ? (props.option as (pal: Palette, dark: boolean) => unknown)(palette, darkRef.current) : props.option;
+      const built = typeof props.option === "function" ? (props.option as (pal: Palette, dark: boolean, narrow: boolean) => unknown)(palette, darkRef.current, box.clientWidth < NARROW_PX) : props.option;
       option = { ...(built as object), ...motion };
       drawnOptionRef.current = props.option;
     } else {
-      option = buildChartOption(props, props.look ?? "ink-and-signal", darkRef.current, palette);
+      option = buildChartOption(props, props.look ?? "ink-and-signal", darkRef.current, palette, chartBox(box, props, palette));
     }
+    fitKeyRef.current = fitKey(box, props, palette);
     chart.setOption(option as Parameters<ChartInstance["setOption"]>[0], { notMerge: true });
   });
 
@@ -77,7 +98,9 @@ export default function ChartBase(p: ChartBaseProps & { option?: PassedOption; o
     const fit = () => {
       const w = box.clientWidth, h = box.clientHeight;
       if (chartRef.current) {
-        if (w > 0 && h > 0) chartRef.current.resize({ width: w, height: h });
+        if (!(w > 0 && h > 0)) return;
+        chartRef.current.resize({ width: w, height: h });
+        if (paletteRef.current && fitKey(box, propsRef.current, paletteRef.current) !== fitKeyRef.current) drawRef.current("width");
         return;
       }
       if (!(w > 0 && h > 0)) return;

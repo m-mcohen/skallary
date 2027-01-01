@@ -67,10 +67,10 @@ export default function PeriodPicker() {
       >
         <CalendarIcon className="size-3.5" />
         {/* Icon-only on a phone: the top bar has no room to spare there. */}
-        <span className="hidden sm:inline">{label}</span>
-        <ChevronDownIcon className="hidden size-3.5 sm:inline" />
+        <span className="phone:hidden">{label}</span>
+        <ChevronDownIcon className="size-3.5 phone:hidden" />
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64">
+      <PopoverContent align="end" className="max-h-(--available-height) w-64 overflow-y-auto">
         <div role="group" aria-label="Period" className="flex flex-col gap-0.5">
           {PERIOD_PRESETS.map((preset) => {
             const active = period.preset === preset.id;
