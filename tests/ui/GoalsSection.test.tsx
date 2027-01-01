@@ -637,4 +637,59 @@ describe("returning to the window on Goals", () => {
     expect(screen.getByText("Their new name")).toBeTruthy();
     expect(field.value).toBe("Half typed");
   });
+
+  test("a change read on return is reported, and a return with nothing new is not", async () => {
+    const stub = makeStubDataLayer(FUNDED);
+    const onGoalsChanged = vi.fn();
+    render(<GoalsSection dataLayer={stub.dataLayer} onGoalsChanged={onGoalsChanged} />);
+    await screen.findByText("$4,000 saved, 40% of $10,000");
+    // The first return is always reported: the rest of the app may have read before this page did.
+    await focusAgain();
+    expect(onGoalsChanged).toHaveBeenCalledTimes(1);
+    await focusAgain();
+    expect(onGoalsChanged).toHaveBeenCalledTimes(1);
+    await stub.upsertGoal({} as Db, { ...GOAL, ongoingMonthlyCents: 20_000 });
+    await focusAgain();
+    expect(onGoalsChanged).toHaveBeenCalledTimes(2);
+    // Their linked accounts count too: a goal saving is priced from them.
+    await stub.replaceGoalAccountLinks({} as Db, "g1", []);
+    await focusAgain();
+    expect(onGoalsChanged).toHaveBeenCalledTimes(3);
+  });
+
+  test("links read on return while the accounts are still loading are not replaced by the older ones", async () => {
+    const stub = makeStubDataLayer(FUNDED);
+    const slow = held<Account[]>();
+    render(<GoalsSection dataLayer={{ ...stub.dataLayer, getAccounts: () => slow.promise }} />);
+    await screen.findByText("House down payment");
+    await stub.replaceGoalAccountLinks({} as Db, "g1", []);
+    await focusAgain();
+    await slow.answer(ACCOUNTS);
+    expect(screen.getByText("$1,500 saved, 15% of $10,000")).toBeTruthy();
+  });
+
+  test("a deletion that finishes late does not hide a goal read since", async () => {
+    const stub = await open();
+    const slow = held<GoalAccountLink[]>();
+    stub.listGoalAccountLinks.mockReturnValueOnce(slow.promise);
+    fireEvent.click(screen.getByRole("button", { name: "Delete House down payment" }));
+    await act(async () => { fireEvent.click(await screen.findByRole("button", { name: "Delete goal" })); });
+    await stub.upsertGoal({} as Db, named("Their new goal"));
+    await focusAgain();
+    await slow.answer([]);
+    expect(screen.getByText("Their new goal")).toBeTruthy();
+    expect(screen.queryByText("No goals yet")).toBeNull();
+  });
+
+  test("a save that finishes late does not claim goals are archived when none are left", async () => {
+    const stub = await open();
+    const slow = held<Goal[]>();
+    stub.listGoals.mockReturnValueOnce(slow.promise);
+    await rename("House down payment", "My name");
+    await stub.deleteGoal({} as Db, "g1");
+    await focusAgain();
+    await slow.answer([named("My name")]);
+    expect(screen.getByText("No goals yet")).toBeTruthy();
+    expect(screen.queryByText("No active goals")).toBeNull();
+  });
 });
