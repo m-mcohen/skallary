@@ -215,10 +215,15 @@ describe("every save on Goals reads the names again", () => {
   });
 });
 
-test("a long what-if name stays inside its row", async () => {
+// jsdom has no layout and loads no stylesheet, so this cannot show that a long name fits a phone
+// screen. It proves only what the picker itself asks for: it may shrink, it may not outgrow its row,
+// and no class or inline style on it sets another width or minimum width.
+test("the what-if picker asks for no width that would stop it shrinking", async () => {
   render(<WhatIfSection planId="p1" dataLayer={whatIfLayer()} />);
   const picker = await screen.findByRole("combobox", { name: "What-if" });
-  expect([...picker.classList]).toEqual(expect.arrayContaining(["min-w-0", "max-w-full"]));
+  const widths = [...picker.classList].filter((name) => /(^|:)!?(min-w|max-w|w|size)-/.test(name));
+  expect(widths.sort()).toEqual(["max-w-full", "min-w-0"]);
+  expect([picker.style.width, picker.style.minWidth, picker.style.maxWidth]).toEqual(["", "", ""]);
 });
 
 describe("every save on What if reads the names again", () => {
