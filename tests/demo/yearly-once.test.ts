@@ -8,31 +8,34 @@ import { SAMPLE_BUDGET } from "../../demo/sample-budget.js";
 // The sample's yearly bills are budgeted once: the budget line holds the bill's monthly share, and the
 // app reserves that share out of the line, so Budget and Forecast show the ordinary part plus the bill.
 const savedLocal = process.env.LOCALAPPDATA;
-afterEach(() => { process.env.LOCALAPPDATA = savedLocal; });
+afterEach(() => { process.env.LOCALAPPDATA = savedLocal; vi.useRealTimers(); });
 
-async function built() {
+async function built(today: string) {
+  // The sample is built "today", so every service it goes through must read that day too.
+  const [year, month, day] = today.split("-").map(Number);
+  const now = () => new Date(year, month - 1, day, 12);
+  vi.useFakeTimers({ toFake: ["Date"], now: now() });
   vi.resetModules();
   process.env.LOCALAPPDATA = mkdtempSync(join(tmpdir(), "sample-once-"));
-  const today = "2026-10-20";
   const { openRepo } = await import("../../server/db/openDb.js");
   const repo = openRepo();
   const { loadSampleBank } = await import("../../demo/sample-bank.js");
   const { writeYearly } = await import("../../demo/write-yearly.js");
-  const demo = buildDemo({ endMonth: "2026-10", through: today });
+  const demo = buildDemo({ endMonth: today.slice(0, 7), through: today });
   loadSampleBank(repo, demo);
-  repo.startPlanWithLines(demo.plan, demo.budgetLines.map((l) => ({ line: l.planningCategory, amountCents: l.amountCents, source: "you" as const })), "2026-01-01T12:00:00.000Z");
-  await writeYearly(repo, ACCOUNT_IDS.checking, today, { firstMonth: demo.firstMonth, endMonth: "2026-10" });
+  repo.startPlanWithLines(demo.plan, demo.budgetLines.map((l) => ({ line: l.planningCategory, amountCents: l.amountCents, source: "you" as const })), `${demo.plan.startDate}T12:00:00.000Z`);
+  await writeYearly(repo, ACCOUNT_IDS.checking, today, { firstMonth: demo.firstMonth, endMonth: today.slice(0, 7) });
   const read = await import("../../server/services/readService.js");
   const { yearlyCostsRepository } = await import("../../server/repositories/yearlyCostsRepository.js");
   const { yearlyCostsService } = await import("../../server/services/yearlyCostsService.js");
   const { forecastReport } = await import("../../server/services/answersService.js");
-  const now = () => new Date(2026, 9, 20, 12);
   return { repo, demo, read, shares: yearlyCostsRepository(), bills: yearlyCostsService(now).listBills(), forecast: () => forecastReport({}, now) };
 }
 
-describe("yearly bills in the sample are budgeted once", () => {
+// October, and January, when the current budget has only just begun.
+describe.each(["2026-10-20", "2027-01-15"])("yearly bills in the sample built on %s are budgeted once", (today) => {
   it("reserves each bill's monthly share out of its budget line", async () => {
-    const { demo, read, shares, bills } = await built();
+    const { demo, read, shares, bills } = await built(today);
     const mine = shares.listShares(demo.plan.id);
     expect(mine).toHaveLength(2);
     for (const bill of bills) {
@@ -50,7 +53,7 @@ describe("yearly bills in the sample are budgeted once", () => {
   });
 
   it("Forecast counts the bills' share once, in its months' costs", async () => {
-    const { demo, forecast, shares } = await built();
+    const { demo, forecast, shares } = await built(today);
     const withReserve = forecast().months;
     // Without the reserve, the line would count in full beside the bills' own months.
     for (const s of shares.listShares(demo.plan.id)) shares.setShares(s.billId, []);

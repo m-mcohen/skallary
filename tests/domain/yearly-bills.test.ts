@@ -157,3 +157,19 @@ test("a first payment month that is not a month is refused", () => {
   expect(validateBill({ ...input, firstDue: "2028-03" })).toMatchObject({ firstDue: "2028-03" });
   expect(validateBill(input)).not.toHaveProperty("firstDue");
 });
+
+test("a bill added around midnight on New Year's Eve counts from the local year, not the UTC one", () => {
+  const before = process.env.TZ;
+  const dues = (zone: string, made: () => Date) => {
+    process.env.TZ = zone;
+    const createdAt = made().toISOString();
+    return project({ bills: [bill({ months: ["12"], createdAt })], from: "2026-01", to: "2027-12", today: "2027-01-01" })
+      .occurrences.map((o) => o.dueMonth);
+  };
+  try {
+    // 11 PM on Dec 31 west of UTC is already January in UTC: December 2026 still counts.
+    expect(dues("America/New_York", () => new Date(2026, 11, 31, 23, 0))).toEqual(["2026-12", "2027-12"]);
+    // 12:30 AM on Jan 1 east of UTC is still December in UTC: nothing from 2026.
+    expect(dues("Asia/Tokyo", () => new Date(2027, 0, 1, 0, 30))).toEqual(["2027-12"]);
+  } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+});
