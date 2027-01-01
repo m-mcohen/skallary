@@ -612,7 +612,7 @@ export const SHORT_HELP: HelpScreen[] = [
     limits: [
       "It records changes to the budget, transactions, what-ifs, goals, the Wish List, recurring charges, accounts and banks, and most settings.",
       "Not recorded: looking at a screen, light or dark appearance, the guide switch, first steps and setup progress, and opening folders or windows.",
-      "One person's repeated changes to the same thing, in the same words, within 10 minutes of the first show as one line.",
+      "When one person repeats a change to the same thing within 10 minutes, the repeats may show as one line.",
       "History starts when this version is first run. Earlier changes are not listed.",
       "It shows whose sign-in was used, not who held the phone.",
       "An AI tool using skl shows as the person whose computer it runs on.",
