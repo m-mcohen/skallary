@@ -520,6 +520,29 @@ Savings goals: a target, a date, the accounts that fund it, and optionally a mon
 | `ongoing_budget_line` | TEXT | The line the started cost went into. Used only for wording on the card. |
 | `completed_at` | TEXT | Timestamp of **Mark complete**. Reaching the target does not set it. |
 
+### `history`
+
+The change history: one line per thing someone did, such as changing a budget line or filing a transaction. Rows are only added or joined, never edited by hand. One person's changes to one thing within 10 minutes of the first, told in the same words, are joined into one row, which replaces the earlier one with a new `id`. `change_log` and `categorization_log` are kept as they are.
+
+- **Key**: `id`, which gives the order.
+- **Links**: `thing_id` points softly at the changed thing, in a form set by `kind`. It can point at a thing that no longer exists.
+- **Written by**: `historyStore` (`src/data/history.store.ts`).
+- **Read by**: `historyStore`: the lines newest first, who has a line, and who added and last changed each goal and what-if.
+
+| Column | Type | Meaning |
+| --- | --- | --- |
+| `id` | INTEGER, key | Row number, never reused. |
+| `started_at` | TEXT | Timestamp of the first change joined into this row. |
+| `at` | TEXT | Timestamp of the last one. |
+| `who` | TEXT | A code, never a sign-in address: `me`, `partner`, `auto`, `server`, `unknown`, or `app` (this computer, with no sign-in settings). |
+| `verb` | TEXT | `added`, `changed`, `deleted`, `filed` or `did` (anything else, such as archiving or a sync). |
+| `kind` | TEXT | What sort of thing: `budget`, `transaction`, `what-if`, `goal`, `wish`, `recurring`, `account` or `setting`. The database has no fixed list. |
+| `thing_id` | TEXT | Which one. |
+| `said` | TEXT | The line in words, without its values. |
+| `thing_name` | TEXT | The thing's name at the time, or empty. |
+| `old_value` | TEXT | The value before, as shown, or empty. |
+| `new_value` | TEXT | The value after, as shown, or empty. |
+
 ### `holdings`
 
 Investment positions (one row per security) that the bank feed reported for an account. Each sync replaces an account's set.
@@ -1133,6 +1156,7 @@ Every key the code reads or writes in `app_settings`. "Empty" means the key is m
 | `bank_grace_days` | JSON object: bank name (lower case) to days 1 to 90 | How long a bank may go without new data before it is flagged. Empty: none set. | Settings, Bank connection | Bank warnings |
 | `holiday_us_national` | `true` or `false` | Whether the built-in US national holidays are on. Empty: off. | Interview Holidays step; Recurring: Yearly, Holiday calendars | Holiday picker and raise placement |
 | `backup_copy_folder` | A full folder path (drive letter, network share, or starting with `/`), up to 500 characters | **Also copy backups to**. Empty: no second copy. | Settings, Backups | The daily backup; Settings, Backups |
+| `history_missed_at` | Timestamp | When a change last could not be recorded in History; History says so above its lines. Nothing clears it. Empty: every change was recorded. | The history recorder (`server/history/recorder.ts`) | Settings, History |
 | `backup_copy_status` | JSON `{"folder", "day" (YYYY-MM-DD), "error" (text or null)}` | Whether the last second copy worked. | The daily backup | Settings, Backups |
 | `sample_data` | `true` | Marks a sample database; `skl` in the sample window refuses any other. | Sample build | The server; `skl` sample mode |
 | `sample_walkthrough` | `true` | Marks the walk-through sample; only it may load the sample bank. | Sample build | The server (`GET /api/instance`) |

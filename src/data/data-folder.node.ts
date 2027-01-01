@@ -39,6 +39,12 @@ export function appDataBase(env: Env = process.env, platform: NodeJS.Platform = 
   return fresh;
 }
 
+/** Every base folder a database may sit in on this computer: the system data location, then the old home location. */
+export function possibleBases(env: Env = process.env, platform: NodeJS.Platform = process.platform): string[] {
+  const fresh = freshAppDataBase(env, platform);
+  return env.LOCALAPPDATA || platform === "win32" || !env.HOME ? [fresh] : [fresh, env.HOME];
+}
+
 /** The app's data folder inside `base`, by the rule above. */
 export function dataFolder(base: string = appDataBase()): string {
   const current = join(base, DATA_FOLDER);

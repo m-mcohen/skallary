@@ -302,7 +302,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         <div className="flex flex-col gap-3">
-          <ToggleGroup value={[hisKind]} onValueChange={pick<HisKind>(setHisKind)} aria-label="How to enter your salary">
+          <ToggleGroup value={[hisKind]} onValueChange={pick<HisKind>(setHisKind)} aria-label="How to enter your salary" className="flex-wrap">
             <ToggleGroupItem value="none">None</ToggleGroupItem>
             <ToggleGroupItem value="gross">Yearly base salary</ToggleGroupItem>
             <ToggleGroupItem value="take-home">Monthly pay into the bank</ToggleGroupItem>
@@ -328,6 +328,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
                     if (v[0] === "later" && !startsLater(hisFrom, today)) setHisFrom(nextMonth(today));
                   }}
                   aria-label="When this pay starts"
+                  className="flex-wrap"
                 >
                   <ToggleGroupItem value="now">Already being paid</ToggleGroupItem>
                   <ToggleGroupItem value="later">Starts in a later month</ToggleGroupItem>
@@ -348,7 +349,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
 
         <div className="flex flex-col gap-3 border-t pt-4">
           <p className="text-sm font-medium">Additional salary (optional)</p>
-          <ToggleGroup value={[otherKind]} onValueChange={pick<OtherKind>(setOtherKind)} aria-label="Additional salary">
+          <ToggleGroup value={[otherKind]} onValueChange={pick<OtherKind>(setOtherKind)} aria-label="Additional salary" className="flex-wrap">
             <ToggleGroupItem value="none">None</ToggleGroupItem>
             <ToggleGroupItem value="w2">W-2 salary, taxed with yours</ToggleGroupItem>
             <ToggleGroupItem value="monthly">Monthly amount</ToggleGroupItem>
@@ -380,7 +381,7 @@ function FullCurrentSalaryCard({ dataLayer, onChanged, today = localDateIso(), i
             Type what comes out of one paycheck, as the pay stub shows it. Blank boxes keep saved figures or use an estimate. State and local
             taxes are not estimated.
           </p>
-          <ToggleGroup value={schedule ? [schedule] : []} onValueChange={pick<PaySchedule>(setSchedule)} aria-label="How often you are paid">
+          <ToggleGroup value={schedule ? [schedule] : []} onValueChange={pick<PaySchedule>(setSchedule)} aria-label="How often you are paid" className="flex-wrap">
             {PAY_SCHEDULES.map((s) => (
               <ToggleGroupItem key={s.value} value={s.value}>
                 {s.label}

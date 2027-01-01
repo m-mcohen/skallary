@@ -62,7 +62,7 @@ export default function TopCategories({
         remember(next);
       }}
     >
-      <CollapsibleTrigger className="flex w-full items-center gap-1.5 pb-2 text-left text-[11px] uppercase tracking-wider text-muted-foreground hover:text-foreground">
+      <CollapsibleTrigger className="flex w-full items-center gap-1.5 pb-2 text-left text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground hover:text-foreground">
         <ChevronRightIcon
           aria-hidden="true"
           className={`size-3.5 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`}

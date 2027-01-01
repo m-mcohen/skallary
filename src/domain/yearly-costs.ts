@@ -46,6 +46,9 @@ export const LANDING_WINDOW_DAYS = 20;
 export const LATE_MONTHS = 3;
 export const LANDED_SHARE = 0.65;
 
+// Stamps are UTC instants, while "this month" and "this year" are the local ones: read a stamp in local time.
+const localDay = (stamp: string) => stamp.length <= 10 ? stamp : localDateIso(new Date(stamp));
+
 export interface YearlyShare {
   billId: number; planId: string; planningCategory: string; cents: number;
   /** The yearly amount the share was reserved for; null on rows saved before 0202 (read as 12 x cents). */
@@ -166,8 +169,7 @@ function raisePlacements(r: Raise, holidays: Holiday[], from: string, to: string
     // Past the calendar's last date the raise keeps that holiday's last known month of the year.
     if (last) for (let year = Number(last.slice(0, 4)) + 1; year <= Number(to.slice(0, 4)); year++) out.set(year + "-" + last.slice(5), true);
   }
-  // Stamps are UTC instants; "this month" is the local one, so read both ends in local time.
-  const localMonth = (stamp: string) => stamp.length <= 10 ? stamp.slice(0, 7) : localDateIso(new Date(stamp)).slice(0, 7);
+  const localMonth = (stamp: string) => localDay(stamp).slice(0, 7);
   const floor = localMonth(r.createdAt);
   const ceiling = r.archivedAt ? localMonth(r.archivedAt) : undefined;
   return [...out].filter(([month]) => month >= from && month <= to && (!floors || (month >= floor && (!ceiling || month < ceiling))))
@@ -211,13 +213,13 @@ interface Slot {
 }
 
 /** The first month a bill counts from: the one given for a charge not paid yet, else the start of the year it was added in. */
-const startOf = (bill: YearlyBill) => bill.firstDue ?? bill.createdAt.slice(0, 4) + "-01";
+const startOf = (bill: YearlyBill) => bill.firstDue ?? localDay(bill.createdAt).slice(0, 4) + "-01";
 
 function buildSlots(input: ProjectionInput, firstTxnYear: number) {
   const slots: Slot[] = [];
   const byPayee = new Map<string, Slot[]>();
   for (const bill of input.bills) {
-    const firstYear = Number(bill.createdAt.slice(0, 4));
+    const firstYear = Number(localDay(bill.createdAt).slice(0, 4));
     const events = input.events.filter(e => e.billId === bill.id);
     const gone = events.filter(e => e.kind === "gone").map(e => e.dueMonth).sort()[0];
     const group: Slot[] = [];

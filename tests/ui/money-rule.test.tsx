@@ -12,7 +12,7 @@ import type { Db } from "../../src/ui/lib/db";
 import { PositionCard } from "../../src/ui/PositionCard";
 import NowSection from "../../src/ui/NowSection";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const acct = (id: string, name: string, type: string, balanceCents: number): Account => ({
   id, name, type, institution: "B", currency: "USD", isOwned: true, includeInSpend: true, owner: "me", balanceCents,
@@ -34,6 +34,8 @@ test("Balances writes a card balance with $ and a minus sign, not red parenthese
 });
 
 test("Waiting on you writes money out with $ and a minus sign, in the plain color", async () => {
+  // A date in the current year is written without the year, so "today" is in the row's year.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-09-05T12:00:00") });
   const row: NormalizedTxn = {
     sourceTransactionId: "sf-1", accountId: "chk", date: "2026-09-01", amountCents: -1800,
     sourceCategory: null, merchant: null, isTransfer: false, sourceUpdatedAt: null,

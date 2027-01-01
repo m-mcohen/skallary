@@ -112,6 +112,8 @@ export const STABLE_ROUTES: ApiRoute[] = [
 export const INTERNAL_READ_ROUTES: ApiRoute[] = [
   { method: "GET", path: "/health" }, // The page's heartbeat.
   { method: "GET", path: "/simplefin/status" }, // Compatibility alias; /bank/status is stable.
+  { method: "GET", path: "/history" }, // Settings, History.
+  { method: "GET", path: "/history/names" }, // Who added and last changed a goal or what-if.
 ];
 
 // Express 5 layers expose matching as well as their nested stack. Keep these private

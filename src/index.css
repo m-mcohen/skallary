@@ -4,6 +4,21 @@
 @import "@fontsource-variable/geist";
 
 @custom-variant dark (&:is(.dark *));
+/* A phone held either way: a narrow screen, or a short one worked by touch. Keep in step with usePhone. */
+@custom-variant phone {
+  @media (max-width: 639px), (max-height: 500px) and (pointer: coarse) {
+    @slot;
+  }
+}
+/* On a phone, the right edge of a sideways-scrolling box fades while more is hidden there. Only where
+   the browser can tell it has reached the end; elsewhere the fade would sit over the last column. */
+@utility scroll-hint {
+  @variant phone {
+    @supports (animation-timeline: scroll()) {
+      @apply scroll-fade-r;
+    }
+  }
+}
 
 @theme inline {
     /* One clean sans everywhere. Figures keep

@@ -105,9 +105,9 @@ test("saved gross pay is retained and restoration is offered without an income w
 });
 test("saving one name preserves the hidden partner and inclusion choice", async () => {
   const user = userEvent.setup(); render(<HouseholdForm partnerEnabled={false} />);
-  const name = await screen.findByLabelText("Your name");
+  const name = await screen.findByLabelText("Account owner's name");
   await waitFor(() => expect(name).toHaveValue("Alex"));
-  expect(screen.queryByLabelText("Your partner's name")).toBeNull();
+  expect(screen.queryByLabelText("Partner's name")).toBeNull();
   await user.clear(name); await user.type(name, "Avery"); await user.click(screen.getByRole("button", { name: "Save" }));
   await screen.findByRole("status");
   expect(calls.filter((c) => c.method !== "GET")).toEqual([{ url: "/api/settings/household", method: "PUT", body: { youName: "Avery", partnerName: "Taylor" } }]);
@@ -133,4 +133,17 @@ test("each switch has its one-line description, in Settings and in the setup ste
     cleanup();
   }
   expect(EXTRA_DESCRIPTIONS.taxEstimate).toBe("Work out taxes from your yearly salary. Off: you enter your take-home pay instead.");
+});
+
+test.each<[boolean, boolean, string[], string]>([
+  [false, true, ["Account owner's name", "Partner's name"], "The first name is the person who set up Skallary, whoever is typing. Both names label the History."],
+  [true, true, ["Your name", "Your partner's name"], "The first name is the person who set up Skallary, whoever is typing. Both names label the History."],
+  [false, false, ["Account owner's name"], "This name is for the person who set up Skallary, whoever is typing. It labels the History."],
+])("the names form (setup %s, partner %s) says whose name goes where, without autofill", async (setup, partnerEnabled, labels, words) => {
+  render(<HouseholdForm setup={setup} partnerEnabled={partnerEnabled} />);
+  for (const label of labels) {
+    expect((await screen.findByLabelText(new RegExp(`^${label}`))).getAttribute("autocomplete")).toBe("off");
+  }
+  expect(screen.getByText(words)).toBeTruthy();
+  if (partnerEnabled) expect(screen.getByText(setup ? "Leave this blank if it is just you." : "Leave this blank if there is no partner.")).toBeTruthy();
 });

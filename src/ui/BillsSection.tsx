@@ -49,8 +49,8 @@ export interface BillsSectionProps {
 
 function Figure({ id, label, cents }: { id: string; label: string; cents: number }) {
   return (
-    <div>
-      <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label}</div>
+    <div className="flex items-baseline justify-between gap-2 sm:block">
+      <div className="text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">{label}</div>
       <div data-testid={id} className={`text-2xl ${MONEY}`}>
         {formatCents(cents)}
       </div>
@@ -150,7 +150,8 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", ref
           </CardAction>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <div className="grid grid-cols-3 gap-4">
+          {/* One under another on a narrow screen: three amounts side by side ran into each other. */}
+          <div className="grid gap-2 sm:grid-cols-3 sm:gap-4">
             <Figure id="recurring-expected" label="Expected" cents={totals.expectedCents} />
             <Figure id="recurring-paid" label="Paid" cents={totals.paidCents} />
             <Figure id="recurring-due" label="Remaining due" cents={totals.remainingCents} />
@@ -243,7 +244,7 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", ref
             <p className="text-sm text-muted-foreground">{yearly ? "No quarterly or yearly charges found yet." : "No recurring charges found yet."}</p>
           ) : (
             // A narrow window scrolls the table inside its card, never the whole page.
-            <div className="relative overflow-x-auto">
+            <div className="relative overflow-x-auto scroll-hint">
             <table data-testid="detected-series" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -265,7 +266,7 @@ export default function BillsSection({ dataLayer, asOfDate, tab = "monthly", ref
                     {/* How often and the account sit under the name, as in the month list: ten
                         columns did not fit beside the sidebar at 1280 px. */}
                     <td className="py-1.5 pr-3">
-                      <div className="flex min-w-0 flex-col">
+                      <div className="flex min-w-0 flex-col phone:min-w-36">
                         <SeriesLink s={s} back={BACKS[tab]} />
                         <span className="text-xs text-muted-foreground">
                           {CADENCE_LABELS[s.cadence]} &middot; {accountName(s.accountId)}

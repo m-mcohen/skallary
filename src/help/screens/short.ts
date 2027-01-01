@@ -512,14 +512,14 @@ export const SHORT_HELP: HelpScreen[] = [
     key: "settings.household",
     title: "Settings: Household",
     depth: "short",
-    purpose: "Who is in the household, and what is still to set up? Change your name or your partner's here, and pick up any step of the first-run interview you skipped.",
+    purpose: "Who is in the household, and what is still to set up? Change the account owner's name or the partner's here, and pick up any step of the first-run interview you skipped.",
     answers: "Who is in the household, and what is still to set up?",
     termIds: ["owner", "counted", "setup-token"],
     howTo: [
       {
         title: "How to use this page",
         steps: [
-          "Change a name and press Save. Leave the partner's name blank if it is just you.",
+          "Change a name and press Save. Leave the partner's name blank if there is no partner.",
           "Under Still to set up, press Set this up beside a step to open it. When it is done you come back here.",
         ],
       },
@@ -591,6 +591,34 @@ export const SHORT_HELP: HelpScreen[] = [
       "The second folder can be a USB drive, a cloud-synced folder or a network drive. After each daily backup the app copies it there and keeps the same number of copies.",
       "Copies are not encrypted. Pick a folder only you can reach.",
       "If the second folder cannot be reached that day, the copy is skipped and a note shows here. The backup on this computer is still made.",
+    ],
+  },
+  {
+    key: "settings.history",
+    title: "Settings: History",
+    depth: "short",
+    purpose: "Who changed what, and when? Each line shows the time, the person and what changed, newest first and grouped by day.",
+    answers: "Who changed what, and when?",
+    termIds: ["page-answers", "help-panel", "help-section"],
+    howTo: [
+      {
+        title: "How to use this page",
+        steps: [
+          "Read the newest changes at the top. Press Show older for earlier ones.",
+          "Pick a name under Person to see one person's changes, or a subject under About to see one kind of change.",
+        ],
+      },
+    ],
+    limits: [
+      "It records changes to the budget, transactions, what-ifs, goals, the Wish List, recurring charges, accounts and banks, and most settings.",
+      "Not recorded: looking at a screen, light or dark appearance, the guide switch, first steps and setup progress, and opening folders or windows.",
+      "When one person repeats a change to the same thing within 10 minutes, the repeats may show as one line.",
+      "History starts when this version is first run. Earlier changes are not listed.",
+      "It shows whose sign-in was used, not who held the phone.",
+      "An AI tool using skl shows as the person whose computer it runs on.",
+      "On a home server, skl run on the server itself shows as On the server, and its bank syncs show as Automatic.",
+      "Commands marked (file) in skl help are not recorded.",
+      "History is kept for good, cannot be edited or cleared here, and is in the backups.",
     ],
   },
   {

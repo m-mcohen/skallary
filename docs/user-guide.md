@@ -101,7 +101,7 @@ Only money going out counts as a recurring charge. A charge the app found by its
 
 ### Goals and Wish List
 
-- **Goals** shows how much is saved toward each goal, whether you are on pace (**Needed per month**, **Projected finish**), and how much balance no goal has claimed yet (**Available for goals**). A goal can be funded by linked accounts, either their **entire balance** or a **fixed amount**, plus anything saved outside them. A goal can also carry an ongoing cost, such as a mortgage, which joins the budget when you press **Start this cost** or **Mark complete**. Each card's **On What if** line says what the goal saves a month on What if.
+- **Goals** shows how much is saved toward each goal, whether you are on pace (**Needed per month**, **Projected finish**), and how much balance no goal has claimed yet (**Available for goals**). A goal can be funded by linked accounts, either their **entire balance** or a **fixed amount**, plus anything saved outside them. A goal can also carry an ongoing cost, such as a mortgage, which joins the budget when you press **Start this cost** or **Mark complete**. Each card's **On What if** line says what the goal saves a month on What if. With a partner named and Partner on, each card also says who added the goal and who last changed it. A goal from before History started says only what has happened to it since.
 - **Add goal** templates: **Emergency fund** suggests six months of your every-month spending budget; **Down payment** asks the **Home price** and suggests 20% of it, and **Work out the payment** starts from that price; **Retirement** offers only retirement accounts to link. Every suggestion can be changed, and a target you typed is never replaced.
 - **Wish List** is a list of one-time things you want to buy, each with its cost, in the order you would buy them, with the total at the bottom. Nothing on it reaches the Budget, the Forecast or the top bar.
 
@@ -109,7 +109,7 @@ Goals are for tracking. Saving for a goal never changes the budget or the Foreca
 
 ### What if
 
-What salary do I need for the costs and goals I switch on, and does my salary cover them? Each what-if keeps one list, in your order: its own changes, each goal's saving, and each goal's ongoing cost. Every row has a switch.
+What salary do I need for the costs and goals I switch on, and does my salary cover them? Each what-if keeps one list, in your order: its own changes, each goal's saving, and each goal's ongoing cost. Every row has a switch. With a partner named and Partner on, a line under the what-if's name says who added it and who last changed it. A what-if from before History started says only what has happened to it since.
 
 - The **verdict** at the top answers first. The **Salary ladder** under it walks from a normal month's costs to the salary needed, step by step. **Monthly** and **Yearly** flip every line of it.
 - **Check a salary** tries a salary against the rows switched on.
@@ -145,7 +145,8 @@ The decisions and spending cuts you locked in, what Drawable and spending read a
 - **Pages and layout**: **Features**, a switch for each extra (see [Turn extras on or off](#turn-extras-on-or-off)), then every page with a switch to show it and a handle or up and down buttons to move it inside its group. **Put everything back** shows every page in the standard order and leaves the feature switches as they are.
 - **Appearance**: Light, Dark or Match my computer.
 - **Backups**: when the last backup was made, **Open the folder**, and **Also copy backups to**. See [Back up and restore](#back-up-and-restore).
-- **Household**: your name and your partner's, and **Still to set up** for any interview step you skipped.
+- **History**: who changed what, and when, with a filter by person and by subject. It records changes, not looking. It does not record light or dark appearance, the guide switch, first steps and setup progress, or opening folders and windows. When one person repeats a change to the same thing within 10 minutes, the repeats may show as one line. It starts when this version is first run, shows whose sign-in was used (not who held the phone), and shows an AI tool using `skl` as the person whose computer it runs on. On a home server, `skl` run on the server itself shows as On the server, and its bank syncs show as Automatic. Commands marked (file) are not recorded. It is kept for good and is in the backups.
+- **Household**: the account owner's name and the partner's, and **Still to set up** for any interview step you skipped.
 - **About**: the version, the license and the link to the source code.
 
 ### The setup interview
@@ -272,7 +273,7 @@ Command: `skl hsa show` prints the same ledger; `skl hsa on --account "<name>"` 
 1. Open **What if**. Pick a what-if, or press **New what-if** and name it.
 2. Add rows: **Add a cost** (a new monthly cost), **Change a cost** or **Cut a cost** (an existing line), **Car** or **Mortgage** (price, down payment, rate, years), or **One-time cost** (an amount in one month).
 3. Switch rows on and off and read the verdict and the ladder.
-4. To see the whole app with it, pick it in the **Real numbers** menu in the top bar. Press **Turn off** in the banner to go back.
+4. To see the whole app with it, pick it in the **Real numbers** menu in the top bar (on a phone, the branch icon). Press **Turn off** in the banner to go back.
 
 What will happen: the what-if is saved as you go but never changes the real budget.
 

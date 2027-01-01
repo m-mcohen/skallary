@@ -19,13 +19,28 @@ import { runWhy } from "./why.js";
 import { sampleMode, assertSampleDb, assertSampleServer } from "./sample-mode.js";
 
 import { OlderDatabaseError } from "../src/data/migrate.node.js";
+import { DataMovedError, dbFileHere, movedTo } from "../src/data/moved.node.js";
 
 function arg(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
+/** Runs a step that needs to know where the data is; a moved database's own words end the command. */
+function whereDataIs<T>(find: () => T): T {
+  try { return find(); }
+  catch (error) {
+    if (!(error instanceof DataMovedError)) throw error;
+    console.error(error.message);
+    process.exit(1);
+  }
+}
+/** The address app commands talk to: the sample, a named port, the data's new home, or this computer. */
+function appBase(): string {
+  const port = sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT;
+  return (port ? null : whereDataIs(() => movedTo())) ?? `http://127.0.0.1:${port ?? "4321"}`;
+}
 function openRepo(): NodeRepository {
-  const db = sample ? dbFile(sample.base) : (arg("--db") ?? dbFile());
+  const db = sample ? dbFile(sample.base) : (arg("--db") ?? whereDataIs(() => dbFileHere()));
   if (sample) {
     try { assertSampleDb(db); }
     catch (error) {
@@ -97,7 +112,7 @@ if (sample && process.argv.some((word) => /^(--port|--db)(=|$)/.test(word))) {
 
 if (cmd === "help" || cmd === "--help" || cmd === "-h") {
   try {
-    await printHouseholdHelp({ base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`, sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
+    await printHouseholdHelp({ base: appBase(), sample: sample !== null, dryRun: false, out: console.log }, !arg("--db"));
   } catch (e) {
     // The sample's refusal (not running, not the sample) in its own words, not a stack trace.
     if (!isRefusal(e)) throw e;
@@ -126,7 +141,7 @@ if (cmd === "why") {
 let handledByApp = false;
 try {
   handledByApp = await runAppVerb(process.argv.slice(2), {
-    base: `http://127.0.0.1:${sample?.port ?? arg("--port") ?? process.env.FINANCE_PORT ?? "4321"}`,
+    base: appBase(),
     sample: sample !== null,
     dryRun: process.argv.includes("--dry-run"),
     out: (line) => console.log(line),

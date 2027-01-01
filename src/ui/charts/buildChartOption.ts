@@ -46,7 +46,36 @@ function dotSeriesId(seriesId: string) {
   return `${seriesId}::dot`;
 }
 
-export function buildChartOption(p: ChartBaseProps, look: ChartLook, dark: boolean, palette: Palette): unknown {
+/** The box a chart is drawn in: its width, and how wide a word comes out in the chart's own type. */
+export interface ChartBox {
+  width: number;
+  measure: (text: string) => number;
+}
+
+const LEGEND_ROW = 20;
+/** The library's own default, kept so the legend sits where it always has. */
+const LEGEND_GAP = 8;
+/** The library's own gap between a legend entry's mark and its words. */
+const LEGEND_MARK_GAP = 5;
+
+/** How many rows the legend wraps to in this box, so the plot can start below all of them. */
+export function legendRows(p: ChartBaseProps, box: ChartBox): number {
+  if (p.legend === false) return 1;
+  const mark = legendMark(p).width + LEGEND_MARK_GAP;
+  let rows = 1, used = 0;
+  for (const s of p.series) {
+    const w = mark + box.measure(s.label);
+    if (used > 0 && used + w > box.width) { rows += 1; used = 0; }
+    used += w + LEGEND_GAP;
+  }
+  return rows;
+}
+
+function legendMark(p: ChartBaseProps): { width: number; height: number } {
+  return p.series.some((s) => s.mark === "bar") ? { width: 12, height: 8 } : { width: 14, height: 3 };
+}
+
+export function buildChartOption(p: ChartBaseProps, look: ChartLook, dark: boolean, palette: Palette, box?: ChartBox): unknown {
   // `dark` is carried by the palette's colours (read from looks.css under the dark class); kept in
   // the signature so a look can differ in more than colour between light and dark.
   void dark;
@@ -108,11 +137,11 @@ export function buildChartOption(p: ChartBaseProps, look: ChartLook, dark: boole
     backgroundColor: "transparent",
     textStyle: { fontFamily: pal.font, fontSize: L.fontSize, color: pal.ink2 },
     aria: { enabled: true },
-    grid: { left: 8, right: 24, top: showLegend ? 34 : 16, bottom: zoom ? 56 : 8, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
+    grid: { left: 8, right: 24, top: showLegend ? 34 + LEGEND_ROW * ((box ? legendRows(p, box) : 1) - 1) : 16, bottom: zoom ? 56 : 8, outerBoundsMode: "same", outerBoundsContain: "axisLabel" },
     legend: {
       show: showLegend, top: 0, left: 0,
       data: p.series.map((s) => ({ name: s.label, icon: s.mark === "bar" ? "rect" : "roundRect" })),
-      itemWidth: anyBar ? 12 : 14, itemHeight: anyBar ? 8 : 3,
+      itemWidth: legendMark(p).width, itemHeight: legendMark(p).height, itemGap: LEGEND_GAP,
       textStyle: text,
     },
     tooltip: {
@@ -142,6 +171,8 @@ export function buildChartOption(p: ChartBaseProps, look: ChartLook, dark: boole
       splitLine: { show: false },
       axisLabel: {
         ...text,
+        // On a narrow screen the labels that would print over each other are left out.
+        hideOverlap: true,
         formatter: (v: string | number) => fmtX(typeof v === "number" ? new Date(v).toISOString().slice(0, 10) : v),
         ...(xTicks && !p.timeScale ? { interval: (_: number, v: string) => xTicks.has(v) } : {}),
       },

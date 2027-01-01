@@ -5,13 +5,14 @@ import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
 
-import { useIsMobile } from "@/hooks/use-mobile"
+import { usePhone } from "@/hooks/use-mobile"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetDescription,
   SheetHeader,
@@ -23,7 +24,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { PanelLeftIcon } from "lucide-react"
+import { PanelLeftIcon, XIcon } from "lucide-react"
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state"
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
@@ -31,6 +32,8 @@ const SIDEBAR_WIDTH = "16rem"
 const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_WIDTH_ICON = "3rem"
 const SIDEBAR_KEYBOARD_SHORTCUT = "b"
+/** How far a finger moves toward the edge, in px, before it counts as a swipe that closes the menu. */
+const SWIPE_CLOSE_DISTANCE = 50
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed"
@@ -66,7 +69,7 @@ function SidebarProvider({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
-  const isMobile = useIsMobile()
+  const isMobile = usePhone()
   const [openMobile, setOpenMobile] = React.useState(false)
 
   // This is the internal state of the sidebar.
@@ -163,6 +166,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none"
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const swipeStart = React.useRef<{ x: number; y: number } | null>(null)
 
   if (collapsible === "none") {
     return (
@@ -187,7 +191,28 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
+          showCloseButton={false}
+          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
+          onTouchStart={(event) => {
+            const touch = event.touches[0]
+            swipeStart.current =
+              event.touches.length === 1
+                ? { x: touch.clientX, y: touch.clientY }
+                : null
+          }}
+          onTouchEnd={(event) => {
+            const start = swipeStart.current
+            swipeStart.current = null
+            if (!start) return
+            const touch = event.changedTouches[0]
+            const across = (touch.clientX - start.x) * (side === "left" ? -1 : 1)
+            // Mostly sideways, so scrolling the list never closes it.
+            if (
+              across > SWIPE_CLOSE_DISTANCE &&
+              across > 2 * Math.abs(touch.clientY - start.y)
+            )
+              setOpenMobile(false)
+          }}
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -200,6 +225,18 @@ function Sidebar({
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
+          <SheetClose
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                className="absolute top-0.5 right-1 size-11"
+              />
+            }
+          >
+            <XIcon />
+            <span className="sr-only">Close menu</span>
+          </SheetClose>
         </SheetContent>
       </Sheet>
     )
@@ -264,7 +301,11 @@ function SidebarTrigger({
       data-slot="sidebar-trigger"
       variant="ghost"
       size="icon-sm"
-      className={cn(className)}
+      // A touch screen gets a 44px target around the same small icon.
+      className={cn(
+        "relative pointer-coarse:after:absolute pointer-coarse:after:-inset-2",
+        className
+      )}
       onClick={(event) => {
         onClick?.(event)
         toggleSidebar()

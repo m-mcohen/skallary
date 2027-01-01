@@ -56,7 +56,8 @@ function LineRow({ row, view, open, onOpen }: { row: MonthRow; view: MonthView; 
   const phone = [
     row.budgetCents !== null ? `Budget ${money(row.budgetCents)}` : null,
     row.leftCents !== null ? `Left ${money(row.leftCents)}` : null,
-    row.comparisonCents !== null ? `${view.comparisonLabel} ${money(row.comparisonCents)}` : null,
+    // The days compared are in the line above the table, so only the name is repeated here.
+    row.comparisonCents !== null ? `${view.comparisonLabel.split(", ")[0]} ${money(row.comparisonCents)}` : null,
   ].filter(Boolean);
   return (
     <TableRow aria-label={row.line} data-state={open ? "selected" : undefined} className="cursor-pointer" onClick={onOpen}>
@@ -75,10 +76,15 @@ function LineRow({ row, view, open, onOpen }: { row: MonthRow; view: MonthView; 
           </button>
           <RowExtras row={row} view={view} />
         </div>
-        {phone.length > 0 && <div className="text-xs text-muted-foreground md:hidden">{phone.join(" · ")}</div>}
+        {phone.length > 0 && (
+          // Each figure keeps to one line with its name.
+          <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground md:hidden">
+            {phone.map((p) => <span key={p} className="whitespace-nowrap">{p}</span>)}
+          </div>
+        )}
       </TableCell>
       <TableCell className={cn(WIDE, "text-right tabular-nums")}>{money(row.budgetCents)}</TableCell>
-      <TableCell className="min-w-28">
+      <TableCell className="min-w-20 md:min-w-28">
         <div className="text-right tabular-nums">{formatCents(row.spentCents)}</div>
         <BudgetBar
           spentCents={row.spentCents}
@@ -91,7 +97,7 @@ function LineRow({ row, view, open, onOpen }: { row: MonthRow; view: MonthView; 
         <span className={toneText[row.leftTone]}>{money(row.leftCents)}</span>
       </TableCell>
       <TableCell className={cn(WIDE, "text-right tabular-nums")}>{money(row.comparisonCents)}</TableCell>
-      <TableCell className="min-w-28">
+      <TableCell className="min-w-20 md:min-w-28">
         <div className={cn("text-right tabular-nums", toneText[row.changeTone])}>{signed(row.changeCents)}</div>
         <ChangeBar
           changeCents={row.changeCents}
@@ -215,12 +221,12 @@ function RowWithBigs({ row, view, h }: { row: MonthRow; view: MonthView; h: Hand
 
 export default function MonthTable({ view, ...h }: { view: MonthView } & Handlers) {
   return (
-    <Table aria-label={`Budget for ${formatPeriodLabel(view.month)}`}>
+    <Table aria-label={`Budget for ${formatPeriodLabel(view.month)}`} className="phone:[&_td]:px-1 phone:[&_th]:px-1">
       <TableHeader>
         <TableRow>
           <TableHead>Line</TableHead>
           <TableHead className={cn(WIDE, "text-right")}>Budget</TableHead>
-          <TableHead className="text-right">{view.inProgress ? "Spent so far" : "Spent"}</TableHead>
+          <TableHead className="text-right phone:whitespace-normal">{view.inProgress ? "Spent so far" : "Spent"}</TableHead>
           <TableHead className={cn(WIDE, "text-right")}>Left</TableHead>
           <TableHead className={cn(WIDE, "text-right")}>{view.comparisonLabel}</TableHead>
           <TableHead className="text-right">Change</TableHead>

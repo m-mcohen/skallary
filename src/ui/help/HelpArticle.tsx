@@ -7,7 +7,7 @@ import { articleForFeatures, articleTerms, switchedOffHelpNote } from "../../hel
 import { yearlySalarySaved } from "../../help/household-words";
 import { refreshHouseholdFeatures, useHouseholdFeatures } from "../lib/household-features-store";
 
-const EYEBROW = "text-[10px] uppercase tracking-wider text-muted-foreground";
+const EYEBROW = "text-[10px] phone:text-xs uppercase tracking-wider text-muted-foreground";
 
 export default function HelpArticle({ screen: written }: { screen: HelpScreen }) {
   const features = useHouseholdFeatures();

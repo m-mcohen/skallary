@@ -85,3 +85,24 @@ describe("buildChartOption", () => {
     expect(markFromEvent({ value: 5 })).toBeNull();
   });
 });
+
+describe("in a narrow box", () => {
+  const top = (option: unknown) => (option as { grid: { top: number } }).grid.top;
+  const named = ["Rent", "Child Care", "Groceries", "Charity"].map((id) => line(id, 3, { mark: "bar" }));
+  const measure = (text: string) => text.length * 7;
+  const at = (width: number, extra: Partial<ChartBaseProps> = {}) =>
+    top(buildChartOption(props(named, extra), "ink-and-signal", false, PAL, { width, measure }));
+
+  test("the plot starts below every row the legend wraps to", () => {
+    expect(at(800)).toBe(top(build(props(named))));
+    expect(at(200)).toBe(at(800) + 20);
+    expect(at(100)).toBe(at(800) + 60);
+    expect(at(100, { legend: false })).toBe(at(800, { legend: false }));
+  });
+
+  test("dates and days that would print over each other are left out", () => {
+    const label = (p: ChartBaseProps) => (build(p) as { xAxis: { axisLabel: { hideOverlap?: boolean } } }).xAxis.axisLabel;
+    expect(label(props([line("a", 3)], { xTicks: ["2026-01", "2026-02"] })).hideOverlap).toBe(true);
+    expect(label(props([line("a", 3)], { timeScale: true })).hideOverlap).toBe(true);
+  });
+});

@@ -296,6 +296,24 @@ To back up:
 
 To restore, close the app and copy the folder back to the same place.
 
+### Running it on a home server
+
+Skallary has no sign-in. It listens only to the computer it runs on, so anyone who can reach it can see and change everything. To use it from your phone or a second computer, run it on an always-on computer behind an HTTPS proxy on that same computer that only your own devices can reach, such as Tailscale Serve. Never put it on the open internet.
+
+Set these before starting the server there:
+
+| Setting | What it does |
+|---|---|
+| `SKALLARY_ALLOWED_HOSTS` | The exact name you open it under, such as `money.example.net`. Every other name is refused. |
+| `SKALLARY_ALLOWED_DEVICES` | The addresses of the only devices that may use it, such as `100.64.0.7`, separated by commas. Set this when other devices share your private network. The proxy must report the device's real address in `X-Forwarded-For`, as Tailscale Serve does. With Tailscale Serve, use its HTTPS mode: its TCP mode reports no address. A firewall on the server does not see connections that Tailscale Serve answers. |
+| `SKALLARY_SIGN_IN_ME` | The address you sign in to the proxy with, such as `alex@example.net`. It names who made each change in History. It needs `SKALLARY_ALLOWED_DEVICES`. With neither sign-in setting, changes made through the proxy show as "Not recognized". With only one of the two set, the other person's changes show as "Not recognized". The proxy must write `Tailscale-User-Login` itself and drop any copy a visitor sends, as Tailscale Serve does. |
+| `SKALLARY_SIGN_IN_PARTNER` | The same for your partner: the address your partner signs in with, different from yours. It needs `SKALLARY_ALLOWED_DEVICES` too. |
+| `FINANCE_NO_OPEN=1` | Does not open a browser window on the server. |
+| `FINANCE_NO_IDLE_STOP=1` | Keeps running when no window is open. |
+| `FINANCE_NO_AUTOSYNC=1` | Does not ask your banks each time it starts. Use Sync in the app, or a timer. |
+
+Keep one copy of your data. After moving `finance.db` to the server, rename the old one and put a file named `moved-to.txt` beside it that holds only the new address, such as `https://money.example.net`. The Start menu entry then opens that address and `skl` asks the app there. To undo the move, put the database back.
+
 ### Backups
 
 The app also backs up your data by itself. The first time you use it each day, it saves a copy of the database in the `backups` folder inside the data folder (on Windows, open the app's data folder in File Explorer, then open `backups`): `%LOCALAPPDATA%\skallary\backups`, or `%LOCALAPPDATA%\finance\backups` on an older copy. It keeps the newest backup from each of the 10 most recent days you used the app, plus one from each of the last 12 months, and deletes older backups it made itself. It never deletes other files.

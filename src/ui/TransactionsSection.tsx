@@ -24,6 +24,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useIsMobile, usePhone } from "@/hooks/use-mobile";
 
 import {
   loadDb,
@@ -428,8 +429,10 @@ export default function TransactionsSection({
   const hsa = loaded?.health ?? null;
   const hsaOn = hsa !== null;
   const potHeading = potOn && hsaOn ? `${potLabel(pot)} and ${hsa.pot.name}` : hsaOn ? hsa.pot.name : potLabel(potOn ? pot : null);
-  const columns = useMemo<ColDef<TxnRow>[]>(
-    () => [
+  const phone = usePhone();
+  const upright = useIsMobile(640);
+  const columns = useMemo<ColDef<TxnRow>[]>(() => {
+    const all: ColDef<TxnRow>[] = [
       // "Sep 30", the year only outside this year; the ISO value still sorts.
       { headerName: "Date", field: "txn.date", width: 120, cellClass: MONEY, valueFormatter: (p) => formatShortDate(String(p.value)) },
       { headerName: "Account", field: "accountName", width: 220 },
@@ -493,9 +496,9 @@ export default function TransactionsSection({
             } satisfies ColDef<TxnRow>,
           ]
         : []),
-    ],
-    [runs, potOn, pot, hsaOn, potHeading]
-  );
+    ];
+    return phone ? phoneColumns(all, upright) : all;
+  }, [runs, potOn, pot, hsaOn, potHeading, phone, upright]);
 
   /**
    * One filing, one call. Which write happens depends on
@@ -837,6 +840,9 @@ export default function TransactionsSection({
         // rows and defeat it.
         <div className="h-[calc(100svh-20rem)] min-h-80 w-full">
           <AgGridReact<TxnRow>
+            // Row height and column order differ on a phone, so turning into one draws a fresh grid.
+            key={phone ? "phone" : "wide"}
+            rowHeight={phone ? PHONE_ROW_PX : undefined}
             theme={financeGridTheme}
             rowData={gridRows}
             columnDefs={columns}
@@ -865,6 +871,39 @@ export default function TransactionsSection({
     </PickerContext.Provider>
     </RecurringContext.Provider>
   );
+}
+
+const PHONE_ROW_PX = 68;
+
+/**
+ * The columns on a phone: the date, the merchant with its category under it, and the amount
+ * fit the first screen of a 360px phone beside the grid's own scrollbar; the rest follow sideways in their usual order.
+ */
+function phoneColumns(all: ColDef<TxnRow>[], upright: boolean): ColDef<TxnRow>[] {
+  const named = (name: string) => all.find((c) => c.headerName === name)!;
+  const first: ColDef<TxnRow>[] = [
+    { ...named("Date"), width: 66, cellStyle: { paddingInline: 8, whiteSpace: "normal", lineHeight: 1.3, display: "flex", alignItems: "center" } },
+    {
+      ...named("Merchant"),
+      width: upright ? 138 : 260,
+      cellStyle: { paddingInline: 8, lineHeight: 1.3 },
+      cellRenderer: (p: ICellRendererParams<TxnRow>) =>
+        p.data ? (
+          <div className="flex h-full min-w-0 flex-col justify-center">
+            <div className="flex h-7 items-end truncate [&>*]:truncate">
+              <MerchantCell row={p.data} />
+            </div>
+            <div className="text-xs text-muted-foreground [&>button]:h-7 [&>button]:truncate">
+              <CategoryCell row={p.data} />
+            </div>
+          </div>
+        ) : null,
+    },
+    { ...named("Amount"), width: 104, cellStyle: { paddingInline: 8, display: "flex", alignItems: "center", justifyContent: "flex-end" } },
+  ];
+  const moved = ["Date", "Merchant", "Amount", "Category"];
+  const rest = all.filter((c) => !moved.includes(c.headerName ?? ""));
+  return [...first, ...rest.map((c) => ({ ...c, cellStyle: { display: "flex", alignItems: "center", justifyContent: c.type === "rightAligned" ? "flex-end" : "flex-start" } }))];
 }
 
 /**
@@ -1034,7 +1073,7 @@ function CategoryCell({ row }: { row: TxnRow }) {
         allowTransfer
         autoFocus
         disabled={ctx.busy}
-        className="w-56"
+        className="w-56 phone:w-full"
         onPick={(choice, { created }) => {
           setOpen(false);
           ctx.apply(row, choice, alsoRule, created, { note, recurring: recurringChange(repeat, repeats, cadence, onlyAmount) });

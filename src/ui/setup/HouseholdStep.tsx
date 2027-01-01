@@ -5,5 +5,5 @@ import { HouseholdForm } from "../HouseholdSettings";
 import type { SetupStepProps } from "./steps";
 
 export default function HouseholdStep({ onDone }: SetupStepProps): JSX.Element {
-  return <HouseholdForm saveLabel="Next" onSaved={onDone} />;
+  return <HouseholdForm setup saveLabel="Next" onSaved={onDone} />;
 }

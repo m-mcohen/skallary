@@ -239,7 +239,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
                 placeholder="Type to find a name"
                 allowCreate={false}
                 emptyText="No name matches."
-                className="w-72"
+                className="w-72 phone:w-64"
                 onPick={(choice) => setDraft((d) => ({ ...d, source: choice }))}
                 onInputChange={(typed) => setDraft((d) => (typed === d.source ? d : { ...d, source: "" }))}
               />
@@ -266,7 +266,7 @@ export default function MerchantSettings({ dataLayer }: { dataLayer?: Partial<Me
               Save rename
             </Button>
           </div>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-hint">
             <table data-testid="rename-list" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">

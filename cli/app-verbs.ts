@@ -16,6 +16,7 @@ import type { Account, NormalizedTxn } from "../src/domain/types.js";
 import type { Plan, BudgetLine, WishlistItem } from "../src/domain/plan-types.js";
 import type { Cadence } from "../src/domain/recurring.js";
 import { assertSampleServer, Refused } from "./sample-mode.js";
+import { reopenInstruction } from "../server/idleStop.js";
 import { SETUP_STEPS } from "../src/domain/setup-progress.js";
 import { DRY_RUN_NOTE, LAYOUT_COMMANDS, LAYOUT_USAGE, runLayoutVerb } from "./layout-verbs.js";
 import { REVIEW_USAGE, reviewArgsOrRefuse, runReviewVerb } from "./review-verbs.js";
@@ -181,8 +182,15 @@ function json(ctx: AppContext, value: unknown): void {
   ctx.out(JSON.stringify(sampleJson(value, ctx.sampleData !== undefined), null, 2));
 }
 
+/** Whether a fetch failed because nothing is listening at the address. */
+function connectionRefused(error: unknown): boolean {
+  const cause = (error as { cause?: { code?: unknown } } | null)?.cause;
+  return cause?.code === "ECONNREFUSED";
+}
+
 /**
- * Whether the running app says it is the sample. When it does not say (a network error, a status
+ * Whether the running app says it is the sample. When nothing is listening, the refusal says the
+ * app is not open. When it does not say (another network error, a status
  * other than 200, or an answer without a yes or no), the command is refused before it reads or
  * changes anything, so the sample's figures never pass for real ones.
  */
@@ -191,8 +199,10 @@ async function appIsSample(base: string): Promise<boolean> {
   try {
     const res = await fetch(base + "/api/instance", { headers: { Connection: "close" }, signal: AbortSignal.timeout(5000) });
     if (res.status === 200) sample = (await res.json() as { sample?: unknown } | null)?.sample;
-  } catch {
-    // Falls through to the refusal below.
+  } catch (error) {
+    // Nothing listening at the address: the app is closed (it also closes itself when idle).
+    if (connectionRefused(error)) throw new Refused(`Skallary is not open at ${base}, so nothing was read or changed. ${reopenInstruction("app")} Then try again.`);
+    // Any other failure falls through to the refusal below.
   }
   if (typeof sample !== "boolean") throw new Refused(`The app at ${base} did not say whether it holds the sample or your own data, so nothing was read or changed. Check that the app is open at that address, then try again.`);
   return sample;
@@ -221,7 +231,9 @@ async function call<T>(ctx: AppContext, method: string, path: string, body?: unk
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Refused(`The app is not running at ${ctx.base}. Start it with run.bat, then try again.`);
+    throw new Refused(ctx.base.startsWith("https:")
+      ? `Skallary did not answer at ${ctx.base}. Check that this computer can reach it, then try again.`
+      : `The app is not running at ${ctx.base}. Start it with run.bat, then try again.`);
   }
   if (!res.ok) {
     let words = `${method} ${path} failed (${res.status}).`;

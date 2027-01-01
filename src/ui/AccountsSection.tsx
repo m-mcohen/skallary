@@ -544,7 +544,7 @@ export default function AccountsSection({ dataLayer, period: pinned }: AccountsS
                       const isDrawable = isCard || (acct.drawable ?? defaultDrawableFor(acct));
                       return (
                         <TableRow key={acct.id}>
-                          <TableCell className="font-medium">
+                          <TableCell className="font-medium phone:min-w-36 phone:whitespace-normal">
                             <div className="flex flex-wrap items-center gap-2">
                               {/* The figure on this row is a BALANCE, not a sum of transactions, so
                                   the name opens the account's activity and that ledger says so. */}
