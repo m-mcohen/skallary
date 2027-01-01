@@ -215,7 +215,7 @@ function BudgetAgainst({ ended }: { ended: EndedMonthView }) {
   const { name } = names(ended.month);
   return (
     <div>
-      <div className="flex items-center gap-1.5 pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">
+      <div className="flex items-center gap-1.5 pb-2 text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">
         Budget against actual
         <InfoPoint termId="budget-against-actual" />
       </div>
@@ -294,7 +294,7 @@ function MonthBody({
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-4">
         <div>
-          <div className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground">
+          <div className="flex items-center gap-1.5 text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">
             {label ? `Spent in ${label.name}` : "Spent this month"}
             <InfoPoint termId="spent-this-month" />
           </div>
@@ -310,7 +310,7 @@ function MonthBody({
           <SpentComparisons spent={spent} curves={curves} ended={ended} />
         </div>
         <div>
-          <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{label ? "Left over" : "Left over so far"}</div>
+          <div className="text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">{label ? "Left over" : "Left over so far"}</div>
           <div data-testid="month-left-over" className={FIGURE + (spent.leftOverCents < 0 ? " text-destructive" : "")}>
             {spent.leftOverCents === 0 ? (
               formatCents(0)

@@ -49,8 +49,8 @@ export default function RecurringPanel({
 
   return (
     <Card aria-label="Recurring" foldId="dash-recurring">
-      <CardHeader>
-        <CardTitle className="flex items-baseline gap-2 text-base">
+      <CardHeader className="phone:has-data-[slot=card-action]:grid-cols-1">
+        <CardTitle className="flex items-baseline gap-2 text-base phone:flex-wrap phone:gap-y-0">
           Recurring
           {month && pastMonth && (
             <span data-testid="recurring-paid" className="text-sm font-normal text-muted-foreground">
@@ -70,7 +70,7 @@ export default function RecurringPanel({
           )}
         </CardTitle>
         {!pastMonth && (
-          <CardAction>
+          <CardAction className="phone:col-start-1 phone:row-span-1 phone:row-start-2 phone:justify-self-start">
             <MonthSelect value={which} onChange={setWhich} />
           </CardAction>
         )}

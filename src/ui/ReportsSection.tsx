@@ -646,7 +646,7 @@ function NetPanel({
               {caption}
             </p>
           )}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-hint">
             <table data-testid="net-table" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -683,7 +683,7 @@ function NetPanel({
             </table>
           </div>
           {comparison && (
-            <div className="overflow-x-auto pt-4">
+            <div className="overflow-x-auto scroll-hint pt-4">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -797,7 +797,7 @@ function CashFlowPanel({
               {caption}
             </p>
             {comparison && (
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto scroll-hint">
                 <table data-testid="compare-summary" className="w-full text-sm">
                   <thead>
                     <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">
@@ -860,7 +860,7 @@ function CashFlowPanel({
       <Card>
         <CardContent className="p-4">
           <p data-testid="click-hint" className="pb-3 text-xs text-muted-foreground">{CLICK_HINT}</p>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-hint">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">

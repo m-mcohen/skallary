@@ -332,7 +332,7 @@ export default function MerchantPage({ dataLayer, name: pinnedName, period: pinn
 
       <Card>
         <CardContent className="px-4 pb-4">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto scroll-hint">
             <table data-testid="merchant-transactions" className="w-full text-sm">
               <thead>
                 <tr className="border-b text-left text-xs uppercase tracking-wider text-muted-foreground">

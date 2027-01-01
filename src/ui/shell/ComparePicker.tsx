@@ -53,7 +53,7 @@ export default function ComparePicker() {
                 key={option.id}
                 variant={active ? "secondary" : "ghost"}
                 size="sm"
-                className="h-auto flex-col items-start gap-0 py-1.5"
+                className="h-auto flex-col items-start gap-0 py-1.5 text-left whitespace-normal"
                 aria-pressed={active}
                 aria-label={option.label}
                 disabled={option.id !== "none" && !comparable}

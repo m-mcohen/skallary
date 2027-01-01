@@ -106,7 +106,7 @@ function IncomeBody({ income, ended, paySchedule }: { income: IncomeMonthToDate;
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div>
-        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">{full ? "Income for the month" : "Income so far"}</div>
+        <div className="text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">{full ? "Income for the month" : "Income so far"}</div>
         <div data-testid="dash-figure-income-this-month" className={FIGURE}>
           {income.cents === 0 ? (
             formatCents(0)
@@ -131,7 +131,7 @@ function IncomeBody({ income, ended, paySchedule }: { income: IncomeMonthToDate;
         )}
       </div>
       <div>
-        <div className="pb-2 text-[11px] uppercase tracking-wider text-muted-foreground">Top sources</div>
+        <div className="pb-2 text-[11px] phone:text-xs uppercase tracking-wider text-muted-foreground">Top sources</div>
         {income.topSources.length === 0 ? (
           <p className="text-sm text-muted-foreground">{full ? `No income in ${full}.` : `No income yet this month.${payNote}`}</p>
         ) : (

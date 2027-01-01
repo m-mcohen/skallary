@@ -15,7 +15,7 @@ import { GLOSSARY, termShown } from "../../help/glossary";
 import HelpArticle from "./HelpArticle";
 
 const GLOSSARY_KEY = "glossary";
-const EYEBROW = "text-[10px] uppercase tracking-wider text-muted-foreground";
+const EYEBROW = "text-[10px] phone:text-xs uppercase tracking-wider text-muted-foreground";
 
 interface Entry {
   key: string;

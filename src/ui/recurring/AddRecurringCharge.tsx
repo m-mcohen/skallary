@@ -60,7 +60,7 @@ const defaultLayer: AddRecurringDataLayer = {
 type Mode = "spending" | "expected";
 
 /** The segmented look of the mockup: the chosen side dark, the other plain. */
-const SEGMENT = "h-9 px-3.5 font-semibold aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background";
+const SEGMENT = "phone:px-2 phone:text-[0.8rem] h-9 px-3.5 font-semibold aria-pressed:bg-foreground aria-pressed:text-background aria-pressed:hover:bg-foreground aria-pressed:hover:text-background";
 
 function Segmented<T extends string>({ label, value, options, onChange }: {
   label: string;
