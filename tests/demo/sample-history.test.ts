@@ -9,7 +9,7 @@ import { addMonths } from "../../src/domain/scenario.js";
 
 // Each test opens its own made-up database in the temp folder; the modules are loaded afresh.
 const savedLocal = process.env.LOCALAPPDATA;
-afterEach(() => { process.env.LOCALAPPDATA = savedLocal; });
+afterEach(() => { process.env.LOCALAPPDATA = savedLocal; vi.useRealTimers(); });
 
 type Kind = "real" | "filled" | "walkthrough";
 
@@ -142,7 +142,13 @@ describe("the walk-through's finish writes the earlier budgets, and nothing else
     expect(JSON.stringify(f.repo.listPlans())).toBe(before);
   });
 
-  it("on a walk-through sample with the sample bank, writes the filled sample's yearly bills and payments, budgeted once", async () => {
+  // The due months of the quarterly water bill shown as paid are this year's before this month: three by
+  // October, none yet in January (a bill counts from the year it was added).
+  it.each([
+    ["2026-10-20", ["2026-01", "2026-04", "2026-07"]],
+    ["2027-01-15", []],
+  ])("on a walk-through sample with the sample bank, writes the filled sample's yearly bills and payments, budgeted once (%s)", async (day, shownPaid) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${day}T12:00:00`) });
     const f = await finish("walkthrough", true);
     const now = f.today.slice(0, 7);
     const { yearlyCostsService } = await import("../../server/services/yearlyCostsService.js");
@@ -162,7 +168,10 @@ describe("the walk-through's finish writes the earlier budgets, and nothing else
     const mine = service.householdProjection().occurrences.filter((o) => o.billId === waterId);
     const paidMonths = new Set(water.values());
     const earlier = mine.filter((o) => o.dueMonth < now && paidMonths.has(o.dueMonth));
-    expect(earlier.length).toBeGreaterThan(0);
+    expect(earlier.map((o) => o.dueMonth).sort()).toEqual(shownPaid);
+    // Every water payment the sample wrote pairs with a due month, the earlier years' ones included.
+    const matched = new Set(service.householdProjection().yearlyTxnIds);
+    expect([...water.keys()].filter((id) => !matched.has(id))).toEqual([]);
     for (const o of earlier) {
       expect(o.matchedTxnIds.map((id) => water.get(id)), o.dueMonth).toEqual([o.dueMonth]);
       expect(o.status, o.dueMonth).toBe("landed");

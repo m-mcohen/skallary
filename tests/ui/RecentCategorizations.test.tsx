@@ -7,7 +7,7 @@ import userEvent from "@testing-library/user-event";
 import RecentCategorizations from "../../src/ui/transactions/RecentCategorizations";
 import type { CategorizationLogEntry } from "../../src/domain/categorizations";
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 const entry = (over: Partial<CategorizationLogEntry>): CategorizationLogEntry => ({
   id: 1,
@@ -27,6 +27,8 @@ const entry = (over: Partial<CategorizationLogEntry>): CategorizationLogEntry =>
 });
 
 test("each line names the merchant, the change and how far it reached, and offers Undo or says Undone", async () => {
+  // A date in the current year is written without the year, so "today" is in the filing's year.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-06T12:00:00") });
   const user = userEvent.setup();
   let undone = false;
   const undo = vi.fn(async () => {
